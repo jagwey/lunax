@@ -73,7 +73,12 @@ def main():
         assert command_center.camera is None
         assert not command_center.full_access.isChecked()
         assert not command_center.gesture_enabled.isChecked()
+        assert command_center.preview.geometry().bottom() < command_center.camera_button.geometry().top()
         command_center.grab().save(str(artifacts / "rei-jarvis-panel.png"))
+        command_center.resize(960, 680)
+        app.processEvents()
+        assert command_center.preview.geometry().bottom() < command_center.camera_button.geometry().top()
+        assert command_center.camera_scroll.verticalScrollBar().maximum() > 0
         command_center.show_robot()
         assert not command_center.isVisible()
         command_center.cleanup()

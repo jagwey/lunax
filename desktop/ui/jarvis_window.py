@@ -5,7 +5,8 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QRectF, Signal, Slot
 from PySide6.QtGui import QColor, QPainter, QPen, QFont, QPixmap
 from PySide6.QtWidgets import (QMainWindow, QWidget, QFrame, QLabel, QPushButton, QVBoxLayout,
-    QHBoxLayout, QGridLayout, QLineEdit, QPlainTextEdit, QCheckBox, QSpinBox, QSlider, QMessageBox)
+    QHBoxLayout, QGridLayout, QLineEdit, QPlainTextEdit, QCheckBox, QSpinBox, QSlider, QMessageBox,
+    QScrollArea, QLayout)
 from core.config_manager import ConfigManager
 from core.resource_manager import ResourceManager
 from rei import __version__
@@ -164,7 +165,7 @@ class JarvisWindow(QMainWindow):
         center_layout.addLayout(input_row)
         columns.addWidget(center, 1)
         right, right_layout = self.card()
-        right.setMaximumWidth(360)
+        right_layout.setSizeConstraint(QLayout.SetMinimumSize)
         right_layout.addWidget(QLabel("KAMERA VE EL KONTROLÜ"))
         self.preview = QLabel("Kamera kapalı\n\nGörüntü kaydedilmez veya yüklenmez.")
         self.preview.setAlignment(Qt.AlignCenter)
@@ -205,7 +206,14 @@ class JarvisWindow(QMainWindow):
         stop.clicked.connect(self.stop_camera)
         right_layout.addWidget(stop)
         right_layout.addStretch()
-        columns.addWidget(right)
+        self.camera_scroll = QScrollArea()
+        self.camera_scroll.setWidgetResizable(True)
+        self.camera_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.camera_scroll.setMinimumWidth(336)
+        self.camera_scroll.setMaximumWidth(360)
+        self.camera_scroll.setStyleSheet("QScrollArea {background:transparent;border:0;} QScrollBar:vertical {width:12px;background:#101c2d;} QScrollBar::handle:vertical {background:#294763;min-height:25px;border-radius:5px;}")
+        self.camera_scroll.setWidget(right)
+        columns.addWidget(self.camera_scroll)
         footer = QLabel("Görünümünü değiştir; görevlerin devam etsin.  •  Kamera varsayılan kapalıdır.  •  Oyun modunda kamera durdurulur.")
         footer.setObjectName("Muted")
         layout.addWidget(footer)
