@@ -39,9 +39,29 @@ def main():
         from ui.character_widget import CharacterWidget
         with patch.object(CharacterWidget, "_enforce_topmost"):
             character = CharacterWidget()
-        assert character.height() == 112
-        assert len(character.animations) == 9
-        assert all(paths == [str(ROOT / "desktop/images/rei.png")] for paths in character.animations.values())
+        assert character.height() == 160
+        assert len(character.animations) == 11
+        assert all(len(paths) == 4 for paths in character.animations.values())
+        from ui.mascot_atlas import verify_atlas
+        assert verify_atlas()["animation_groups"] == 5
+        from ui.mascot_preview import MascotPreview
+        preview = MascotPreview()
+        for index in range(5):
+            preview.selector.setCurrentIndex(index)
+            preview.reset()
+            preview.advance()
+            assert preview.index == 1 and preview.timer.isActive()
+        preview.done(0)
+        assert not preview.timer.isActive()
+        preview.deleteLater()
+        character.frame_index = 0
+        character.update_frame()
+        open_eyes = character.label.pixmap().toImage()
+        character.frame_index = 1
+        character.update_frame()
+        assert character.label.pixmap().toImage() != open_eyes, "Blink frame did not change"
+        character.frame_index = 0
+        character.update_frame()
         assert character.label.pixmap() is not None
         from ui.tray_icon import SystemTrayIcon
         tray = SystemTrayIcon(QIcon(str(ROOT / "desktop/icon.png")))

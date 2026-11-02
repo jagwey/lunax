@@ -218,3 +218,22 @@ master ve 4 sütun × 5 satır, 20 kare atlas ImageGen ile hazırlandı. Henüz
 Yeni maskotu 1.1.3'te bağlayın; 1.1.2 dosyalarını/sürüm etiketini değiştirmeyin.
 Animasyonlar: idle/blink, walk, talk, think, sleep. Uygulama entegrasyonu ve
 gerçek kare geçişi henüz doğrulanmadan tamamlandı denmemeli.
+
+## 1.1.3 maskot entegrasyonu
+
+Kullanıcının referansı temelinde tam boy saydam maskot, portre ve 20 kare atlas
+uygulamaya bağlandı. Beş grup: bekleme/göz kırpma, yürüme, konuşma, düşünme,
+uyku. Altı eski davranış ismi mevcut gruplara eşlenir; 11 isim 11 ayrı çizilmiş
+animasyon demek değildir. PNG kaynakları değiştirilmez; Qt kareleri merkez/tabana
+hizalar. Portre uygulama simgesi ve HUD maskot kartındadır. Kullanıcı panelden
+Animasyonları dene penceresini açabilir. Varsayılan sprite yüksekliği 160 px.
+Özel karakter paketleri ve eski robot yedeği korunur.
+
+Yerel gerçek Qt önizlemesi: 20 karenin tamamı saydam, her grupta dört ayrı kare;
+beş önizleme durumu ve 1024x700 HUD çakışma kontrolü başarılı. 65 kaynak testi:
+64 başarılı, Windows symlink testi atlandı. Derlenmiş 1.1.3 paket henüz bekleniyor.
+
+Kurulu 1.1.1 → 1.1.2 gerçek otomatik güncelleme başarılı: GitHub latest metadata,
+önceden indirilen doğrulanmış installer önbelleği, sessiz kurulum, yeni GUI'nin
+60.203 saniye/59 heartbeat gözlemi, sıfır hata ve temiz çıkış. Ağdan önbelleksiz
+indirme önceki ayrı testte doğrulandı. Yerel uygulama artık 1.1.2.

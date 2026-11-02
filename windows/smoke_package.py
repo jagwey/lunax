@@ -24,6 +24,11 @@ def probe(executable: Path, directory: Path):
     if hand_report.exists():
         print(hand_report.read_text(), flush=True)
     assert hand_result.returncode == 0 and json.loads(hand_report.read_text())["ok"] is True
+    mascot_report = directory / "mascot.json"
+    mascot_result = subprocess.run([str(executable), "--rei-mascot-self-test", str(mascot_report)], timeout=90)
+    if mascot_report.exists():
+        print(mascot_report.read_text(), flush=True)
+    assert mascot_result.returncode == 0 and json.loads(mascot_report.read_text())["ok"] is True
     report = directory / "startup.json"
     env = {**os.environ, "REI_APP_DATA_DIR": str(directory / "data"),
            "ARI_SMOKE_SECONDS": "8", "ARI_SMOKE_REPORT": str(report),

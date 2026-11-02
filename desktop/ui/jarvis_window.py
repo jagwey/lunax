@@ -156,6 +156,8 @@ class JarvisWindow(QMainWindow):
         self.transcript.appendPlainText("Sen: " + text + "\n")
         self.send_button.setEnabled(False)
         self.reactor.active = True
+        if self.character:
+            self.character.thinking_signal.emit(True)
         self.badge.setText("●  Görev yürütülüyor")
         worker = TextInterfaceThread(self.ai_assistant, text)
         self.workers.add(worker)
@@ -168,6 +170,8 @@ class JarvisWindow(QMainWindow):
         self.workers.discard(worker)
         self.send_button.setEnabled(True)
         self.reactor.active = False
+        if self.character:
+            self.character.thinking_signal.emit(False)
         self.badge.setText("●  Komut bekleniyor")
         self.progress.setText("Görev yanıtı alındı")
         worker.deleteLater()

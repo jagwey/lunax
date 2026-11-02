@@ -22,6 +22,10 @@ def run():
             result = hands.process(np.zeros((128, 128, 3), dtype=np.uint8))
         Path(sys.argv[2]).write_text(json.dumps({"ok": True, "hands": len(result.multi_hand_landmarks or [])}), encoding="utf-8")
         return 0
+    if len(sys.argv) == 3 and sys.argv[1] == "--rei-mascot-self-test":
+        from ui.mascot_atlas import verify_atlas
+        Path(sys.argv[2]).write_text(json.dumps(verify_atlas()), encoding="utf-8")
+        return 0
     from Main import main
     return main()
 
@@ -30,7 +34,7 @@ if __name__ == "__main__":
         code = run()
     except Exception:
         error = traceback.format_exc()
-        if len(sys.argv) == 3 and sys.argv[1] == "--rei-hand-self-test":
+        if len(sys.argv) == 3 and sys.argv[1] in {"--rei-hand-self-test", "--rei-mascot-self-test"}:
             Path(sys.argv[2]).write_text(json.dumps({"ok": False, "error": error}), encoding="utf-8")
         else:
             folder = Path(os.environ.get("REI_APP_DATA_DIR") or str(Path(os.environ["APPDATA"]) / "REI")) / "logs"

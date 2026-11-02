@@ -12,11 +12,12 @@
 
 # REI
 
-**JARVIS görünümünde veya masaüstündeki piksel robotunla kullanabileceğin Türkçe Windows asistanı.**
+**JARVIS görünümünde veya masaüstündeki piksel karakterinle kullanabileceğin Türkçe Windows asistanı.**
 Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-> **Sürüm:** v1.1.2 — Yeni HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
+> **Sürüm:** v1.1.3 hazırlanıyor — Kullanıcının piksel maskotu ve 20 animasyon karesi.
+> **Önceki sürüm:** v1.1.2 — Yeni HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
 > kurulum, el modeli, güncelleme sonrası yeniden açılış ve kaldırma testleri geçti.
 > Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
 > v1.1.0 önceki kaynak sürümüdür. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
@@ -27,21 +28,27 @@ Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu 
 CPU, RAM, disk, ağ hızı ve pil değerleri yerel sistemden okunur; ekran gerçek Qt
 uygulamasıdır. v1.1.2 paket doğrulaması başarılı; v1.1.1 önceki kurulumlu sürümdür.
 
-![REI HUD: canlı saat ve sistem ölçümleri, Türkçe komut alanı, kamera/el kontrolü ve robot geçişi](docs/assets/rei-hud-1.1.2.png)
+![REI HUD: canlı saat ve sistem ölçümleri, Türkçe komut alanı, kamera/el kontrolü ve robot geçişi](docs/assets/rei-hud-1.1.3.png)
 
 ## Neler yapabilirsin?
 
-### JARVIS paneli ve piksel robot
+### JARVIS paneli ve piksel maskot
 
 - Animasyonlu kontrol merkezi, Türkçe menüler, yazılı komut alanı ve görev durumu.
 - v1.1.2 HUD: canlı saat/tarih, gerçek CPU/RAM/disk/ağ/pil göstergeleri. Konum,
   hava veya GPU ölçümü bağlı değilken bu alanlarda uydurma değer gösterilmez.
-- **Robot görünümü** düğmesiyle masaüstü karakterine geçiş. Sistem tepsisindeki
+- **Maskot görünümü** düğmesiyle masaüstü karakterine geçiş. Sistem tepsisindeki
   **JARVIS kontrol paneli** seçeneğiyle panele dönüş.
 - Ayarlar, dosyalar, zamanlanmış görevler ve görev geçmişine hızlı erişim.
 - Görev sonuçlarının REI günlüğüne aktarılması ve tepsi bildirimleri.
 
-<p align="center"><img src="desktop/images/rei.png" width="128" alt="REI için üretilmiş özgün piksel robot"></p>
+<p align="center"><img src="desktop/resources/mascot/master.png" width="180" alt="Kullanıcının seçtiği REI piksel karakteri"></p>
+
+- **5 animasyon, 20 kare:** bekleme/göz kırpma, yürüme, konuşma, düşünme ve uyku.
+- Panelde **Animasyonları dene** ile hareketleri önizle. Görsel önizleme görev çalıştırmaz.
+- Konuşma TTS oynarken, düşünme görev beklerken etkinleşir; hareket halindeki karakterin yürümesini kesmez.
+- Sürükleme/düşme/tırmanma gibi mevcut davranışlar uyumluluk eşlemeleri kullanır; bunlar ayrı çizilmiş animasyon grupları değildir.
+- [Görsel kaynak ve atlas bilgileri](desktop/ASSETS.md).
 
 ### Kamera ve el ile fare kontrolü
 
@@ -122,7 +129,7 @@ Bu komutlar panelde tam eşleşmeyle yerel olarak işlenir. Başlarına `REI `,
 
 - **Kamera:** `kamerayı aç` · `kamerayı kapat`
 - **El ile fare:** `el kontrolünü aç` · `el kontrolünü kapat`
-- **Görünüm:** `robot moduna geç` · `jarvis moduna geç` · `kontrol panelini aç`
+- **Görünüm:** `maskot moduna geç` · `robot moduna geç` · `jarvis moduna geç` · `kontrol panelini aç`
 - **Ayarlar ve dosyalar:** `ayarları aç` · `dosyalarımı aç`
 - **Oyun:** `oyun modunu aç` · `oyun modunu kapat`
 - **Görevler:** `görev geçmişini göster` · `görevleri göster`
@@ -180,7 +187,7 @@ Başarısız bir sürüm otomatik olarak tekrar tekrar denenmez.
 - **Ayarlar ve çalışma verisi:** `%APPDATA%\REI`
 - **Kaynak geliştirme ortamı:** `.rei_runtime` veya açıkça verilmiş `REI_APP_DATA_DIR`
 - Güncelleme ve normal kaldırma kullanıcı ayarlarını elle silmez.
-- Eski Ari veri klasörü otomatik okunmaz. REI özgün robot kullanır; eski karakter çizimleri dağıtılmaz.
+- Eski Ari veri klasörü otomatik okunmaz. REI kullanıcının seçtiği piksel maskotu kullanır; eski karakter çizimleri dağıtılmaz.
 - REI görev köprüsü sınırlı görev meta verisi tutar. Masaüstünün konuşma hafızası ve
   denetim kayıtları kendi ayarlarına tabidir; bütün uygulama için “hiç veri kaydedilmez” iddiası yoktur.
 

@@ -131,12 +131,20 @@ def build_hud(window):
     stop=QPushButton('Kamera ve el kontrolünü durdur');stop.setObjectName('Danger');stop.clicked.connect(w.stop_camera)
     camera.content.addWidget(stop);right_layout.addWidget(camera)
 
-    companion=HudCard('MASAÜSTÜ ROBOTU')
+    companion=HudCard('MASAÜSTÜ MASKOTU')
     companion_row=QHBoxLayout()
-    robot=QLabel();pixmap=QPixmap(ResourceManager.get_bundle_path('images/rei.png'))
+    robot=QLabel();pixmap=QPixmap(ResourceManager.get_bundle_path('resources/mascot/portrait.png'))
     robot.setPixmap(pixmap.scaled(52,52,Qt.KeepAspectRatio,Qt.FastTransformation));companion_row.addWidget(robot)
-    companion_row.addWidget(muted('Aynı asistan.\nİstediğinde robot\ngörünümüne geç.'))
+    companion_row.addWidget(muted('Senin karakterin.\nBekler, düşünür,\nkonuşur ve yürür.'))
     companion.content.addLayout(companion_row)
+    def preview_mascot():
+        from ui.mascot_preview import MascotPreview
+        dialog = MascotPreview(w)
+        dialog.exec()
+        dialog.deleteLater()
+    animation_button=QPushButton('Animasyonları dene')
+    animation_button.clicked.connect(preview_mascot)
+    companion.content.addWidget(animation_button)
     right_layout.addWidget(companion)
     right_layout.addStretch()
     w.camera_scroll=QScrollArea();w.camera_scroll.setWidgetResizable(True)
@@ -149,7 +157,7 @@ def build_hud(window):
     for label,kind,callback in (('Komutlar','commands',lambda:w.command.setFocus()),
                                 ('Ses ayarları','voice',w.open_settings),('Dosyalar','files',w.open_files),
                                 ('Görevler','tasks',w.open_tasks),('Geçmiş','tasks',w.open_history),('Ayarlar','settings',w.open_settings),
-                                ('Robot görünümü','robot',w.show_robot)):
+                                ('Maskot görünümü','robot',w.show_robot)):
         footer.addWidget(quick_action(label,kind,callback))
     footer.addStretch();layout.addLayout(footer)
     bottom=QHBoxLayout();bottom.addWidget(muted(f'REI {__version__}'))

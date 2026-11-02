@@ -364,10 +364,18 @@ class CharacterWidget(QWidget):
         if cached:
             return cached
 
-        if not os.path.exists(path):
-            return None
-
-        image = QImage(path)
+        from rei.mascot import FRAME_MARKER
+        if FRAME_MARKER in path:
+            try:
+                from ui.mascot_atlas import frame_image
+                image = frame_image(path)
+            except (OSError, ValueError, KeyError):
+                logging.exception("REI maskot karesi yüklenemedi")
+                return None
+        else:
+            if not os.path.exists(path):
+                return None
+            image = QImage(path)
         if image.isNull():
             return None
 
@@ -380,9 +388,10 @@ class CharacterWidget(QWidget):
             transform = QTransform().rotate(rotation)
             image = image.transformed(transform, Qt.FastTransformation)
 
+        base_height = 160 if FRAME_MARKER in path else 112
         scaled_image = image.scaled(
-            max(1, int(image.width() * (112 / image.height()) * self.image_scale)),
-            max(1, int(112 * self.image_scale)),
+            max(1, int(image.width() * (base_height / image.height()) * self.image_scale)),
+            max(1, int(base_height * self.image_scale)),
             Qt.KeepAspectRatio,
             Qt.FastTransformation
         )
@@ -454,6 +463,18 @@ class CharacterWidget(QWidget):
         self._reload_animation_set(self._active_images_dir())
 
     def _load_animation_frames(self, images_dir: str) -> dict[str, list[str]]:
+        self._mascot_atlas = False
+        self._mascot_last_animation = None
+        self._mascot_next_at = 0
+        if os.path.normcase(os.path.abspath(images_dir)) == os.path.normcase(os.path.abspath(self._base_images_dir)):
+            try:
+                from ui.mascot_atlas import default_atlas
+                spec, atlas = default_atlas()
+                self._mascot_spec = spec
+                self._mascot_atlas = True
+                return spec.tokens(atlas)
+            except (OSError, ValueError, KeyError):
+                logging.warning("Yeni maskot atlası kullanılamıyor; yedek karakter yükleniyor.")
         mascot = os.path.join(images_dir, "rei.png")
         if os.path.isfile(mascot):
             return {name: [mascot] for name in self._ANIMATION_SPECS}
@@ -647,10 +668,11 @@ class CharacterWidget(QWidget):
     def update_frame(self):
         """현재 프레임 업데이트 (레이아웃 호출 최소화로 최적화)"""
         self._current_head_top_offset = 0
-        if self.current_animation not in self.animations:
+        animation = self._effective_animation()
+        if animation not in self.animations:
             return
             
-        frames = self.animations[self.current_animation]
+        frames = self.animations[animation]
         if not frames:
             return
             
@@ -692,11 +714,35 @@ class CharacterWidget(QWidget):
 
     def next_frame(self):
         """다음 프레임으로 (불필요한 호출 방지)"""
-        if self.current_animation in self.animations:
-            frame_count = len(self.animations[self.current_animation])
+        animation = self._effective_animation()
+        if animation in self.animations:
+            frame_count = len(self.animations[animation])
             if frame_count > 0:
+                if getattr(self, '_mascot_atlas', False):
+                    now = time.monotonic()
+                    if getattr(self, '_mascot_last_animation', None) != animation:
+                        self._mascot_last_animation = animation
+                        self.frame_index = 0
+                        self._mascot_next_at = now + self._mascot_spec.duration(animation, 0) / 1000
+                        self.update_frame()
+                        return
+                    if now < getattr(self, '_mascot_next_at', 0):
+                        return
                 self.frame_index = (self.frame_index + 1) % frame_count
+                if getattr(self, '_mascot_atlas', False):
+                    self._mascot_next_at = now + self._mascot_spec.duration(animation, self.frame_index) / 1000
                 self.update_frame()
+
+    def _effective_animation(self):
+        if not getattr(self, '_mascot_atlas', False):
+            return self.current_animation
+        from rei.mascot import effective_animation
+        try:
+            voice = sys.modules.get('core.VoiceCommand') or sys.modules.get('VoiceCommand')
+            talking = bool(voice and voice.is_tts_playing())
+        except AttributeError:
+            talking = False
+        return effective_animation(self.current_animation, self.is_thinking, talking, self.animations)
 
     def set_animation(self, animation_name):
         """애니메이션 변경 (동일 애니메이션 무시)"""

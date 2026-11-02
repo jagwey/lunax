@@ -5,6 +5,8 @@ INTENTS = {
     "kamerayi ac": "camera_open", "kamerayi kapat": "camera_stop",
     "el kontrolunu ac": "hands_on", "el kontrolunu kapat": "hands_off",
     "robot moduna gec": "robot", "robot gorunumune gec": "robot",
+    "maskot moduna gec": "robot", "maskot gorunumune gec": "robot",
+    "karakter moduna gec": "robot",
     "jarvis moduna gec": "jarvis", "kontrol panelini ac": "jarvis",
     "ayarlari ac": "settings", "dosyalarimi ac": "files",
     "oyun modunu ac": "game_on", "oyun modunu kapat": "game_off",

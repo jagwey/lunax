@@ -16,8 +16,8 @@ ayrı uygulama kimliği/veri klasörü, Ari güncelleme kanalının engellenmesi
 kurulum çalıştırılabilir dosyaları aktarılmamıştır.** Python kurulum yardımcılarının
 kaynakları referans uyumluluğu için bulunur; bu çalışma sırasında çalıştırılmadı.
 
-`desktop/images/rei.png`, `desktop/icon.png` ve `desktop/image.png`, REI için
-üretilmiş aynı özgün robot görselidir. Kaynaklar ve üretim bilgisi:
+`desktop/images/rei.png` önceki özgün robotun yedeğidir. 1.1.3’te simge ve
+varsayılan maskot kullanıcı referansına dayalı ImageGen uyarlamalarıdır. Kaynaklar ve üretim bilgisi:
 [ASSETS.md](desktop/ASSETS.md).
 
 `rei/` altındaki ilk REI çekirdeği ve yeni `desktop/ui/rei_bridge.py` REI kodudur.
