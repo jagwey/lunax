@@ -18,8 +18,10 @@ def probe(executable: Path, directory: Path):
     subprocess.run([str(executable), "--rei-report-version", str(version_report)], check=True, timeout=60)
     assert json.loads(version_report.read_text())["version"] == VERSION
     hand_report = directory / "hands.json"
-    subprocess.run([str(executable), "--rei-hand-self-test", str(hand_report)], check=True, timeout=90)
-    assert json.loads(hand_report.read_text())["ok"] is True
+    hand_result = subprocess.run([str(executable), "--rei-hand-self-test", str(hand_report)], timeout=90)
+    if hand_report.exists():
+        print(hand_report.read_text(), flush=True)
+    assert hand_result.returncode == 0 and json.loads(hand_report.read_text())["ok"] is True
     report = directory / "startup.json"
     env = {**os.environ, "REI_APP_DATA_DIR": str(directory / "data"),
            "ARI_SMOKE_SECONDS": "8", "ARI_SMOKE_REPORT": str(report),
