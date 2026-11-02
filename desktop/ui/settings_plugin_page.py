@@ -170,7 +170,8 @@ class _PluginSettingsPage(QWidget):
         vbox.addStretch()
 
         self._refresh_plugin_list()
-        self._refresh_marketplace_list()
+        # REI: opening settings must not start an unsolicited network worker.
+        self.marketplace_status_label.setText("Listeyi yüklemek için Ara veya Listeyi yenile'yi seçin.")
         self._refresh_skill_list()
 
     # ── 플러그인 목록 ──────────────────────────────────────────────────────────

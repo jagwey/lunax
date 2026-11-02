@@ -18,6 +18,7 @@
   "theme/sunset.json",
   "ui/character_widget.py",
   "ui/settings_dialog.py",
+  "ui/settings_plugin_page.py",
   "ui/settings_tts_page.py",
   "ui/speech_bubble.py",
   "ui/theme.py",

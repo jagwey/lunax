@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import traceback
+import faulthandler
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +14,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 
 def main():
+    faulthandler.enable(file=sys.__stderr__)
     with tempfile.TemporaryDirectory() as directory:
         os.environ["REI_APP_DATA_DIR"] = directory
         from PySide6.QtWidgets import QApplication
@@ -57,12 +59,15 @@ def main():
         tab_names = [settings.tabs.tabText(i) for i in range(settings.tabs.count())]
         assert "Yapay zekâ ayarları" in tab_names, tab_names
         settings.show()
+        QTimer.singleShot(1500, app.quit)
+        app.exec()
         app.processEvents()
         artifacts = ROOT / "ui-artifacts"
         artifacts.mkdir(exist_ok=True)
         settings.grab().save(str(artifacts / "rei-turkce-ayarlar.png"))
         character.grab().save(str(artifacts / "rei-karakter.png"))
         settings.reject()
+        print("Settings workers stopped", flush=True)
         settings.deleteLater()
         character.cleanup()
         character.close()
@@ -71,9 +76,11 @@ def main():
         for widget in (settings, character, tray):
             if shiboken6.isValid(widget):
                 shiboken6.delete(widget)
+        print("Widgets released", flush=True)
         app.quit()
         app.processEvents()
         shiboken6.delete(app)
+        print("Qt released", flush=True)
         print("Turkish menu, settings, voice selection and original mascot: OK")
     print("Temporary runtime cleanup: OK", flush=True)
 

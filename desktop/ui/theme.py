@@ -24,7 +24,7 @@ _BASE_FONT_SIZES = {
 
 _DEFAULT_THEME_DATA: Dict[str, object] = {
     "id": "default",
-    "name": "기본 블루",
+    "name": "REI Mavi",
     "font_family": "Segoe UI",
     "colors": {
         "primary": "#4a90e2",
