@@ -10,6 +10,8 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from rei.update_helper import wait_for_parent
 VERSION = json.loads((ROOT / "desktop/resources/build_info.json").read_text())["version"]
 
 
@@ -71,6 +73,9 @@ def main():
         assert report.is_file(), "Updater did not restart the GUI"
         restarted = json.loads(report.read_text())
         assert restarted.get("gui_ready") and restarted.get("clean_exit"), restarted
+        # The report is written just before interpreter shutdown. Wait for the
+        # restarted process to release its log handles before cleaning Temp.
+        wait_for_parent(int(restarted["pid"]))
         assert not (directory / "update-error.txt").exists()
         print("Real updater: hash verification, parent wait, reinstall and GUI restart: OK")
     subprocess.run([str(installed.parent / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
