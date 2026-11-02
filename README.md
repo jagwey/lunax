@@ -16,16 +16,16 @@
 Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-> **Sürüm:** v1.1.1 — EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
+> **Sürüm:** v1.1.2 — Yeni HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
 > kurulum, el modeli, güncelleme sonrası yeniden açılış ve kaldırma testleri geçti.
 > Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
 > v1.1.0 önceki kaynak sürümüdür. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
 
-### Yeni HUD — v1.1.2 geliştirme önizlemesi
+### HUD ana ekranı
 
 Şehir arka planı, camgöbeği cam paneller, canlı saat ve animasyonlu merkez.
 CPU, RAM, disk, ağ hızı ve pil değerleri yerel sistemden okunur; ekran gerçek Qt
-uygulamasıdır. v1.1.2 paket doğrulaması sürüyor; v1.1.1 kararlı sürüm kullanılabilir.
+uygulamasıdır. v1.1.2 paket doğrulaması başarılı; v1.1.1 önceki kurulumlu sürümdür.
 
 ![REI HUD: canlı saat ve sistem ölçümleri, Türkçe komut alanı, kamera/el kontrolü ve robot geçişi](docs/assets/rei-hud-1.1.2.png)
 
@@ -212,7 +212,7 @@ flowchart TD
 **Yerelde doğrulandı:** kaynak testleri, Türkçe arayüz görüntüleri, gerçek full el
 modeli çıkarımı, fiziksel kameradan 36 kare, JARVIS açılışı ve temiz kapanış düzeltmesi.
 Son Windows paketinde EXE, gerçek el çıkarımı, kurulum, updater ile yeniden açılış
-ve kaldırma testleri de [başarılı](https://github.com/jagwey/rei/actions/runs/41527779984).
+ve kaldırma testleri de [başarılı](https://github.com/jagwey/rei/actions/runs/41535154115).
 
 **Ek yapılandırma veya doğrulama gerekiyor:** gerçek el ile hedefleme/tıklama kalitesi,
 Türkçe ses kalitesi, API/model sağlayıcıları, mail OAuth, oyun/FPS ölçümü.

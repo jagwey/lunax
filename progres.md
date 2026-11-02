@@ -47,8 +47,9 @@ kullanılır; Ari'nin orijinal karakteri ve maid/romantik kişiliği istenmiyor.
   inference ve GUI smoke başarılı (8.36 sn, 7 heartbeat, 0 hata, temiz çıkış).
   GitHub latest API digest'i yerel installer SHA-256 ile eşleşti; updater'ın
   gerçek yayımlanmış sürümü bulma ve kurulum dosyasını doğrulama yolu da geçti.
-- **v1.1.2 geliştirme:** kullanıcının verdiği görsele göre şehir arka planlı,
-  camgöbeği HUD ana ekranı. Henüz yayımlanmadı; 1.1.1 kararlı sürüm korunur.
+- **v1.1.2 paket hazır:** şehir arka planlı, camgöbeği HUD ana ekranı.
+  [Doğrulama](https://github.com/jagwey/rei/actions/runs/41535154115) başarılı;
+  release yüklemesi sürüyor. 1.1.1 kararlı sürüm korunur.
 
 ## Kullanıcı yetkisi ve yerel durum
 
@@ -197,3 +198,23 @@ checkpoint'tir; son release için küçük pencere düzeltmesini içeren build k
 Yeni HUD fotoğrafı, saati, yüzdeleri resme gömülü bir mockup değildir; arka plan
 statiktir, kontroller ve ölçümler native Qt'dir. Kullanıcı maskotun görselini
 kendisinin göndereceğini tekrar belirtti; animasyon işi görsel geldikten sonra yapılacak.
+
+Sonuç: `41533463245` gerçek portable/kurulu EXE ve updater açılışlarını geçti;
+testin geçici klasör temizliği yeniden açılan süreç bitmeden başladığından dosya
+kilidi hatası aldı. `windows/smoke_package.py` artık rapordaki PID'nin bitmesini
+bekler. Aynı installer yeniden derlenmeden `41535154115` ile doğrulandı; tüm
+kontroller ve kaldırma başarılı. Portable yalnızca bu installer'dan çıkan
+`REI.exe` + `_internal` dosyalarıdır, uninstaller/kurulum kaydı dahil değildir.
+Installer SHA-256: `a0d01b53e741477c8179308015c72efc6101fc676df057bb7f4272389fa27f7a`.
+GitHub gerçek HTTPS indirme/redirect/boyut/SHA kontrolü 1.1.1 asset'i ile yerelde
+ayrıca geçti (334482540 bayt, 91.47 sn). Bu dosya testinde API/model çalıştırılmadı.
+
+## Kullanıcının piksel karakteri geldi — sonraki sürüm
+
+Kullanıcı beyaz/kırmızı saçlı, kırmızı gözlü, siyah-kırmızı kıyafetli piksel
+karakteri gönderdi ve uygulamaya göre düzenleme yetkisi verdi. Tam boy saydam
+master ve 4 sütun × 5 satır, 20 kare atlas ImageGen ile hazırlandı. Henüz
+1.1.2'ye dahil edilmedi; bu release doğrulanmış HUD checkpoint'idir.
+Yeni maskotu 1.1.3'te bağlayın; 1.1.2 dosyalarını/sürüm etiketini değiştirmeyin.
+Animasyonlar: idle/blink, walk, talk, think, sleep. Uygulama entegrasyonu ve
+gerçek kare geçişi henüz doğrulanmadan tamamlandı denmemeli.

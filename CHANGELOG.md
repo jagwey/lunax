@@ -1,5 +1,19 @@
 # Sürüm geçmişi
 
+## 1.1.2 — 3 Kasım 2026
+
+- Şehir arka planlı, camgöbeği native Qt HUD ana ekranı ve animasyonlu merkez.
+- Canlı Türkçe saat/tarih ve gerçek CPU, RAM, disk, ağ, pil göstergeleri.
+- Kamera/komut/model/erişim kontrolleri ve alt hızlı eylemler korunur.
+- 1024x700 pencerede komut alanı/reaktör çakışması düzeltildi.
+- Oyun modunda animasyon yavaşlatılır; kamera kapalı kalır.
+- Güncelleme testi, geçici dosyaları temizlemeden önce yeniden açılan sürecin
+  gerçekten bitmesini bekler. Aynı immutable installer yeniden doğrulandı.
+- Gerçek EXE/installer/el modeli/updater/yeniden açılış/kaldırma doğrulaması başarılı.
+
+Bu sürüm mevcut robotu içerir. Kullanıcının sonradan sağladığı piksel karakterin
+animasyon entegrasyonu sonraki sürümde hazırlanır.
+
 ## 1.1.1 — 3 Kasım 2026
 
 - Türkçe per-user Windows installer ve portable EXE paketi.
