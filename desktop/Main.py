@@ -313,6 +313,8 @@ def register_background_learning_tasks(scheduler) -> None:
     )
 
 def start_performance_warmups() -> None:
+    if not ConfigManager.get("embedding_warmup_enabled", False):
+        return
     try:
         from agent.embedder import get_embedder
         get_embedder().warmup_async()
@@ -564,10 +566,7 @@ def main():
             app.setWindowIcon(QIcon(icon_path))
 
         # 최초 실행 시 CosyVoice 설치 여부 확인
-        try:
-            check_cosyvoice_first_run(app)
-        except Exception as exc:
-            logging.warning("CosyVoice 첫 실행 확인을 건너뜁니다: %s", exc)
+        # Optional model engines are installed only from an explicit settings action.
 
         # AI 어시스턴트 초기화
         ai_assistant = get_ai_assistant()
@@ -782,7 +781,7 @@ def main():
 
         if is_release_build():
             from core.VoiceCommand import is_game_mode, is_tts_playing
-            from core.update_checker import UpdateChecker
+            from core.update_checker_rei import UpdateChecker
 
             def _is_update_notice_busy() -> bool:
                 command_thread = getattr(ari_core, "command_thread", None)

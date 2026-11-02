@@ -15,3 +15,6 @@ screenshots/
 .rei_runtime/
 .ari_runtime/
 *.mo
+release/
+dist-helper/
+ui-artifacts/

@@ -63,7 +63,8 @@ class TurkishDesktopTests(unittest.TestCase):
             self.assertEqual(settings["speech_language"], "tr-TR")
             self.assertEqual(settings["edge_tts_voice"], "tr-TR-AhmetNeural")
             self.assertFalse(settings["llm_prewarm_enabled"])
-            self.assertFalse(settings["update_check_enabled"])
+            self.assertTrue(settings["update_check_enabled"])
+            self.assertTrue(settings["auto_update_enabled"])
             self.assertFalse(settings["local_decision_engine_enabled"])
             self.assertNotIn("메이드", settings["personality"])
 

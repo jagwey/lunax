@@ -1,0 +1,97 @@
+# REI — Devralma ve ilerleme kaydı
+
+Son güncelleme: 2 Kasım 2026. Kullanıcı: Jagwey. Depo: https://github.com/jagwey/rei
+
+## Kullanıcının istediği ürün
+
+Windows 11 üzerinde Türkçe kişisel bilgisayar asistanı. Kullanıcı kod yazdırmak
+yerine günlük dosya/uygulama/mail/GitHub işlerini yürütmek, Claude Code'a görev
+devretmek ve tamamlanınca bildirim almak istiyor. El kontrolü, oyun modu ve
+gelecekte Qwen3-14B/API hibrit kullanım hedefleniyor. Nötr piksel robot karakter
+kullanılır; Ari'nin orijinal karakteri ve maid/romantik kişiliği istenmiyor.
+
+## Kaynak ve mevcut mimari
+
+- `desktop/`: Ari VoiceCommand'un MIT lisanslı gerçek uygulama kaynağı;
+  kaynak commit `766807a68e6552000dc15df3abc0ed67830e3ddf`.
+- `rei/`: önce yazılan bağımsız görev, izin, dosya, Claude ve model çekirdeği.
+- `desktop/ui/rei_bridge.py`: Ari görev sonuçlarını REI günlüğüne ve bildirime bağlar.
+- `rei/updates.py`: yalnızca jagwey/rei GitHub Releases için sürüm/asset doğrulama,
+  boyut ve SHA-256 kontrolü, indirme ve updater başlatma.
+- `rei/update_helper.py`: ayrı küçük EXE; ana süreç kapanınca hash'i yeniden
+  kontrol eder, per-user kurulum dosyasını çalıştırır ve REI'yi yeniden başlatır.
+- `desktop/core/update_checker_rei.py`: Qt güncelleme kontrolü, boşta/oyun denetimi.
+  Eski `core/update_checker.py` upstream referansıdır; canlı uygulama onu kullanmaz.
+- `windows/`: PyInstaller + Inno Setup build ve gerçek paket smoke kontrolleri.
+- `third_party/ari/`: MIT lisansı, orijinal dosya SHA kayıtları ve değiştirilen dosyalar.
+
+## Sürümler
+
+- **v1.1.0 yayımlandı:** kaynak kod sürümü; EXE içermez. Türkçe arayüz ve robot
+  uzak Windows GUI testinde doğrulandı. Kaynakta 37 test, yerelde 36 başarılı,
+  symlink yetkisi gerektiren 1 atlama; seçilen 13 upstream testi ayrıca geçti.
+- **v1.1.1 üzerinde çalışılıyor:** EXE, Türkçe per-user installer, GitHub otomatik
+  güncelleme ve bu devralma belgesi. Tamamlanınca bu bölüme gerçek build/run/release
+  bağlantıları ve yerel kurulum sonucu yazılmalıdır. Paket üretilmeden tamamlandı denmemeli.
+
+## Kullanıcı yetkisi ve yerel durum
+
+İlk istek laptopa kurulum yapmamaktı. Sonraki açık isteği EXE üretmek, kurulum
+yapmak ve denemek oldu; REI kurulumuna artık izin var. Paket önce uzak GitHub
+Windows runner'ında üretilir/test edilir. Mevcut bilgisayara geliştirme bağımlılığı,
+Ollama veya büyük model kurmayın; normal REI installer'ı yeterlidir.
+
+Kullanıcının açık isteğiyle orijinal **Ari 1.4.0**, kayıtlı
+`C:\Program Files\Ari\unins000.exe` üzerinden kaldırıldı. Ari.exe ve Uninstall
+kaydı artık bulunmuyor. REI kaynakları korunuyor. Eski kişisel AppData verileri
+elle silinmedi.
+
+## Paket/güncelleme kuralları
+
+- Per-user hedef: `%LOCALAPPDATA%\Programs\REI`; yönetici izni istemez.
+- Kullanıcı verileri: `%APPDATA%\REI`; kaldırma/güncelleme bu verileri silmez.
+- Model ağırlıkları paketlenmez. Açılışta model ısıtma/otomatik CosyVoice kurulum
+  sorusu kapalıdır. Türkçe çevrimiçi Edge TTS ve Google STT varsayılandır.
+- Otomatik kontrol ve kurulum ayarlardan kapatılabilir. Yalnızca kararlı sürüm,
+  beklenen `REI-Setup-X.Y.Z.exe` adı ve GitHub SHA-256 digest'i kabul edilir.
+- Kaynak-only sürümler ve eksik upload'lar güncelleme sayılmaz. Düşük/eşit sürüm
+  uygulanmaz. Oyun/görev sırasında kurulum ertelenir; başarısız bir sürüm otomatik
+  olarak tekrar tekrar kurulmaz. Portable kopya otomatik kuruluma dönüşmez.
+- İmzalama sertifikası yapılandırılmış değildir; imzalı paket iddiasında bulunmayın.
+- Her yeni sürümde Python/masaüstü/build metadata sürümlerini birlikte artırın,
+  gerçek installer build/smoke başarılı olunca Release yayımlayın. Kaynak tag'ini
+  geriye dönük başka commit'e taşımayın. Aynı version'ın binary'sini sessizce değiştirmeyin.
+
+## Test ve doğrulama
+
+```powershell
+python -m unittest discover -s tests -v
+python -m compileall -q desktop rei windows
+python -m rei desktop --check
+```
+
+GitHub `Core tests`: Windows/Linux Python 3.11/3.12 ve ayrı Qt GUI testi.
+`Windows installer build`: elle tetiklenir; paketleri yalnızca runner'a kurar,
+updater/main EXE üretir, installer üretir, gerçek EXE açılış/kapanış, kurulum,
+kurulu EXE ve kaldırma testlerini yapar. Başarısız logların gerçek sebebini çözün;
+testi geçsin diye hata kontrollerini kaldırmayın.
+
+Qt offscreen Windows testinde sistem fontu elle kayıt edilir; aksi halde ekran
+görüntüsü kutucuklarla dolabilir. Ayarlar açılırken otomatik marketplace ağ işçisi
+başlatmayın; kullanıcı Ara/Yenile düğmesini kullanır. Kaynak dosyalar UTF-8'dir.
+
+## Tamamlanmamış ürün işleri
+
+Claude adaptörü henüz sesli araç listesine bağlı değil; kaynakta var olması canlı
+entegrasyon değildir. UFO ve RTMPose henüz entegre değil. Gerçek Türkçe ses kalitesi,
+el kontrolü, OAuth hesap akışları ve oyun/FPS ölçümü tamamlanmadı. Ari'nin yürütücüsü
+kendi izin katmanını kullanır; ilk REI Engine bütün Ari araçlarının evrensel güvenlik
+kapısı değildir. Model/API bağlanmadan doğal dil sohbeti hazır sayılmaz.
+
+## Devralacak yapay zekâ için
+
+Önce git durumu ve bu belgeyi okuyun; kullanıcının değişikliklerini koruyun.
+Lisans kontrolü olmadan kod/model/karakter görseli kopyalamayın. Yeni sürüm, test
+sonucu, engel ve sonraki adımı buraya kısa ve doğrulanmış biçimde işleyin.
+API anahtarı/Discord token/SSH anahtarı istemeyin, kaydetmeyin veya çıktılamayın.
+Türkçe yanıt verin. Kullanıcı açıkça istemedikçe yeni sohbet veya alt ajan açmayın.

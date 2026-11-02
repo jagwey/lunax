@@ -119,7 +119,7 @@
   "telegram_allowed_chat_ids": [],
   "telegram_poll_timeout_seconds": 25,
   "agent_dashboard_enabled": true,
-  "update_check_enabled": false,
+  "update_check_enabled": true,
   "update_channel": "stable",
   "install_options_stamp": "",
   "install_options_off": "",
@@ -130,5 +130,7 @@
   "image_generation_enabled": false,
   "image_gen_provider": "openai",
   "language": "tr",
-  "speech_language": "tr-TR"
+  "speech_language": "tr-TR",
+  "auto_update_enabled": true,
+  "embedding_warmup_enabled": false
 }

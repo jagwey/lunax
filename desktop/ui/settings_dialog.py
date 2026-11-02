@@ -19,7 +19,7 @@ from PySide6.QtGui import QFont
 from core.app_version import compare_versions, get_build_info
 from core.activity_monitor import refresh_activity_monitor
 from core.config_manager import ConfigManager
-from core.update_checker import get_update_status
+from core.update_checker_rei import get_update_status
 from core.custom_llm_providers import is_custom_secret_key
 from i18n.translator import _, set_language, get_language
 from ui.theme import (
@@ -484,8 +484,12 @@ class SettingsDialog(QDialog):
         )
         self.update_check_enabled.setEnabled(self.update_checker is not None)
         layout.addWidget(self.update_check_enabled)
+        self.auto_update_enabled = QCheckBox("Yeni sürümü otomatik indir ve REI boşta olduğunda kur")
+        self.auto_update_enabled.setChecked(self.settings.get("auto_update_enabled", True) is True)
+        self.auto_update_enabled.setEnabled(self.update_checker is not None)
+        layout.addWidget(self.auto_update_enabled)
         network_notice = QLabel(
-            _("자동 확인은 GitHub에서 버전 정보만 받고, 개인 식별 정보는 보내지 않습니다.")
+            "Yalnızca jagwey/rei GitHub sürümleri kullanılır. Kurulum dosyasının SHA-256 değeri doğrulanır. Oyun veya görev sırasında kurulum bekler."
         )
         network_notice.setWordWrap(True)
         layout.addWidget(network_notice)
@@ -531,6 +535,8 @@ class SettingsDialog(QDialog):
             self.update_status_label.setText(message.format(version=pending_version))
         elif status.get("skipped_version"):
             self.update_status_label.setText(_("이 버전을 건너뛰었습니다."))
+        elif status.get("last_error"):
+            self.update_status_label.setText(str(status["last_error"]))
         elif status.get("last_checked_at"):
             self.update_status_label.setText(_("새 업데이트가 없습니다."))
         else:
@@ -545,7 +551,7 @@ class SettingsDialog(QDialog):
         if not isinstance(notes_url, str) or not notes_url:
             if build_info.get("channel") in {"stable", "beta"}:
                 notes_url = (
-                    "https://github.com/DO0OG/Ari-VoiceCommand/releases/tag/v"
+                    "https://github.com/jagwey/rei/releases/tag/v"
                     f"{build_info['version']}"
                 )
         try:
@@ -821,6 +827,7 @@ class SettingsDialog(QDialog):
             "speech_bubble_font_family": self.bubble_font_input.text().strip(),
             "language": self.lang_combo.currentData(),
             "update_check_enabled": self.update_check_enabled.isChecked(),
+            "auto_update_enabled": self.auto_update_enabled.isChecked(),
 
             # 활동 반응
             "activity_idle_reaction_enabled": self.activity_idle_checkbox.isChecked(),
@@ -857,7 +864,7 @@ class SettingsDialog(QDialog):
         except (OSError, RuntimeError, TypeError, ValueError) as exc:
             logging.debug("활동 설정 적용을 건너뜁니다: %s", exc)
 
-        if "update_check_enabled" in self.changed_keys and self.update_checker:
+        if {"update_check_enabled", "auto_update_enabled"} & self.changed_keys and self.update_checker:
             self.update_checker.settings_changed()
 
         if "embedding_remote_enabled" in self.changed_keys:

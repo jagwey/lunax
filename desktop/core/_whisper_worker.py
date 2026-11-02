@@ -26,7 +26,7 @@ WORKER_SELF_TEST_ARGUMENT = "--ari-whisper-worker-self-test"
 def normalize_language(language: str = "ko") -> str:
     """faster-whisper에서 지원하는 음성 언어 태그를 정규화한다."""
     value = str(language or "ko").strip().lower().replace("_", "-").split("-", 1)[0]
-    return value if value in {"ko", "en", "ja"} else "ko"
+    return value if value in {"tr", "ko", "en", "ja"} else "tr"
 
 
 def _is_bundled_executable() -> bool:
