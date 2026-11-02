@@ -2,11 +2,11 @@
 import math
 import os
 from pathlib import Path
-from PySide6.QtCore import Qt, QTimer, QRectF, Signal, Slot
+from PySide6.QtCore import Qt, QTimer, QRectF, Signal, Slot, QEvent
 from PySide6.QtGui import QColor, QPainter, QPen, QFont, QPixmap
 from PySide6.QtWidgets import (QMainWindow, QWidget, QFrame, QLabel, QPushButton, QVBoxLayout,
     QHBoxLayout, QGridLayout, QLineEdit, QPlainTextEdit, QCheckBox, QSpinBox, QSlider, QMessageBox,
-    QScrollArea, QLayout)
+    QScrollArea, QLayout, QApplication)
 from core.config_manager import ConfigManager
 from core.resource_manager import ResourceManager
 from rei import __version__
@@ -77,6 +77,7 @@ class JarvisWindow(QMainWindow):
         self.camera = None
         self.workers = set()
         self.shutting_down = False
+        QApplication.instance().installEventFilter(self)
         self.camera_command.connect(self.handle_camera_command)
         self.game_changed.connect(self.handle_game_change)
         self.presentation_command.connect(lambda mode: self.show_robot() if mode == "robot" else self.show_center())
@@ -386,6 +387,13 @@ class JarvisWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
         ConfigManager.set_value("presentation_mode", "jarvis")
+
+    def eventFilter(self, watched, event):
+        # Qt sends Quit before closing top-level windows. Accept those closes;
+        # a normal title-bar close still switches to the desktop robot.
+        if watched is QApplication.instance() and event.type() == QEvent.Quit:
+            self.shutting_down = True
+        return super().eventFilter(watched, event)
 
     def closeEvent(self, event):
         if not self.shutting_down:

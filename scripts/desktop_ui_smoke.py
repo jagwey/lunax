@@ -81,6 +81,15 @@ def main():
         assert command_center.camera_scroll.verticalScrollBar().maximum() > 0
         command_center.show_robot()
         assert not command_center.isVisible()
+        command_center.show_center()
+        quit_watchdog = QTimer()
+        quit_watchdog.setSingleShot(True)
+        quit_watchdog.timeout.connect(lambda: app.exit(23))
+        quit_watchdog.start(2000)
+        QTimer.singleShot(0, app.quit)
+        quit_result = app.exec()
+        quit_watchdog.stop()
+        assert quit_result == 0 and command_center.shutting_down, "Application Quit was blocked by robot-mode close handling"
         command_center.cleanup()
         command_center.deleteLater()
         settings.reject()
