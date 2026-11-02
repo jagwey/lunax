@@ -39,11 +39,16 @@ kullanılır; Ari'nin orijinal karakteri ve maid/romantik kişiliği istenmiyor.
 - **v1.1.0 yayımlandı:** kaynak kod sürümü; EXE içermez. Türkçe arayüz ve robot
   uzak Windows GUI testinde doğrulandı. Kaynakta 37 test, yerelde 36 başarılı,
   symlink yetkisi gerektiren 1 atlama; seçilen 13 upstream testi ayrıca geçti.
-- **v1.1.1 üzerinde çalışılıyor:** EXE, Türkçe per-user installer, GitHub otomatik
+- **v1.1.1 yayımlandı:** EXE, Türkçe per-user installer, GitHub otomatik
   güncelleme, JARVIS paneli, ayrıntılı el/kamera kontrolü ve bu devralma belgesi.
   Kullanıcı bu ek kapsamı ilk binary build sürerken açıkça istedi.
-  Tamamlanınca bu bölüme gerçek build/run/release
-  bağlantıları ve yerel kurulum sonucu yazılmalıdır. Paket üretilmeden tamamlandı denmemeli.
+  [Release](https://github.com/jagwey/rei/releases/tag/v1.1.1), başarılı build
+  `41527779984`. Son installer yerelde kuruldu: version/build commit, gerçek el
+  inference ve GUI smoke başarılı (8.36 sn, 7 heartbeat, 0 hata, temiz çıkış).
+  GitHub latest API digest'i yerel installer SHA-256 ile eşleşti; updater'ın
+  gerçek yayımlanmış sürümü bulma ve kurulum dosyasını doğrulama yolu da geçti.
+- **v1.1.2 geliştirme:** kullanıcının verdiği görsele göre şehir arka planlı,
+  camgöbeği HUD ana ekranı. Henüz yayımlanmadı; 1.1.1 kararlı sürüm korunur.
 
 ## Kullanıcı yetkisi ve yerel durum
 
@@ -164,3 +169,22 @@ masaüstü çalışma kodu değiştirilmedi. Kullanıcının son isteğiyle çiz
 eklendi. GitHub açıklaması ve 9 konu etiketi güncellendi. Yerel dosya bağlantıları,
 SVG XML ve çizimlerin gerçek Qt render'ı doğrulandı. Son installer indirilmesi,
 yerel son kurulum ve release yüklemesi sürüyor; sonuç tamamlanınca buraya eklenmelidir.
+
+## Yeni HUD isteği — 1.1.2
+
+Kullanıcı gece şehri / JARVIS HUD görseli gönderip ana ekranın bu yönde
+geliştirilmesini istedi. `ui/hud_components.py` özgün kesik köşeli cam paneller,
+çerçeve, animasyonlu reaktör ve yerel sistem ölçümlerini sağlar.
+`ui/hud_layout.py` canlı saat/tarih, CPU/RAM/disk/ağ/pil, model/erişim, komut,
+kamera ve alt hızlı eylemleri bağlar. Gerçek ölçüm olmayan hava/konum/GPU
+göstergeleri uydurulmaz. Oyun modu reaktör animasyonunu da yavaşlatır.
+Şehir resmi `resources/hud-city-v1.png`; yerleşik image_gen ile üretildi,
+istem ve kaynak bilgisi `desktop/ASSETS.md` içindedir. Kullanıcı resmi kopyalanmadı.
+
+Maskot için kullanıcı kendi piksel görselini gönderecek; animasyonlarını bizim
+hazırlamamızı istedi. Yeni maskot henüz gelmedi. Mevcut robot geçici olarak korunur;
+gelmeden yeni karakter tasarımı/animasyon tamamlandı denmemeli.
+
+1.1.2 yerel önizlemesi gerçek Qt/kurulu EXE işçisiyle render edildi; 60 kaynak
+testi (59 başarılı/1 symlink atlama) geçti. Yeni HUD GUI/paket testleri ve release
+henüz bekleniyor. 1.1.1'in SHA ve release dosyalarını değiştirmeyin.

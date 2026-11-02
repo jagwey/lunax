@@ -13,3 +13,18 @@ Dosya `images/rei.png`; simge uyumluluğu için aynı dosya `icon.png` ve
 en yakın piksel ölçeklemesiyle gösterir. Dokuz davranış durumu aynı temel görseli
 kullanır; gezinme/sürükleme/düşme hareketleri Ari'nin mevcut widget motorundan
 gelir. Ayrı yürüme, göz kırpma veya konuşma sprite kareleri henüz üretilmedi.
+# HUD şehir arka planı — 1.1.2
+
+`resources/hud-city-v1.png`, REI için yerleşik görsel üretimi aracıyla 3 Kasım
+2026'da üretilmiş özgün arka plandır. Kullanıcının sağladığı HUD görseli tasarım
+referansıdır; mevcut resmin pikselleri projeye kopyalanmadı. Yazılar, paneller,
+saat, göstergeler ve kontroller native Qt bileşenleridir; arka plan resmine gömülü değildir.
+
+Üretim istemi: 16:9, yağmurlu gece şehri; ıslak yolda camgöbeği neon yansımaları,
+merkezî kaçış noktası, koyu cam gökdelenler. Kenarlar gerçek uygulama panellerinin
+okunabilmesi için karanlık ve düşük kontrastlı. Lacivert/siyah/camgöbeği palet.
+Yazı, logo, HUD, harita, insan, yüz, robot, önde araba ve filigran yok.
+
+Maskot kullanıcının göndereceği piksel karakterle değiştirilecek; o zamana kadar
+mevcut özgün REI robotu geçicidir. Yeni maskot henüz alınmadı veya animasyonlanmadı.
+

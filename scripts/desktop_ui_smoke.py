@@ -73,6 +73,13 @@ def main():
         assert command_center.camera is None
         assert not command_center.full_access.isChecked()
         assert not command_center.gesture_enabled.isChecked()
+        assert not command_center.centralWidget().background.isNull(), "HUD background missing"
+        assert len(command_center.clock.text()) == 8 and command_center.clock.text().count(":") == 2
+        assert "%" in command_center.telemetry.bars["cpu"][0].text()
+        command_center.handle_game_change({"enabled": True})
+        assert command_center.reactor.timer.interval() == 180 and command_center.game_button.isChecked()
+        command_center.handle_game_change({"enabled": False})
+        assert command_center.reactor.timer.interval() == 50 and not command_center.game_button.isChecked()
         assert command_center.preview.geometry().bottom() < command_center.camera_button.geometry().top()
         command_center.grab().save(str(artifacts / "rei-jarvis-panel.png"))
         command_center.resize(960, 680)
