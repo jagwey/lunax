@@ -2101,6 +2101,10 @@ class AICommand(FastPathMixin, BaseCommand):
             logging.info("AI tool 실행: %s", name)
 
             handler = self._dispatch.get(name)
+            if handler is not None:
+                from rei.computer_access import authorize_tool
+                if not authorize_tool(name, args):
+                    handler = lambda _args: "İşlem yapılmadı: Tam bilgisayar erişimi kapalı veya bu işlem onaylanmadı. REI panelinden erişim modunu seç."
             if handler:
                 try:
                     result = handler(args)

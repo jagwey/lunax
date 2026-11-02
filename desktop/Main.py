@@ -460,6 +460,7 @@ def main():
     mood_state = None
     app = None
     rei_bridge = None
+    jarvis_window = None
     exit_code = 1
     cleanup_failed = False
 
@@ -522,8 +523,7 @@ def main():
             )
             auto_enabled = bool(ConfigManager.get("activity_auto_game_mode_enabled", False))
             should_enable = (
-                category_reactions_enabled
-                and auto_enabled
+                auto_enabled
                 and activity_monitor.foreground_category in ("game", "video")
             )
             if should_enable and not auto_game_mode_applied and not get_game_mode_state():
@@ -779,6 +779,21 @@ def main():
             # 캐릭터 우클릭 메뉴를 트레이 메뉴와 공유 (플러그인 액션 포함)
             character.set_tray_menu(tray_icon.menu)
 
+        from ui.jarvis_window import JarvisWindow
+        jarvis_window = JarvisWindow(ai_assistant, character,
+            open_settings=tray_icon.open_settings if tray_icon else (lambda: None),
+            open_tasks=tray_icon.open_scheduled_tasks if tray_icon else (lambda: None),
+            open_history=lambda: rei_bridge.show_history() if rei_bridge is not None else None)
+        character.set_text_interface(jarvis_window)
+        if tray_icon:
+            tray_icon.set_text_interface(jarvis_window)
+            tray_icon.add_plugin_menu_action("JARVIS kontrol paneli", jarvis_window.show_center)
+            tray_icon.add_plugin_menu_action("Kamera ve el kontrolünü durdur", jarvis_window.stop_camera)
+        if ConfigManager.get("presentation_mode", "jarvis") == "robot":
+            jarvis_window.show_robot()
+        else:
+            jarvis_window.show_center()
+
         if is_release_build():
             from core.VoiceCommand import is_game_mode, is_tts_playing
             from core.update_checker_rei import UpdateChecker
@@ -787,7 +802,8 @@ def main():
                 command_thread = getattr(ari_core, "command_thread", None)
                 return is_tts_playing() or bool(
                     getattr(command_thread, "is_processing", False)
-                )
+                ) or bool(jarvis_window and (jarvis_window.workers or
+                    (jarvis_window.camera and jarvis_window.camera.isRunning()))) or QApplication.activeModalWidget() is not None
 
             update_checker = UpdateChecker(
                 tray_icon,
@@ -853,8 +869,17 @@ def main():
                     plugin_flush_timer.start(1000)
             return result == QMessageBox.Yes
 
+        # Built-in presentation/camera tools are local and marshal work onto Qt.
+        _register_tool_for_plugin({"type": "function", "function": {
+            "name": "rei_camera_control",
+            "description": "Kamera ve yerel el kontrolünü aç/kapat. Sonuç yalnızca isteğin sıraya alındığını bildirir; kameranın açıldığını panelden doğrulamadan tamamlandı deme.",
+            "parameters": {"type": "object", "properties": {"action": {"type": "string", "enum": ["open", "stop", "hands_on", "hands_off"]}}, "required": ["action"]}}},
+            lambda args: (jarvis_window.camera_command.emit(str(args.get("action", "stop"))) or
+                          "Kamera isteği sıraya alındı. Gerçek kamera durumu REI panelinde gösterilir."))
+
         try:
             plugin_manager = get_plugin_manager()
+            plugin_manager.subscribe_event("on_game_mode_change", jarvis_window.game_changed.emit)
             if cmd_registry and hasattr(cmd_registry, "set_event_emitter"):
                 cmd_registry.set_event_emitter(plugin_manager.emit_event)
             plugin_manager.load_plugins(
@@ -915,6 +940,8 @@ def main():
         logging.info("=== 앱 종료 시작 ===")
         if rei_bridge is not None:
             _cleanup("REI görev köprüsü", rei_bridge.close)
+        if jarvis_window is not None:
+            _cleanup("REI kontrol paneli", jarvis_window.cleanup)
         if smoke_heartbeat_timer is not None:
             _cleanup("스모크 타이머", smoke_heartbeat_timer.stop)
         if update_checker:

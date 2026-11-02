@@ -66,6 +66,18 @@ def main():
         artifacts.mkdir(exist_ok=True)
         settings.grab().save(str(artifacts / "rei-turkce-ayarlar.png"))
         character.grab().save(str(artifacts / "rei-karakter.png"))
+        from ui.jarvis_window import JarvisWindow
+        command_center = JarvisWindow(None, character)
+        command_center.show_center()
+        app.processEvents()
+        assert command_center.camera is None
+        assert not command_center.full_access.isChecked()
+        assert not command_center.gesture_enabled.isChecked()
+        command_center.grab().save(str(artifacts / "rei-jarvis-panel.png"))
+        command_center.show_robot()
+        assert not command_center.isVisible()
+        command_center.cleanup()
+        command_center.deleteLater()
         settings.reject()
         print("Settings workers stopped", flush=True)
         settings.deleteLater()

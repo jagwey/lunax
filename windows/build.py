@@ -14,7 +14,7 @@ VERSION = json.loads((DESKTOP / "resources/build_info.json").read_text())["versi
 
 
 def run(args):
-    subprocess.run(args, cwd=ROOT, check=True)
+    subprocess.run(args, cwd=ROOT, check=True, env={**os.environ, "KMP_DUPLICATE_LIB_OK": "TRUE", "OMP_NUM_THREADS": "1"})
 
 
 def main():
@@ -45,9 +45,11 @@ def main():
                 parts.pop()
             args.extend(["--hidden-import", ".".join(parts)])
     args.extend(["--hidden-import", "VoiceCommand", "--hidden-import", "rei.desktop_events"])
-    for package in ("edge_tts", "ormsgpack", "faster_whisper", "ctranslate2", "onnxruntime", "tokenizers"):
+    for package in ("edge_tts", "ormsgpack", "faster_whisper", "ctranslate2", "tokenizers", "mediapipe"):
         args.extend(["--collect-all", package])
-    for package in ("torch", "torchaudio", "transformers", "sentence_transformers", "easyocr", "matplotlib", "IPython"):
+    args.extend(["--collect-binaries", "onnxruntime", "--collect-data", "onnxruntime"])
+    for package in ("torch", "torchaudio", "transformers", "sentence_transformers", "easyocr", "jax", "jaxlib", "tensorflow", "IPython",
+                    "onnxruntime.quantization", "onnxruntime.transformers", "onnxruntime.tools"):
         args.extend(["--exclude-module", package])
     args.append(str(ROOT / "windows/rei_entry.py"))
     run(args)

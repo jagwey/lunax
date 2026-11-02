@@ -23,6 +23,15 @@ kullanılır; Ari'nin orijinal karakteri ve maid/romantik kişiliği istenmiyor.
 - `desktop/core/update_checker_rei.py`: Qt güncelleme kontrolü, boşta/oyun denetimi.
   Eski `core/update_checker.py` upstream referansıdır; canlı uygulama onu kullanmaz.
 - `windows/`: PyInstaller + Inno Setup build ve gerçek paket smoke kontrolleri.
+- `desktop/ui/jarvis_window.py`: JARVIS tarzı native kontrol paneli, robot/panel
+  geçişi, kamera paneli ve oturumluk tam erişim anahtarı. Varsayılan panel görünümüdür.
+- `desktop/ui/hand_camera.py` + `rei/hands.py`: MediaPipe 0.10.21/OpenCV ile yerel
+  iki el/21 nokta takibi, tık/sürükleme/sağ tık/kaydırma/duraklatma. Kamera ve
+  fare girdisi varsayılan kapalı. F8 global acil durdur; oyun modu kamerayı kapatır.
+- `rei/computer_access.py`: AICommand araç dispatch'inde oturumluk erişim kapısı;
+  silme, e-posta, mevcut dosya üzerine yazma gibi işlemlerde hedefli onay.
+  Bu bir OS sandbox'ı değildir; trusted plugin/legacy hızlı komut yolları ayrı
+  izin mantıklarını korur. Windows hesabının yetkileri aşılmaz.
 - `third_party/ari/`: MIT lisansı, orijinal dosya SHA kayıtları ve değiştirilen dosyalar.
 
 ## Sürümler
@@ -31,7 +40,9 @@ kullanılır; Ari'nin orijinal karakteri ve maid/romantik kişiliği istenmiyor.
   uzak Windows GUI testinde doğrulandı. Kaynakta 37 test, yerelde 36 başarılı,
   symlink yetkisi gerektiren 1 atlama; seçilen 13 upstream testi ayrıca geçti.
 - **v1.1.1 üzerinde çalışılıyor:** EXE, Türkçe per-user installer, GitHub otomatik
-  güncelleme ve bu devralma belgesi. Tamamlanınca bu bölüme gerçek build/run/release
+  güncelleme, JARVIS paneli, ayrıntılı el/kamera kontrolü ve bu devralma belgesi.
+  Kullanıcı bu ek kapsamı ilk binary build sürerken açıkça istedi.
+  Tamamlanınca bu bölüme gerçek build/run/release
   bağlantıları ve yerel kurulum sonucu yazılmalıdır. Paket üretilmeden tamamlandı denmemeli.
 
 ## Kullanıcı yetkisi ve yerel durum
@@ -51,6 +62,9 @@ elle silinmedi.
 - Per-user hedef: `%LOCALAPPDATA%\Programs\REI`; yönetici izni istemez.
 - Kullanıcı verileri: `%APPDATA%\REI`; kaldırma/güncelleme bu verileri silmez.
 - Model ağırlıkları paketlenmez. Açılışta model ısıtma/otomatik CosyVoice kurulum
+- Büyük sohbet/ses modeli ağırlıkları paketlenmez. MediaPipe wheel'in küçük el/palm
+  modelleri paketlenir ve kamera açmadan gerçek inference smoke ile kontrol edilir.
+  Açılışta model ısıtma/otomatik CosyVoice kurulum
   sorusu kapalıdır. Türkçe çevrimiçi Edge TTS ve Google STT varsayılandır.
 - Otomatik kontrol ve kurulum ayarlardan kapatılabilir. Yalnızca kararlı sürüm,
   beklenen `REI-Setup-X.Y.Z.exe` adı ve GitHub SHA-256 digest'i kabul edilir.
@@ -75,6 +89,12 @@ GitHub `Core tests`: Windows/Linux Python 3.11/3.12 ve ayrı Qt GUI testi.
 updater/main EXE üretir, installer üretir, gerçek EXE açılış/kapanış, kurulum,
 kurulu EXE ve kaldırma testlerini yapar. Başarısız logların gerçek sebebini çözün;
 testi geçsin diye hata kontrollerini kaldırmayın.
+
+İlk baseline installer build (`41517995267`, commit `cf8550f`) kullanılmayan
+`onnxruntime.quantization` paketinin PyInstaller collect-all aşamasında native
+çökmesiyle durdu. ONNX Runtime inference için binary/data toplanacak şekilde
+daraltıldı, quantization/transformers/tools dışlandı ve sürüm 1.20.1'e pinlendi.
+Bu sonuç başarılı EXE build olarak raporlanmamalıdır.
 
 Qt offscreen Windows testinde sistem fontu elle kayıt edilir; aksi halde ekran
 görüntüsü kutucuklarla dolabilir. Ayarlar açılırken otomatik marketplace ağ işçisi

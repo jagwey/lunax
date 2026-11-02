@@ -1,0 +1,107 @@
+"""Explicitly started local camera worker. Frames are never saved or uploaded."""
+import sys
+import threading
+import time
+from pathlib import Path
+from PySide6.QtCore import QThread, Signal
+from PySide6.QtGui import QImage
+from rei.hands import HandController
+
+_LIVE_CAMERAS = set()
+
+
+class HandCamera(QThread):
+    frame_ready = Signal(object)
+    status = Signal(str)
+    tracking = Signal(str)
+
+    def __init__(self, camera_index=0):
+        super().__init__()
+        self.camera_index = camera_index
+        self.stop_event = threading.Event()
+        self.control_enabled = False
+        self.controller = HandController()
+        self.mouse_held = False
+
+    def run(self):
+        capture = None
+        mouse = None
+        try:
+            import cv2
+            import mediapipe as mp
+            import pyautogui
+            mouse = pyautogui
+            mouse.FAILSAFE = True
+            mouse.PAUSE = 0
+            for relative in ("modules/hand_landmark/hand_landmark_full.tflite", "modules/palm_detection/palm_detection_full.tflite"):
+                if not (Path(mp.__file__).parent / relative).is_file():
+                    raise RuntimeError("El takip modeli pakette eksik. REI kurulumunu yeniden indir; otomatik model indirilmedi.")
+            capture = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY)
+            capture.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            if not capture.isOpened():
+                raise RuntimeError("Kamera açılamadı. Windows kamera iznini ve kamera seçimini kontrol et.")
+            self.status.emit("Kamera açık • görüntü yalnızca bu bilgisayarda işleniyor")
+            with mp.solutions.hands.Hands(max_num_hands=2, model_complexity=1,
+                    min_detection_confidence=.65, min_tracking_confidence=.65) as hands:
+                while not self.stop_event.is_set():
+                    started = time.monotonic()
+                    if sys.platform == "win32":
+                        import ctypes
+                        if ctypes.windll.user32.GetAsyncKeyState(0x77) & 0x8000:  # F8 emergency stop
+                            self.status.emit("F8 ile kamera ve el kontrolü durduruldu")
+                            break
+                    ok, frame = capture.read()
+                    if not ok:
+                        raise RuntimeError("Kameradan görüntü alınamadı")
+                    frame = cv2.flip(frame, 1)
+                    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                    result = hands.process(rgb)
+                    landmarks = result.multi_hand_landmarks or []
+                    for hand in landmarks:
+                        mp.solutions.drawing_utils.draw_landmarks(frame, hand, mp.solutions.hands.HAND_CONNECTIONS)
+                    points = [(p.x, p.y, p.z) for p in landmarks[0].landmark] if landmarks else None
+                    events = self.controller.update(points, time.monotonic(), enabled=self.control_enabled)
+                    for event in events:
+                        if event.kind == "move":
+                            width, height = mouse.size()
+                            mouse.moveTo(int(event.value[0] * (width - 1)), int(event.value[1] * (height - 1)))
+                        elif event.kind == "click": mouse.click()
+                        elif event.kind == "right_click": mouse.click(button="right")
+                        elif event.kind == "down":
+                            mouse.mouseDown()
+                            self.mouse_held = True
+                        elif event.kind == "up":
+                            mouse.mouseUp()
+                            self.mouse_held = False
+                        elif event.kind == "scroll": mouse.scroll(event.value)
+                        elif event.kind == "paused":
+                            self.tracking.emit("El kontrolü duraklatıldı • yumruğunu tutarak devam et" if event.value else "El kontrolü etkin")
+                    self.tracking.emit(("Duraklatıldı" if self.controller.paused else "El algılandı") if landmarks else "El bekleniyor")
+                    display = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                    h, w, _ = display.shape
+                    self.frame_ready.emit(QImage(display.data, w, h, display.strides[0], QImage.Format_RGB888).copy())
+                    self.stop_event.wait(max(0, 1 / 24 - (time.monotonic() - started)))
+        except Exception as error:
+            self.status.emit(str(error) or "Kamera/el kontrolü başlatılamadı")
+        finally:
+            if mouse is not None and self.mouse_held:
+                try:
+                    mouse.FAILSAFE = False
+                    mouse.mouseUp()
+                except Exception:
+                    pass
+                finally:
+                    mouse.FAILSAFE = True
+            if capture is not None:
+                capture.release()
+
+    def begin(self):
+        _LIVE_CAMERAS.add(self)
+        self.finished.connect(lambda: _LIVE_CAMERAS.discard(self))
+        self.start()
+
+    def stop(self):
+        self.control_enabled = False
+        self.stop_event.set()
+        self.wait(2500)
