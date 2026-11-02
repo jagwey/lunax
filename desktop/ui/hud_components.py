@@ -59,7 +59,7 @@ class HudCard(QFrame):
         heading.setObjectName('HudHeading')
         row.addWidget(heading)
         row.addStretch()
-        corner=QLabel('⌁')
+        corner=QLabel('+')
         corner.setStyleSheet('color:#328da6;font-size:17px')
         row.addWidget(corner)
         self.content.addLayout(row)
@@ -84,7 +84,7 @@ class HudReactor(QWidget):
         super().__init__()
         self.phase=0
         self.active=False
-        self.setMinimumSize(240,225)
+        self.setMinimumSize(200,160)
         self.timer=QTimer(self)
         self.timer.timeout.connect(self.animate)
         self.timer.start(50)

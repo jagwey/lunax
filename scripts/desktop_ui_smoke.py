@@ -81,10 +81,13 @@ def main():
         command_center.handle_game_change({"enabled": False})
         assert command_center.reactor.timer.interval() == 50 and not command_center.game_button.isChecked()
         assert command_center.preview.geometry().bottom() < command_center.camera_button.geometry().top()
+        assert command_center.transcript.geometry().bottom() < command_center.progress.geometry().top()
         command_center.grab().save(str(artifacts / "rei-jarvis-panel.png"))
         command_center.resize(960, 680)
         app.processEvents()
         assert command_center.preview.geometry().bottom() < command_center.camera_button.geometry().top()
+        assert command_center.transcript.geometry().bottom() < command_center.progress.geometry().top()
+        assert command_center.reactor.geometry().bottom() < command_center.console_panel.geometry().top()
         assert command_center.camera_scroll.verticalScrollBar().maximum() > 0
         command_center.show_robot()
         assert not command_center.isVisible()

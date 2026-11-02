@@ -16,7 +16,7 @@ QLabel {color:#c9e9f1;background:transparent;}
 QLabel#HudHeading {color:#7cddf1;font-size:11px;font-weight:600;letter-spacing:1px;}
 QLabel#Muted {color:#7dabbc;font-size:11px;}
 QLabel#MetricValue {color:#6ee5ff;font-size:11px;font-weight:600;}
-QLabel#Clock {color:#c4f2ff;font-family:'Bahnschrift','Segoe UI';font-size:47px;font-weight:600;}
+QLabel#Clock {color:#c4f2ff;font-family:'Bahnschrift','Segoe UI';font-size:42px;font-weight:600;}
 QLabel#Brand {color:#a4eaff;font-size:23px;font-weight:600;letter-spacing:8px;}
 QPushButton {color:#a6e4f6;background:rgba(5,37,54,190);border:1px solid #28677e;border-radius:3px;padding:8px 11px;}
 QPushButton:hover {background:#10475c;border-color:#69d9f2;color:white;}
@@ -82,16 +82,16 @@ def build_hud(window):
     left_scroll.setFixedWidth(257);left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
     left_scroll.viewport().setStyleSheet('background:transparent');columns.addWidget(left_scroll)
 
-    middle=QVBoxLayout();middle.setSpacing(8)
+    middle=QVBoxLayout();middle.setSpacing(6);middle.setSizeConstraint(QLayout.SetMinimumSize)
     w.clock=QLabel();w.clock.setObjectName('Clock');w.clock.setAlignment(Qt.AlignCenter)
     middle.addWidget(w.clock)
     w.date_label=muted('');w.date_label.setAlignment(Qt.AlignCenter);middle.addWidget(w.date_label)
-    middle.addStretch(1)
-    w.reactor=HudReactor();middle.addWidget(w.reactor,2)
-    middle.addStretch(1)
+    w.reactor=HudReactor();w.reactor.setMaximumHeight(280);middle.addWidget(w.reactor,1)
     console=HudCard('KOMUT BAĞLANTISI')
+    w.console_panel=console
+    console.content.setSizeConstraint(QLayout.SetMinimumSize)
     w.transcript=QPlainTextEdit();w.transcript.setReadOnly(True)
-    w.transcript.setMinimumHeight(110);w.transcript.setMaximumHeight(190)
+    w.transcript.setMinimumHeight(64);w.transcript.setMaximumHeight(145)
     w.transcript.setPlaceholderText('REI ile Türkçe çalış.\n\nYerel komut: kamerayı aç\nYerel komut: not defterini aç\nGelişmiş görevler için modelini Ayarlar’dan bağla.')
     console.content.addWidget(w.transcript,1)
     w.progress=muted('Yerel komutlar hazır · Model bağlantısını Ayarlar’dan yapılandır.')
@@ -102,7 +102,7 @@ def build_hud(window):
     w.send_button=QPushButton('Gönder');w.send_button.setObjectName('Primary');w.send_button.clicked.connect(w.send)
     row.addWidget(w.send_button)
     cancel=QPushButton('Durdur');cancel.clicked.connect(w.cancel_current);row.addWidget(cancel)
-    console.content.addLayout(row);middle.addWidget(console,2)
+    console.content.addLayout(row);middle.addWidget(console)
     middle_widget=QWidget();middle_widget.setLayout(middle);columns.addWidget(middle_widget,1)
 
     right=QWidget();right_layout=QVBoxLayout(right);right_layout.setContentsMargins(0,0,0,0)
@@ -153,7 +153,7 @@ def build_hud(window):
         footer.addWidget(quick_action(label,kind,callback))
     footer.addStretch();layout.addLayout(footer)
     bottom=QHBoxLayout();bottom.addWidget(muted(f'REI {__version__}'))
-    bottom.addStretch();bottom.addWidget(muted('F8 · KAMERA VE EL KONTROLÜNÜ DURDUR'))
+    bottom.addStretch();bottom.addWidget(muted('F8 · ACİL DURDUR'))
     layout.addLayout(bottom)
     locale=QLocale(QLocale.Turkish,QLocale.Turkey)
     def refresh():

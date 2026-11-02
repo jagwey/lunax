@@ -116,6 +116,8 @@ class JarvisWindow(QMainWindow):
             if enabled:
                 self.stop_camera()
                 self.camera_status.setText("Oyun modu: kamera ve el kontrolü kapatıldı.")
+            elif not self.camera or not self.camera.isRunning():
+                self.camera_status.setText("Kamera kapalı. İstediğinde Kamerayı aç ile başlat.")
 
     def toggle_game_mode(self, enabled):
         from core.VoiceCommand import enable_game_mode, disable_game_mode
