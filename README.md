@@ -21,13 +21,21 @@ Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu 
 > Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
 > v1.1.0 önceki kaynak sürümüdür. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
 
-![REI JARVIS kontrol paneli: Türkçe komut alanı, robot görünümü, bilgisayar erişimi ve kamera kontrolleri](docs/assets/jarvis-panel.png)
+### Yeni HUD — v1.1.2 geliştirme önizlemesi
+
+Şehir arka planı, camgöbeği cam paneller, canlı saat ve animasyonlu merkez.
+CPU, RAM, disk, ağ hızı ve pil değerleri yerel sistemden okunur; ekran gerçek Qt
+uygulamasıdır. v1.1.2 paket doğrulaması sürüyor; v1.1.1 kararlı sürüm kullanılabilir.
+
+![REI HUD: canlı saat ve sistem ölçümleri, Türkçe komut alanı, kamera/el kontrolü ve robot geçişi](docs/assets/rei-hud-1.1.2.png)
 
 ## Neler yapabilirsin?
 
 ### JARVIS paneli ve piksel robot
 
 - Animasyonlu kontrol merkezi, Türkçe menüler, yazılı komut alanı ve görev durumu.
+- v1.1.2 HUD: canlı saat/tarih, gerçek CPU/RAM/disk/ağ/pil göstergeleri. Konum,
+  hava veya GPU ölçümü bağlı değilken bu alanlarda uydurma değer gösterilmez.
 - **Robot görünümü** düğmesiyle masaüstü karakterine geçiş. Sistem tepsisindeki
   **JARVIS kontrol paneli** seçeneğiyle panele dönüş.
 - Ayarlar, dosyalar, zamanlanmış görevler ve görev geçmişine hızlı erişim.

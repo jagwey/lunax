@@ -16,6 +16,12 @@ geçici indirme → atomik taşıma → boşta bekleme → ayrı updater EXE →
 kapanışı → yeniden hash denetimi → per-user installer → REI yeniden başlatma.
 Portable kopyalar bu kurulum akışına katılmaz.
 
+1.1.2 sunum katmanı: `hud_layout.py` yalnızca mevcut komut/kamera/izin/görev
+işlevlerini yerleştirir; yürütücüyü değiştirmez. `hud_components.py` statik şehir
+arka planını pencere boyutunda önbelleğe alır, HUD panellerini Qt ile çizer ve
+psutil ile saniyede bir yerel ölçüm yapar. Kamera kareleri arka plana dahil değildir.
+Animasyon oyun modunda 50 ms'den 180 ms aralığına düşer; sistem ölçümleri bloklamaz.
+
 ## Akış
 
 Türkçe metin veya ileride STT → planlayıcı → yapılandırılmış `Action` →

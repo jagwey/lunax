@@ -188,3 +188,12 @@ gelmeden yeni karakter tasarımı/animasyon tamamlandı denmemeli.
 1.1.2 yerel önizlemesi gerçek Qt/kurulu EXE işçisiyle render edildi; 60 kaynak
 testi (59 başarılı/1 symlink atlama) geçti. Yeni HUD GUI/paket testleri ve release
 henüz bekleniyor. 1.1.1'in SHA ve release dosyalarını değiştirmeyin.
+
+HUD küçük pencere düzeltmesi `072e0f0`: komut kutusu/durum/input ve reaktör
+birbirinin üzerine binmez. Yerelde 1400x794 ve 1024x700 doğrulandı; kaynak CI
+`41533401926` başarılı. Doğru son binary build: `41533463245`, kaynak
+`072e0f037760c45e81042887bb62352c3ef77add`. Önceki `89a2e7f` build'i
+checkpoint'tir; son release için küçük pencere düzeltmesini içeren build kullanın.
+Yeni HUD fotoğrafı, saati, yüzdeleri resme gömülü bir mockup değildir; arka plan
+statiktir, kontroller ve ölçümler native Qt'dir. Kullanıcı maskotun görselini
+kendisinin göndereceğini tekrar belirtti; animasyon işi görsel geldikten sonra yapılacak.
