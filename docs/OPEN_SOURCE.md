@@ -2,7 +2,9 @@
 
 Kontrol tarihi: **2 Kasım 2026**. Ari'nin MIT lisanslı uygulama kaynağı artık
 `desktop/` altında kullanılıyor. Telif/lisans ve kaynak dosya hash kayıtları korunur.
-Diğer projelerden kod/model alınmadı. Ari'nin orijinal karakter görselleri de alınmadı.
+MediaPipe 0.10.14 wheel'i ve beraberindeki küçük el modelleri ayrıca paketlenir;
+Apache-2.0 bildirimi `third_party/mediapipe/` altında korunur. Ari'nin orijinal
+karakter görselleri alınmadı.
 "Seçim" donanım karşılaştırmasında kanıtlanmış üstünlük değil, ilk mimari tercihidir.
 Kaynak değişirse yeniden kontrol gerekir; paket lisansı model/veri seti lisansı yerine geçmez.
 

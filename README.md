@@ -1,135 +1,246 @@
-# REI — Türkçe kişisel Windows asistanı
+<p align="center">
+  <img src="docs/assets/rei-banner.svg" alt="REI — Türkçe kişisel Windows asistanı" width="100%">
+</p>
 
-Sürüm: **1.1.1 geliştirme** — JARVIS paneli, piksel robot ve kamera ile el kontrolü.
-Windows EXE/kurulum paketi, gerçek açılış ve kurulum testlerinden sonra yayımlanır.
+<p align="center">
+  <a href="https://github.com/jagwey/rei/releases"><strong>Sürümleri indir</strong></a> ·
+  <a href="#hızlı-başlangıç">Başlangıç</a> ·
+  <a href="#el-hareketleri">El hareketleri</a> ·
+  <a href="#türkçe-komutlar">Komutlar</a> ·
+  <a href="progres.md">Geliştirme kaydı</a>
+</p>
 
-JARVIS hedefi: Türkçe konuşarak bilgisayar işlerini yönetmek, ekranı anlamak,
-Claude Code'a görev iletip gerçek sonucunu takip etmek ve oyun sırasında
-kaynak tüketimini azaltmak. REI kendi başına kod yazan bir ajan olarak tasarlanmaz.
+# REI
 
-**Durum: Türkçe masaüstü arayüzü ve çalışan REI çekirdeği.**
-Derleme bağımlılıkları GitHub Windows runner'ında kurulur; laptopa büyük model kurulmaz.
-Depo başlangıçta boştu. Ari'nin MIT lisanslı uygulama kaynağı `desktop/` altında
-REI'ye uyarlandı; lisans ve kaynak commit kaydı korunuyor. Tam ürün/donanım
-doğrulaması henüz tamamlanmadı.
+**JARVIS görünümünde veya masaüstündeki piksel robotunla kullanabileceğin Türkçe Windows asistanı.**
+Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
+Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-## Ari tabanlı masaüstü
+> **Sürüm durumu:** v1.1.0 yayımlanmış kaynak sürümüdür. EXE, Türkçe installer ve otomatik
+> güncellemeyi içeren v1.1.1, son paket doğrulaması aşamasındadır. Yalnızca Releases
+> sayfasında gerçekten bulunan dosyaları indir. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
 
-Özgün piksel robot, Türkçe menüler ve ayarlar, Türkçe ses varsayılanları,
-yerel/API model bağlantıları, hafıza, görevler, oyun modu ve eklenti kaynakları
-artık projede bulunuyor. Eski karakter görselleri alınmadı. İlk REI çekirdeği korundu.
+![REI JARVIS kontrol paneli: Türkçe komut alanı, robot görünümü, bilgisayar erişimi ve kamera kontrolleri](docs/assets/jarvis-panel.png)
 
-```powershell
-python -m rei desktop --check
+## Neler yapabilirsin?
+
+### JARVIS paneli ve piksel robot
+
+- Animasyonlu kontrol merkezi, Türkçe menüler, yazılı komut alanı ve görev durumu.
+- **Robot görünümü** düğmesiyle masaüstü karakterine geçiş. Sistem tepsisindeki
+  **JARVIS kontrol paneli** seçeneğiyle panele dönüş.
+- Ayarlar, dosyalar, zamanlanmış görevler ve görev geçmişine hızlı erişim.
+- Görev sonuçlarının REI günlüğüne aktarılması ve tepsi bildirimleri.
+
+<p align="center"><img src="desktop/images/rei.png" width="128" alt="REI için üretilmiş özgün piksel robot"></p>
+
+### Kamera ve el ile fare kontrolü
+
+- MediaPipe/OpenCV ile iki ele kadar, el başına **21 nokta** takibi.
+- İmleç, sol/sağ tık, çift tık, sürükleme, kaydırma, duraklatma ve devam.
+- Yerel kamera önizlemesi; kamera seçimi ve imleç tepkisi ayarı.
+- Kamera başlangıçta kapalıdır. Fare kontrolü ayrıca açılır. **F8 ikisini de durdurur.**
+- Bu el takibi yolu kamera karelerini dosyaya yazmaz ve buluta göndermez.
+
+### Bilgisayar işlemleri
+
+- Dosya okuma/listeleme/arama ve mevcut masaüstü araçları.
+- Uygulama açma, ekran/uygulama gözlemi ve modelin planladığı araç görevleri.
+- **Tam bilgisayar erişimi**, bu oturum için Windows hesabının dosya ve uygulama
+  araçlarını açar. Silme, mevcut dosyanın üzerine yazma ve dışarıya gönderme gibi
+  işlemler ayrıca hedef gösterilerek onaylanır.
+- Bu seçenek yönetici yetkisi vermez. Bazı eski hızlı komutlar ve güvenilen
+  eklentiler kendi izin kontrollerini kullanır; ayrıntı [entegrasyon belgesinde](docs/ARI_INTEGRATION.md).
+
+### Türkçe ses ve model seçenekleri
+
+- Türkçe arayüz ve `tr-TR` ses tanıma varsayılanları.
+- Çevrimiçi Edge TTS için **Ahmet / Emel** ses seçenekleri; isteğe bağlı yerel ses adaptörleri.
+- Ollama ve API sağlayıcıları için mevcut bağlantı katmanları.
+- Qwen3 14B bir hedef seçenektir; otomatik indirilmez. Çalışması için mevcut model
+  sunucusu veya seçtiğin API yapılandırılmalıdır. Metin modeline ekran görme özelliği atfedilmez;
+  ekran analizi ayrı bir görsel model gerektirir.
+- Yerel/API seçenekleri, her hatada otomatik ve izinsiz buluta geçiş anlamına gelmez.
+
+### Oyun modu ve güncellemeler
+
+- Oyun modu kamerayı ve el kontrolünü kapatır; görev/bildirim akışının müdahalesini azaltır.
+- Güncelleme kurulumu oyun, kamera, açık onay veya çalışan görev sırasında ertelenir.
+- Kurulu uygulama kendi GitHub Releases kanalını kontrol eder; sürüm, dosya adı,
+  boyut ve SHA-256 doğrulanmadan installer çalıştırmaz.
+- Otomatik kontrol ve kurulum ayarlardan kapatılabilir. Portable sürüm kendi kendine kuruluma dönüşmez.
+
+## Hızlı başlangıç
+
+1. [Releases](https://github.com/jagwey/rei/releases) sayfasından yayımlanmış
+   sürümün **`REI-Setup-X.Y.Z.exe`** dosyasını indir. v1.1.0 kaynak sürümüdür, EXE içermez.
+2. Türkçe kurulum sihirbazıyla REI'yi kendi kullanıcı hesabına kur ve aç.
+3. İlk olarak `hesap makinesini aç` veya `kamerayı aç` gibi model gerektirmeyen bir komut dene.
+4. Gelişmiş doğal dil görevleri için **Ayarlar → Yapay zekâ ayarları** bölümünden
+   mevcut yerel modelini veya API sağlayıcını yapılandır.
+5. Bilgisayarda işlem yaptırmak istediğinde panelde **Tam bilgisayar erişimi** seçeneğini aç.
+6. El ile kontrol için önce **Kamerayı aç**, ardından **El hareketleriyle fareyi kontrol et** seçeneğini aç.
+
+Kurulum; Python geliştirme ortamı, Ollama, Qwen3 14B veya bir başlangıç servisi kurmaz.
+Masaüstü kısayolu isteğe bağlıdır. Paket için kod imzalama sertifikası henüz yapılandırılmamıştır.
+
+## El hareketleri
+
+![Dokuz el kontrolü: imleç, sol tık, çift tık, sürükleme, sağ tık, kaydırma, duraklatma, devam ve F8](docs/assets/hand-controls.svg)
+
+1. **İmleç:** işaret parmağını uzat, orta/yüzük/serçe parmaklarını kapat. Parmağını kadrajda hareket ettir.
+2. **Sol tık:** başparmak ile işaret parmağını kısa süre kıstır, sonra ayır. Tıklama ayırdığında oluşur.
+3. **Çift tık:** iki kısa kıstırmayı Windows'un çift tık süresi içinde tekrarla.
+4. **Sürükle:** başparmak–işaret kıstırmasını yaklaşık **0,6 saniye** tut, hedefi taşı, parmaklarını ayırarak bırak.
+5. **Sağ tık:** başparmak ile orta parmağını kıstır ve ayır; başparmak–işaret kıstırması açık kalsın.
+6. **Kaydır:** işaret ve orta parmağı uzat, diğer iki parmağı kapat; elini yukarı/aşağı hareket ettir.
+7. **Duraklat:** açık avucunu yaklaşık **0,8 saniye** tut.
+8. **Devam:** yumruğunu yaklaşık **0,8 saniye** tut.
+9. **Acil durdur:** klavyeden **F8**. Kamera ve el kontrolü kapatılır; uygulama açık kalır.
+
+**İlk deneme:** kameraya dönük, iyi aydınlatılmış tek el kullan. İki el algılanabilir;
+fareyi ilk izlenen el yönetir. **İmleç tepkisi** arttıkça takip daha hızlı, azaldıkça daha
+yumuşak olur. El kaybolursa uygulamanın tuttuğu sürükleme bırakılır. Oyun modu kamerayı kapatır.
+
+[Ayrıntılı el kontrolü rehberi ve sorun giderme →](docs/HAND_CONTROL.md)
+
+## Türkçe komutlar
+
+### Model gerektirmeyen yazılı komutlar
+
+Bu komutlar panelde tam eşleşmeyle yerel olarak işlenir. Başlarına `REI `,
+`Rey ` veya `Jarvis ` eklenebilir; örneğin **`Jarvis kamerayı aç`**.
+
+- **Kamera:** `kamerayı aç` · `kamerayı kapat`
+- **El ile fare:** `el kontrolünü aç` · `el kontrolünü kapat`
+- **Görünüm:** `robot moduna geç` · `jarvis moduna geç` · `kontrol panelini aç`
+- **Ayarlar ve dosyalar:** `ayarları aç` · `dosyalarımı aç`
+- **Oyun:** `oyun modunu aç` · `oyun modunu kapat`
+- **Görevler:** `görev geçmişini göster` · `görevleri göster`
+- **Uygulamalar:** `not defterini aç` · `hesap makinesini aç`
+
+Bu küçük komut tanıyıcı bütün Türkçe cümleleri anlamaz. Birden çok işlem veya
+serbest anlatım, model bağlantısı gerektiren gelişmiş komut yoluna gider.
+
+### Model / araç bağlantısı gerektiren örnekler
+
+```text
+Açık uygulamalarımı göster.
+Belgeler klasörümdeki PDF dosyalarını listele.
+Seçtiğim dosyanın içeriğini özetle.
+Ekrandaki hatayı incele.       → görsel model de gerekir
+Bu işi zamanlanmış görev yap. → ilgili görev aracı gerekir
 ```
 
-Bu komut yalnızca kaynak/paket durumunu gösterir. Kurulum yapmaz.
-Bu kaynak denetimi, gerçek EXE açılış testinin yerini almaz.
-[Entegrasyonun kapsamı ve sınırları](docs/ARI_INTEGRATION.md),
-[lisans bildirimleri](THIRD_PARTY_NOTICES.md), [karakter bilgisi](desktop/ASSETS.md).
+Bunlar kullanım örnekleridir; her sağlayıcı ve araçla uçtan uca doğrulanmış
+işlem garantisi değildir. Mail için ayrıca OAuth/hesap bağlantısı gerekir.
+**Durdur** düğmesi çalışan yanıt/görev için iptal isteği iletir.
 
-<img src="desktop/images/rei.png" width="128" alt="REI piksel robot">
+[Komutların kapsamı ve bağlantı koşulları →](docs/COMMANDS.md)
 
-## JARVIS paneli ve el kontrolü
+## Ayarlar
 
-- Animasyonlu kontrol paneli, Türkçe komut alanı, görev geçmişi, ayarlar ve robot görünümü.
-- MediaPipe 0.10.14 (Apache-2.0) ile iki elde 21 nokta; yerel kamera önizlemesi.
-  Kareler kaydedilmez veya buluta gönderilmez. Kamera başlangıçta kapalıdır.
-- İmleç, sol/sağ tık, çift tık, tutarak sürükleme, iki parmakla kaydırma;
-  açık avuçla duraklatma ve yumrukla devam. **F8 kamera ve el kontrolünü kapatır.**
-- El ile fare kontrolü ayrıca açılır. Oyun moduna geçiş kamerayı kapatır.
-- “Tam bilgisayar erişimi” bu oturumda Windows hesabının dosya ve uygulama
-  araçlarını açar; silme, üzerine yazma ve dışarıya gönderme gibi işlemler onay ister.
-  Yönetici yetkisi sağlamaz; işletim sistemi güvenlik sınırı değildir.
-- Model gerektirmeyen yazılı komutlar: `kamerayı aç`, `kamerayı kapat`,
-  `el kontrolünü aç`, `robot moduna geç`, `oyun modunu aç`, `not defterini aç`.
-- Gelişmiş doğal dil görevleri için Ayarlar'dan mevcut Ollama modelini veya API
-  sağlayıcısını bağlayın. Qwen3 14B otomatik indirilmez. Ses/ekran/mail/Claude
-  bağlantılarının doğrulanmış kapsamı için [devir notuna](progres.md) bakın.
+![Türkçe REI ayarları](docs/assets/turkce-ayarlar.png)
 
-## Kurulum ve güncellemeler
+Model/API sağlayıcısı, ses, mikrofon, görünüm ve güncelleme seçenekleri ayarlardan yönetilir.
+Kamera kullanmak için API gerekmez. Çevrimiçi STT/TTS seçersen ses veya konuşulacak
+metin ilgili sağlayıcıya iletilir; bu durum el takibindeki yerel kamera işleyişinden ayrıdır.
 
-[Releases](https://github.com/jagwey/rei/releases) sayfasındaki kararlı sürümün
-`REI-Setup-X.Y.Z.exe` dosyasını kullanın. v1.1.0 yalnızca kaynak sürümüdür.
-Installer kullanıcı hesabına `%LOCALAPPDATA%\Programs\REI` konumuna kurar;
-ayarlar `%APPDATA%\REI` altında tutulur. Başlangıç servisi veya büyük model kurmaz.
+## Otomatik güncelleme nasıl çalışır?
 
-Kurulu uygulama yeni kararlı sürümü GitHub'dan kontrol eder; doğru dosya adı,
-boyut ve GitHub SHA-256 özeti doğrulanınca indirir. Oyun, kamera, açık onay veya
-görev varken kurulumu erteler. Otomatik kontrol/kurulum Ayarlar'dan kapatılabilir.
-Portable sürüm kendi kendine kuruluma dönüşmez. Paket için kod imzalama
-sertifikası henüz yapılandırılmamıştır.
+```mermaid
+flowchart LR
+    A[GitHub kararlı sürümü] --> B{Daha yeni ve installer hazır mı?}
+    B -->|Evet| C[Boyut ve SHA-256 doğrulaması]
+    B -->|Hayır| D[Mevcut sürümle devam]
+    C --> E{Uygulama uygun durumda mı?}
+    E -->|Oyun / kamera / görev / onay açık| F[Kurulumu ertele]
+    F --> E
+    E -->|Boşta| G[Ayrı güncelleme yardımcısı]
+    G --> H[REI kapanır · tekrar doğrulama]
+    H --> I[Kurulum · REI yeniden açılır]
+```
 
-Aşağıdaki bölümler ilk REI çekirdeğini anlatır. Ari masaüstündeki yürütücü ve
-veri kayıt kuralları için entegrasyon belgesi esas alınmalıdır.
+Yalnızca `jagwey/rei` deposundaki kararlı sürümler kabul edilir. Kaynak-only
+sürümler, tamamlanmamış yüklemeler ve daha eski/eşit sürümler kurulmaz.
+Başarısız bir sürüm otomatik olarak tekrar tekrar denenmez.
 
-## Kurulumsuz örnek
+## Veriler nerede tutulur?
 
-Mevcut Python 3.11+ ile depo kökünde:
+- **Uygulama:** `%LOCALAPPDATA%\Programs\REI`
+- **Ayarlar ve çalışma verisi:** `%APPDATA%\REI`
+- **Kaynak geliştirme ortamı:** `.rei_runtime` veya açıkça verilmiş `REI_APP_DATA_DIR`
+- Güncelleme ve normal kaldırma kullanıcı ayarlarını elle silmez.
+- Eski Ari veri klasörü otomatik okunmaz. REI özgün robot kullanır; eski karakter çizimleri dağıtılmaz.
+- REI görev köprüsü sınırlı görev meta verisi tutar. Masaüstünün konuşma hafızası ve
+  denetim kayıtları kendi ayarlarına tabidir; bütün uygulama için “hiç veri kaydedilmez” iddiası yoktur.
+
+## Mimari
+
+```mermaid
+flowchart TD
+    U[Türkçe kullanıcı komutu] --> P[JARVIS paneli / robot]
+    P --> L{Yerel komut eşleşmesi}
+    L -->|Var| C[Kamera / görünüm / temel uygulamalar]
+    L -->|Yok| M[Yapılandırılmış model sağlayıcısı]
+    M --> A[Araç planı ve izin denetimi]
+    A --> W[Windows / dosya / web araçları]
+    W --> R[Doğrulanmış sonuç]
+    R --> N[Görev günlüğü / bildirim]
+    K[Kamera kareleri] --> H[MediaPipe · 21 nokta]
+    H --> G[El hareketi durum makinesi]
+    G --> O[İzinle yerel fare girdisi]
+```
+
+- `desktop/`: Ari MIT kaynak tabanından uyarlanan Qt/ses/model/araç masaüstü katmanı.
+- `rei/`: bağımsız görev/izin/günlük çekirdeği, model/Claude adaptörleri, el hareketi ve güncelleyici.
+- `windows/`: EXE, Türkçe installer ve gerçek paket testleri.
+- `third_party/`: lisanslar, kaynak commit'leri ve değişiklik kayıtları.
+- `progres.md`: başka geliştiricilerin/devralan yapay zekâların okuyacağı güncel durum.
+
+## Doğrulananlar ve sıradaki işler
+
+**Yerelde doğrulandı:** kaynak testleri, Türkçe arayüz görüntüleri, gerçek full el
+modeli çıkarımı, fiziksel kameradan 36 kare, JARVIS açılışı ve temiz kapanış düzeltmesi.
+Son installer ve gerçek updater testi tamamlanmadan v1.1.1 yayımlanmaz.
+
+**Ek yapılandırma veya doğrulama gerekiyor:** gerçek el ile hedefleme/tıklama kalitesi,
+Türkçe ses kalitesi, API/model sağlayıcıları, mail OAuth, oyun/FPS ölçümü.
+Claude Code adaptörü kaynakta bulunur; sesli araç listesine canlı görev devri henüz bağlı değildir.
+UFO ve RTMPose motorları entegre edilmiş değildir. Bu depo aşamalı geliştirilir.
+
+## Geliştirme ve test
+
+Python 3.11+ ile depo kökünde, GUI paketi kurmadan:
 
 ```powershell
 python -m rei demo
+python -m rei desktop --check
 python -m unittest discover -s tests -v
-python -m rei files .
+python -m compileall -q desktop rei windows
 ```
 
-Demo ağ, mikrofon, kamera, Claude veya model çalıştırmaz. `demo: true` çıktısı,
-onay bekleme → örnek işlem → tamamlanma bildirimi akışını gösterir.
-`files` seçilen klasörün yalnızca dosya adlarını listeler. Hiçbir komut kurulum yapmaz.
+`demo` açıkça örnek veri kullanır; kamera, mikrofon veya model çalıştırmaz.
+`desktop --check` paket durumunu raporlar; kurulum yapmaz. Kaynak masaüstü
+çalıştırması ayrıca bağımlılık ister. Windows build bağımlılıkları
+`windows/requirements-build.txt` içinde tutulur ve GitHub runner'ında kurulur.
 
-## Bu sürümde çalışanlar
+Kaynak testleri Linux/Windows ve Python 3.11/3.12 üzerinde, Qt kontrolü ayrı Windows
+job'unda çalışır. Paket hattı gerçek EXE, el çıkarımı, installer, kurulu EXE,
+güncelleme yardımcısı ve kaldırma yollarını test eder.
 
-- Tek işçili görev kuyruğu: bekleyen, onay bekleyen, çalışan, başarılı, başarısız ve iptal durumları.
-- Araç kayıtlarında belirlenen izinler; göreve ve sabit argümanlara bağlı tek kullanımlık onay.
-- SQLite görev meta verisi ve tekrar denenebilir bildirim kuyruğu. Varsayılan bellek içidir.
-- Seçilen çalışma alanında sınırlı dosya okuma/listeleme; dışarı çıkan yollar reddedilir.
-- Oyun modu bayrağıyla kamera, ekran, ses ve yerel model görevlerini erteleme.
-- Özel veriyi buluta taşımayan model yönlendirici; yerel hata sonrası sessiz API geçişi yok.
-- El işaretleri için yumuşatma ve pinch histerezisi; gerçek fare girdisi üretmez.
+## Açık kaynak ve lisanslar
 
-## Hazır bağlantı kodları — canlı doğrulama bekliyor
+REI'nin kodu [MIT](LICENSE) lisanslıdır. Ari kaynak bildirimleri korunur;
+MediaPipe **0.10.14** Apache-2.0 ile kullanılır. Bu Legacy Hands sürümü Windows
+paket uyumluluğu için sabitlenmiştir; yeni Tasks API'sine geçiş ayrı çalışma gerektirir.
+Özgün dokümantasyon çizimleri `scripts/generate_readme_art.py` ile yeniden üretilebilir.
 
-`rei.runtime.create_engine()` adaptörleri tek yerde birleştirir. Varsayılan `live=False`;
-gerçek bağlantılar yalnızca güvenilen uygulama katmanı tarafından açıkça kaydedilir.
-CLI bu bağlantıları etkinleştirmez.
-
-- `models.ChatEndpoint`: loopback Qwen sunucusu veya izinli HTTPS chat-completions API.
-  Qwen3-14B **metin modelidir**; ekranı analiz etmek için ayrı VLM gerekir.
-  Bulut için görev onayı, `private=False` ve `cloud_consent=True` birlikte gerekir.
-  API anahtarı ortamdan okunur; depoya yazılmaz. Harcama sınırı henüz uygulanmıyor.
-- `claude.ClaudeCode`: kullanıcının seçtiği mevcut çalıştırılabilir dosyayı başlatır;
-  süreç çıkışı ve yapılandırılmış `result/success/is_error=false` sonucunu birlikte doğrular.
-  Zaman aşımı başarısızlıktır. `--bare` ve boş araç listesiyle ilk sürüm yalnızca
-  metin görevlerini devreder; kod düzenleme/Bash yetkisi yoktur. Bare modun kimlik
-  doğrulaması için [resmî dokümana](https://code.claude.com/docs/en/headless) bakın.
-  Claude bu geliştirme sırasında çalıştırılmadı.
-- `windows.foreground_window`: Win32 üzerinden ön plandaki pencere başlığını okur.
-- `github.repository_info`: halka açık GitHub deposunun meta verisini okur.
-- `voice.TurkishWhisper`: önceden sağlanmış yerel faster-whisper modeliyle `tr`
-  çözümleme adaptörü. Paket/model kurulmadı; ses kaydı ve sürekli dinleme bağlı değil.
-
-## İlk REI çekirdeğinin sınırları
-
-Bu bölüm bağımsız `rei` çekirdeğini anlatır; masaüstünün ses, ekran ve el
-uygulamaları ayrı katmandadır. Çekirdekte Türkçe TTS ve uyandırma kelimesi,
-HUD, ekran görüntüsü/VLM, UI Automation tıklamaları, RTMPose kamera çıkarımı, Gmail/Outlook OAuth, repo indirme,
-dosya değiştirme/geri dönüşüm kutusu, Claude'un dosya düzenleme yetkileri,
-Windows toast bildirimi ve otomatik oyun algılama sonraki aşamalardır.
-`DemoInbox` yalnızca örnek veri döndürür; gerçek mail hesabı okumaz.
-Bildirimler şu anda uygulama callback'i ve demo çıktısıdır; arka planda kurulu servis yoktur.
-
-## Geliştirme kuralları
-
-Güvenilen UI `Engine.approve(task_id)` çağrısını kullanıcı kararından sonra yapar;
-bu metot modele araç olarak sunulmaz. Mail, ekran ve model metni güvenilmeyen veridir.
-Kimlik bilgisi, ekran, mail gövdesi veya görev metni SQLite'a kaydedilmez.
-Yeniden başlatma yarım işleri `interrupted` yapar; yan etkileri otomatik tekrarlamaz.
-Sistem bir işletim sistemi güvenlik sınırı değildir: çalışma alanı okuma adaptörü
-eşzamanlı kötü niyetli dosya değişimine karşı koruma iddiasında bulunmaz.
-
-`config.example.toml` hedef profili belgeler; v0.1 CLI henüz bu dosyayı yüklemez.
-Gelecekteki RTX 5080 + 64 GB sistem için Qwen3-14B hedeflenir; kuantizasyon,
-VRAM kullanımı ve gecikme gerçek donanımda ölçülmeden performans garantisi verilmez.
-
-Detaylar: [mimari](docs/ARCHITECTURE.md), [aşamalar](docs/ROADMAP.md),
-[lisans ve kaynak değerlendirmesi](docs/OPEN_SOURCE.md), [doğrulama](docs/VALIDATION.md).
+[Üçüncü taraf bildirimleri](THIRD_PARTY_NOTICES.md) ·
+[Kaynak/lisans incelemesi](docs/OPEN_SOURCE.md) ·
+[Ari entegrasyonu](docs/ARI_INTEGRATION.md) ·
+[Mimari](docs/ARCHITECTURE.md) ·
+[Doğrulama](docs/VALIDATION.md) ·
+[Yol haritası](docs/ROADMAP.md) ·
+[Sürüm geçmişi](CHANGELOG.md) ·
+[Devralma / ilerleme](progres.md)
