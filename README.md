@@ -1,5 +1,7 @@
 # REI — Türkçe kişisel Windows asistanı
 
+Sürüm: **1.1.0** — Ari tabanlı kaynak sürümü. Hazır EXE/kurulum paketi değildir.
+
 JARVIS hedefi: Türkçe konuşarak bilgisayar işlerini yönetmek, ekranı anlamak,
 Claude Code'a görev iletip gerçek sonucunu takip etmek ve oyun sırasında
 kaynak tüketimini azaltmak. REI kendi başına kod yazan bir ajan olarak tasarlanmaz.
