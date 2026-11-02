@@ -17,9 +17,14 @@ Türkçe harfler ve büyük/küçük harf farklılıkları normalleştirilir. C�
 
 ### Görünüm
 
-- `robot moduna geç` veya `robot görünümüne geç`: paneli gizler, piksel robotu gösterir.
+- `maskot moduna geç`, `maskot görünümüne geç` veya `karakter moduna geç`: paneli gizler, seçilen piksel karakteri gösterir.
+- Eski `robot moduna geç` ve `robot görünümüne geç` komutları da uyumluluk için çalışır.
 - `jarvis moduna geç` veya `kontrol panelini aç`: JARVIS panelini gösterir.
-- Robot görünümündeyken panele dönüş için sistem tepsisindeki **JARVIS kontrol paneli** seçeneğini kullan.
+- Maskot görünümündeyken panele dönüş için sistem tepsisindeki **JARVIS kontrol paneli** seçeneğini kullan.
+
+**Animasyonları dene:** ana panelin sağındaki **Masaüstü maskotu** kartından açılır.
+Listeden bekleme/göz kırpma, yürüme, konuşma, düşünme veya uykuyu seç.
+Bu pencere yalnızca görsel önizlemedir; kamerayı, mikrofonu veya model isteğini başlatmaz.
 
 ### Uygulamalar ve dosyalar
 

@@ -237,3 +237,16 @@ Kurulu 1.1.1 → 1.1.2 gerçek otomatik güncelleme başarılı: GitHub latest m
 önceden indirilen doğrulanmış installer önbelleği, sessiz kurulum, yeni GUI'nin
 60.203 saniye/59 heartbeat gözlemi, sıfır hata ve temiz çıkış. Ağdan önbelleksiz
 indirme önceki ayrı testte doğrulandı. Yerel uygulama artık 1.1.2.
+
+## 1.1.3 son doğrulama
+
+Binary kaynak: `a36432305c328fd6aed944e818d87ee00ac11095`. Kaynak/UI CI
+`41541868728` ve Windows paket hattı `41541921196` tamamen başarılı. Paket
+installer/portable GUI, gerçek el inference, 20 maskot karesi, updater yeniden
+kurulum/açılış ve kaldırma testlerini geçti. Bu bilgisayara aynı 1.1.3 installer
+kuruldu: 5 grup × 4 farklı/saydam kare, el inference ve gerçek GUI açılışı
+başarılı; 12.203 saniye, 11 heartbeat, 0 hata ve temiz çıkış. Installer SHA-256:
+`48ec80e1377595ef9b2e7bbf15b661be1bd5cfda6b270fac03dc0b0bea458848`.
+Kaynak arşivinin sonraki commit'i yalnızca belgeleri günceller; binary tekrar
+derlenmedi. Kurulu uygulama artık 1.1.3. Doğrulama ayrıntıları release
+`verification.json` içinde. Model/API/OAuth/Claude bağlantıları hâlâ yapılandırılmadı.

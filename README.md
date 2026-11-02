@@ -16,8 +16,8 @@
 Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-> **Sürüm:** v1.1.3 hazırlanıyor — Kullanıcının piksel maskotu ve 20 animasyon karesi.
-> **Önceki sürüm:** v1.1.2 — Yeni HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
+> **Sürüm:** [v1.1.3](https://github.com/jagwey/rei/releases/tag/v1.1.3) — Seçtiğin piksel maskot,
+> 5 animasyon / 20 kare, JARVIS HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
 > kurulum, el modeli, güncelleme sonrası yeniden açılış ve kaldırma testleri geçti.
 > Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
 > v1.1.0 önceki kaynak sürümüdür. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
@@ -26,9 +26,9 @@ Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu 
 
 Şehir arka planı, camgöbeği cam paneller, canlı saat ve animasyonlu merkez.
 CPU, RAM, disk, ağ hızı ve pil değerleri yerel sistemden okunur; ekran gerçek Qt
-uygulamasıdır. v1.1.2 paket doğrulaması başarılı; v1.1.1 önceki kurulumlu sürümdür.
+uygulamasıdır. v1.1.3 paket ve yerel kurulum doğrulaması başarılı; seçilen maskot bu sürümle gelir.
 
-![REI HUD: canlı saat ve sistem ölçümleri, Türkçe komut alanı, kamera/el kontrolü ve robot geçişi](docs/assets/rei-hud-1.1.3.png)
+![REI HUD: canlı saat ve sistem ölçümleri, Türkçe komut alanı, kamera/el kontrolü ve maskot geçişi](docs/assets/rei-hud-1.1.3.png)
 
 ## Neler yapabilirsin?
 
