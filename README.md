@@ -33,7 +33,7 @@ Bu kaynak denetimi, gerçek EXE açılış testinin yerini almaz.
 ## JARVIS paneli ve el kontrolü
 
 - Animasyonlu kontrol paneli, Türkçe komut alanı, görev geçmişi, ayarlar ve robot görünümü.
-- MediaPipe 0.10.21 (Apache-2.0) ile iki elde 21 nokta; yerel kamera önizlemesi.
+- MediaPipe 0.10.14 (Apache-2.0) ile iki elde 21 nokta; yerel kamera önizlemesi.
   Kareler kaydedilmez veya buluta gönderilmez. Kamera başlangıçta kapalıdır.
 - İmleç, sol/sağ tık, çift tık, tutarak sürükleme, iki parmakla kaydırma;
   açık avuçla duraklatma ve yumrukla devam. **F8 kamera ve el kontrolünü kapatır.**

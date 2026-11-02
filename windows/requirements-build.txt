@@ -34,7 +34,7 @@ scipy>=1.11
 huggingface-hub>=0.22
 tokenizers>=0.19
 onnxruntime==1.20.1
-mediapipe==0.10.21
+mediapipe==0.10.14
 opencv-contrib-python==4.11.0.86
 jax==0.4.30
 jaxlib==0.4.30

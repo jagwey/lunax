@@ -26,9 +26,9 @@ her paketin kendi lisansı ve model koşulları ayrıca geçerlidir.
 
 ## El takibi
 
-MediaPipe **0.10.21**, Google / The MediaPipe Authors, Apache-2.0 lisansı altında
-el takibi için kullanılır. [Sürüm](https://pypi.org/project/mediapipe/0.10.21/),
-[kaynak](https://github.com/google-ai-edge/mediapipe/tree/v0.10.21),
+MediaPipe **0.10.14**, Google / The MediaPipe Authors, Apache-2.0 lisansı altında
+el takibi için kullanılır. [Sürüm](https://pypi.org/project/mediapipe/0.10.14/),
+[kaynak](https://github.com/google-ai-edge/mediapipe/tree/v0.10.14),
 [korunan lisans](third_party/mediapipe/LICENSE),
 [kaynak kaydı](third_party/mediapipe/source.json).
 Kütüphane pip wheel üzerinden paketlenir; repository kodu kopyalanmadı.

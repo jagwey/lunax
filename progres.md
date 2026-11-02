@@ -25,7 +25,7 @@ kullanılır; Ari'nin orijinal karakteri ve maid/romantik kişiliği istenmiyor.
 - `windows/`: PyInstaller + Inno Setup build ve gerçek paket smoke kontrolleri.
 - `desktop/ui/jarvis_window.py`: JARVIS tarzı native kontrol paneli, robot/panel
   geçişi, kamera paneli ve oturumluk tam erişim anahtarı. Varsayılan panel görünümüdür.
-- `desktop/ui/hand_camera.py` + `rei/hands.py`: MediaPipe 0.10.21/OpenCV ile yerel
+- `desktop/ui/hand_camera.py` + `rei/hands.py`: MediaPipe 0.10.14/OpenCV ile yerel
   iki el/21 nokta takibi, tık/sürükleme/sağ tık/kaydırma/duraklatma. Kamera ve
   fare girdisi varsayılan kapalı. F8 global acil durdur; oyun modu kamerayı kapatır.
 - `rei/computer_access.py`: AICommand araç dispatch'inde oturumluk erişim kapısı;
@@ -104,6 +104,16 @@ Yerel son test: 60 test, 59 başarılı, Windows symlink yetkisi için 1 atlama.
 `0902935` kaynak CI'si beş job ile başarılı; JARVIS paneli, Türkçe ayarlar ve
 robot ekran görüntüleri kontrol edildi. `bf46af5` yerel Türkçe panel komutlarını
 ve paket düzeltmesini ekler; binary build sonucu henüz bekleniyor.
+
+3 Kasım: `41521731128` / `41522769791` EXE ve installer üretimini geçti,
+gerçek el çıkarımı kontrolünde durdu. Yerel installer kuruldu. İzole script
+çalıştırıcısıyla gerçek neden bulundu: MediaPipe 0.10.21 `_framework_bindings`
+Windows DLL başlatma hatası (upstream issue #5838). VC DLL sürümü değiştirme
+deneyi çözmedi; uygulama içindeki iki DLL orijinal hâline geri getirildi.
+MediaPipe 0.10.14 aynı EXE ortamında **gerçek full Hands inference** testini
+boş 128x128 kare üzerinde geçti; kamera açılmadı, ağırlık indirilmedi.
+Bağımlılık ve lisans kaydı 0.10.14'e pinlendi. Bu Legacy API as-is'tir;
+yeni Tasks API'sine geçiş ayrıca model/API/paket uyumluluğu kontrolü gerektirir.
 
 Qt offscreen Windows testinde sistem fontu elle kayıt edilir; aksi halde ekran
 görüntüsü kutucuklarla dolabilir. Ayarlar açılırken otomatik marketplace ağ işçisi
