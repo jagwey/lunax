@@ -45,11 +45,20 @@ def main():
                 parts.pop()
             args.extend(["--hidden-import", ".".join(parts)])
     args.extend(["--hidden-import", "VoiceCommand", "--hidden-import", "rei.desktop_events"])
-    for package in ("edge_tts", "ormsgpack", "faster_whisper", "ctranslate2", "tokenizers", "mediapipe"):
+    for package in ("edge_tts", "ormsgpack", "faster_whisper", "ctranslate2", "tokenizers"):
         args.extend(["--collect-all", package])
+    # Only the Solutions API is used. Collecting all MediaPipe tasks also imports
+    # unrelated GenAI bundlers/test suites and their native sentencepiece runtime.
+    args.extend(["--collect-binaries", "mediapipe", "--collect-data", "mediapipe",
+                 "--collect-submodules", "mediapipe.python",
+                 "--collect-submodules", "mediapipe.calculators",
+                 "--collect-submodules", "mediapipe.framework",
+                 "--collect-submodules", "mediapipe.modules"])
     args.extend(["--collect-binaries", "onnxruntime", "--collect-data", "onnxruntime"])
     for package in ("torch", "torchaudio", "transformers", "sentence_transformers", "easyocr", "jax", "jaxlib", "tensorflow", "IPython",
-                    "onnxruntime.quantization", "onnxruntime.transformers", "onnxruntime.tools"):
+                    "onnxruntime.quantization", "onnxruntime.transformers", "onnxruntime.tools",
+                    "sentencepiece", "mediapipe.tasks.python.genai", "mediapipe.tasks.python.test",
+                    "mediapipe.tasks.python.benchmark"):
         args.extend(["--exclude-module", package])
     args.append(str(ROOT / "windows/rei_entry.py"))
     run(args)

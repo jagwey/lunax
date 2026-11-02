@@ -1,13 +1,14 @@
 # REI — Türkçe kişisel Windows asistanı
 
-Sürüm: **1.1.0** — Ari tabanlı kaynak sürümü. Hazır EXE/kurulum paketi değildir.
+Sürüm: **1.1.1 geliştirme** — JARVIS paneli, piksel robot ve kamera ile el kontrolü.
+Windows EXE/kurulum paketi, gerçek açılış ve kurulum testlerinden sonra yayımlanır.
 
 JARVIS hedefi: Türkçe konuşarak bilgisayar işlerini yönetmek, ekranı anlamak,
 Claude Code'a görev iletip gerçek sonucunu takip etmek ve oyun sırasında
 kaynak tüketimini azaltmak. REI kendi başına kod yazan bir ajan olarak tasarlanmaz.
 
-**Durum: Ari tabanlı Türkçe masaüstü kaynak entegrasyonu ve çalışan REI çekirdeği.**
-Bu çalışma sırasında laptopa paket, model, servis veya başlangıç uygulaması kurulmadı.
+**Durum: Türkçe masaüstü arayüzü ve çalışan REI çekirdeği.**
+Derleme bağımlılıkları GitHub Windows runner'ında kurulur; laptopa büyük model kurulmaz.
 Depo başlangıçta boştu. Ari'nin MIT lisanslı uygulama kaynağı `desktop/` altında
 REI'ye uyarlandı; lisans ve kaynak commit kaydı korunuyor. Tam ürün/donanım
 doğrulaması henüz tamamlanmadı.
@@ -23,11 +24,41 @@ python -m rei desktop --check
 ```
 
 Bu komut yalnızca kaynak/paket durumunu gösterir. Kurulum yapmaz.
-Masaüstü, mevcut ortamda bağımlılıkları eksik olduğu için başlatılmadı.
+Bu kaynak denetimi, gerçek EXE açılış testinin yerini almaz.
 [Entegrasyonun kapsamı ve sınırları](docs/ARI_INTEGRATION.md),
 [lisans bildirimleri](THIRD_PARTY_NOTICES.md), [karakter bilgisi](desktop/ASSETS.md).
 
 <img src="desktop/images/rei.png" width="128" alt="REI piksel robot">
+
+## JARVIS paneli ve el kontrolü
+
+- Animasyonlu kontrol paneli, Türkçe komut alanı, görev geçmişi, ayarlar ve robot görünümü.
+- MediaPipe 0.10.21 (Apache-2.0) ile iki elde 21 nokta; yerel kamera önizlemesi.
+  Kareler kaydedilmez veya buluta gönderilmez. Kamera başlangıçta kapalıdır.
+- İmleç, sol/sağ tık, çift tık, tutarak sürükleme, iki parmakla kaydırma;
+  açık avuçla duraklatma ve yumrukla devam. **F8 kamera ve el kontrolünü kapatır.**
+- El ile fare kontrolü ayrıca açılır. Oyun moduna geçiş kamerayı kapatır.
+- “Tam bilgisayar erişimi” bu oturumda Windows hesabının dosya ve uygulama
+  araçlarını açar; silme, üzerine yazma ve dışarıya gönderme gibi işlemler onay ister.
+  Yönetici yetkisi sağlamaz; işletim sistemi güvenlik sınırı değildir.
+- Model gerektirmeyen yazılı komutlar: `kamerayı aç`, `kamerayı kapat`,
+  `el kontrolünü aç`, `robot moduna geç`, `oyun modunu aç`, `not defterini aç`.
+- Gelişmiş doğal dil görevleri için Ayarlar'dan mevcut Ollama modelini veya API
+  sağlayıcısını bağlayın. Qwen3 14B otomatik indirilmez. Ses/ekran/mail/Claude
+  bağlantılarının doğrulanmış kapsamı için [devir notuna](progres.md) bakın.
+
+## Kurulum ve güncellemeler
+
+[Releases](https://github.com/jagwey/rei/releases) sayfasındaki kararlı sürümün
+`REI-Setup-X.Y.Z.exe` dosyasını kullanın. v1.1.0 yalnızca kaynak sürümüdür.
+Installer kullanıcı hesabına `%LOCALAPPDATA%\Programs\REI` konumuna kurar;
+ayarlar `%APPDATA%\REI` altında tutulur. Başlangıç servisi veya büyük model kurmaz.
+
+Kurulu uygulama yeni kararlı sürümü GitHub'dan kontrol eder; doğru dosya adı,
+boyut ve GitHub SHA-256 özeti doğrulanınca indirir. Oyun, kamera, açık onay veya
+görev varken kurulumu erteler. Otomatik kontrol/kurulum Ayarlar'dan kapatılabilir.
+Portable sürüm kendi kendine kuruluma dönüşmez. Paket için kod imzalama
+sertifikası henüz yapılandırılmamıştır.
 
 Aşağıdaki bölümler ilk REI çekirdeğini anlatır. Ari masaüstündeki yürütücü ve
 veri kayıt kuralları için entegrasyon belgesi esas alınmalıdır.
@@ -77,10 +108,11 @@ CLI bu bağlantıları etkinleştirmez.
 - `voice.TurkishWhisper`: önceden sağlanmış yerel faster-whisper modeliyle `tr`
   çözümleme adaptörü. Paket/model kurulmadı; ses kaydı ve sürekli dinleme bağlı değil.
 
-## Henüz bağlı olmayanlar
+## İlk REI çekirdeğinin sınırları
 
-Türkçe TTS ve uyandırma kelimesi, HUD, ekran görüntüsü/VLM, UI Automation tıklamaları,
-RTMPose kamera çıkarımı, gerçek el ile fare kontrolü, Gmail/Outlook OAuth, repo indirme,
+Bu bölüm bağımsız `rei` çekirdeğini anlatır; masaüstünün ses, ekran ve el
+uygulamaları ayrı katmandadır. Çekirdekte Türkçe TTS ve uyandırma kelimesi,
+HUD, ekran görüntüsü/VLM, UI Automation tıklamaları, RTMPose kamera çıkarımı, Gmail/Outlook OAuth, repo indirme,
 dosya değiştirme/geri dönüşüm kutusu, Claude'un dosya düzenleme yetkileri,
 Windows toast bildirimi ve otomatik oyun algılama sonraki aşamalardır.
 `DemoInbox` yalnızca örnek veri döndürür; gerçek mail hesabı okumaz.

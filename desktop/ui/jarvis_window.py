@@ -183,7 +183,7 @@ class JarvisWindow(QMainWindow):
         self.gesture_enabled = QCheckBox("El hareketleriyle fareyi kontrol et")
         self.gesture_enabled.toggled.connect(self.set_gesture_control)
         right_layout.addWidget(self.gesture_enabled)
-        right_layout.addWidget(QLabel("İmleç yumuşatma"))
+        right_layout.addWidget(QLabel("İmleç tepkisi"))
         self.smoothing = QSlider(Qt.Horizontal)
         self.smoothing.setRange(10, 65)
         self.smoothing.setValue(30)
@@ -193,6 +193,9 @@ class JarvisWindow(QMainWindow):
         self.camera_status.setObjectName("Muted")
         self.camera_status.setWordWrap(True)
         right_layout.addWidget(self.camera_status)
+        self.hand_status = QLabel("El kontrolü kapalı")
+        self.hand_status.setObjectName("Muted")
+        right_layout.addWidget(self.hand_status)
         guide = QLabel("İşaret parmağı: imleç\nBaşparmak + işaret: sol tık\nKıstırıp tut: sürükle\nİki hızlı kıstırma: çift tık\nBaşparmak + orta: sağ tık\nİki parmak: kaydır\nAçık avuç tut: duraklat\nYumruk tut: devam et\nF8: kamera ve kontrolü kapat")
         guide.setWordWrap(True)
         guide.setObjectName("Muted")
@@ -259,6 +262,13 @@ class JarvisWindow(QMainWindow):
         text = self.command.text().strip()
         if not text or self.workers:
             return
+        from rei.local_intents import local_intent
+        intent = local_intent(text)
+        if intent:
+            self.command.clear()
+            self.transcript.appendPlainText("Sen: " + text + "\n")
+            self.handle_local_intent(intent)
+            return
         from ui.text_interface import TextInterfaceThread
         self.command.clear()
         self.transcript.appendPlainText("Sen: " + text + "\n")
@@ -304,7 +314,7 @@ class JarvisWindow(QMainWindow):
         self.camera.controller.smoothing = self.smoothing.value() / 100
         self.camera.frame_ready.connect(self.show_camera_frame)
         self.camera.status.connect(self.camera_status.setText)
-        self.camera.tracking.connect(self.progress.setText)
+        self.camera.tracking.connect(self.hand_status.setText)
         self.camera.finished.connect(self.camera_finished)
         self.camera.begin()
         self.camera_button.setText("Kamerayı kapat")
@@ -331,6 +341,29 @@ class JarvisWindow(QMainWindow):
         self.preview.setText("Kamera kapalı")
         self.camera_button.setText("Kamerayı aç")
         self.gesture_enabled.setChecked(False)
+        self.hand_status.setText("El kontrolü kapalı")
+
+    def handle_local_intent(self, intent):
+        actions = {"camera_open": lambda: self.handle_camera_command("open"),
+                   "camera_stop": self.stop_camera,
+                   "hands_on": lambda: self.handle_camera_command("hands_on"),
+                   "hands_off": lambda: self.handle_camera_command("hands_off"),
+                   "robot": self.show_robot, "jarvis": self.show_center,
+                   "settings": self.open_settings, "files": self.open_files,
+                   "history": self.open_history, "tasks": self.open_tasks,
+                   "game_on": lambda: self.toggle_game_mode(True),
+                   "game_off": lambda: self.toggle_game_mode(False)}
+        try:
+            if intent in ("notepad", "calculator"):
+                import subprocess
+                executable = Path(os.environ["WINDIR"]) / "System32" / ("notepad.exe" if intent == "notepad" else "calc.exe")
+                subprocess.Popen([str(executable)], shell=False)
+            else:
+                actions[intent]()
+            message = "İstek yerel olarak işlendi. Kamera için gerçek durum sağdaki panelde gösterilir." if intent.startswith(("camera", "hands")) else "Yerel komut işlendi."
+            self.transcript.appendPlainText("REI: " + message + "\n")
+        except Exception as error:
+            self.transcript.appendPlainText("REI: Yerel komut uygulanamadı: " + str(error) + "\n")
 
     def show_robot(self):
         self.hide()

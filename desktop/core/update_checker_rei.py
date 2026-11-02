@@ -62,7 +62,8 @@ class UpdateChecker(QObject):
             QTimer.singleShot(15_000, self.check_now)
 
     def check_now(self):
-        if self.stopped or self.checking or not is_release_build() or self.is_game_mode():
+        if (self.stopped or self.checking or not is_release_build() or self.is_game_mode()
+                or not ConfigManager.get("update_check_enabled", True)):
             return
         self.checking = True
         threading.Thread(target=self._worker, daemon=True, name="REIReleaseUpdate").start()
