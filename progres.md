@@ -115,6 +115,19 @@ boş 128x128 kare üzerinde geçti; kamera açılmadı, ağırlık indirilmedi.
 Bağımlılık ve lisans kaydı 0.10.14'e pinlendi. Bu Legacy API as-is'tir;
 yeni Tasks API'sine geçiş ayrıca model/API/paket uyumluluğu kontrolü gerektirir.
 
+Yerel fiziksel kamera testi: `HandCamera` ile 36 kare işlendi; fare kontrolü
+kapalıydı, worker temiz kapandı. Kare kaydı/yükleme yapılmadı. JARVIS paneli
+kurulu EXE'den görüldü. Normal panel kapatmasının robot moduna geçmesi Qt Quit'i
+de engelliyordu; uygulama Quit olayını ayırt eden düzeltme eklendi. Aynı EXE'nin
+izole işçisinde gerçek açılış/kapanış sonucu: gui_ready/clean_exit true,
+7 heartbeat, 8.453 saniye, error_count 0. Son paket kaynak commit'i `f4684e6`;
+build `41526370901` tüm düzeltmeleri içerir. Önceki `2692340` build'i yeni
+çıkış düzeltmesi gelince iptal edildi. Son binary test sonucu hâlâ bekleniyor.
+
+Ek temizlikte geçici `work/ari-upstream` kaynak klasörünün silinmesi otomatik
+onay denetimi tarafından engellendi; kurulu Ari'nin kaldırılması daha önce
+tamamlandı. Bu geçici klon REI dağıtımına alınmaz.
+
 Qt offscreen Windows testinde sistem fontu elle kayıt edilir; aksi halde ekran
 görüntüsü kutucuklarla dolabilir. Ayarlar açılırken otomatik marketplace ağ işçisi
 başlatmayın; kullanıcı Ara/Yenile düğmesini kullanır. Kaynak dosyalar UTF-8'dir.

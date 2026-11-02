@@ -1,5 +1,26 @@
 # Doğrulama kaydı
 
+## 1.1.1 geliştirme — 3 Kasım 2026
+
+- Yerel kaynak: 60 test, 59 başarılı, Windows symlink yetkisi için 1 atlama.
+- Kaynak CI ve Türkçe Qt görüntü kontrolleri başarılı. Küçük ekran kamera
+  kontrolleri için kaydırılabilir bölüm ve çakışma kontrolü eklendi.
+- İlk Windows paketi EXE/installer üretimini geçti; MediaPipe 0.10.21 native
+  başlatma hatası yüzünden yayımlanmadı. Bilinen upstream #5838 davranışı.
+- MediaPipe 0.10.14 aynı kurulu EXE'nin izole script işçisinde gerçek full
+  Hands inference'ını geçti. Büyük model kurulmadı; test bağımlılığı Python
+  ortamına kurulmadan çalışma klasöründe tutuldu.
+- Fiziksel kamera testi: 36 kare yerelde işlendi, fare kontrolü kapalıydı,
+  işçi temiz kapandı. Görüntü kaydedilmedi veya yüklenmedi. Kullanıcının gerçek
+  el hareketleriyle tıklama/sürükleme kalitesi bu testin kapsamına girmez.
+- JARVIS paneli kurulu EXE'den bilgisayar kullanımı aracıyla gözlendi.
+- Çıkış sırasında normal pencere kapatmanın robot moduna geçiş davranışı
+  QApplication Quit'i engelliyordu. Düzeltme aynı EXE ortamında doğrulandı:
+  `gui_ready=true`, 7 heartbeat, 8.453 saniye, `clean_exit=true`, `error_count=0`.
+- Son dağıtım paketi, gerçek installer/updater smoke sonucunu bekliyor.
+
+Aşağıdaki kayıtlar eski kaynak sürümlerine aittir.
+
 Tarih: 2 Kasım 2026. Ortam: Windows, mevcut Python 3.12.10.
 Paket/model/servis kurulmadı; testler standart kütüphane ve sahte taşıma kullanır.
 
