@@ -1,0 +1,25 @@
+# Üçüncü taraf kaynaklar
+
+`desktop/` altındaki Ari kaynakları **DO0OG/Ari-VoiceCommand** projesinden,
+`766807a68e6552000dc15df3abc0ed67830e3ddf` commit'inden alınmıştır.
+Kaynak: https://github.com/DO0OG/Ari-VoiceCommand
+
+MIT License — Copyright (c) 2023 [MAD_DOGGO].
+Tam lisans metni [third_party/ari/LICENSE](third_party/ari/LICENSE) içinde korunur.
+Orijinal dosya hash'leri [kaynak kaydında](third_party/ari/source.json), REI için
+değiştirilen dosyalar [değişiklik kaydında](third_party/ari/modified-files.json) bulunur.
+
+REI uyarlamaları: Türkçe yerelleştirme, robot karakter, Türkçe STT/TTS varsayılanları,
+ayrı uygulama kimliği/veri klasörü, Ari güncelleme kanalının engellenmesi ve REI görev köprüsü.
+
+**Ari'nin orijinal karakter çizimleri, simgeleri, fontları, model ağırlıkları ve
+kurulum çalıştırılabilir dosyaları aktarılmamıştır.** Python kurulum yardımcılarının
+kaynakları referans uyumluluğu için bulunur; bu çalışma sırasında çalıştırılmadı.
+
+`desktop/images/rei.png`, `desktop/icon.png` ve `desktop/image.png`, REI için
+üretilmiş aynı özgün robot görselidir. Kaynaklar ve üretim bilgisi:
+[ASSETS.md](desktop/ASSETS.md).
+
+`rei/` altındaki ilk REI çekirdeği ve yeni `desktop/ui/rei_bridge.py` REI kodudur.
+Diğer ses/model/API paketleri bu depoda vendörlenmez; ileride kurulum sırasında
+her paketin kendi lisansı ve model koşulları ayrıca geçerlidir.

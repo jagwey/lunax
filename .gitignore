@@ -12,3 +12,6 @@ models/
 recordings/
 screenshots/
 .rei/
+.rei_runtime/
+.ari_runtime/
+*.mo

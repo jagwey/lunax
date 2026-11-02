@@ -1,5 +1,10 @@
 # Aşamalı geliştirme
 
+Güncelleme: Ari'nin kaynak uygulaması Türkçe arayüz ve yeni robotla `desktop/`
+altına entegre edildi. Aşağıdaki ilk planın GUI/STT/TTS/oyun bağlantı kodlarının
+bir bölümü artık Ari'den geliyor; gerçek cihaz doğrulaması hâlâ gereklidir.
+[Güncel kapsam](ARI_INTEGRATION.md).
+
 ## 0 — Tamamlanan çekirdek
 
 Kurulumsuz demo, görev/onay sistemi, SQLite meta veri/outbox, dosya okuma,

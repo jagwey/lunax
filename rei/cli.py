@@ -31,12 +31,23 @@ def main():
     parser = argparse.ArgumentParser(description="REI — izinli kişisel asistan çekirdeği")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("demo", help="Ağ ve donanım olmadan izin/görev/bildirim örneği")
+    desktop = sub.add_parser("desktop", help="Ari tabanlı Türkçe REI masaüstü uygulaması")
+    desktop.add_argument("--check", action="store_true", help="Kurulum yapmadan kaynak ve paket durumunu göster")
     inspect = sub.add_parser("files", help="Seçilen klasörde dosya adlarını oku")
     inspect.add_argument("workspace", type=Path)
     inspect.add_argument("--path", default=".")
     args = parser.parse_args()
     if args.command == "demo":
         result = demo()
+    elif args.command == "desktop":
+        from .desktop import launch, readiness
+        if args.check:
+            result = readiness()
+        else:
+            try:
+                raise SystemExit(launch())
+            except RuntimeError as exc:
+                parser.exit(2, str(exc) + "\n")
     else:
         workspace = Workspace(args.workspace)
         engine = Engine({"files.list": Tool(workspace.list_files, consent=False)})

@@ -1,5 +1,9 @@
 # Mimari ve güven sınırları
 
+Güncelleme: Ari tabanlı masaüstü `desktop/` altında eklendi. Bu belge ilk REI
+çekirdeğini anlatır; tüm masaüstü araçlarının bu çekirdeğin izin kapısından geçtiği
+varsayılmamalı. Güncel bütünleşme: [ARI_INTEGRATION.md](ARI_INTEGRATION.md).
+
 ## Akış
 
 Türkçe metin veya ileride STT → planlayıcı → yapılandırılmış `Action` →

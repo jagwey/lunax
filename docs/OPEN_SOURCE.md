@@ -1,7 +1,8 @@
 # Açık kaynak ve lisans incelemesi
 
-Kontrol tarihi: **2 Kasım 2026**. Bu sürümde aşağıdaki projelerden kaynak kod,
-model ağırlığı veya görsel taşınmadı. Yeni REI kodu özgün uygulamadır.
+Kontrol tarihi: **2 Kasım 2026**. Ari'nin MIT lisanslı uygulama kaynağı artık
+`desktop/` altında kullanılıyor. Telif/lisans ve kaynak dosya hash kayıtları korunur.
+Diğer projelerden kod/model alınmadı. Ari'nin orijinal karakter görselleri de alınmadı.
 "Seçim" donanım karşılaştırmasında kanıtlanmış üstünlük değil, ilk mimari tercihidir.
 Kaynak değişirse yeniden kontrol gerekir; paket lisansı model/veri seti lisansı yerine geçmez.
 
@@ -21,8 +22,10 @@ alt bağımlılıklar ayrıca incelenmeli.
 [MIT lisansı](https://github.com/DO0OG/Ari-VoiceCommand/blob/766807a68e6552000dc15df3abc0ed67830e3ddf/LICENSE).
 HEAD: `766807a68e6552000dc15df3abc0ed67830e3ddf`.
 Seçilen tasarım: STT/TTS, model ve araç sağlayıcılarını değiştirilebilir modüllerde tutmak.
-REI'de portlar ve merkezi araç kaydı var; Ari kodu, karakteri, sesleri veya
-eklentileri aktarılmadı. MIT bildirim koşulları olası gelecek aktarımlarda geçerlidir.
+REI artık Ari'nin Qt/ses/model/hafıza/görev uygulamasını temel alır. Türkçe
+arayüz ve özgün robotla uyarlandı. Orijinal resimler, fontlar ve ağırlıklar alınmadı.
+MIT bildirimi `third_party/ari/LICENSE` içinde korunur. Ayrıntı:
+[Ari entegrasyonu](ARI_INTEGRATION.md).
 
 ## ARIA — lisans belirsiz; kod aktarımı engellendi
 

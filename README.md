@@ -4,9 +4,31 @@ JARVIS hedefi: Türkçe konuşarak bilgisayar işlerini yönetmek, ekranı anlam
 Claude Code'a görev iletip gerçek sonucunu takip etmek ve oyun sırasında
 kaynak tüketimini azaltmak. REI kendi başına kod yazan bir ajan olarak tasarlanmaz.
 
-**Durum: v0.1 çalışan çekirdek ve modüler geliştirme iskeleti. Tam masaüstü asistanı değildir.**
+**Durum: Ari tabanlı Türkçe masaüstü kaynak entegrasyonu ve çalışan REI çekirdeği.**
 Bu çalışma sırasında laptopa paket, model, servis veya başlangıç uygulaması kurulmadı.
-Depo başlangıçta boştu; başka projelerden kaynak kod kopyalanmadı.
+Depo başlangıçta boştu. Ari'nin MIT lisanslı uygulama kaynağı `desktop/` altında
+REI'ye uyarlandı; lisans ve kaynak commit kaydı korunuyor. Tam ürün/donanım
+doğrulaması henüz tamamlanmadı.
+
+## Ari tabanlı masaüstü
+
+Özgün piksel robot, Türkçe menüler ve ayarlar, Türkçe ses varsayılanları,
+yerel/API model bağlantıları, hafıza, görevler, oyun modu ve eklenti kaynakları
+artık projede bulunuyor. Eski karakter görselleri alınmadı. İlk REI çekirdeği korundu.
+
+```powershell
+python -m rei desktop --check
+```
+
+Bu komut yalnızca kaynak/paket durumunu gösterir. Kurulum yapmaz.
+Masaüstü, mevcut ortamda bağımlılıkları eksik olduğu için başlatılmadı.
+[Entegrasyonun kapsamı ve sınırları](docs/ARI_INTEGRATION.md),
+[lisans bildirimleri](THIRD_PARTY_NOTICES.md), [karakter bilgisi](desktop/ASSETS.md).
+
+![REI piksel robot](desktop/images/rei.png)
+
+Aşağıdaki bölümler ilk REI çekirdeğini anlatır. Ari masaüstündeki yürütücü ve
+veri kayıt kuralları için entegrasyon belgesi esas alınmalıdır.
 
 ## Kurulumsuz örnek
 

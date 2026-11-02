@@ -3,6 +3,18 @@
 Tarih: 2 Kasım 2026. Ortam: Windows, mevcut Python 3.12.10.
 Paket/model/servis kurulmadı; testler standart kütüphane ve sahte taşıma kullanır.
 
+## Ari entegrasyonu sonrası
+
+`python -m unittest discover -s tests -v`: **37 test, 36 başarılı, 1 atlandı**.
+Yeni testler tüm sabit UI çevirilerinin karşılığını, biçim alanlarının korunmasını,
+Türkçe varsayılanları, robot PNG saydamlığını ve gerçek görev olayının kayıt/bildirim
+akışını kontrol eder. `python -m compileall -q desktop` aktarılan kaynakta başarılı.
+`python -m rei desktop --check` eksik GUI/ses paketlerini kurulum yapmadan raporlar.
+Qt arayüz kontrolü için ayrı uzak GitHub job'u eklendi; sonuç Actions üzerinden doğrulanır.
+
+Aşağıdaki ilk çekirdek kayıtları tarihsel başlangıç doğrulamasıdır. Masaüstü
+bağlantılarının kapsamı [entegrasyon belgesinde](ARI_INTEGRATION.md) açıklanır.
+
 ## Yerel sonuçlar
 
 `python -m unittest discover -s tests -v`: **28 test, 27 başarılı, 1 atlandı**.
