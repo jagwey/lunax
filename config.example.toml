@@ -1,0 +1,26 @@
+# Tasarım profili; v0.1 CLI bu dosyayı yüklemez. Canlı ayarlar henüz bağlı değil.
+[runtime]
+live = false
+language = "tr-TR"
+autostart = false
+
+[models]
+local_model = "Qwen3-14B"
+local_endpoint = "http://127.0.0.1:11434/v1/chat/completions"
+cloud_enabled = false
+private_data_to_cloud = false
+
+[perception]
+microphone = false
+camera = false
+screen_capture = false
+
+[gaming]
+pause_local_model = true
+pause_camera = true
+pause_screen = true
+pause_voice = true
+
+[claude]
+enabled = false
+# Yol ve görev alanı kullanıcı tarafından seçilecek. Kimlik bilgisi yazmayın.

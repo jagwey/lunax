@@ -1,0 +1,70 @@
+# Mimari ve güven sınırları
+
+## Akış
+
+Türkçe metin veya ileride STT → planlayıcı → yapılandırılmış `Action` →
+güvenilen araç kaydı → izin denetimi → görev işçisi → adaptör → sonuç → bildirim.
+Planlayıcı, ekran içeriği ve mail mesajları izin veremez; araç riskini değiştiremez.
+Şu an CLI örneği Action'ı doğrudan oluşturur; serbest Türkçeden araç planlama henüz yoktur.
+
+## Modüller
+
+- `core.py`: görev durum makinesi, tek kullanımlık onay, SQLite günlük ve outbox.
+- `runtime.py`: host tarafından seçilmiş adaptörlerin merkezi kaydı.
+- `files.py`: çalışma alanı sınırında okuma.
+- `models.py`: gizlilik/oyun/görsel yetenek yönlendirmesi ve metin API taşıması.
+- `claude.py`: doğrudan işlem çağrısı ve doğrulanmış tamamlanma.
+- `perception.py`: ses/ekran portları ve donanımdan bağımsız el filtresi.
+- `voice.py`, `windows.py`, `github.py`: isteğe bağlı gerçek bağlantı kodları.
+- `mail.py`: gerçek sağlayıcılar için port, açıkça demo olan posta kutusu.
+
+`Router` bir seçim bileşenidir; runtime görevleri otomatik başka modele taşımaz.
+Uygulama katmanı seçilen sağlayıcının aracını açıkça çağırmalıdır.
+
+## İzinler
+
+Araç tanımındaki `consent` varsayılanı true'dur. Bilinen çalışma alanında dosya
+adlarını listeleme açıkça ön izinlidir. Dosya içeriği, ekran/pencere başlığı,
+ağ bağlantısı ve Claude devri görev bazında onay ister. Gelecekte rutin işler için
+kalıcı, kapsamlı, geri alınabilir izinler eklenebilir; bu sürümde kapsam genişletme yoktur.
+Bilinmeyen araç reddedilir. Onay görev kimliği ve Action değerine bağlıdır;
+argüman değişirse önceki onay kullanılamaz. Tamamlanan görev yeniden çalışmaz.
+Host API'si güvenilendir; bu Python nesnelerini aynı süreçteki kötü niyetli koddan
+izole eden bir sandbox tasarlanmamıştır.
+
+Dosya silme, ödeme, mail gönderme veya genel shell aracı kayıtlı değildir.
+Sonraki silme adaptörü önce önizleme ve geri dönüşüm kutusu kullanmalı;
+kalıcı silme ayrı, somut hedefe bağlı bir onay gerektirmelidir.
+
+## Claude ve bitiş bildirimi
+
+Süreç yalnızca sabit argüman listesiyle `shell=False` başlatılır; görev stdin'den geçer.
+`--bare`, proje hook/MCP keşfini engellemek için kullanılır; araç listesi boştur.
+Süreç 0 ile çıksa bile yapılandırılmış başarı yoksa görev başarılı sayılmaz.
+Bu, alt ajanın iddiasını doğrular; teslim ettiği işin doğruluğunu ayrıca test etmek gerekir.
+İlk sürümde süreç işçisi seri ve bloklayıcıdır; gerçek eşzamanlı görev takibi sonraki aşamadır.
+Zaman aşımı alt süreci durdurur; keyfi torun süreçleri yönetme iddiası yoktur.
+Kod düzenleme devri için önce SDK izin callback'i ve izole çalışma alanı eklenmelidir.
+
+SQLite'a yalnızca görev kimliği, araç adı ve durum yazılır. Sonuç/prompt bellektedir.
+Terminal durum ve bildirim aynı işlemde kaydedilir. Bildirim alıcısı çökerse yeniden
+denenir; teslimden sonra süreç çökerse tekrar olabilir. UI görev kimliğiyle tekilleştirmeli.
+Yarım işler yeniden başlatmada interrupted olur; kullanıcı yeniden göndermelidir.
+
+## Oyun ve gizlilik
+
+`engine.gaming=True`, yeni ağır görevleri erteler; çalışan bir modeli unload etmez.
+El filtresi de oyun modunda çıktı üretmez. Otomatik süreç algılama ve kaynak bütçesi
+henüz yoktur. Oyun sırasında API yalnızca özel olmayan, ayrıca izinli isteklerde seçilebilir;
+özel veri yerel model müsait değilse bekler. Görseller metin Qwen'e verilmez.
+Ekran ve mail içeriği talimat değil veri olarak işlenmelidir. VLM ve mail henüz bağlı
+olmadığından uçtan uca prompt injection dayanıklılığı doğrulanmış değildir.
+
+## Hedef ses ve ekran tasarımı
+
+Gelecekteki ses worker'ı: uyandırma → kayıt göstergesi → STT(tr) → aynı izinli
+görev yolu → TTS(tr-TR). Oyun modu dinleme/kamera worker'larını kapatmalı.
+Model, ses dosyası ve kamera sürücüsü ayrı worker'larda olmalı; çekirdek ithalatı
+donanım başlatmamalı. UFO'dan alınan tasarım yönü: önce uygulama API/UIA,
+sonra görsel gözlem, en son koordinat; her yan etki sonrası yeniden gözlem.
+Bu sıralama tasarımdır; UFO kodu veya UIA motoru bu depoya alınmamıştır.
