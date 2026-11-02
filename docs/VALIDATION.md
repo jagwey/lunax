@@ -17,7 +17,12 @@
 - Çıkış sırasında normal pencere kapatmanın robot moduna geçiş davranışı
   QApplication Quit'i engelliyordu. Düzeltme aynı EXE ortamında doğrulandı:
   `gui_ready=true`, 7 heartbeat, 8.453 saniye, `clean_exit=true`, `error_count=0`.
-- Son dağıtım paketi, gerçek installer/updater smoke sonucunu bekliyor.
+- Son dağıtım paketi [41527779984](https://github.com/jagwey/rei/actions/runs/41527779984)
+  başarılı. Kaynak commit: `7495288ed9c920ff2d8b92e9dbbb97286dd5e268`.
+  Portable EXE ve kurulu EXE full el inference'ını geçti. Açılış/kapanış raporları
+  sırasıyla 9.157 / 8.25 saniye, gui_ready/clean_exit true, 7 heartbeat ve 0 hata.
+  Gerçek ayrı updater EXE; tekrar hash kontrolü, installer ile yeniden kurulum
+  ve GUI yeniden başlatma yolunu geçti. Normal kaldırma da başarılı.
 
 Aşağıdaki kayıtlar eski kaynak sürümlerine aittir.
 

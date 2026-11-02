@@ -1,5 +1,23 @@
 # Sürüm geçmişi
 
+## 1.1.1 — 3 Kasım 2026
+
+- Türkçe per-user Windows installer ve portable EXE paketi.
+- JARVIS kontrol paneli / özgün piksel robot görünümü arasında geçiş.
+- MediaPipe 0.10.14 ile 21 nokta el takibi; tık, çift tık, sağ tık, sürükleme,
+  kaydırma, açık avuç/yumruk ile duraklatma/devam ve F8 durdurma.
+- Yerel kamera önizlemesi, kamera seçimi ve imleç tepkisi ayarı.
+- Oturumluk bilgisayar erişimi ve geri alınamaz işlemler için hedefli onay.
+- Model gerektirmeyen belirli Türkçe panel/uygulama komutları.
+- GitHub kararlı sürüm kontrolü, boyut/SHA-256 doğrulaması, boşta kurulum ve
+  ayrı updater ile yeniden başlatma. Portable kopya otomatik installer çalıştırmaz.
+- Küçük ekranlarda kaydırılabilir kamera bölümü ve gerçek uygulama çıkışı düzeltmesi.
+- Çizimli README, dokuz hareket rehberi, komut referansı ve `progres.md` devralma kaydı.
+- Gerçek EXE, el inference, kurulum, updater/yeniden açılış ve kaldırma testleri başarılı.
+
+Büyük sohbet modeli otomatik kurulmaz. Doğal dil görevleri model/API, mail OAuth
+hesap bağlantısı ister. Canlı Claude Code görev devri henüz masaüstü araç listesine bağlı değildir.
+
 ## 1.1.0 — 2 Kasım 2026
 
 İlk GitHub Release: Ari tabanlı Türkçe REI kaynak sürümü.

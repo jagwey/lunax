@@ -1,6 +1,6 @@
 # REI — Devralma ve ilerleme kaydı
 
-Son güncelleme: 2 Kasım 2026. Kullanıcı: Jagwey. Depo: https://github.com/jagwey/rei
+Son güncelleme: 3 Kasım 2026. Kullanıcı: Jagwey. Depo: https://github.com/jagwey/rei
 
 ## Kullanıcının istediği ürün
 
@@ -136,7 +136,7 @@ başlatmayın; kullanıcı Ara/Yenile düğmesini kullanır. Kaynak dosyalar UTF
 
 Claude adaptörü henüz sesli araç listesine bağlı değil; kaynakta var olması canlı
 entegrasyon değildir. UFO ve RTMPose henüz entegre değil. Gerçek Türkçe ses kalitesi,
-el kontrolü, OAuth hesap akışları ve oyun/FPS ölçümü tamamlanmadı. Ari'nin yürütücüsü
+gerçek el ile hedefleme kalitesi, OAuth hesap akışları ve oyun/FPS ölçümü tamamlanmadı. Ari'nin yürütücüsü
 kendi izin katmanını kullanır; ilk REI Engine bütün Ari araçlarının evrensel güvenlik
 kapısı değildir. Model/API bağlanmadan doğal dil sohbeti hazır sayılmaz.
 
@@ -147,3 +147,20 @@ Lisans kontrolü olmadan kod/model/karakter görseli kopyalamayın. Yeni sürüm
 sonucu, engel ve sonraki adımı buraya kısa ve doğrulanmış biçimde işleyin.
 API anahtarı/Discord token/SSH anahtarı istemeyin, kaydetmeyin veya çıktılamayın.
 Türkçe yanıt verin. Kullanıcı açıkça istemedikçe yeni sohbet veya alt ajan açmayın.
+
+## Son doğrulanmış paket
+
+Build `41527779984` başarılı. Binary kaynak commit'i
+`7495288ed9c920ff2d8b92e9dbbb97286dd5e268`. MediaPipe'ın zorunlu boş `genai`
+paket başlatıcısı korunur; kullanılmayan bundler/converter alt modülleri dışlanır.
+Önceki `41526370901` bu başlatıcı dışlandığı için el testinde durdu.
+Son build; portable/kurulu EXE, gerçek Hands inference, Türkçe installer,
+gerçek updater ile yeniden kurulum ve GUI yeniden başlatma, kaldırma yollarını geçti.
+Her iki GUI smoke raporu 0 hata ve temiz çıkış bildirdi.
+
+Binary build sonrasındaki değişiklikler dokümantasyon, çizimler ve çizim üreticisidir;
+masaüstü çalışma kodu değiştirilmedi. Kullanıcının son isteğiyle çizimli README,
+`docs/HAND_CONTROL.md`, `docs/COMMANDS.md`, SVG hareket rehberi ve ekran görüntüleri
+eklendi. GitHub açıklaması ve 9 konu etiketi güncellendi. Yerel dosya bağlantıları,
+SVG XML ve çizimlerin gerçek Qt render'ı doğrulandı. Son installer indirilmesi,
+yerel son kurulum ve release yüklemesi sürüyor; sonuç tamamlanınca buraya eklenmelidir.

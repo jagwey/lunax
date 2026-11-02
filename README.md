@@ -16,9 +16,10 @@
 Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-> **Sürüm durumu:** v1.1.0 yayımlanmış kaynak sürümüdür. EXE, Türkçe installer ve otomatik
-> güncellemeyi içeren v1.1.1, son paket doğrulaması aşamasındadır. Yalnızca Releases
-> sayfasında gerçekten bulunan dosyaları indir. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
+> **Sürüm:** v1.1.1 — EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
+> kurulum, el modeli, güncelleme sonrası yeniden açılış ve kaldırma testleri geçti.
+> Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
+> v1.1.0 önceki kaynak sürümüdür. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
 
 ![REI JARVIS kontrol paneli: Türkçe komut alanı, robot görünümü, bilgisayar erişimi ve kamera kontrolleri](docs/assets/jarvis-panel.png)
 
@@ -202,7 +203,8 @@ flowchart TD
 
 **Yerelde doğrulandı:** kaynak testleri, Türkçe arayüz görüntüleri, gerçek full el
 modeli çıkarımı, fiziksel kameradan 36 kare, JARVIS açılışı ve temiz kapanış düzeltmesi.
-Son installer ve gerçek updater testi tamamlanmadan v1.1.1 yayımlanmaz.
+Son Windows paketinde EXE, gerçek el çıkarımı, kurulum, updater ile yeniden açılış
+ve kaldırma testleri de [başarılı](https://github.com/jagwey/rei/actions/runs/41527779984).
 
 **Ek yapılandırma veya doğrulama gerekiyor:** gerçek el ile hedefleme/tıklama kalitesi,
 Türkçe ses kalitesi, API/model sağlayıcıları, mail OAuth, oyun/FPS ölçümü.
