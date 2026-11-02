@@ -34,25 +34,9 @@ def register_fonts():
         if _font_family is not None:
             return _font_family
 
-        try:
-            from core.resource_manager import ResourceManager
-            font_path = ResourceManager.get_bundle_path("Galmuri14.ttf")
-        except Exception:
-            font_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "Galmuri14.ttf")
-
-        if os.path.exists(font_path):
-            font_id = QFontDatabase.addApplicationFont(font_path)
-            if font_id != -1:
-                families = QFontDatabase.applicationFontFamilies(font_id)
-                if families:
-                    _font_family = families[0]
-                    logging.info(f"말풍선 폰트 로드 완료: {_font_family}")
-        else:
-            logging.warning(f"말풍선 폰트 파일을 찾지 못했습니다: {font_path}")
-
-        if _font_family is None:
-            _font_family = "Segoe UI"
-            logging.warning("말풍선 폰트를 기본값(맑은 고딕)으로 사용합니다.")
+        # REI uses the installed Windows UI font with Turkish glyph support.
+        # No upstream font asset is distributed or loaded.
+        _font_family = "Segoe UI"
 
     return _font_family
 

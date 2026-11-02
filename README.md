@@ -25,7 +25,7 @@ Masaüstü, mevcut ortamda bağımlılıkları eksik olduğu için başlatılmad
 [Entegrasyonun kapsamı ve sınırları](docs/ARI_INTEGRATION.md),
 [lisans bildirimleri](THIRD_PARTY_NOTICES.md), [karakter bilgisi](desktop/ASSETS.md).
 
-![REI piksel robot](desktop/images/rei.png)
+<img src="desktop/images/rei.png" width="128" alt="REI piksel robot">
 
 Aşağıdaki bölümler ilk REI çekirdeğini anlatır. Ari masaüstündeki yürütücü ve
 veri kayıt kuralları için entegrasyon belgesi esas alınmalıdır.
