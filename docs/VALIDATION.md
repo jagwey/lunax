@@ -5,7 +5,7 @@ Paket/model/servis kurulmadı; testler standart kütüphane ve sahte taşıma ku
 
 ## Yerel sonuçlar
 
-`python -m unittest discover -s tests -v`: **27 test, 26 başarılı, 1 atlandı**.
+`python -m unittest discover -s tests -v`: **28 test, 27 başarılı, 1 atlandı**.
 Atlanan test sembolik bağlantı üzerinden çalışma alanı dışına çıkmayı deniyor;
 mevcut Windows hesabında symlink oluşturma yetkisi yok. Düz `../` ve mutlak yol
 kaçış testleri geçti. GitHub CI aynı paketi Linux/Windows, Python 3.11/3.12 üzerinde çalıştırır;
@@ -19,6 +19,10 @@ onay tekrar kullanımı, iptal, durdurma, oyun modu kaynak kapısı, yeniden ba�
 bildirim yeniden denemesi, günlükte özel veri tutulmaması, özel verinin API'ye
 gitmemesi, model HTTP gövdesi, araç kaydı, Claude sahte başarı/hata/zaman aşımı,
 el filtresi ve dosya alanı sınırı.
+
+İlk uzak koşu Windows demo çıktısında Türkçe karakter kodlaması hatasını yakaladı.
+CLI çıktısı UTF-8 olarak sabitlendi; ASCII ortamında alt süreç çalıştıran regresyon
+testi eklendi. Uzak doğrulama bağlantıları GitHub Actions geçmişindedir.
 
 ## Henüz doğrulanmayanlar
 

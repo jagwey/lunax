@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 from .core import Action, Engine, Journal, Tool
 from .files import Workspace
@@ -43,6 +44,9 @@ def main():
         engine.run(task.id)
         result = {"durum": task.status, "dosyalar": task.result, "hata": task.error}
         engine.journal.close()
+    # Windows CI pipes may default to a legacy code page without Turkish letters.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

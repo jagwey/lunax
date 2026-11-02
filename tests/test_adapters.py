@@ -1,6 +1,8 @@
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -14,6 +16,14 @@ from rei.cli import demo
 
 
 class AdapterTests(unittest.TestCase):
+    def test_cli_outputs_utf8_even_with_legacy_pipe_encoding(self):
+        result = subprocess.run([sys.executable, "-m", "rei", "demo"],
+                                env={**os.environ, "PYTHONIOENCODING": "ascii"},
+                                capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = json.loads(result.stdout.decode("utf-8"))
+        self.assertEqual(output["bildirimler"], ["Görev tamamlandı"])
+
     def test_demo_has_explicit_mock_result(self):
         result = demo()
         self.assertTrue(result["demo"])
