@@ -57,7 +57,7 @@ def main():
     args.extend(["--collect-binaries", "onnxruntime", "--collect-data", "onnxruntime"])
     for package in ("torch", "torchaudio", "transformers", "sentence_transformers", "easyocr", "jax", "jaxlib", "tensorflow", "IPython",
                     "onnxruntime.quantization", "onnxruntime.transformers", "onnxruntime.tools",
-                    "sentencepiece", "mediapipe.tasks.python.genai", "mediapipe.tasks.python.test",
+                    "sentencepiece", "mediapipe.tasks.python.genai.bundler", "mediapipe.tasks.python.genai.converter", "mediapipe.tasks.python.test",
                     "mediapipe.tasks.python.benchmark"):
         args.extend(["--exclude-module", package])
     args.append(str(ROOT / "windows/rei_entry.py"))
