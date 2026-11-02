@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import sys
 import tempfile
+import traceback
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,11 +16,24 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         os.environ["REI_APP_DATA_DIR"] = directory
         from PySide6.QtWidgets import QApplication
-        from PySide6.QtGui import QIcon
+        from PySide6.QtGui import QIcon, QFontDatabase, QFont, QRawFont
         from PySide6.QtCore import QTimer
         from i18n.translator import init, _
         init("tr")
         app = QApplication([])
+        app.setQuitOnLastWindowClosed(False)
+        # The Windows offscreen plugin doesn't enumerate installed system fonts.
+        # Register an existing system font; no font is downloaded or redistributed.
+        system_font = Path(os.environ["WINDIR"]) / "Fonts/segoeui.ttf"
+        if not system_font.exists():
+            system_font = Path(os.environ["WINDIR"]) / "Fonts/arial.ttf"
+        font_id = QFontDatabase.addApplicationFont(str(system_font))
+        assert font_id >= 0, system_font
+        family = QFontDatabase.applicationFontFamilies(font_id)[0]
+        font = QFont(family, 10)
+        app.setFont(font)
+        raw_font = QRawFont.fromFont(font)
+        assert all(raw_font.supportsCharacter(c) for c in "REI Türkçe şğıİ"), family
         from ui.character_widget import CharacterWidget
         with patch.object(CharacterWidget, "_enforce_topmost"):
             character = CharacterWidget()
@@ -53,8 +67,20 @@ def main():
         character.cleanup()
         character.close()
         app.processEvents()
+        import shiboken6
+        for widget in (settings, character, tray):
+            if shiboken6.isValid(widget):
+                shiboken6.delete(widget)
+        app.quit()
+        app.processEvents()
+        shiboken6.delete(app)
         print("Turkish menu, settings, voice selection and original mascot: OK")
+    print("Temporary runtime cleanup: OK", flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BaseException:
+        traceback.print_exc(file=sys.__stderr__)
+        raise
