@@ -25,8 +25,9 @@ Kodun depoda olması bu sağlayıcıların yapılandırıldığı veya canlı do
 - Segoe UI kullanılır; upstream font dağıtılmaz.
 - REI uygulama/mutex kimliği ve `.rei_runtime` / `REI_APP_DATA_DIR` ayrıldı.
   Eski `%AppData%/Ari` otomatik okunmaz.
-- Ari güncelleme kanalı varsayılanda ve kontrol işlevinde kapatıldı; manuel
-  manifest çağrısı da engellenir. REI için ayrı imzalı güncelleme hattı henüz yok.
+- Ari güncelleme kanalı kapalıdır. REI'nin kendi GitHub Releases güncelleyicisi
+  yalnızca doğrulanmış boyut/SHA-256 ile kendi installer'ını kabul eder.
+  Kod imzalama sertifikası henüz yapılandırılmamıştır.
 - Qwen3-14B sunucu hedefi ayarlı; ön ısıtma ve ağırlığı dağıtılmayan yerel karar
   motoru varsayılan kapalıdır. Hiçbir model bu çalışma sırasında indirilmedi.
 - Ari'nin gerçek `on_agent_complete` olayları kimlikli REI günlük/outbox kaydına
@@ -43,15 +44,27 @@ python -m rei desktop --check
 
 Bu komut paket kurmaz, masaüstünü başlatmaz, kamera/mikrofon açmaz.
 `desktop/requirements-upstream.txt` upstream'in referans bağımlılık listesidir;
-tam temiz kurulum yolu bu sürümde doğrulanmış değildir. Mevcut laptopa kurulmadı.
+güncel Windows paket bağımlılıkları `windows/requirements-build.txt` içindedir.
+Laptopa Python geliştirme paketleri veya büyük modeller kurulmaz.
 
 Gelecekte ayrı Windows ortamı hazırlandığında `python -m rei desktop` kaynak
 uygulamayı açar. Başlatıcı eksik temel paketlerde durur ve otomatik kurulum yapmaz.
-Kaynak checkout gerekir; masaüstü dosyaları henüz bağımsız wheel/EXE olarak paketlenmez.
+Kaynak başlatma için checkout gerekir. EXE ve per-user installer ayrı Windows
+runner'ında üretilir; gerçek paket testleri geçmeden yayımlanmaz.
 GUI açıldıktan sonra upstream'den gelen Kur/İndir düğmeleri kullanıcı tercihiyle
 kurulum başlatabilir; mevcut geliştirme sırasında bunlar çalıştırılmadı.
 
 ## İzinler ve veri
+
+JARVIS paneli ve piksel robot aynı uygulamanın iki görünümüdür. MediaPipe/OpenCV
+kamera işçisi yalnızca açık istekle çalışır; kareleri bellekte işler. El ile fare
+kontrolü ayrıca açılır. F8 ve oyun modu kamerayı durdurur. `rei/hands.py` donanımdan
+bağımsız hareket durum makinesidir; OS fare girdisini `ui/hand_camera.py` uygular.
+`rei/local_intents.py` belirli Türkçe panel komutlarını model olmadan tanır.
+
+Oturumluk tam erişim anahtarı AICommand araç dağıtımını açar; silme, üzerine
+yazma ve mail gönderme için hedefli onay korunur. Windows hesabının yetkileri
+geçerlidir. Trusted eklentiler ve legacy hızlı komutlar kendi kontrollerini kullanır.
 
 Ari'nin görev yürütücüsü kendi izin, doğrulama, geçmiş ve hafıza kodunu kullanır.
 İlk REI `Engine` sınıfı bütün Ari araçlarına otomatik uygulanmış bir güvenlik katmanı

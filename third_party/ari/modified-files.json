@@ -2,6 +2,8 @@
   "agent/agent_orchestrator.py",
   "agent/llm_provider.py",
   "ari_settings.template.json",
+  "commands/ai_command.py",
+  "core/_whisper_worker.py",
   "core/constants.py",
   "core/emotions.py",
   "core/resource_manager.py",

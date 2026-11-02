@@ -1,10 +1,13 @@
 """Verify the bundled executable, then installer, without model downloads."""
 from pathlib import Path
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = json.loads((ROOT / "desktop/resources/build_info.json").read_text())["version"]
@@ -44,6 +47,30 @@ def main():
     assert (installed.parent / "rei-install.ini").is_file()
     with tempfile.TemporaryDirectory() as directory:
         probe(installed, Path(directory))
+    # Exercise the real separate updater, reinstall and restarted GUI, rather
+    # than treating mocked installer calls as an end-to-end update test.
+    with tempfile.TemporaryDirectory() as directory:
+        directory = Path(directory)
+        helper = directory / "REI-Updater.exe"
+        shutil.copyfile(installed.parent / "_internal/REI-Updater.exe", helper)
+        report = directory / "restart.json"
+        parent = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1)"])
+        env = {**os.environ, "REI_APP_DATA_DIR": str(directory / "data"),
+               "ARI_SMOKE_SECONDS": "8", "ARI_SMOKE_REPORT": str(report),
+               "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+        digest = hashlib.file_digest(setup.open("rb"), "sha256").hexdigest()
+        subprocess.run([str(helper), str(setup.resolve()), VERSION, digest,
+                        str(setup.stat().st_size), str(installed), str(parent.pid)],
+                       env=env, check=True, timeout=300)
+        parent.wait(timeout=10)
+        deadline = time.monotonic() + 120
+        while not report.is_file() and time.monotonic() < deadline:
+            time.sleep(.2)
+        assert report.is_file(), "Updater did not restart the GUI"
+        restarted = json.loads(report.read_text())
+        assert restarted.get("gui_ready") and restarted.get("clean_exit"), restarted
+        assert not (directory / "update-error.txt").exists()
+        print("Real updater: hash verification, parent wait, reinstall and GUI restart: OK")
     subprocess.run([str(installed.parent / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
                    check=True, timeout=120)
     print("Portable EXE, per-user installer, installed EXE and uninstall: OK")

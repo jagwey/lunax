@@ -61,7 +61,6 @@ elle silinmedi.
 
 - Per-user hedef: `%LOCALAPPDATA%\Programs\REI`; yönetici izni istemez.
 - Kullanıcı verileri: `%APPDATA%\REI`; kaldırma/güncelleme bu verileri silmez.
-- Model ağırlıkları paketlenmez. Açılışta model ısıtma/otomatik CosyVoice kurulum
 - Büyük sohbet/ses modeli ağırlıkları paketlenmez. MediaPipe wheel'in küçük el/palm
   modelleri paketlenir ve kamera açmadan gerçek inference smoke ile kontrol edilir.
   Açılışta model ısıtma/otomatik CosyVoice kurulum
@@ -95,6 +94,16 @@ testi geçsin diye hata kontrollerini kaldırmayın.
 çökmesiyle durdu. ONNX Runtime inference için binary/data toplanacak şekilde
 daraltıldı, quantization/transformers/tools dışlandı ve sürüm 1.20.1'e pinlendi.
 Bu sonuç başarılı EXE build olarak raporlanmamalıdır.
+
+İkinci deneme (`41520734404`, `0902935`), kullanılmayan MediaPipe GenAI
+bağımlılığı `sentencepiece` native import'unda çöktü. MediaPipe koleksiyonu
+Solutions/hesaplayıcı/proto/model verileri ile sınırlandı; GenAI/test/benchmark
+ve sentencepiece dışlandı. Bu bileşen el takibinde kullanılmaz.
+
+Yerel son test: 60 test, 59 başarılı, Windows symlink yetkisi için 1 atlama.
+`0902935` kaynak CI'si beş job ile başarılı; JARVIS paneli, Türkçe ayarlar ve
+robot ekran görüntüleri kontrol edildi. `bf46af5` yerel Türkçe panel komutlarını
+ve paket düzeltmesini ekler; binary build sonucu henüz bekleniyor.
 
 Qt offscreen Windows testinde sistem fontu elle kayıt edilir; aksi halde ekran
 görüntüsü kutucuklarla dolabilir. Ayarlar açılırken otomatik marketplace ağ işçisi

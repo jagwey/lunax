@@ -4,6 +4,18 @@ Güncelleme: Ari tabanlı masaüstü `desktop/` altında eklendi. Bu belge ilk R
 çekirdeğini anlatır; tüm masaüstü araçlarının bu çekirdeğin izin kapısından geçtiği
 varsayılmamalı. Güncel bütünleşme: [ARI_INTEGRATION.md](ARI_INTEGRATION.md).
 
+Masaüstü katmanı: `Main.py` → `JarvisWindow` / `CharacterWidget` → mevcut
+`TextInterfaceThread` → `AICommand` → oturumluk erişim denetimi → araç yürütücüsü.
+Yerel tam eşleşen panel komutları `rei.local_intents` üzerinden model kullanmadan
+çalışır. Kamera işçisi → MediaPipe → `HandController` → izinle PyAutoGUI girdisi.
+Kamera, el kontrolü ve tam erişim başlangıçta kapalıdır. Görev sonuçları
+`ReiBridge` ile REI günlük/outbox'ına aktarılır.
+
+Güncelleme: GitHub Releases metadata → sürüm/asset/URL/boyut/hash denetimi →
+geçici indirme → atomik taşıma → boşta bekleme → ayrı updater EXE → ana süreç
+kapanışı → yeniden hash denetimi → per-user installer → REI yeniden başlatma.
+Portable kopyalar bu kurulum akışına katılmaz.
+
 ## Akış
 
 Türkçe metin veya ileride STT → planlayıcı → yapılandırılmış `Action` →
