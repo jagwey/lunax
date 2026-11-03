@@ -31,6 +31,15 @@ def _drive_query(query: str) -> str:
     return q
 
 
+def _take(chunks, limit: int):
+    size = 0
+    for chunk in chunks:
+        yield chunk
+        size += len(chunk)
+        if size >= limit:
+            return
+
+
 class DriveService:
     def list_files(self, query: str = "", max_results: int = 20) -> list[dict[str, Any]]:
         response = google_auth.request_with_auth(
@@ -50,15 +59,18 @@ class DriveService:
         mime = meta.get("mimeType", "")
         if mime in EXPORT_TYPES:
             response = google_auth.request_with_auth(
-                requests.get, f"{DRIVE_API}/{fid}/export", params={"mimeType": EXPORT_TYPES[mime]}, timeout=60,
+                requests.get, f"{DRIVE_API}/{fid}/export", params={"mimeType": EXPORT_TYPES[mime]}, timeout=60, stream=True,
             )
         elif mime.startswith("text/") or mime == "application/json":
             response = google_auth.request_with_auth(
-                requests.get, f"{DRIVE_API}/{fid}", params={"alt": "media"}, timeout=60,
+                requests.get, f"{DRIVE_API}/{fid}", params={"alt": "media"}, timeout=60, stream=True,
             )
         else:
             return {**meta, "text": "", "note": "binary file; not read as text"}
-        return {**meta, "text": response.text[:MAX_TEXT_CHARS]}
+        # Stream so a huge file is never fully loaded; UTF-8 text uses at most 4 bytes per char.
+        with response:
+            data = b"".join(_take(response.iter_content(65536), MAX_TEXT_CHARS * 4))
+        return {**meta, "text": data.decode(response.encoding or "utf-8", errors="ignore")[:MAX_TEXT_CHARS]}
 
     def upload_file(self, local_path: str, folder_id: str = "") -> dict[str, Any]:
         path = Path(local_path).expanduser()

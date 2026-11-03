@@ -13,6 +13,11 @@ from services.google_auth import GoogleAuthRequired
 __all__ = ["GoogleAuthRequired", "GoogleCalendarService", "get_calendar_service"]
 
 
+def _event_time(value: str) -> dict[str, str]:
+    # Google rejects a dateTime without offset unless timeZone is set; use the PC's local offset.
+    return {"dateTime": datetime.fromisoformat(value).astimezone().isoformat()}
+
+
 class GoogleCalendarService:
     def get_events(self, calendar_id: str = "primary", days: int = 7, max_results: int = 10) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
@@ -35,8 +40,8 @@ class GoogleCalendarService:
         payload = {
             "summary": summary,
             "description": description,
-            "start": {"dateTime": start},
-            "end": {"dateTime": end},
+            "start": _event_time(start),
+            "end": _event_time(end),
         }
         response = google_auth.request_with_auth(
             requests.post,
@@ -58,9 +63,9 @@ class GoogleCalendarService:
         if summary:
             payload["summary"] = summary
         if start:
-            payload["start"] = {"dateTime": start}
+            payload["start"] = _event_time(start)
         if end:
-            payload["end"] = {"dateTime": end}
+            payload["end"] = _event_time(end)
         if description is not None:
             payload["description"] = description
         response = google_auth.request_with_auth(

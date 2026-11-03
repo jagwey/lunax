@@ -3,7 +3,7 @@ import unittest
 from unittest import mock
 
 from rei import computer_access as access
-from services import drive_service, gmail_service
+from services import drive_service, gmail_service, google_calendar
 
 
 def _b64(text: str) -> str:
@@ -47,6 +47,13 @@ class GoogleToolTests(unittest.TestCase):
         for name in ("read_email_body", "list_drive_files", "read_drive_file"):
             self.assertTrue(access.authorize_tool(name, {}))
         self.assertFalse(access.authorize_tool("upload_drive_file", {}))
+
+    def test_event_time_adds_offset_and_keeps_given_one(self):
+        self.assertRegex(google_calendar._event_time("2026-11-03T10:00:00")["dateTime"], r"[+-]\d\d:\d\d$")
+        self.assertEqual(google_calendar._event_time("2026-11-03T10:00:00+03:00")["dateTime"][-6:], "+03:00")
+
+    def test_take_stops_after_limit(self):
+        self.assertEqual(list(drive_service._take(iter([b"aa", b"bb", b"cc"]), 3)), [b"aa", b"bb"])
 
 
 if __name__ == "__main__":

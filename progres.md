@@ -327,7 +327,10 @@ tutma yumrukla, fırlatma komşu monitöre taşır. Notlar: `docs/RELEASE-1.1.7.
 Yayın: build run `41616940907`, publish run `41618250555`, commit `9ab779b`,
 https://github.com/jagwey/rei/releases/tag/v1.1.7
 
-### Review düzeltmesi (commit edilmedi)
+### Review düzeltmesi (bcf0cf7)
 8 yeni Google aracı dispatch'te `name` almıyordu, hepsi boş dönüyordu: `partial(..., name=name)` ile düzeltildi.
 `upload_drive_file` artık tam erişimde de onay istiyor. Testler: `desktop/tests/test_google_tools.py` geçti,
 `test_ai_command` dispatch testi eklendi (lokalde PySide6 yok, CI'da koşacak).
+- Review 3: Calendar create/update saati yerel offset ile gönderiyor (`_event_time`).
+- Review 4: Drive `read_file` stream ile okuyor, en fazla `MAX_TEXT_CHARS*4` bayt (`_take`).
+- Eski "REI 1.1.7" taslak release silindi; yayınlanmış v1.1.7 duruyor.
