@@ -349,3 +349,8 @@ https://github.com/jagwey/rei/releases/tag/v1.1.8
 - Sol V işareti veya başparmak+orta çimdik (4-12) = çift tık, tek sefer; iki çimdik yakınsa yakın olan sayılır.
 - Ayarlara 6 jest anahtarı (`hand_<key>`, kalıcı): çift tık V, çift tık orta çimdik, sağ tık, pencere taşıma, scroll, iki el komboları.
 - Testler: `tests/test_hands.py` 16/16, tüm suite 83 OK.
+
+### 1.1.9 — Sol el çift tık + jest ayarları yayını
+Notlar: `docs/RELEASE-1.1.9.md`.
+Yayın: build run `41637264820`, publish run `41638625057`, commit `9225aa4`,
+https://github.com/jagwey/rei/releases/tag/v1.1.9
