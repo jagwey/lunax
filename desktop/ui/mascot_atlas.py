@@ -108,5 +108,5 @@ def verify_atlas():
             raise ValueError('Mascot animation contains no distinct frames: '+name)
         distinct[name]=len(hashes)
     return {'ok':True,'animation_groups':len(spec.animations),
-            'source_frames':len({frame for frames in spec.animations.values() for frame in frames}),
+            'source_frames':len({token for name in spec.animations for token in groups[name]}),
             'distinct_frames':distinct,'compatibility_aliases':len(spec.aliases),'pose_names':len(groups)}
