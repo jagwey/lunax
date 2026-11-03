@@ -15,7 +15,8 @@ __all__ = ["GoogleAuthRequired", "GoogleCalendarService", "get_calendar_service"
 
 def _event_time(value: str) -> dict[str, str]:
     # Google rejects a dateTime without offset unless timeZone is set; use the PC's local offset.
-    return {"dateTime": datetime.fromisoformat(value).astimezone().isoformat()}
+    moment = datetime.fromisoformat(value)
+    return {"dateTime": (moment if moment.tzinfo else moment.astimezone()).isoformat()}
 
 
 class GoogleCalendarService:
