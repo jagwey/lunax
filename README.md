@@ -44,10 +44,10 @@ uygulamasıdır. v1.1.3 paket ve yerel kurulum doğrulaması başarılı; seçil
 
 <p align="center"><img src="desktop/resources/mascot/master.png" width="180" alt="Kullanıcının seçtiği REI piksel karakteri"></p>
 
-- **5 animasyon, 20 kare:** bekleme/göz kırpma, yürüme, konuşma, düşünme ve uyku.
+- **Geliştirme sürümü 1.1.4: 7 animasyon, 28 kare:** bekleme/göz kırpma, yürüme, konuşma, düşünme, uyku, düşme ve tırmanma.
 - Panelde **Animasyonları dene** ile hareketleri önizle. Görsel önizleme görev çalıştırmaz.
 - Konuşma TTS oynarken, düşünme görev beklerken etkinleşir; hareket halindeki karakterin yürümesini kesmez.
-- Sürükleme/düşme/tırmanma gibi mevcut davranışlar uyumluluk eşlemeleri kullanır; bunlar ayrı çizilmiş animasyon grupları değildir.
+- Düşme ve tırmanma ayrı karelere sahiptir; diğer uyumluluk davranışları mevcut grupları kullanır.
 - [Görsel kaynak ve atlas bilgileri](desktop/ASSETS.md).
 
 ### Kamera ve el ile fare kontrolü

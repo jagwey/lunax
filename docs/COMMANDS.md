@@ -23,7 +23,7 @@ Türkçe harfler ve büyük/küçük harf farklılıkları normalleştirilir. C�
 - Maskot görünümündeyken panele dönüş için sistem tepsisindeki **JARVIS kontrol paneli** seçeneğini kullan.
 
 **Animasyonları dene:** ana panelin sağındaki **Masaüstü maskotu** kartından açılır.
-Listeden bekleme/göz kırpma, yürüme, konuşma, düşünme veya uykuyu seç.
+Listeden bekleme/göz kırpma, yürüme, konuşma, düşünme, uyku, düşme veya tırmanmayı seç.
 Bu pencere yalnızca görsel önizlemedir; kamerayı, mikrofonu veya model isteğini başlatmaz.
 
 ### Uygulamalar ve dosyalar
