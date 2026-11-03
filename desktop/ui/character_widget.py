@@ -770,7 +770,11 @@ class CharacterWidget(QWidget):
         if self._activity_paused():
             self.behavior_timer.stop()
             return
-        interval = _RNG.randint(3000, 10000)  # 3~10초
+        level = max(0,min(5,int(ConfigManager.get('mascot_activity_level',3))))
+        if level == 0:
+            self.behavior_timer.stop()
+            return
+        interval = int(_RNG.randint(3000, 10000) * 3 / level)  # 3~10초
         self.behavior_timer.start(interval)
 
     def _activity_paused(self) -> bool:

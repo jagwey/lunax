@@ -134,6 +134,26 @@ def build_hud(window):
         camera.content.addWidget(box)
     w.camera_status=muted('Kamera isteğinle açılır. F8: acil durdur.');camera.content.addWidget(w.camera_status)
     w.hand_status=muted('El kontrolü kapalı');camera.content.addWidget(w.hand_status)
+    calibrate=QPushButton('El hareket alanını kalibre et (10 sn)')
+    def start_calibration():
+        if not w.camera:
+            w.hand_status.setText('Önce kamerayı aç.')
+            return
+        w.gesture_enabled.setChecked(False)
+        w.camera.calibration_requested.set()
+    calibrate.clicked.connect(start_calibration)
+    camera.content.addWidget(calibrate)
+    camera.content.addWidget(muted('Kalibrasyonda sağ işaret parmağını rahatça eriştiğin dört köşeye götür. Fare kontrolü kapanır.'))
+    camera.content.addWidget(muted('Maskot hareket sıklığı: 0 = kendiliğinden hareket kapalı, 1 = sakin, 3 = normal, 5 = sık'))
+    frequency=QSpinBox();frequency.setRange(0,5)
+    frequency.setValue(int(ConfigManager.get('mascot_activity_level',3)))
+    def activity_changed(value):
+        ConfigManager.set_value('mascot_activity_level',value)
+        if w.character:
+            w.character.start_behavior_timer()
+    frequency.valueChanged.connect(activity_changed)
+    camera.content.addWidget(frequency)
+
     guide=muted('Sağ İşaret: İmleç\nSağ İki Parmak: Kaydır\nSağ Yumruk: İmleci duraklat (Debriyaj)\nSol Çimdik (Başparmak + İşaret): Sol tık / Basılı tutarak sürükle\nSol V İşareti veya Başparmak + Orta: Çift tık (Ayarlardan seçilebilir)\nSol Yumruk: Sağ tık\nSol İşaret + Serçe (Rock): Pencereyi tut ve taşı (Bırakmak için avucu aç)\nİki El Açık Avuç (1 sn): Sistemi uyut\nİki El Yumruk (1 sn): Sistemi uyandır\nF8: Kamera ve kontrolü kapat')
     guide.hide()
     guide_button=QPushButton('El hareketleri rehberi');guide_button.setCheckable(True)

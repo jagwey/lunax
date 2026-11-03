@@ -50,3 +50,8 @@ class WindowOutline(QWidget):
         painter.drawRect(self.rect().adjusted(4, 4, -5, -5))
         painter.setPen(QPen(self.color, 3))
         painter.drawRect(self.rect().adjusted(4, 4, -5, -5))
+
+        badge = QRect(10, 10, min(360, self.width()-20), 30)
+        painter.fillRect(badge, QColor('#071d25'))
+        painter.setPen(self.color)
+        painter.drawText(badge, Qt.AlignCenter, 'PENCERE TUTULDU • Sol avucu aç: bırak')

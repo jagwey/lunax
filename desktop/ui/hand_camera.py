@@ -23,6 +23,14 @@ class HandCamera(QThread):
         self.control_enabled = False
         self.controller = HandController()
         self.mouse_held = False
+        self.calibration_requested = threading.Event()
+        self.calibration_until = 0
+        self.calibration_points = []
+        from core.config_manager import ConfigManager
+        from rei.hand_calibration import validate_bounds
+        bounds = validate_bounds(ConfigManager.get("hand_calibration_bounds", None))
+        if bounds:
+            self.controller.calibration = bounds
 
     def run(self):
         capture = None
@@ -68,7 +76,28 @@ class HandCamera(QThread):
                     # MediaPipe labels assume a mirrored selfie frame; after cv2.flip they name the physical hand.
                     tracked = {h.classification[0].label: [(p.x, p.y, p.z) for p in lm.landmark]
                                for lm, h in zip(landmarks, result.multi_handedness or [])}
-                    events = self.controller.update(tracked, time.monotonic(), enabled=self.control_enabled)
+                    now = time.monotonic()
+                    if self.calibration_requested.is_set():
+                        self.calibration_requested.clear()
+                        self.calibration_until = now + 10
+                        self.calibration_points = []
+                    calibrating = self.calibration_until > 0
+                    if calibrating:
+                        if 'Right' in tracked:
+                            self.calibration_points.append(tracked['Right'][8][:2])
+                        if now >= self.calibration_until:
+                            from rei.hand_calibration import sample_bounds
+                            from core.config_manager import ConfigManager
+                            bounds = sample_bounds(self.calibration_points)
+                            if bounds:
+                                self.controller.calibration = bounds
+                                self.controller.pointer = None
+                                ConfigManager.set_value('hand_calibration_bounds', list(bounds))
+                            self.status.emit('Kalibrasyon kaydedildi. Hazır olduğunda el kontrolünü aç.' if bounds else 'Kalibrasyon kaydedilmedi: sağ işaret parmağını daha geniş alanda hareket ettir.')
+                            self.calibration_until = 0
+                        else:
+                            self.status.emit(f'Kalibrasyon: sağ işaret parmağını rahatça eriştiğin dört köşeye götür. {max(1,int(self.calibration_until-now))} sn')
+                    events = self.controller.update(tracked, now, enabled=self.control_enabled and not calibrating)
                     for event in events:
                         if event.kind == "move":
                             if window_drag:

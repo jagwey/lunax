@@ -368,3 +368,9 @@ Fiziksel kamera, erişilebilirlik sağlayıcısı ve karışık DPI henüz doğr
 
 1.1.10 kaynak/arayüz testleri: 41643283398 başarılı. Binary kaynak a265f94;
 Windows paket işi 41643164751. Sonraki commitler test ve belgelerdir.
+
+### El kalibrasyonu ve hareket sıklığı
+10 saniyelik sağ el hareket alanı kalibrasyonu; yetersiz örnekler kaydedilmez.
+Kalibrasyonda kontrol kapanır, kullanıcı tekrar açar. Pencere çerçevesinde
+PENCERE TUTULDU etiketi. Kamera panelinde 0–5 maskot hareket sıklığı; 0 yalnızca
+kendiliğinden hareketi durdurur. Henüz yeni EXE yayımlanmadı.

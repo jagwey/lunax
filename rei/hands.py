@@ -31,6 +31,7 @@ def _shape(points):
 
 class HandController:
     def __init__(self, smoothing=0.3, click_hold=0.25, combo_hold=1.0, debounce=4, lost_grace=0.25):
+        self.calibration = (.12, .12, .88, .88)
         self.smoothing = smoothing
         self.click_hold = click_hold
         self.combo_hold = combo_hold
@@ -65,6 +66,10 @@ class HandController:
         self.pinched = self.middle_pinched = False
         self.left, self.left_frames = "idle", 0
         return events
+
+    def map_point(self, point):
+        left, top, right, bottom = self.calibration
+        return (min(.995,max(.005,(point[0]-left)/(right-left))), min(.995,max(.005,(point[1]-top)/(bottom-top))))
 
     def _smooth(self, new):
         if self.pointer is None:
@@ -179,6 +184,6 @@ class HandController:
         self.scroll_y = None
         # Only a lone index moves the cursor; a fist (clutch) or any other shape freezes it.
         if shape and shape[0] and not any(shape[1:]):
-            pointer = self._smooth(_map(right[8]))
+            pointer = self._smooth(self.map_point(right[8]))
             events.append(HandEvent("window_move" if self.window_dragging else "move", pointer))
         return events
