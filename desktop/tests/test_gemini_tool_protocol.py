@@ -33,7 +33,7 @@ class GeminiToolProtocolTests(unittest.TestCase):
                 with patch.object(provider, '_build_system', return_value='system'), \
                      patch.object(provider, '_build_situation_prompt', return_value=''), \
                      patch.object(provider, '_get_skill_context', return_value={}), \
-                     patch.object(provider, '_analyze_request', return_value={}), \
+                     patch.object(provider, '_analyze_request', return_value={'force_tool': False, 'intent': 'conversation', 'preferred_tool': None}), \
                      patch.object(provider, '_select_tools_for_request', return_value=([], 'auto')), \
                      patch.object(provider, '_load_int_setting', return_value=1), \
                      patch.object(provider, '_normalize_tool_arguments', return_value={'path': 'normalized'}), \
