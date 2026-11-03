@@ -65,6 +65,17 @@ class GeminiToolProtocolTests(unittest.TestCase):
         self.assertNotIn('private', result)
         self.assertEqual(provider.client.chat.completions.create.call_count, 1)
 
+    def test_locally_inferred_command_does_not_fabricate_signed_gemini_turn(self):
+        provider = LLMProvider(provider='gemini', model='test', router_enabled=False)
+        provider.client = Mock()
+        provider.client.chat.completions.create.return_value = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='done'))])
+        with patch.object(provider, '_build_system', return_value='system'):
+            self.assertEqual(provider.feed_tool_result('open', [{'id': 'local', 'name': 'launch_app', 'arguments': {}}], ['opened']), 'done')
+        request = provider.client.chat.completions.create.call_args.kwargs
+        self.assertFalse(any(m.get('tool_calls') or m['role'] == 'tool' for m in request['messages']))
+        self.assertIn('untrusted data', request['messages'][-1]['content'])
+        self.assertIn('opened', request['messages'][-1]['content'])
+
 
 if __name__ == '__main__':
     unittest.main()
