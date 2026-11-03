@@ -106,7 +106,7 @@ def main():
             assert checker.checking
             checker._received((None, None, "Ağ hatası"))
             assert not checker.checking and state["last_error"] == "Ağ hatası"
-            state.clear(); notices.clear(); checker.checking = True
+            state.clear(); notices.clear(); checker.checking = True; checker.notified_version = None
             checker.is_busy = lambda: True
             def stage_after_notice(*args):
                 assert notices and checker.checking

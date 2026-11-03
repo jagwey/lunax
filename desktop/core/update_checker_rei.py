@@ -48,6 +48,7 @@ class UpdateChecker(QObject):
         self.checking = False
         self.staged = None
         self.stopped = False
+        self.notified_version = None
         self.timer = QTimer(self)
         self.timer.setInterval(60 * 60 * 1000)
         self.timer.timeout.connect(self.check_now)
@@ -103,8 +104,9 @@ class UpdateChecker(QObject):
         if release and release.version != state.get("skipped_version"):
             changes.update(pending_version=release.version, pending_notes_url=release.notes_url,
                            pending_min_updatable_from="1.1.1")
-            if state.get("notified_version") != release.version and self.tray is not None:
+            if self.notified_version != release.version and self.tray is not None:
                 self.tray.showMessage("REI güncellemesi", f"REI {release.version} çıktı. Ayrıntılar için Ayarlar → Güncelleme bölümüne bak.")
+                self.notified_version = release.version
                 changes["notified_version"] = release.version
             if path:
                 self.staged = (release, path)
