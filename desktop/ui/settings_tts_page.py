@@ -73,6 +73,7 @@ def _tts_modes():
         (_("OpenAI TTS"),          "openai_tts"),
         (_("ElevenLabs"),          "elevenlabs"),
         (_("Edge TTS (무료)"),     "edge"),
+        ('Google Gemini Ses', 'gemini_tts'),
     ]
 
 
@@ -156,7 +157,31 @@ class _TTSSettingsPage(QWidget):
         self._build_openai_tts_group(tts_vbox)
         self._build_elevenlabs_group(tts_vbox)
         self._build_edge_group(tts_vbox)
+        self._build_gemini_group(tts_vbox)
         return tts_group
+
+    def _build_gemini_group(self, layout):
+        group = QGroupBox('Google Gemini · Türkçe ses')
+        box = QVBoxLayout(group)
+        note = QLabel('Google AI Studio API anahtarını gir. Ücretsiz kota hesabına bağlıdır; konuşulacak metin Google’a gönderilir.')
+        note.setWordWrap(True)
+        box.addWidget(note)
+        box.addWidget(QLabel('Google ses API anahtarı'))
+        self.gemini_key_input = QLineEdit(self._settings.get('gemini_tts_api_key', ''))
+        self.gemini_key_input.setEchoMode(QLineEdit.Password)
+        self.gemini_key_input.setPlaceholderText('Boş bırakırsan Gemini model anahtarı kullanılır')
+        box.addWidget(self.gemini_key_input)
+        box.addWidget(QLabel('Ses seçimi'))
+        self.gemini_voice_combo = QComboBox()
+        for name in ('Kore', 'Puck', 'Charon', 'Aoede', 'Fenrir', 'Leda', 'Orus', 'Zephyr'):
+            self.gemini_voice_combo.addItem(name, name)
+        self._set_combo(self.gemini_voice_combo, self._settings.get('gemini_tts_voice', 'Kore'))
+        box.addWidget(self.gemini_voice_combo)
+        model_note = QLabel('Ses modeli: Gemini 3.1 Flash TTS · İnternet gerekir. “Ses çıkışını dene” ile dinleyebilirsin.')
+        model_note.setWordWrap(True)
+        box.addWidget(model_note)
+        layout.addWidget(group)
+        self._tts_groups['gemini_tts'] = group
 
     def _build_general_group(self, tts_vbox):
         general_grp = QGroupBox(_("공통 TTS 설정"))
@@ -749,6 +774,8 @@ class _TTSSettingsPage(QWidget):
         """현재 TTS 설정 값을 dict로 반환."""
         return {
             "tts_mode": self.tts_mode_combo.currentData(),
+            "gemini_tts_api_key": self.gemini_key_input.text().strip(),
+            "gemini_tts_voice": self.gemini_voice_combo.currentData(),
             "tts_emotion_enabled": self.tts_emotion_checkbox.isChecked(),
             "fish_api_key": self.fish_key_input.text().strip(),
             "fish_reference_id": self.fish_ref_input.text().strip(),

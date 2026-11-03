@@ -30,6 +30,9 @@ _TTS_SIGNATURE_KEYS = (
     "elevenlabs_model_id",
     "edge_tts_voice",
     "edge_tts_rate",
+    "gemini_api_key",
+    "gemini_tts_api_key",
+    "gemini_tts_voice",
     "tts_emotion_enabled",
     "tts_sentence_timeout_seconds",
     "tts_cache_max_bytes",
@@ -179,6 +182,12 @@ def _create_edge(settings):
         raise
 
 
+def _create_gemini_tts(settings):
+    from tts.tts_gemini import GeminiTTS
+    key = settings.get('gemini_tts_api_key', '') or settings.get('gemini_api_key', '')
+    return GeminiTTS(key, settings.get('gemini_tts_voice', 'Kore'), settings.get('tts_volume', 1.0)), 'gemini_tts'
+
+
 _TTS_PROVIDER_CREATORS = {
     "local": _create_local,
     "openai_compat_tts": _create_openai_compat_tts,
@@ -186,6 +195,7 @@ _TTS_PROVIDER_CREATORS = {
     "elevenlabs": _create_elevenlabs,
     "fish": _create_fish,
     "edge": _create_edge,
+    "gemini_tts": _create_gemini_tts,
 }
 
 

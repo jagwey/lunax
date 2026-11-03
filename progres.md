@@ -283,3 +283,11 @@ JSON dosyası seçilerek tarayıcı onayı kullanılır. Kendi Cloud OAuth istem
 ve izinleri gerekir, canlı hesap doğrulaması yapılmadı. Keep kişisel hesap için
 resmî entegrasyon olarak sunulmaz. Yönetici modu kullanıcı seçerse normal UAC
 onayıyla sonraki açılışta istenir; varsayılan kapalıdır.
+
+### Gemini ses
+
+Google Gemini 3.1 Flash TTS, ses ayarlarında ayrı anahtar ve ses seçimiyle
+kullanılabilir. Gemini model anahtarı yedek olarak kullanılabilir; API anahtarı
+DPAPI hassas alanıdır ve URL'ye eklenmez. API yanıtı 24 kHz PCM olarak bellekten
+çalınır. Ana panelde yanıtları sesli okuma seçeneği var. Yerel kullanıcı anahtarı
+kullanılmadı; canlı Google TTS çağrısı henüz doğrulanmadı.

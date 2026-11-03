@@ -89,6 +89,10 @@ def main():
         llm._models_received('nvidia_nim', ['example/model'], '')
         llm.model_list.setCurrentIndex(1)
         assert llm.llm_model_input.text() == 'example/model'
+        tts = settings._tts_page
+        tts.tts_mode_combo.setCurrentIndex(tts.tts_mode_combo.findData('gemini_tts'))
+        tts.gemini_key_input.setText('example-voice-key')
+        tts.gemini_voice_combo.setCurrentIndex(tts.gemini_voice_combo.findData('Puck'))
         assert settings._agent_page.google_group.parent() is not None
         settings.admin_on_start.setChecked(True)
         with patch('ui.settings_dialog.ConfigManager.load_settings', return_value=dict(settings.original_settings)), \
@@ -102,6 +106,8 @@ def main():
         assert values['nvidia_nim_api_key'] == 'example-test-key'
         assert values['llm_provider'] == 'nvidia_nim' and values['llm_model'] == 'example/model'
         assert values['request_admin_on_start'] is True
+        assert values['tts_mode'] == 'gemini_tts' and values['gemini_tts_api_key'] == 'example-voice-key'
+        assert values['gemini_tts_voice'] == 'Puck'
         settings.show()
         assert any("Yüklü sürüm" in label.text() for label in settings._update_page.findChildren(QLabel))
         from core import update_checker_rei as updater
@@ -150,6 +156,14 @@ def main():
         character.grab().save(str(artifacts / "rei-karakter.png"))
         from ui.jarvis_window import JarvisWindow
         command_center = JarvisWindow(None, character)
+        with patch('threading.Thread') as speech_thread:
+            command_center.read_responses.setChecked(True)
+            command_center.receive_response('Deneme yanıtı')
+            assert speech_thread.return_value.start.called
+            speech_thread.reset_mock()
+            command_center.read_responses.setChecked(False)
+            command_center.receive_response('Sessiz yanıt')
+            speech_thread.assert_not_called()
         command_center.show_center()
         app.processEvents()
         assert command_center.camera is None

@@ -12,6 +12,7 @@ SENSITIVE_SETTINGS_KEYS = (
     "anthropic_api_key",
     "mistral_api_key",
     "gemini_api_key",
+    "gemini_tts_api_key",
     "openrouter_api_key",
     "nvidia_nim_api_key",
     "google_client_secret",
@@ -41,6 +42,8 @@ DEFAULT_SETTINGS = {
     "anthropic_api_key": _UNSET_CREDENTIAL,
     "mistral_api_key": _UNSET_CREDENTIAL,
     "gemini_api_key": _UNSET_CREDENTIAL,
+    "gemini_tts_api_key": _UNSET_CREDENTIAL,
+    "gemini_tts_voice": "Kore",
     "openrouter_api_key": _UNSET_CREDENTIAL,
     "nvidia_nim_api_key": _UNSET_CREDENTIAL,
     "ollama_base_url": "http://localhost:11434/v1",
@@ -252,3 +255,4 @@ DEFAULT_SETTINGS.update({'language': 'tr', 'speech_language': 'tr-TR', 'edge_tts
 DEFAULT_SETTINGS.update(update_check_enabled=True, auto_update_enabled=True, embedding_warmup_enabled=False)
 DEFAULT_SETTINGS.update(request_admin_on_start=False)
 DEFAULT_SETTINGS.update(llm_model='qwen3:8b')
+DEFAULT_SETTINGS.update(tts_read_responses=True)

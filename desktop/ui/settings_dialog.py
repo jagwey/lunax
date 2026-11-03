@@ -77,6 +77,7 @@ class SettingsDialog(QDialog):
         "openai_compat_tts_voice", "openai_compat_tts_clone_mode", "openai_compat_tts_emotion_mode",
         "elevenlabs_api_key", "elevenlabs_voice_id", "elevenlabs_model_id",
         "edge_tts_voice", "edge_tts_rate",
+        "gemini_api_key", "gemini_tts_api_key", "gemini_tts_voice",
         "tts_emotion_enabled",
     }
     LLM_KEYS = {

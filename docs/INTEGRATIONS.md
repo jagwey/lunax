@@ -1,5 +1,14 @@
 # Entegrasyonlar ve izinler
 
+## Gemini ses
+
+**Ayarlar → Ses ayarları → Google Gemini Ses** seç. Google AI Studio API anahtarını
+ses alanına gir; aynı anahtar yapay zekâ ayarlarında zaten kayıtlıysa bu alanı boş
+bırakabilirsin. Ses adını seç, **Test** düğmesiyle dene ve ayarları kaydet. Ana
+panelde **Yanıtları sesli oku** seçeneği bulunur. Metin Google'a gönderilir;
+internet ve hesap kotası gerekir. Ses anahtarı Windows hesabına bağlı şifreli
+depoda tutulur. Gerçek anahtarla bağlantı bu çalışma sırasında denenmemiştir.
+
 REI'de **Ayarlar → Entegrasyonlar** bölümünü aç. Google bölümü Gmail'i okuma,
 gönderme ve Takvim etkinliklerini kullanma izni ister. Google hesabının şifresi
 REI'ye girilmez: giriş ve izin seçimi Google'ın kendi tarayıcı sayfasındadır.

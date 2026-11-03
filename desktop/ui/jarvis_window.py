@@ -79,6 +79,8 @@ class JarvisWindow(QMainWindow):
         self.drag_outline = None
         self.workers = set()
         self.shutting_down = False
+        import threading
+        self._speech_lock = threading.Lock()
         QApplication.instance().installEventFilter(self)
         self.camera_command.connect(self.handle_camera_command)
         self.game_changed.connect(self.handle_game_change)
@@ -164,10 +166,28 @@ class JarvisWindow(QMainWindow):
         self.badge.setText("●  Görev yürütülüyor")
         worker = TextInterfaceThread(self.ai_assistant, text)
         self.workers.add(worker)
-        worker.response_ready.connect(lambda response: self.transcript.appendPlainText("REI: " + response + "\n"))
+        worker.response_ready.connect(self.receive_response)
         worker.progress_event.connect(lambda event, info: self.progress.setText("Görev durumu: " + event))
         worker.finished.connect(lambda: self.finished_command(worker))
         worker.start()
+
+    @Slot(str)
+    def receive_response(self, response):
+        self.transcript.appendPlainText("REI: " + response + "\n")
+        if not self.read_responses.isChecked() or not response.strip():
+            return
+        import threading
+        def speak():
+            with self._speech_lock:
+                if self.shutting_down:
+                    return
+                try:
+                    from core.VoiceCommand import text_to_speech
+                    text_to_speech(response)
+                except Exception:
+                    import logging
+                    logging.exception('Yanıt sesli okunamadı')
+        threading.Thread(target=speak, daemon=True, name='REI-ResponseSpeech').start()
 
     def finished_command(self, worker):
         self.workers.discard(worker)
