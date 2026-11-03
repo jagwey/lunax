@@ -149,6 +149,10 @@ class JarvisWindow(QMainWindow):
         text = self.command.text().strip()
         if not text or self.workers:
             return
+        from ui.shortcut_action import handle_shortcut_request
+        if handle_shortcut_request(self, text):
+            self.command.clear()
+            return
         from rei.local_intents import local_intent
         intent = local_intent(text)
         if intent:
@@ -173,6 +177,8 @@ class JarvisWindow(QMainWindow):
 
     @Slot(str)
     def receive_response(self, response):
+        from rei.response_text import display_text
+        response = display_text(response)
         self.transcript.appendPlainText("REI: " + response + "\n")
         if not self.read_responses.isChecked() or not response.strip():
             return

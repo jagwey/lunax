@@ -222,7 +222,11 @@ class CharacterWidget(QWidget):
         self.mouse_tracker = QTimer(self)
         self.mouse_tracker.timeout.connect(self.track_mouse)
         self.mouse_tracker.start(100)
-        self.mouse_tracking_enabled = False
+        self.mouse_tracking_enabled = True
+        from ui.wind_companion import WindCompanion
+        self.wind_companion = WindCompanion(self)
+        from ui.icon_perches import IconPerches
+        self.icon_perches = IconPerches(self)
         self._pet_hover_duration: float = 0.0
         self._prev_cursor_pos: QPoint = QPoint()
         self._pet_cooldown: float = 0.0
@@ -663,7 +667,10 @@ class CharacterWidget(QWidget):
         if is_full_screen:
             offset -= 4 # 전체화면일 때 살짝 더 내려오게 조정
             
-        return ground_bottom - height + offset
+        fallback = ground_bottom - height + offset
+        if hasattr(self, "icon_perches"):
+            return self.icon_perches.ground(height, fallback)
+        return fallback
 
     def update_frame(self):
         """현재 프레임 업데이트 (레이아웃 호출 최소화로 최적화)"""
@@ -926,6 +933,37 @@ class CharacterWidget(QWidget):
             if leveled_up:
                 _invoke_level_up_callback(getattr(self, "_affinity_on_level_up", None))
 
+    def wind_jump(self):
+        if self.dragging or self.is_climbing or self.is_falling:
+            return False
+        if time.monotonic() - self.icon_perches.updated > 8:
+            return False
+        choices = [r for r in self.icon_perches.rects
+                   if self.get_screen_geometry().contains(r.center()) and r.top() > self.get_screen_geometry().top()+self.height()]
+        if not choices:
+            return False
+        target = min(choices, key=lambda r: abs(r.center().x()-self.x())+abs(r.top()-self.y()))
+        if self.move_animation:
+            self.move_animation.stop()
+        self.is_climbing = True
+        self.velocity_x = self.velocity_y = 0
+        self._walk_target_y = None
+        self.set_animation("fall")
+        self.move_animation = QPropertyAnimation(self, b"geometry")
+        self.move_animation.setDuration(1400)
+        self.move_animation.setStartValue(self.geometry())
+        end = QRect(target.center().x()-self.width()//2, target.top()-self.height()+self.ground_offset, self.width(), self.height())
+        self.move_animation.setKeyValueAt(.5, QRect((self.x()+end.x())//2, min(self.y(),end.y())-65,self.width(),self.height()))
+        self.move_animation.setEndValue(end)
+        self.move_animation.setEasingCurve(QEasingCurve.InOutSine)
+        def landed():
+            self.is_climbing = False
+            self.set_animation("sit")
+            self.start_behavior_timer()
+        self.move_animation.finished.connect(landed)
+        self.move_animation.start()
+        return True
+
     def random_behavior(self):
         """랜덤 행동 (벽 타기 확률 추가)"""
         if self._activity_paused():
@@ -935,6 +973,8 @@ class CharacterWidget(QWidget):
         if self.dragging or self.is_climbing or self.is_falling or getattr(self, '_is_landing', False) or _is_geometry_animation_running(self.move_animation):
             return
 
+        if _RNG.randrange(5) == 0 and self.wind_jump():
+            return
         vd = self._get_virtual_desktop_rect()
         margin = max(0, (self.width() // 2) - 30)
         # 벽 밀착 판정 (캐릭터 너비의 40% 이상 나갔을 때)
@@ -1400,6 +1440,9 @@ class CharacterWidget(QWidget):
         mouse_action.setChecked(self.mouse_tracking_enabled)
         mouse_action.triggered.connect(self.toggle_mouse_tracking)
         menu.addAction(mouse_action)
+        wind_action = QAction("Rüzgârla masaüstü ikonuna çık", self)
+        wind_action.triggered.connect(self.wind_jump)
+        menu.addAction(wind_action)
 
         hide_action = QAction(_("캐릭터 숨기기"), self)
         hide_action.triggered.connect(self.hide)
@@ -1500,7 +1543,7 @@ class CharacterWidget(QWidget):
         # 중력 적용 로직 (임계값을 10px로 줄여 더 정확한 스냅 지원)
         if not lock_vertical_position and (current_y < target_y - 10 or self.velocity_y < 0):
             self.is_falling = True
-            self.velocity_y = min(self.velocity_y + self.gravity, 20)
+            self.velocity_y = min(self.velocity_y + self.gravity * 0.65, 7)
             new_y = current_y + self.velocity_y
 
             # 착지 판정
@@ -1619,37 +1662,20 @@ class CharacterWidget(QWidget):
         dx = cursor_pos.x() - char_center.x()
         distance = abs(dx)
 
-        margin = max(0, (self.width() // 2) - 30)
-        vd = self._get_virtual_desktop_rect()
-        at_edge = self.x() <= vd.x() - margin + 5 or self.x() >= vd.x() + vd.width() - self.width() + margin - 5
-
-        if distance < 80:
-            # 매우 가까움 — 놀라서 도망 (속도 강하게)
-            if not getattr(self, '_mouse_scared', False):
-                self._mouse_scared = True
-                self.set_animation("surprised")
-                QTimer.singleShot(400, lambda: self.set_animation("walk") if self.mouse_tracking_enabled else None)
-
-            if not at_edge:
-                # 반대 방향으로 velocity 부여 (물리 엔진에 위임)
-                self.velocity_x = -8 if dx > 0 else 8
-                self.facing_right = (self.velocity_x > 0)
-            else:
-                # 벽에 몰렸을 때 — 벽 타기로 탈출
-                if not self.is_climbing:
-                    self.smooth_climb()
-
-        elif distance < 200:
-            # 중간 거리 — 슬슬 걷기로 피함
-            self._mouse_scared = False
-            if not at_edge and not self.is_falling:
-                self.velocity_x = -3 if dx > 0 else 3
-                self.facing_right = (self.velocity_x > 0)
-                self.set_animation("walk")
-
-        else:
-            # 멀면 — 평상시로 복귀
-            self._mouse_scared = False
+        if self.is_falling or _is_geometry_animation_running(self.move_animation):
+            return
+        # Follow only within this screen, keeping a comfortable distance.
+        if not self.get_screen_geometry().contains(cursor_pos):
+            return
+        if 90 < distance < 650:
+            self.velocity_x = max(-3.0, min(3.0, dx / 70))
+            self.facing_right = dx > 0
+            self.set_animation("walk")
+        elif distance <= 90:
+            self.velocity_x = 0
+            self.facing_right = dx > 0
+            if self.current_animation == "walk":
+                self.set_animation("idle")
 
     def set_emotion(self, emotion):
         """감정 설정 (외부에서 호출 - 스레드 안전)"""
@@ -1779,6 +1805,8 @@ class CharacterWidget(QWidget):
             self.physics_timer.stop()
         if self.mouse_tracker:
             self.mouse_tracker.stop()
+        self.wind_companion.timer.stop()
+        self.icon_perches.timer.stop()
         if hasattr(self, 'greeting_timer'):
             self.greeting_timer.stop()
         if hasattr(self, "_sleepy_check_timer"):

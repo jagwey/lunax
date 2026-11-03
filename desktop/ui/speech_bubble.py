@@ -16,6 +16,8 @@ _MARKDOWN_MARKS = re.compile(r"\*\*|__|`+|^\s{0,3}#{1,6}\s+", re.MULTILINE)
 
 
 def _plain_bubble_text(text: str) -> str:
+    from rei.response_text import display_text
+    text = display_text(text)
     """말풍선에는 마크다운 강조·제목·코드 기호를 빼고 보여 준다."""
     return _MARKDOWN_MARKS.sub("", text or "")
 

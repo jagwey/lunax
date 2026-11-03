@@ -2166,7 +2166,8 @@ class LLMProvider:
         return "\n\n".join(part for part in parts if part)
 
     def _clean_response(self, text):
-        return clean_tool_artifact_text(text, remove_memory_tags=True)
+        from rei.response_text import display_text
+        return display_text(clean_tool_artifact_text(text, remove_memory_tags=True))
 
     def _filter_korean(self, text):
         return self._clean_response(text)

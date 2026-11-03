@@ -354,3 +354,14 @@ https://github.com/jagwey/rei/releases/tag/v1.1.8
 Notlar: `docs/RELEASE-1.1.9.md`.
 Yayın: build run `41637264820`, publish run `41638625057`, commit `9225aa4`,
 https://github.com/jagwey/rei/releases/tag/v1.1.9
+
+
+### Maskot ve ekran görüntüsündeki hatalar — geliştirme
+Orijinal atlas değiştirilmedi. Qt üzerinde rüzgâr halkaları ve akçaağaç yaprakları,
+imlece yaklaşma/durma, yavaş süzülme eklendi. UI Automation yalnızca masaüstü
+ikonlarının sınırlarını okur; karakter bunlara sıçrayıp oturabilir. İkon platformları
+şimdilik %100 ekran ölçeğinde etkin; diğer ölçeklerde zemin davranışı kullanılır.
+Korece iç duygu etiketleri sohbet/ses/balon sunumundan temizlenir. Masaüstü kısayolu
+silme isteği gerçek kısayol seçimi + oturum erişimi + onay ile geri dönüşüm kutusunu
+kullanır. Uygulamanın kendisi silinmez. Canlı masaüstünde hiçbir dosya silinmedi.
+Fiziksel kamera, erişilebilirlik sağlayıcısı ve karışık DPI henüz doğrulanmadı.
