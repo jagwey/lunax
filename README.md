@@ -14,18 +14,18 @@
 
 **JARVIS görünümünde veya masaüstündeki piksel karakterinle kullanabileceğin Türkçe Windows asistanı.**
 
-Geliştirme sürümü 1.1.5: Ayarlar → Bilgi ve güncelleme bölümünden yüklü sürümü
+Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü sürümü
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
 açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
 
-Geliştirme sürümü 1.1.6: model seçimi ve anahtar alanı sadeleştirildi; pencere
+REI 1.1.6: model seçimi ve anahtar alanı sadeleştirildi; pencere
 taşıma hareketi ile [Google bağlantıları ve Windows izinleri](docs/INTEGRATIONS.md)
 ayarları eklendi. Fiziksel el hareketi ve canlı Google hesabı henüz denenmedi.
 Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-> **Sürüm:** [v1.1.3](https://github.com/jagwey/rei/releases/tag/v1.1.3) — Seçtiğin piksel maskot,
-> 5 animasyon / 20 kare, JARVIS HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
+> **Sürüm:** [v1.1.6](https://github.com/jagwey/rei/releases/tag/v1.1.6) — Seçtiğin piksel maskot,
+> 7 animasyon / 28 kare, JARVIS HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
 > kurulum, el modeli, güncelleme sonrası yeniden açılış ve kaldırma testleri geçti.
 > Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
 > v1.1.0 önceki kaynak sürümüdür. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
@@ -34,7 +34,7 @@ Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu 
 
 Şehir arka planı, camgöbeği cam paneller, canlı saat ve animasyonlu merkez.
 CPU, RAM, disk, ağ hızı ve pil değerleri yerel sistemden okunur; ekran gerçek Qt
-uygulamasıdır. v1.1.3 paket ve yerel kurulum doğrulaması başarılı; seçilen maskot bu sürümle gelir.
+uygulamasıdır. Seçilen maskot ve gerçek sistem verileri uygulamaya bağlıdır.
 
 ![REI HUD: canlı saat ve sistem ölçümleri, Türkçe komut alanı, kamera/el kontrolü ve maskot geçişi](docs/assets/rei-hud-1.1.3.png)
 

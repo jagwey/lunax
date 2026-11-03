@@ -291,3 +291,13 @@ kullanılabilir. Gemini model anahtarı yedek olarak kullanılabilir; API anahta
 DPAPI hassas alanıdır ve URL'ye eklenmez. API yanıtı 24 kHz PCM olarak bellekten
 çalınır. Ana panelde yanıtları sesli okuma seçeneği var. Yerel kullanıcı anahtarı
 kullanılmadı; canlı Google TTS çağrısı henüz doğrulanmadı.
+
+### 1.1.6 paket doğrulaması
+
+Windows kaynak/UI testleri `41605206254`; installer ve uygulama build'i
+`41605278468`, binary kaynak `6339a4a1265bbf06af88363c918c40097a9d45c6`.
+`41606530797` ayrı bir Windows ortamında kurulu EXE içinde Gemini ses ayarını,
+sağlayıcı oluşturmayı, sahte PCM ses akışını ve Windows DPAPI şifreleme
+round-trip'ini geçti. `41604307090` gerçek Win32 test penceresinin seçilmesi,
+taşınması ve görsel çerçevenin açılıp kapatılmasını doğruladı. Bunlar fiziksel
+el takibi/çoklu monitör, gerçek Gemini anahtarı veya Google hesabı testi değildir.
