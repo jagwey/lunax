@@ -58,13 +58,16 @@ class WindowsWindowDrag:
         self.maximized = bool(self.user.IsZoomed(hwnd))
         if self.maximized:
             horizontal = max(0.0, min(1.0, (x - rect[0]) / max(1, rect[2] - rect[0])))
+            vertical = max(0.0, min(1.0, (y - rect[1]) / max(1, rect[3] - rect[1])))
             self.user.ShowWindow(hwnd, 9)  # SW_RESTORE; restore maximization on release.
             restored = self._rect()
             if restored is None:
                 self.hwnd = None
                 return None
             left = x - round(horizontal * (restored[2] - restored[0]))
-            top = y - min(24, max(0, y - rect[1]))
+            # Selection is allowed anywhere inside a window, not just its title bar.
+            # Retain the relative grab position when restoring its smaller rectangle.
+            top = y - round(vertical * (restored[3] - restored[1]))
             if not self.user.SetWindowPos(hwnd, None, left, top, 0, 0, 0x0015):
                 self.finish()
                 return None

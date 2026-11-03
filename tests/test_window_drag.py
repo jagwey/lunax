@@ -54,6 +54,20 @@ class FakeWindows:
 
 
 class WindowDragTests(unittest.TestCase):
+    def test_grabbing_maximized_content_does_not_drop_title_bar_to_pointer(self):
+        api = FakeWindows(maximized=True)
+        api.rect = [0, 0, 1920, 1080]
+        def restore(hwnd, command):
+            api.shows.append(command)
+            if command == 9:
+                api.rect = [100, 100, 900, 700]
+        api.ShowWindow = Function(restore)
+        drag = WindowsWindowDrag(api)
+        point = ((960+1920)/3839, 810/1079)
+        rect = drag.begin(point)
+        self.assertEqual(rect[:2], (560, 360))
+        self.assertEqual(drag.move(point), rect)
+
     def test_moves_across_virtual_screens_and_keeps_pointer_offset(self):
         api = FakeWindows()
         drag = WindowsWindowDrag(api)
