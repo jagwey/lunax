@@ -334,3 +334,8 @@ https://github.com/jagwey/rei/releases/tag/v1.1.7
 - Review 3: Calendar create/update saati yerel offset ile gönderiyor (`_event_time`).
 - Review 4: Drive `read_file` stream ile okuyor, en fazla `MAX_TEXT_CHARS*4` bayt (`_take`).
 - Eski "REI 1.1.7" taslak release silindi; yayınlanmış v1.1.7 duruyor.
+
+### İki elli kamera kontrolü
+Sağ el imleç (işaret=hareket, işaret+orta=scroll, yumruk=dondur, tıklamaz); sol el tetik (pinch<250ms tık,
+uzun pinch sürükle, yumruk tek sağ tık, rock pencere tut/avuç bırak). İki avuç 1 sn duraklat, iki yumruk 1 sn devam, F8 acil stop.
+4 kare debounce, pinch histerezis .04/.06. `rei/hands.py`, `desktop/ui/hand_camera.py`, `hud_layout.py` rehber. Test: `tests/test_hands.py` 13 OK.

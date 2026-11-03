@@ -128,7 +128,7 @@ def build_hud(window):
     w.smoothing.valueChanged.connect(w.set_smoothing);camera.content.addWidget(w.smoothing)
     w.camera_status=muted('Kamera isteğinle açılır. F8: acil durdur.');camera.content.addWidget(w.camera_status)
     w.hand_status=muted('El kontrolü kapalı');camera.content.addWidget(w.hand_status)
-    guide=muted('İşaret: imleç\nBaşparmak + işaret: sol tık\nKıstırıp tut: fareyle sürükle\nBaşparmak + yüzük: pencereyi tut ve taşı\nİşaret ve orta parmak açıkken tut; bırakınca pencere bırakılır\nBaşparmak + orta: sağ tık\nİki parmak: kaydır\nAçık avuç tut: duraklat\nYumruk tut: devam et\nF8: kamera ve kontrolü kapat')
+    guide=muted('Sağ İşaret: İmleç\nSağ İki Parmak: Kaydır\nSağ Yumruk: İmleci duraklat (Debriyaj)\nSol Çimdik (Başparmak + İşaret): Sol tık / Basılı tutarak sürükle\nSol Yumruk: Sağ tık\nSol İşaret + Serçe (Rock): Pencereyi tut ve taşı (Bırakmak için avucu aç)\nİki El Açık Avuç (1 sn): Sistemi uyut\nİki El Yumruk (1 sn): Sistemi uyandır\nF8: Kamera ve kontrolü kapat')
     guide.hide()
     guide_button=QPushButton('El hareketleri rehberi');guide_button.setCheckable(True)
     guide_button.toggled.connect(guide.setVisible);camera.content.addWidget(guide_button);camera.content.addWidget(guide)

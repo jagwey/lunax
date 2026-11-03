@@ -65,8 +65,10 @@ class HandCamera(QThread):
                     landmarks = result.multi_hand_landmarks or []
                     for hand in landmarks:
                         mp.solutions.drawing_utils.draw_landmarks(frame, hand, mp.solutions.hands.HAND_CONNECTIONS)
-                    points = [(p.x, p.y, p.z) for p in landmarks[0].landmark] if landmarks else None
-                    events = self.controller.update(points, time.monotonic(), enabled=self.control_enabled)
+                    # MediaPipe labels assume a mirrored selfie frame; after cv2.flip they name the physical hand.
+                    tracked = {h.classification[0].label: [(p.x, p.y, p.z) for p in lm.landmark]
+                               for lm, h in zip(landmarks, result.multi_handedness or [])}
+                    events = self.controller.update(tracked, time.monotonic(), enabled=self.control_enabled)
                     for event in events:
                         if event.kind == "move":
                             if window_drag:
@@ -95,7 +97,7 @@ class HandCamera(QThread):
                             window_drag.finish(event.value)
                             self.window_outline.emit(None)
                         elif event.kind == "paused":
-                            self.tracking.emit("El kontrolü duraklatıldı • avucunu 1,5 sn açık tutarak devam et" if event.value else "El kontrolü etkin")
+                            self.tracking.emit("El kontrolü duraklatıldı • iki elini 1 sn yumruk yaparak devam et" if event.value else "El kontrolü etkin")
                     self.tracking.emit(("Duraklatıldı" if self.controller.paused else "Pencere taşınıyor" if window_drag and window_drag.hwnd else "El algılandı") if landmarks else "El bekleniyor")
                     display = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     h, w, _ = display.shape
