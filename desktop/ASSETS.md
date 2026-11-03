@@ -53,3 +53,12 @@ kareleri böler, ana bağlı şekli bulur, merkez ve tabana hizalar ve en yakın
 - `atlas.png`: `7c770d383cfe331f13a949b3ac9ad09a13060cc67506f50eaa80220d772ac90d`
 - `portrait.png`: `c7e6f06ac9399cb0fa8bc414852c39147e3ee1861fc728580462c931d21cc874`
 - `atlas.json`: `b2de582142a0db123c9df2e32419299458752ad2763186e38bb561167e7c8ce9`
+
+## 1.1.4 hareket atlası
+
+`resources/mascot/motion.png`, kullanıcının isteği üzerine yerleşik ImageGen ile
+mevcut atlas referans alınarak üretildi. İstem: karakterin saç, kıyafet, renk ve
+piksel stilini koru; göz kırpışında iki gözü de kapat; dört düşüş ve dört kenara
+tırmanış karesi üret; 4×5 düzen ve saydam arka planı koru. Uygulama bu dosyadan
+bekleme, düşme ve tırmanma karelerini; eski atlastan yürüyüş, konuşma, düşünme ve
+uyku karelerini okur. Toplam yedi hareket grubu ve 28 ayrı kaynak karesi vardır.
