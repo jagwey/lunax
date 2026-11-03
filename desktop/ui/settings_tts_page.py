@@ -67,13 +67,13 @@ def _action_relay() -> _TTSActionRelay:
 
 def _tts_modes():
     return [
+        ('Google Gemini Ses', 'gemini_tts'),
+        (_("Edge TTS (무료)"),     "edge"),
         (_("Fish Audio (API)"),    "fish"),
         (_("로컬 (CosyVoice3)"),   "local"),
         (_("OpenAI 호환 TTS"), "openai_compat_tts"),
         (_("OpenAI TTS"),          "openai_tts"),
         (_("ElevenLabs"),          "elevenlabs"),
-        (_("Edge TTS (무료)"),     "edge"),
-        ('Google Gemini Ses', 'gemini_tts'),
     ]
 
 
@@ -115,10 +115,14 @@ class _TTSSettingsPage(QWidget):
         self.local_install_section.cosyvoice_install_requested.connect(self._install_cosyvoice)
         self.local_install_section.ollama_locate_requested.connect(self._locate_ollama)
         self.local_install_section.detection_finished.connect(self._on_local_install_detected)
-        vbox.addWidget(self.local_install_section)
-
         tts_group = self._build_tts_group()
         vbox.addWidget(tts_group)
+        installer_toggle = QPushButton('Yerel ses ve Ollama kurulum seçenekleri')
+        installer_toggle.setCheckable(True)
+        self.local_install_section.hide()
+        installer_toggle.toggled.connect(self.local_install_section.setVisible)
+        vbox.addWidget(installer_toggle)
+        vbox.addWidget(self.local_install_section)
         vbox.addStretch()
 
         scroll.setWidget(container)
