@@ -1,10 +1,6 @@
 import base64
-from pathlib import Path
-import sys
 import unittest
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 
 from rei import computer_access as access
 from services import drive_service, gmail_service
