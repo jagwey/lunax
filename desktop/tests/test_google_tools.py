@@ -37,7 +37,7 @@ class GoogleToolTests(unittest.TestCase):
 
     def test_destructive_google_tools_need_confirmation(self):
         access.set_full_access(True)
-        for name in ("trash_email", "delete_calendar_event", "send_email"):
+        for name in ("trash_email", "delete_calendar_event", "send_email", "upload_drive_file"):
             self.assertFalse(access.authorize_tool(name, {}))
         access.set_confirmation_handler(lambda text: True)
         self.assertTrue(access.authorize_tool("trash_email", {}))

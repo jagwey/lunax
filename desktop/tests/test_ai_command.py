@@ -133,6 +133,13 @@ class AICommandTests(unittest.TestCase):
     def setUp(self):
         _ManualTimer.instances.clear()
 
+    def test_google_account_tools_dispatch_with_their_name(self):
+        command = AICommand(_FakeAssistant(), lambda _message: None, {"enabled": False})
+        with patch.object(AICommand, "_handle_google_tool", autospec=True, return_value="ok") as handler:
+            command._dispatch = command._build_dispatch_table()
+            command._dispatch["upload_drive_file"]({"path": "a.txt"})
+        handler.assert_called_once_with(command, {"path": "a.txt"}, name="upload_drive_file")
+
     def test_google_tools_do_not_call_services_when_disabled(self):
         command = AICommand(_FakeAssistant(), lambda _message: None, {"enabled": False})
         with (

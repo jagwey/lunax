@@ -34,7 +34,7 @@ def authorize_tool(name: str, arguments: dict) -> bool:
     if not full_access_enabled():
         return False
     risky = name in {"delete_file", "shutdown_computer", "send_email", "close_app", "api_call",
-                 "trash_email", "delete_calendar_event"}
+                 "trash_email", "delete_calendar_event", "upload_drive_file"}
     if name in {"write_file", "edit_file"}:
         risky = Path(str(arguments.get("file_path", ""))).exists()
     if name == "move_file":

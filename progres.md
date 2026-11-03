@@ -326,3 +326,8 @@ riskli işlemler onay ister, hesap yeniden bağlanmalı. El kontrolünde pencere
 tutma yumrukla, fırlatma komşu monitöre taşır. Notlar: `docs/RELEASE-1.1.7.md`.
 Yayın: build run `41616940907`, publish run `41618250555`, commit `9ab779b`,
 https://github.com/jagwey/rei/releases/tag/v1.1.7
+
+### Review düzeltmesi (commit edilmedi)
+8 yeni Google aracı dispatch'te `name` almıyordu, hepsi boş dönüyordu: `partial(..., name=name)` ile düzeltildi.
+`upload_drive_file` artık tam erişimde de onay istiyor. Testler: `desktop/tests/test_google_tools.py` geçti,
+`test_ai_command` dispatch testi eklendi (lokalde PySide6 yok, CI'da koşacak).
