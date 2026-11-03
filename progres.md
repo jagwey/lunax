@@ -365,3 +365,6 @@ Korece iç duygu etiketleri sohbet/ses/balon sunumundan temizlenir. Masaüstü k
 silme isteği gerçek kısayol seçimi + oturum erişimi + onay ile geri dönüşüm kutusunu
 kullanır. Uygulamanın kendisi silinmez. Canlı masaüstünde hiçbir dosya silinmedi.
 Fiziksel kamera, erişilebilirlik sağlayıcısı ve karışık DPI henüz doğrulanmadı.
+
+1.1.10 kaynak/arayüz testleri: 41643283398 başarılı. Binary kaynak a265f94;
+Windows paket işi 41643164751. Sonraki commitler test ve belgelerdir.

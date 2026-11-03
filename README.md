@@ -269,3 +269,23 @@ paket uyumluluğu için sabitlenmiştir; yeni Tasks API'sine geçiş ayrı çal�
 [Yol haritası](docs/ROADMAP.md) ·
 [Sürüm geçmişi](CHANGELOG.md) ·
 [Devralma / ilerleme](progres.md)
+
+
+### 1.1.10: Rüzgâr maskotu ve kısayollar
+
+Karakterin orijinal pixel çizimi korunur. Rüzgâr halkaları ve akçaağaç yaprakları
+ayrı bir katmandır; oyun modunda efektler gizlenir. Maskot imlece yaklaşır ve
+çok yakınında durur. Sağ tık → **Rüzgârla masaüstü ikonuna çık** görünür bir
+masaüstü ikonuna sıçrar; ara sıra kendiliğinden de yapar. İkon geometrisi Windows
+UI Automation ile salt okunur alınır. %100 ekran ölçeği dışındaki ekranlarda
+bu davranış devre dışıdır; normal zemin yürüyüşü sürer.
+
+**“Masaüstündeki CapCut kısayolunu sil”** gibi yazılı istekler gerçek kısayol
+seçme penceresini açar. Bilgisayar erişimi açık olmalı ve seçilen tam yol
+onaylanmalıdır. Yalnızca `.lnk`/`.url` kısayolu geri dönüşüm kutusuna taşınır;
+hedef uygulama kaldırılmaz. Sesli komutların bu yerel seçme akışı henüz yoktur.
+
+Doğrulama: 86 çekirdek testi (yerel Windows'ta 85 başarılı, 1 symlink testi
+atlandı), Windows/Linux CI, Qt arayüz/efekt çizimi, ikon zemin hesabı ve sahte
+kısayollarla izin/onay/iptal testleri. Fiziksel el takibi, gerçek UI Automation
+ikon erişimi ve farklı DPI ekranları canlı kullanıcı cihazında doğrulanmadı.
