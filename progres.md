@@ -339,3 +339,8 @@ https://github.com/jagwey/rei/releases/tag/v1.1.7
 Sağ el imleç (işaret=hareket, işaret+orta=scroll, yumruk=dondur, tıklamaz); sol el tetik (pinch<250ms tık,
 uzun pinch sürükle, yumruk tek sağ tık, rock pencere tut/avuç bırak). İki avuç 1 sn duraklat, iki yumruk 1 sn devam, F8 acil stop.
 4 kare debounce, pinch histerezis .04/.06. `rei/hands.py`, `desktop/ui/hand_camera.py`, `hud_layout.py` rehber. Test: `tests/test_hands.py` 13 OK.
+
+### 1.1.8 — İki elli kamera kontrolü yayını
+Notlar: `docs/RELEASE-1.1.8.md`.
+Yayın: build run `41631276087`, publish run `41632656680`, commit `90348e0`,
+https://github.com/jagwey/rei/releases/tag/v1.1.8
