@@ -82,7 +82,7 @@ def main():
         assert any("Yüklü sürüm" in label.text() for label in settings._update_page.findChildren(QLabel))
         from core import update_checker_rei as updater
         from types import SimpleNamespace
-        state = {}
+        state = {"notified_version": "9.9.9"}  # A new launch still reminds the user.
         notices = []
         checker = updater.UpdateChecker(SimpleNamespace(showMessage=lambda *args: notices.append(args)))
         release = SimpleNamespace(version="9.9.9", notes_url="https://github.com/jagwey/rei/releases/tag/v9.9.9")
