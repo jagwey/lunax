@@ -42,6 +42,17 @@ def main():
         assert outline_color('rgba(10,20,30,255)').name() == '#00f0ff'
         with patch.object(CharacterWidget, "_enforce_topmost"):
             character = CharacterWidget()
+        from PySide6.QtCore import QRect
+        import time
+        character.icon_perches.rects = [QRect(character.x(), character.y()+character.height()+30, 120, 40)]
+        character.icon_perches.updated = time.monotonic()
+        expected = character.y()+30+character.ground_offset
+        assert character.icon_perches.ground(character.height(), 99999) == expected
+        character.icon_perches.rects = []
+        character.wind_companion.resize(character.size())
+        assert not character.wind_companion.grab().isNull()
+        from ui.speech_bubble import _plain_bubble_text
+        assert "진지" not in _plain_bubble_text("(진지) Merhaba")
         assert character.height() == 160
         assert len(character.animations) == 11
         assert all(len(paths) == 4 for paths in character.animations.values())
