@@ -1,0 +1,53 @@
+name: Publish verified Windows build
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Windows installer build run ID
+        required: true
+      binary_commit:
+        description: Exact commit built by that run
+        required: true
+      version:
+        description: Release version (e.g. 1.1.4)
+        required: true
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: ${{ inputs.build_run }}
+      BINARY_COMMIT: ${{ inputs.binary_commit }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify build provenance
+        shell: bash
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$BINARY_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" > run.json
+          python -c 'import json,os; r=json.load(open("run.json")); assert r["conclusion"]=="success" and r["head_sha"]==os.environ["BINARY_COMMIT"] and r["name"]=="Windows installer build"'
+          test "$(python -c 'import json;print(json.load(open("desktop/resources/build_info.json"))["version"])')" = "$VERSION"
+      - name: Download tested files
+        run: gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --name rei-windows-build --dir release-files
+      - name: Prepare source and checksums
+        shell: bash
+        run: |
+          test -s "release-files/REI-Setup-$VERSION.exe"
+          test -s "release-files/REI-Portable-$VERSION.zip"
+          git archive --format=zip --prefix="rei-$VERSION/" -o "release-files/rei-source-$VERSION.zip" HEAD
+          printf 'Binary source: %s\nBuild: https://github.com/%s/actions/runs/%s\n' "$BINARY_COMMIT" "$GITHUB_REPOSITORY" "$BUILD_RUN" > release-files/verification.txt
+          (cd release-files && sha256sum * > SHA256SUMS.txt)
+      - name: Publish release
+        shell: bash
+        run: |
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "REI $VERSION" --notes-file docs/RELEASE-1.1.4.md release-files/*
+          gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json assets > assets.json
+          python -c 'import json,os,pathlib,hashlib; a={x["name"]:x for x in json.load(open("assets.json"))["assets"]}; files=list(pathlib.Path("release-files").iterdir()); assert set(a)=={p.name for p in files}; [(lambda p: (_ for _ in ()).throw(ValueError(p.name)) if a[p.name]["state"]!="uploaded" or a[p.name]["size"]!=p.stat().st_size or a[p.name]["digest"]!="sha256:"+hashlib.file_digest(p.open("rb"),"sha256").hexdigest() else None)(p) for p in files]'
+          gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
