@@ -20,6 +20,12 @@ def pinched():
     return points
 
 
+def fist():
+    points = pointing()
+    points[8] = (.35, .72, 0)
+    return points
+
+
 class HandControlTests(unittest.TestCase):
     def test_disabled_never_moves_or_clicks(self):
         self.assertEqual(HandController().update(pinched(), 1), [])
@@ -41,28 +47,31 @@ class HandControlTests(unittest.TestCase):
     def test_long_pinch_drags_and_lost_hand_releases(self):
         control = HandController()
         control.update(pinched(), 0, enabled=True)
-        self.assertIn("down", [e.kind for e in control.update(pinched(), .7, enabled=True)])
-        self.assertIn("up", [e.kind for e in control.update(None, .8, enabled=True)])
+        self.assertIn("down", [e.kind for e in control.update(pinched(), .8, enabled=True)])
+        self.assertEqual(control.update(None, .9, enabled=True), [])  # one dropped frame is tolerated
+        self.assertIn("up", [e.kind for e in control.update(None, 1.2, enabled=True)])
         self.assertFalse(control.dragging)
 
     def test_turning_control_off_releases_drag(self):
         control = HandController()
         control.update(pinched(), 0, enabled=True)
-        control.update(pinched(), .7, enabled=True)
-        self.assertIn("up", [e.kind for e in control.update(pinched(), .8, enabled=False)])
+        control.update(pinched(), .8, enabled=True)
+        self.assertIn("up", [e.kind for e in control.update(pinched(), .9, enabled=False)])
 
-    def test_palm_pauses_and_fist_resumes_after_hold(self):
+    def test_long_palm_toggles_pause(self):
         control = HandController()
         palm = pointing()
         for tip in (8, 12, 16, 20):
             palm[tip] = (palm[tip][0], .2, 0)
         control.update(palm, 0, enabled=True)
-        control.update(palm, 1, enabled=True)
+        control.update(palm, 1.6, enabled=True)
         self.assertTrue(control.paused)
-        fist = pointing()
-        fist[8] = (.35, .72, 0)
-        control.update(fist, 2, enabled=True)
-        control.update(fist, 3, enabled=True)
+        control.update(fist(), 2, enabled=True)
+        control.update(fist(), 3, enabled=True)
+        self.assertTrue(control.paused)
+        control.update(pointing(), 4, enabled=True)
+        control.update(palm, 5, enabled=True)
+        control.update(palm, 6.6, enabled=True)
         self.assertFalse(control.paused)
 
     def test_two_fingers_scroll_and_do_not_click(self):
@@ -80,15 +89,25 @@ class HandControlTests(unittest.TestCase):
         points[8] = (float("nan"), .5, 0)
         self.assertEqual(HandController().update(points, 0, enabled=True), [])
 
-    def test_window_grab_starts_immediately_and_releases_when_hand_is_lost(self):
-        points = pointing()
-        points[12] = (.45, .2, 0)
-        points[4] = (.55, .72, 0)
+    def test_fist_grabs_window_and_releases_when_hand_is_lost(self):
         control = HandController()
-        first = control.update(points, 1, enabled=True)
-        self.assertIn('window_begin', [event.kind for event in first])
-        self.assertNotIn('scroll', [event.kind for event in first])
-        second = control.update(points, 1.01, enabled=True)
-        self.assertIn('window_move', [event.kind for event in second])
-        self.assertIn('window_end', [event.kind for event in control.update(None, 1.02, enabled=True)])
+        self.assertNotIn('window_begin', [e.kind for e in control.update(fist(), 1, enabled=True)])
+        self.assertIn('window_begin', [e.kind for e in control.update(fist(), 1.2, enabled=True)])
+        self.assertIn('window_move', [e.kind for e in control.update(fist(), 1.3, enabled=True)])
+        self.assertEqual(control.update(None, 1.4, enabled=True), [])
+        self.assertIn('window_end', [e.kind for e in control.update(None, 1.7, enabled=True)])
         self.assertFalse(control.window_dragging)
+
+    def test_fast_fist_throw_flings_to_next_monitor(self):
+        control = HandController()
+        control.update(fist(), 1, enabled=True)
+        control.update(fist(), 1.2, enabled=True)
+        for t, x in ((1.3, .55), (1.4, .75)):
+            points = fist()
+            points[9] = (x, .65, 0)
+            control.update(points, t, enabled=True)
+        palm = pointing()
+        for tip in (8, 12, 16, 20):
+            palm[tip] = (palm[tip][0], .2, 0)
+        ends = [e for e in control.update(palm, 1.45, enabled=True) if e.kind == 'window_end']
+        self.assertEqual(ends[0].value, 1)

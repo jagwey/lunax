@@ -9,15 +9,16 @@ panelde **Yanıtları sesli oku** seçeneği bulunur. Metin Google'a gönderilir
 internet ve hesap kotası gerekir. Ses anahtarı Windows hesabına bağlı şifreli
 depoda tutulur. Gerçek anahtarla bağlantı bu çalışma sırasında denenmemiştir.
 
-REI'de **Ayarlar → Entegrasyonlar** bölümünü aç. Google bölümü Gmail'i okuma,
-gönderme ve Takvim etkinliklerini kullanma izni ister. Google hesabının şifresi
+REI'de **Ayarlar → Entegrasyonlar** bölümünü aç. Google bölümü Gmail (okuma,
+taslak, gönderme, çöpe taşıma), Takvim (tam) ve Drive (tam) izni ister. İzinler
+genişletildiği için önceki bağlantı varsa hesabı kesip yeniden bağlayın. Google hesabının şifresi
 REI'ye girilmez: giriş ve izin seçimi Google'ın kendi tarayıcı sayfasındadır.
 
 ## Google hesabını bağlama
 
 Mevcut sürümün Google'a ait yayımlanmış bir OAuth istemci kimliği yoktur. İlk
 kurulum için kendi Google Cloud projenizde Gmail ve Calendar API'lerini açın,
-OAuth onay ekranını yapılandırın ve **Masaüstü uygulaması** türünde bir OAuth
+Drive API'sini de açın, OAuth onay ekranını yapılandırın ve **Masaüstü uygulaması** türünde bir OAuth
 istemcisi oluşturun. Test modundaki izinler ve Google'ın doğrulama kuralları
 hesabın erişimini etkileyebilir. Google'ın [masaüstü kurulum rehberi](https://developers.google.com/workspace/gmail/api/quickstart/python)
 adımları açıklar.
@@ -30,8 +31,11 @@ için aynı sayfadaki düğmeyi kullanın.
 
 Mail okuma listesinde gönderen, konu, tarih ve kısa önizleme bulunur. REI'nin mail
 göndermesi için model bağlantısı ve panelde oturumluk **Tam bilgisayar erişimi**
-gerekir; gönderme isteğinin alıcı ve içeriği onayda gösterilir. Gmail ve Takvim
-canlı hesapla bu çalışma sırasında doğrulanmamıştır.
+gerekir; gönderme isteğinin alıcı ve içeriği onayda gösterilir. Mail gövdesi
+okuma ve Drive listeleme/okuma tam erişim istemez. Taslak, etkinlik güncelleme ve
+Drive yükleme tam erişim ister; mail çöpe taşıma ve etkinlik silme ayrıca onay
+ister. Mail ve Drive içeriği modele dış veri notuyla verilir. Gmail, Takvim ve
+Drive canlı hesapla bu çalışma sırasında doğrulanmamıştır.
 
 ## Google Keep
 

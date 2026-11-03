@@ -1,8 +1,9 @@
-﻿"""Google Calendar 서비스 통합 골격."""
+"""Google Calendar 서비스 통합 골격."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
@@ -44,6 +45,33 @@ class GoogleCalendarService:
             timeout=30,
         )
         return dict(response.json())
+
+
+    @staticmethod
+    def _event_url(event_id: str, calendar_id: str) -> str:
+        return (f"https://www.googleapis.com/calendar/v3/calendars/{quote(calendar_id, safe='@.')}"
+                f"/events/{quote(event_id, safe='')}")
+
+    def update_event(self, event_id: str, calendar_id: str = "primary", summary: str = "",
+                     start: str = "", end: str = "", description: str | None = None) -> dict[str, Any]:
+        payload: dict[str, Any] = {}
+        if summary:
+            payload["summary"] = summary
+        if start:
+            payload["start"] = {"dateTime": start}
+        if end:
+            payload["end"] = {"dateTime": end}
+        if description is not None:
+            payload["description"] = description
+        response = google_auth.request_with_auth(
+            requests.patch, self._event_url(event_id, calendar_id), json=payload, timeout=30,
+        )
+        return dict(response.json())
+
+    def delete_event(self, event_id: str, calendar_id: str = "primary") -> None:
+        google_auth.request_with_auth(
+            requests.delete, self._event_url(event_id, calendar_id), timeout=30,
+        )
 
 
 def get_calendar_service() -> GoogleCalendarService:

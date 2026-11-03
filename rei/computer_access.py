@@ -8,7 +8,8 @@ _full_access = False
 _confirm = lambda description: False
 
 READ_ONLY = frozenset({"get_current_time", "get_weather", "web_search", "web_fetch", "memory_search",
-                       "read_file", "list_directory", "search_in_files", "get_running_apps", "get_calendar_events"})
+                       "read_file", "list_directory", "search_in_files", "get_running_apps", "get_calendar_events",
+                       "read_emails", "read_email_body", "list_drive_files", "read_drive_file"})
 
 
 def set_full_access(enabled: bool):
@@ -32,7 +33,8 @@ def authorize_tool(name: str, arguments: dict) -> bool:
         return True
     if not full_access_enabled():
         return False
-    risky = name in {"delete_file", "shutdown_computer", "send_email", "close_app", "api_call"}
+    risky = name in {"delete_file", "shutdown_computer", "send_email", "close_app", "api_call",
+                 "trash_email", "delete_calendar_event"}
     if name in {"write_file", "edit_file"}:
         risky = Path(str(arguments.get("file_path", ""))).exists()
     if name == "move_file":

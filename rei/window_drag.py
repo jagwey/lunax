@@ -3,6 +3,10 @@ import ctypes
 from ctypes import wintypes
 
 
+class MONITORINFO(ctypes.Structure):
+    _fields_ = [('cbSize', wintypes.DWORD), ('rcMonitor', wintypes.RECT), ('rcWork', wintypes.RECT), ('dwFlags', wintypes.DWORD)]
+
+
 class WindowsWindowDrag:
     def __init__(self, user=None):
         self.user = user if user is not None else ctypes.WinDLL('user32', use_last_error=True)
@@ -20,6 +24,12 @@ class WindowsWindowDrag:
         self.user.SetWindowPos.restype = wintypes.BOOL
         self.user.IsWindow.argtypes = [wintypes.HWND]
         self.user.IsWindow.restype = wintypes.BOOL
+        self.user.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+        self.user.MonitorFromWindow.restype = wintypes.HANDLE
+        self.user.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+        self.user.MonitorFromPoint.restype = wintypes.HANDLE
+        self.user.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MONITORINFO)]
+        self.user.GetMonitorInfoW.restype = wintypes.BOOL
         self.hwnd = None
         self.maximized = False
         self.offset = (0, 0)
@@ -73,8 +83,34 @@ class WindowsWindowDrag:
             return None
         return self._rect()
 
-    def finish(self):
-        if self.hwnd and self.maximized and self.user.IsWindow(self.hwnd):
-            self.user.ShowWindow(self.hwnd, 3)  # SW_MAXIMIZE on the destination monitor.
+    def _monitor(self, monitor):
+        info = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
+        if not monitor or not self.user.GetMonitorInfoW(monitor, ctypes.byref(info)):
+            return None
+        return [(r.left, r.top, r.right, r.bottom) for r in (info.rcMonitor, info.rcWork)]
+
+    def _throw(self, direction):
+        rect = self._rect()
+        current = self._monitor(self.user.MonitorFromWindow(self.hwnd, 2))  # MONITOR_DEFAULTTONEAREST
+        if rect is None or current is None:
+            return
+        screen, work = current
+        edge = screen[2] if direction > 0 else screen[0] - 1
+        target = self._monitor(self.user.MonitorFromPoint(wintypes.POINT(edge, (screen[1] + screen[3]) // 2), 0))
+        if target is None:  # no monitor on that side
+            return
+        width, height = rect[2] - rect[0], rect[3] - rect[1]
+        to = target[1]
+        place = lambda pos, start, end, to_start, to_end, size: to_start + round(
+            min(1.0, max(0.0, (pos - start) / max(1, end - start - size))) * max(0, to_end - to_start - size))
+        self.user.SetWindowPos(self.hwnd, None, place(rect[0], work[0], work[2], to[0], to[2], width),
+                               place(rect[1], work[1], work[3], to[1], to[3], height), 0, 0, 0x0015)
+
+    def finish(self, fling=0):
+        if self.hwnd and self.user.IsWindow(self.hwnd):
+            if fling:
+                self._throw(fling)  # keep the window's relative spot on the next monitor
+            if self.maximized:
+                self.user.ShowWindow(self.hwnd, 3)  # SW_MAXIMIZE on the destination monitor.
         self.hwnd = None
         self.maximized = False

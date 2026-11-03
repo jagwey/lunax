@@ -92,10 +92,10 @@ class HandCamera(QThread):
                         elif event.kind == "window_move" and window_drag:
                             self.window_outline.emit(window_drag.move(event.value))
                         elif event.kind == "window_end" and window_drag:
-                            window_drag.finish()
+                            window_drag.finish(event.value)
                             self.window_outline.emit(None)
                         elif event.kind == "paused":
-                            self.tracking.emit("El kontrolü duraklatıldı • yumruğunu tutarak devam et" if event.value else "El kontrolü etkin")
+                            self.tracking.emit("El kontrolü duraklatıldı • avucunu 1,5 sn açık tutarak devam et" if event.value else "El kontrolü etkin")
                     self.tracking.emit(("Duraklatıldı" if self.controller.paused else "Pencere taşınıyor" if window_drag and window_drag.hwnd else "El algılandı") if landmarks else "El bekleniyor")
                     display = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     h, w, _ = display.shape

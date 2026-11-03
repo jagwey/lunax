@@ -24,9 +24,10 @@ AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 EXCHANGE_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 SCOPES = (
-    "https://www.googleapis.com/auth/calendar.events",
+    "https://www.googleapis.com/auth/calendar",
+    "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/gmail.send",
-    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/drive",
 )
 AUTH_CACHE_FILENAME = "google_token.dpapi"
 LEGACY_AUTH_CACHE_FILENAME = "google_token.json"
@@ -311,6 +312,9 @@ def request_with_auth(method, url: str, **kwargs):
         response = method(url, headers=headers, **kwargs)
         if response.status_code == 401:
             raise GoogleAuthRequired("Google 인증을 다시 연결해 주세요.")
+    if response.status_code == 403 and "insufficient" in response.text.lower():
+        # Tokens granted before SCOPES grew lack the new permissions.
+        raise GoogleAuthRequired("Google izinleri güncellendi; Ayarlar'dan hesabı yeniden bağla.")
     response.raise_for_status()
     return response
 

@@ -25,6 +25,18 @@ class FakeWindows:
         self.ShowWindow = Function(self.show)
         self.SetWindowPos = Function(self.move)
         self.IsWindow = Function(lambda hwnd: self.valid)
+        # Monitor 1 left of monitor 2 (primary); nothing to the right.
+        self.monitors = {1: (-1920, 0, 0, 1080), 2: (0, 0, 1920, 1080)}
+        self.MonitorFromWindow = Function(lambda hwnd, flags: 2)
+        self.MonitorFromPoint = Function(lambda point, flags: 1 if point.x < 0 else 2 if point.x < 1920 else 0)
+        self.GetMonitorInfoW = Function(self.monitor_info)
+
+    def monitor_info(self, monitor, pointer):
+        left, top, right, bottom = self.monitors[monitor]
+        info = pointer._obj
+        info.rcMonitor.left, info.rcMonitor.top, info.rcMonitor.right, info.rcMonitor.bottom = left, top, right, bottom
+        info.rcWork.left, info.rcWork.top, info.rcWork.right, info.rcWork.bottom = left, top, right, 1040
+        return True
 
     def get_rect(self, hwnd, pointer):
         pointer._obj.left, pointer._obj.top, pointer._obj.right, pointer._obj.bottom = self.rect
@@ -61,6 +73,20 @@ class WindowDragTests(unittest.TestCase):
         drag.move((.1, .4))
         drag.finish()
         self.assertEqual(api.shows, [9, 3])
+
+    def test_fling_moves_window_to_neighbor_monitor(self):
+        api = FakeWindows()
+        drag = WindowsWindowDrag(api)
+        drag.begin(((200+1920)/3839, 200/1079))
+        drag.finish(-1)
+        self.assertEqual(api.rect[:2], [-1820, 100])
+
+    def test_fling_without_neighbor_keeps_window(self):
+        api = FakeWindows()
+        drag = WindowsWindowDrag(api)
+        drag.begin(((200+1920)/3839, 200/1079))
+        drag.finish(1)
+        self.assertEqual(api.rect[:2], [100, 100])
 
     def test_closed_window_is_released(self):
         api = FakeWindows()

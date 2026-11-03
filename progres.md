@@ -277,10 +277,16 @@ komutlar virgül/lütfen ile tanınır ve ses komutundan aynı UI yoluna aktarı
 MediaPipe el takibine başparmak+yüzük ile pencere tutma eklendi: sanal masaüstü,
 el kaybında bırakma, tema kontrastlı çerçeve ve ekran kaplayan pencereyi bırakınca
 yeniden büyütme. Gecikme sıfır değildir; gerçek el/çoklu ekran denemesi beklenir.
+Güncelleme: pencere tutma artık yumrukla; hızlı yana fırlatma komşu monitöre atar.
+Avuç 1,5 sn duraklat/devam; tık histerezisi, kıstırmada imleç donar, 0,25 sn el
+kaybı toleransı. Test: `python -m unittest tests.test_hands tests.test_window_drag` (15 OK).
 
 Google Gmail/Takvim mevcut OAuth akışı Entegrasyonlar sayfasına taşındı; istemci
 JSON dosyası seçilerek tarayıcı onayı kullanılır. Kendi Cloud OAuth istemcisi
-ve izinleri gerekir, canlı hesap doğrulaması yapılmadı. Keep kişisel hesap için
+ve izinleri gerekir, canlı hesap doğrulaması yapılmadı. Yeni araçlar: mail gövdesi,
+taslak, çöpe taşıma (onaylı), etkinlik güncelle/sil (silme onaylı), Drive
+listele/oku/yükle (`services/drive_service.py`); izinler genişledi, hesap yeniden
+bağlanmalı. Testler `tests/test_google_tools.py`. Keep kişisel hesap için
 resmî entegrasyon olarak sunulmaz. Yönetici modu kullanıcı seçerse normal UAC
 onayıyla sonraki açılışta istenir; varsayılan kapalıdır.
 
@@ -312,3 +318,9 @@ ayrı tutuluyor. Sonuç isteği eşleşen araç şemasını da içeriyor.
 400 hatası Türkçe ve gizli yanıt gövdesi gösterilmeden açıklanıyor; araç işlemi
 otomatik tekrar edilmiyor. Sahte imzalı paralel çağrılar için çevrimdışı regresyon
 testi eklendi. Gerçek kullanıcı API anahtarıyla çağrı yapılmadı.
+
+### 1.1.7 — Google hesap araçları ve yumrukla pencere taşıma
+
+Gmail gövde/taslak/çöp, Takvim güncelle/sil, Drive listele/oku/yükle eklendi;
+riskli işlemler onay ister, hesap yeniden bağlanmalı. El kontrolünde pencere
+tutma yumrukla, fırlatma komşu monitöre taşır. Notlar: `docs/RELEASE-1.1.7.md`.

@@ -23,21 +23,22 @@ hareket ettir. Önizleme ayna görüntüsüdür. Başlangıçta ekran kenarları
 yerine ortadaki geniş bir düğmede dene.
 
 **Sol tık:** başparmak ve işaret parmağı uçlarını kısa süre birleştirip ayır.
-Tık, birleştirirken değil ayırırken oluşur. Çok uzun tutarsan sürüklemeye dönüşür.
+Tık, birleştirirken değil ayırırken oluşur. Kıstırma sırasında imleç donar, tık
+hedeflediğin yere düşer. Çok uzun tutarsan sürüklemeye dönüşür.
 
 **Çift tık:** iki kısa kıstırma yap. Ayrı bir çift tık hareketi tanıyıcısı yoktur;
 iki sol tık Windows'un çift tık süresinde gelmelidir.
 
-**Sürükleme:** başparmak–işaret kıstırmasını yaklaşık **0,6 saniye** tut.
+**Sürükleme:** başparmak–işaret kıstırmasını yaklaşık **0,75 saniye** tut.
 Fare düğmesi basılı hâle gelir. Elini hareket ettir; parmaklarını ayırdığında bırakılır.
 El kaybolduğunda veya kontrol kapatıldığında uygulamanın kendi tuttuğu sürükleme bırakılır.
 
 **Sağ tık:** başparmak ve orta parmak uçlarını birleştirip ayır. Aynı anda
 başparmak–işaret kıstırması yapma.
 
-**Pencere taşıma:** imleci pencerenin üzerine getir. İşaret ve orta parmağını
-açık tutarken başparmak ile yüzük parmağının ucunu birleştir. Pencere seçilir;
-elini hareket ettirerek diğer ekrana taşı ve parmaklarını ayır. Çerçeve seçimi
+**Pencere taşıma:** imleci pencerenin üzerine getir ve **yumruk** yap. Pencere seçilir;
+yumruğu tutarak elini hareket ettir, bırakmak için elini aç. Yumruğu yana hızlıca
+**fırlatıp** elini açarsan pencere o yöndeki komşu monitöre geçer. Çerçeve seçimi
 gösterir. El kaybolursa veya F8'e basılırsa taşıma bırakılır. Ekranı kaplayan
 pencere taşıma sırasında normal boyuta geçer, bırakınca tekrar ekranı kaplar.
 Kamera ve işleme nedeniyle sıfır gecikme garanti edilemez.
@@ -48,10 +49,10 @@ Kamera ve işleme nedeniyle sıfır gecikme garanti edilemez.
 Elini yukarı veya aşağı hareket ettir. Bu sırada başparmağın işaret/orta
 parmak uçlarıyla kıstırma yapmasın.
 
-**Duraklatma:** bütün parmakların açık olduğu avucunu yaklaşık **0,8 saniye** tut.
+**Duraklatma:** bütün parmakların açık olduğu avucunu yaklaşık **1,5 saniye** tut.
 Kamera açık kalır; fare kontrolü duraklar.
 
-**Devam:** yumruğunu yaklaşık **0,8 saniye** tut. Duraklatılmış fare kontrolü devam eder.
+**Devam:** avucunu tekrar **1,5 saniye** açık tut. Duraklatılmış fare kontrolü devam eder.
 Parmakların kıstırma pozunda kalmaması hareketin ayırt edilmesini kolaylaştırır.
 
 ## Tamamen durdurma
@@ -92,7 +93,7 @@ doğru kamera numarasını seç. Windows kamera iznini ve fiziksel kamera kapağ
 Birden çok el yerine tek elle dene. Yalnızca el algılanması, fare kontrolünün açıldığı anlamına gelmez.
 
 **İmleç hareket etmiyor:** fare kontrolü kutusunu ve duraklatma durumunu kontrol et.
-Açık avuçtan sonra yumruğunu tutarak devam et. Oyun modundayken kamera kapanır.
+Duraklatıldıysa avucunu 1,5 sn açık tutarak devam et. Oyun modundayken kamera kapanır.
 
 **Yanlış tıklamalar:** önce kontrolü kapat. Kıstırma hareketlerini açıkça ayır;
 sol tıkta başparmak–işaret, sağ tıkta başparmak–orta kullan. Önce boş masaüstünde dene.

@@ -535,6 +535,70 @@ CORE_TOOL_SCHEMAS.extend([
     {
         "type": "function",
         "function": {
+            "name": "read_email_body",
+            "description": _("tool.read_email_body.description"),
+            "parameters": {"type": "object", "properties": {"message_id": {"type": "string"}}, "required": ["message_id"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_email_draft",
+            "description": _("tool.create_email_draft.description"),
+            "parameters": {"type": "object", "properties": {"to": {"type": "string"}, "subject": {"type": "string"}, "body": {"type": "string"}}, "required": ["to", "subject", "body"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "trash_email",
+            "description": _("tool.trash_email.description"),
+            "parameters": {"type": "object", "properties": {"message_id": {"type": "string"}}, "required": ["message_id"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "update_calendar_event",
+            "description": _("tool.update_calendar_event.description"),
+            "parameters": {"type": "object", "properties": {"event_id": {"type": "string"}, "summary": {"type": "string"}, "start": {"type": "string"}, "end": {"type": "string"}, "description": {"type": "string"}, "calendar_id": {"type": "string"}}, "required": ["event_id"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "delete_calendar_event",
+            "description": _("tool.delete_calendar_event.description"),
+            "parameters": {"type": "object", "properties": {"event_id": {"type": "string"}, "calendar_id": {"type": "string"}}, "required": ["event_id"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_drive_files",
+            "description": _("tool.list_drive_files.description"),
+            "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "max_results": {"type": "integer"}}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_drive_file",
+            "description": _("tool.read_drive_file.description"),
+            "parameters": {"type": "object", "properties": {"file_id": {"type": "string"}}, "required": ["file_id"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "upload_drive_file",
+            "description": _("tool.upload_drive_file.description"),
+            "parameters": {"type": "object", "properties": {"local_path": {"type": "string"}, "folder_id": {"type": "string"}}, "required": ["local_path"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "generate_image",
             "description": _("tool.generate_image.description"),
             "parameters": {

@@ -18,3 +18,8 @@ screenshots/
 release/
 dist-helper/
 ui-artifacts/
+
+# Account secrets (never commit)
+google_token.*
+client_secret*.json
+*.dpapi
