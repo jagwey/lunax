@@ -59,22 +59,29 @@ class UpdateChecker(QObject):
     def start(self):
         if is_release_build() and ConfigManager.get("update_check_enabled", True):
             self.timer.start()
-            QTimer.singleShot(15_000, self.check_now)
+            QTimer.singleShot(3_000, self.check_now)
 
-    def check_now(self):
-        if (self.stopped or self.checking or not is_release_build() or self.is_game_mode()
-                or not ConfigManager.get("update_check_enabled", True)):
-            return
+    def check_now(self, manual=False):
+        if self.stopped or self.checking or not is_release_build():
+            return False
+        if not manual and (self.is_game_mode() or not ConfigManager.get("update_check_enabled", True)):
+            return False
         self.checking = True
         threading.Thread(target=self._worker, daemon=True, name="REIReleaseUpdate").start()
+        return True
 
     def _worker(self):
         try:
             release = latest_release(get_version())
             path = None
             state = get_update_status()
+            if release and release.version != state.get("skipped_version"):
+                # Tell the user as soon as GitHub confirms a release, before a
+                # potentially lengthy installer download begins.
+                self.result_ready.emit((release, None, None, False))
             if (release and release.version != state.get("skipped_version")
                     and release.version != state.get("attempted_version")
+                    and ConfigManager.get("update_check_enabled", True)
                     and ConfigManager.get("auto_update_enabled", True)
                     and installed_location(Path(sys.executable))):
                 path = stage_installer(release, Path(ResourceManager.get_runtime_path("updates")))
@@ -85,17 +92,19 @@ class UpdateChecker(QObject):
 
     @Slot(object)
     def _received(self, result):
-        self.checking = False
+        completed = len(result) == 3 or result[3]
+        if completed:
+            self.checking = False
         if self.stopped:
             return
-        release, path, error = result
+        release, path, error = result[:3]
         changes = {"last_checked_at": datetime.now(timezone.utc).isoformat(), "last_error": error or ""}
         state = get_update_status()
         if release and release.version != state.get("skipped_version"):
             changes.update(pending_version=release.version, pending_notes_url=release.notes_url,
                            pending_min_updatable_from="1.1.1")
             if state.get("notified_version") != release.version and self.tray is not None:
-                self.tray.showMessage("REI güncellemesi", f"REI {release.version} hazır. Uygun zamanda güncellenecek.")
+                self.tray.showMessage("REI güncellemesi", f"REI {release.version} çıktı. Ayrıntılar için Ayarlar → Güncelleme bölümüne bak.")
                 changes["notified_version"] = release.version
             if path:
                 self.staged = (release, path)

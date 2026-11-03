@@ -13,8 +13,8 @@ from PySide6.QtWidgets import (
     QComboBox, QGroupBox, QWidget, QCheckBox,
     QTabWidget, QMessageBox, QFrame, QSlider, QSpinBox, QScrollArea,
 )
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QFont, QDesktopServices
 
 from core.app_version import compare_versions, get_build_info
 from core.activity_monitor import refresh_activity_monitor
@@ -477,6 +477,8 @@ class SettingsDialog(QDialog):
     def _create_update_tab(self):
         widget = QWidget()
         layout = QVBoxLayout(widget)
+        version = get_build_info()['version']
+        layout.addWidget(QLabel(f"Yüklü sürüm: REI {version}"))
         self.update_check_enabled = QCheckBox(_("새 버전을 자동으로 확인합니다"))
         update_enabled = self.settings.get("update_check_enabled", True)
         self.update_check_enabled.setChecked(
@@ -502,10 +504,14 @@ class SettingsDialog(QDialog):
         layout.addWidget(self.update_notes_link)
 
         buttons = QHBoxLayout()
-        self.check_updates_button = QPushButton(_("지금 확인"))
+        self.check_updates_button = QPushButton("Güncellemeleri kontrol et")
         self.check_updates_button.setEnabled(self.update_checker is not None)
         self.check_updates_button.clicked.connect(self._check_updates_now)
         buttons.addWidget(self.check_updates_button)
+
+        self.download_update_button = QPushButton("GitHub'dan indir")
+        self.download_update_button.clicked.connect(self._open_update_release)
+        buttons.addWidget(self.download_update_button)
 
         self.skip_update_button = QPushButton(_("이 버전 건너뛰기"))
         self.skip_update_button.clicked.connect(self._skip_update_version)
@@ -523,7 +529,9 @@ class SettingsDialog(QDialog):
             status = get_update_status()
         build_info = get_build_info()
         pending_version = status.get("pending_version")
-        if isinstance(pending_version, str) and pending_version:
+        if status.get("last_error"):
+            self.update_status_label.setText(str(status["last_error"]))
+        elif isinstance(pending_version, str) and pending_version:
             minimum = status.get("pending_min_updatable_from")
             if (
                 isinstance(minimum, str)
@@ -535,8 +543,6 @@ class SettingsDialog(QDialog):
             self.update_status_label.setText(message.format(version=pending_version))
         elif status.get("skipped_version"):
             self.update_status_label.setText(_("이 버전을 건너뛰었습니다."))
-        elif status.get("last_error"):
-            self.update_status_label.setText(str(status["last_error"]))
         elif status.get("last_checked_at"):
             self.update_status_label.setText(_("새 업데이트가 없습니다."))
         else:
@@ -545,6 +551,10 @@ class SettingsDialog(QDialog):
             self.update_checker is not None
             and isinstance(pending_version, str)
             and bool(pending_version)
+        )
+        import re
+        self.download_update_button.setEnabled(
+            isinstance(pending_version, str) and bool(re.fullmatch(r'\d+\.\d+\.\d+', pending_version))
         )
 
         notes_url = status.get("pending_notes_url")
@@ -575,7 +585,14 @@ class SettingsDialog(QDialog):
     def _check_updates_now(self):
         if self.update_checker is not None:
             self.update_status_label.setText(_("새 버전을 확인하고 있습니다."))
-            self.update_checker.check_now()
+            if not self.update_checker.check_now(manual=True):
+                self.update_status_label.setText("Kontrol zaten sürüyor veya şu anda kullanılamıyor.")
+
+    def _open_update_release(self):
+        import re
+        version = get_update_status().get("pending_version", "")
+        if isinstance(version, str) and re.fullmatch(r'\d+\.\d+\.\d+', version):
+            QDesktopServices.openUrl(QUrl(f"https://github.com/jagwey/rei/releases/tag/v{version}"))
 
     def _skip_update_version(self):
         if self.update_checker is not None:

@@ -259,3 +259,10 @@ rastgele davranışında yürüme ağırlığı artırıldı; düşüş sırası
 başlamaz. Yedi animasyon grubu, yerel Qt atlas doğrulaması ve 65 kaynak testi
 (Windows symlink testi atlandı) geçti. `motion.png` yerleşik ImageGen ile eski
 atlas referans alınarak oluşturuldu; kimlik ve kıyafet korundu.
+
+## 1.1.5 güncelleme deneyimi
+
+Ayarlar güncelleme sayfasında yüklü sürüm ve GitHub indirme düğmesi gösterilir.
+Elle kontrol otomatik kontrol kapalıyken de çalışır; yeni sürüm bildirimi indirme
+başlamadan gönderilir. Açılış kontrolü üç saniye sonra yapılır, indirme devam
+ederken ikinci kontrol başlamaz. GitHub ve SHA doğrulama kuralları korunur.

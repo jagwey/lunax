@@ -17,7 +17,7 @@ def main():
     faulthandler.enable(file=sys.__stderr__)
     with tempfile.TemporaryDirectory() as directory:
         os.environ["REI_APP_DATA_DIR"] = directory
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication, QLabel
         from PySide6.QtGui import QIcon, QFontDatabase, QFont, QRawFont
         from PySide6.QtCore import QTimer
         from i18n.translator import init, _
@@ -79,6 +79,44 @@ def main():
         tab_names = [settings.tabs.tabText(i) for i in range(settings.tabs.count())]
         assert "Yapay zekâ ayarları" in tab_names, tab_names
         settings.show()
+        assert any("Yüklü sürüm" in label.text() for label in settings._update_page.findChildren(QLabel))
+        from core import update_checker_rei as updater
+        from types import SimpleNamespace
+        state = {}
+        notices = []
+        checker = updater.UpdateChecker(SimpleNamespace(showMessage=lambda *args: notices.append(args)))
+        release = SimpleNamespace(version="9.9.9", notes_url="https://github.com/jagwey/rei/releases/tag/v9.9.9")
+        def save_update(changes):
+            state.update(changes)
+            return dict(state)
+        with patch.object(updater, "get_update_status", side_effect=lambda: dict(state)), \
+             patch.object(updater, "_save", side_effect=save_update), \
+             patch.object(updater, "latest_release", return_value=release), \
+             patch.object(updater.ConfigManager, "get", return_value=False), \
+             patch.object(updater, "is_release_build", return_value=True), \
+             patch.object(updater.threading, "Thread") as update_thread:
+            assert checker.check_now() is False
+            assert checker.check_now(manual=True) is True
+            assert checker.check_now(manual=True) is False
+            checker._worker()
+            assert state["pending_version"] == "9.9.9" and len(notices) == 1
+            assert not checker.checking and update_thread.return_value.start.called
+            checker.checking = True
+            checker._received((release, None, None, False))
+            assert checker.checking
+            checker._received((None, None, "Ağ hatası"))
+            assert not checker.checking and state["last_error"] == "Ağ hatası"
+            state.clear(); notices.clear(); checker.checking = True
+            checker.is_busy = lambda: True
+            def stage_after_notice(*args):
+                assert notices and checker.checking
+                return ROOT / "verified-setup.exe"
+            with patch.object(updater.ConfigManager, "get", return_value=True), \
+                 patch.object(updater, "installed_location", return_value=True), \
+                 patch.object(updater, "stage_installer", side_effect=stage_after_notice):
+                checker._worker()
+            assert checker.staged and not checker.checking
+        checker.stop()
         QTimer.singleShot(1500, app.quit)
         app.exec()
         app.processEvents()

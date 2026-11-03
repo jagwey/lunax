@@ -13,6 +13,10 @@
 # REI
 
 **JARVIS görünümünde veya masaüstündeki piksel karakterinle kullanabileceğin Türkçe Windows asistanı.**
+
+Geliştirme sürümü 1.1.5: Ayarlar → Bilgi ve güncelleme bölümünden yüklü sürümü
+görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
+açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
 Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 

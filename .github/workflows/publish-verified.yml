@@ -47,7 +47,7 @@ jobs:
       - name: Publish release
         shell: bash
         run: |
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "REI $VERSION" --notes-file docs/RELEASE-1.1.4.md release-files/*
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "REI $VERSION" --notes-file "docs/RELEASE-$VERSION.md" release-files/*
           gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json assets > assets.json
           python -c 'import json,os,pathlib,hashlib; a={x["name"]:x for x in json.load(open("assets.json"))["assets"]}; files=list(pathlib.Path("release-files").iterdir()); assert set(a)=={p.name for p in files}; [(lambda p: (_ for _ in ()).throw(ValueError(p.name)) if a[p.name]["state"]!="uploaded" or a[p.name]["size"]!=p.stat().st_size or a[p.name]["digest"]!="sha256:"+hashlib.file_digest(p.open("rb"),"sha256").hexdigest() else None)(p) for p in files]'
           gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
