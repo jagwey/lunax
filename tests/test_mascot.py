@@ -32,7 +32,8 @@ class MascotAtlasTests(unittest.TestCase):
         tokens=self.spec.tokens('atlas.png')
         self.assertEqual(len(tokens),11)
         self.assertEqual(len({token for name in self.spec.animations for token in tokens[name]}),20)
-        self.assertEqual(tokens['climb'],tokens['walk'])
+        self.assertNotEqual(tokens['climb'],tokens['walk'])
+        self.assertNotEqual(tokens['fall'],tokens['walk'])
         self.assertEqual(tokens['sit'],tokens['sleep'])
         self.assertNotEqual(tokens['idle'],tokens['talk'])
 
@@ -40,7 +41,7 @@ class MascotAtlasTests(unittest.TestCase):
         self.assertGreaterEqual(self.spec.duration('idle',0),1000)
         self.assertLessEqual(self.spec.duration('idle',1),150)
         self.assertGreater(self.spec.duration('sleep',0),self.spec.duration('walk',0))
-        self.assertEqual(self.spec.duration('climb',0),self.spec.duration('walk',0))
+        self.assertEqual(self.spec.duration('climb',0),160)
 
     def test_real_state_selects_thinking_and_talking_without_stopping_walk(self):
         available=self.spec.tokens('atlas.png')

@@ -468,11 +468,11 @@ class CharacterWidget(QWidget):
         self._mascot_next_at = 0
         if os.path.normcase(os.path.abspath(images_dir)) == os.path.normcase(os.path.abspath(self._base_images_dir)):
             try:
-                from ui.mascot_atlas import default_atlas
+                from ui.mascot_atlas import default_atlas, animation_tokens
                 spec, atlas = default_atlas()
                 self._mascot_spec = spec
                 self._mascot_atlas = True
-                return spec.tokens(atlas)
+                return animation_tokens(spec, atlas)
             except (OSError, ValueError, KeyError):
                 logging.warning("Yeni maskot atlası kullanılamıyor; yedek karakter yükleniyor.")
         mascot = os.path.join(images_dir, "rei.png")
@@ -932,7 +932,7 @@ class CharacterWidget(QWidget):
             return
         # 이미 다른 작업을 수행 중이면 타이머를 재시작하지 않고 리턴.
         # 작업이 끝나는 시점(on_walk_finished, stop_climbing 등)에서 타이머가 다시 시작됨.
-        if self.dragging or self.is_climbing or getattr(self, '_is_landing', False) or _is_geometry_animation_running(self.move_animation):
+        if self.dragging or self.is_climbing or self.is_falling or getattr(self, '_is_landing', False) or _is_geometry_animation_running(self.move_animation):
             return
 
         vd = self._get_virtual_desktop_rect()
@@ -968,7 +968,7 @@ class CharacterWidget(QWidget):
         mood_state = get_mood_state()
         if mood_state is not None:
             valence, _arousal = mood_state.values()
-        weights = [0.4, 0.2, 0.15, 0.1, 0.15]
+        weights = [0.3, 0.15, 0.4, 0.1, 0.05]
         if valence >= 0.2:
             weights = [0.3, 0.2, 0.25, 0.1, 0.15]
         elif valence <= -0.2:

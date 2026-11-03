@@ -2,7 +2,7 @@
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QComboBox
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
-from ui.mascot_atlas import default_atlas, frame_image
+from ui.mascot_atlas import default_atlas, frame_image, animation_tokens
 
 
 class MascotPreview(QDialog):
@@ -11,19 +11,20 @@ class MascotPreview(QDialog):
         self.setWindowTitle('REI · Maskot animasyonları')
         self.setMinimumSize(340, 400)
         self.spec, path = default_atlas()
-        self.frames = self.spec.tokens(path)
+        self.frames = animation_tokens(self.spec, path)
         self.index = 0
         layout = QVBoxLayout(self)
         self.selector = QComboBox()
         for label, name in [('Bekleme / göz kırpma','idle'),('Yürüme','walk'),
-                            ('Konuşma','talk'),('Düşünme','think'),('Uyku','sleep')]:
+                            ('Konuşma','talk'),('Düşünme','think'),('Uyku','sleep'),
+                            ('Düşme','fall'),('Tırmanma','climb')]:
             self.selector.addItem(label, name)
         layout.addWidget(self.selector)
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignCenter)
         self.preview.setMinimumSize(300, 300)
         layout.addWidget(self.preview, 1)
-        note = QLabel('5 animasyon · 20 kare\nGörsel önizleme; görev çalıştırmaz.')
+        note = QLabel('7 animasyon\nGörsel önizleme; görev çalıştırmaz.')
         note.setAlignment(Qt.AlignCenter)
         layout.addWidget(note)
         self.timer = QTimer(self)

@@ -250,3 +250,12 @@ başarılı; 12.203 saniye, 11 heartbeat, 0 hata ve temiz çıkış. Installer S
 Kaynak arşivinin sonraki commit'i yalnızca belgeleri günceller; binary tekrar
 derlenmedi. Kurulu uygulama artık 1.1.3. Doğrulama ayrıntıları release
 `verification.json` içinde. Model/API/OAuth/Claude bağlantıları hâlâ yapılandırılmadı.
+
+## 1.1.4 maskot hareketleri
+
+Kullanıcının talebiyle göz kırpma çizimi düzeltildi; `motion.png` ayrı düşme ve
+kenardan tırmanma kareleri içerir. Mevcut düşünme/uyku atlası korunur. Masaüstü
+rastgele davranışında yürüme ağırlığı artırıldı; düşüş sırasında yeni davranış
+başlamaz. Yedi animasyon grubu, yerel Qt atlas doğrulaması ve 65 kaynak testi
+(Windows symlink testi atlandı) geçti. `motion.png` yerleşik ImageGen ile eski
+atlas referans alınarak oluşturuldu; kimlik ve kıyafet korundu.

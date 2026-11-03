@@ -70,7 +70,7 @@ def _dominant_bounds(image):
 def frame_image(token):
     path,index=token.rsplit(FRAME_MARKER,1)
     spec,default_path=default_atlas()
-    if Path(path).resolve()!=Path(default_path).resolve():
+    if Path(path).resolve() not in {Path(default_path).resolve(), (Path(default_path).parent/'motion.png').resolve()}:
         raise ValueError('Unexpected mascot sheet')
     image=_sheet(path)
     rectangle=QRect(*frame_rect(image.width(),image.height(),spec.columns,spec.rows,int(index)))
@@ -84,10 +84,18 @@ def frame_image(token):
     return canvas
 
 
+def animation_tokens(spec, path):
+    groups = spec.tokens(path)
+    motion = str(Path(path).parent / 'motion.png')
+    for name in ('idle', 'fall', 'climb'):
+        groups[name] = [f'{motion}{FRAME_MARKER}{index}' for index in spec.animations[name]]
+    return groups
+
+
 def verify_atlas():
     import hashlib
     spec,path=default_atlas()
-    groups=spec.tokens(path)
+    groups=animation_tokens(spec,path)
     distinct={}
     for name in spec.animations:
         hashes=set()
