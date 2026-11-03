@@ -1,0 +1,49 @@
+name: Verify Gemini inside installed EXE
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Windows build run ID
+        required: true
+      binary_commit:
+        description: Exact build commit
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: ${{ inputs.build_run }}
+      BINARY_COMMIT: ${{ inputs.binary_commit }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download tested build
+        shell: pwsh
+        run: |
+          if ($env:BUILD_RUN -notmatch '^\d+$' -or $env:BINARY_COMMIT -notmatch '^[0-9a-f]{40}$') { exit 1 }
+          $taskRun = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN" | ConvertFrom-Json
+          if ($taskRun.conclusion -ne 'success' -or $taskRun.head_sha -ne $env:BINARY_COMMIT) { exit 1 }
+          gh run download $env:BUILD_RUN --repo $env:GITHUB_REPOSITORY --name rei-windows-build --dir release-files
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install and test bundled Gemini provider
+        shell: pwsh
+        run: |
+          $taskSetup = (Resolve-Path 'release-files/REI-Setup-1.1.6.exe').Path
+          $taskInstall = Start-Process -FilePath $taskSetup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -WindowStyle Hidden -Wait -PassThru
+          if ($taskInstall.ExitCode -ne 0) { exit $taskInstall.ExitCode }
+          $taskExe = Join-Path $env:LOCALAPPDATA 'Programs/REI/REI.exe'
+          $taskInfo = Get-Content (Join-Path $env:LOCALAPPDATA 'Programs/REI/_internal/resources/build_info.json') -Raw | ConvertFrom-Json
+          if ($taskInfo.commit -ne $env:BINARY_COMMIT -or $taskInfo.version -ne '1.1.6') { exit 1 }
+          $env:REI_APP_DATA_DIR = Join-Path $env:RUNNER_TEMP 'rei-gemini-test'
+          $env:REI_GEMINI_TEST_REPORT = Join-Path $env:RUNNER_TEMP 'rei-gemini-report.json'
+          $taskScript = (Resolve-Path 'scripts/installed_gemini_smoke.py').Path
+          $taskRun = Start-Process -FilePath $taskExe -ArgumentList @('--ari-run-python-script', ('"' + $taskScript + '"')) -WindowStyle Hidden -Wait -PassThru
+          if ($taskRun.ExitCode -ne 0 -or !(Test-Path $env:REI_GEMINI_TEST_REPORT)) { exit 1 }
+          $taskReport = Get-Content $env:REI_GEMINI_TEST_REPORT -Raw | ConvertFrom-Json
+          $taskReport | ConvertTo-Json
+          if (-not $taskReport.ok) { exit 1 }
