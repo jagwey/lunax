@@ -123,7 +123,7 @@ class SettingsDialog(QDialog):
         layout.addWidget(self.tabs)
 
         # 1. RP 설정 탭
-        self.tabs.addTab(self._create_rp_tab(), _("RP 설정"))
+        personality_page = self._create_rp_tab()
 
         # 2. LLM 설정 탭
         self._llm_page = _LLMSettingsPage(self.settings, self)
@@ -142,6 +142,31 @@ class SettingsDialog(QDialog):
         # 6. 확장 탭
         self._agent_page = _AgentSettingsPage(self.settings, self)
         self.tabs.addTab(self._create_scroll_area(self._agent_page), _("에이전트"))
+
+        integrations = QWidget()
+        integration_layout = QVBoxLayout(integrations)
+        integration_layout.addWidget(self._agent_page.google_group)
+        permission_group = QGroupBox('Windows izinleri')
+        permission_layout = QVBoxLayout(permission_group)
+        from rei.elevation import is_admin
+        self.admin_status = QLabel('Şu an: yönetici yetkisiyle çalışıyor' if is_admin() else 'Şu an: standart Windows yetkisi')
+        permission_layout.addWidget(self.admin_status)
+        self.admin_on_start = QCheckBox('REI açılırken Windows yönetici onayı istesin')
+        self.admin_on_start.setChecked(self.settings.get('request_admin_on_start', False) is True)
+        permission_layout.addWidget(self.admin_on_start)
+        admin_note = QLabel('Etkinleştirirsen sonraki açılışta Windows onay isteyebilir. Yetki hesabın ve Windows güvenlik kurallarıyla sınırlıdır. REI araçları için paneldeki Tam bilgisayar erişimi ayrıca açılır.')
+        admin_note.setWordWrap(True)
+        permission_layout.addWidget(admin_note)
+        integration_layout.addWidget(permission_group)
+        keep = QGroupBox('Google Keep ve diğer bağlantılar')
+        keep_layout = QVBoxLayout(keep)
+        keep_note = QLabel('Google Keep: resmî API kurumsal Google Workspace ve yönetici yetkilendirmesi gerektirir. Kişisel hesap bağlantısı henüz desteklenmiyor.')
+        keep_note.setWordWrap(True)
+        keep_layout.addWidget(keep_note)
+        integration_layout.addWidget(keep)
+        integration_layout.addStretch()
+        self.tabs.addTab(self._create_scroll_area(integrations), 'Entegrasyonlar')
+        self.tabs.addTab(personality_page, _("RP 설정"))
 
         try:
             from ui.settings_learning_page import _LearningSettingsPage
@@ -845,6 +870,7 @@ class SettingsDialog(QDialog):
             "language": self.lang_combo.currentData(),
             "update_check_enabled": self.update_check_enabled.isChecked(),
             "auto_update_enabled": self.auto_update_enabled.isChecked(),
+            "request_admin_on_start": self.admin_on_start.isChecked(),
 
             # 활동 반응
             "activity_idle_reaction_enabled": self.activity_idle_checkbox.isChecked(),

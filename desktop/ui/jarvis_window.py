@@ -67,6 +67,7 @@ class JarvisWindow(QMainWindow):
     camera_command = Signal(str)
     game_changed = Signal(object)
     presentation_command = Signal(str)
+    local_command = Signal(str)
 
     def __init__(self, ai_assistant, character, *, open_settings=None, open_tasks=None, open_history=None):
         super().__init__()
@@ -75,12 +76,14 @@ class JarvisWindow(QMainWindow):
         self.open_tasks = open_tasks or (lambda: None)
         self.open_history = open_history or (lambda: None)
         self.camera = None
+        self.drag_outline = None
         self.workers = set()
         self.shutting_down = False
         QApplication.instance().installEventFilter(self)
         self.camera_command.connect(self.handle_camera_command)
         self.game_changed.connect(self.handle_game_change)
         self.presentation_command.connect(lambda mode: self.show_robot() if mode == "robot" else self.show_center())
+        self.local_command.connect(self.handle_local_intent)
         from ui.hud_layout import build_hud
         build_hud(self)
         # Construct the confirmation bridge on the GUI thread before any worker uses it.
@@ -201,9 +204,17 @@ class JarvisWindow(QMainWindow):
         self.camera.frame_ready.connect(self.show_camera_frame)
         self.camera.status.connect(self.camera_status.setText)
         self.camera.tracking.connect(self.hand_status.setText)
+        self.camera.window_outline.connect(self.show_drag_outline)
         self.camera.finished.connect(self.camera_finished)
         self.camera.begin()
         self.camera_button.setText("Kamerayı kapat")
+
+    def show_drag_outline(self, rect):
+        if rect is not None and self.drag_outline is None:
+            from ui.window_outline import WindowOutline
+            self.drag_outline = WindowOutline()
+        if self.drag_outline:
+            self.drag_outline.show_rect(rect)
 
     def show_camera_frame(self, image):
         self.preview.setPixmap(QPixmap.fromImage(image).scaled(self.preview.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
@@ -281,6 +292,9 @@ class JarvisWindow(QMainWindow):
 
     def cleanup(self):
         self.shutting_down = True
+        if self.drag_outline:
+            self.drag_outline.close()
+            self.drag_outline = None
         self.reactor.timer.stop()
         self._hud_timer.stop()
         self.stop_camera()

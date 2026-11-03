@@ -17,6 +17,10 @@
 Geliştirme sürümü 1.1.5: Ayarlar → Bilgi ve güncelleme bölümünden yüklü sürümü
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
 açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
+
+Geliştirme sürümü 1.1.6: model seçimi ve anahtar alanı sadeleştirildi; pencere
+taşıma hareketi ile [Google bağlantıları ve Windows izinleri](docs/INTEGRATIONS.md)
+ayarları eklendi. Fiziksel el hareketi ve canlı Google hesabı henüz denenmedi.
 Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 

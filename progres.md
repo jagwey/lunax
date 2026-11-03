@@ -266,3 +266,20 @@ Ayarlar güncelleme sayfasında yüklü sürüm ve GitHub indirme düğmesi gös
 Elle kontrol otomatik kontrol kapalıyken de çalışır; yeni sürüm bildirimi indirme
 başlamadan gönderilir. Açılış kontrolü üç saniye sonra yapılır, indirme devam
 ederken ikinci kontrol başlamaz. GitHub ve SHA doğrulama kuralları korunur.
+
+## 1.1.6 — Ayarlar, pencere taşıma ve bağlantılar
+
+Seçili sağlayıcı API anahtarı model alanının altında; açık istekle sağlayıcıdan
+model listesi alınır. UI'da gelişmiş ayarlar gizlenebilir, NVIDIA ve Ollama
+seçimlerinin kaydedilmesi Qt testinde sahte anahtarla doğrulanır. Yerel tam
+komutlar virgül/lütfen ile tanınır ve ses komutundan aynı UI yoluna aktarılır.
+
+MediaPipe el takibine başparmak+yüzük ile pencere tutma eklendi: sanal masaüstü,
+el kaybında bırakma, tema kontrastlı çerçeve ve ekran kaplayan pencereyi bırakınca
+yeniden büyütme. Gecikme sıfır değildir; gerçek el/çoklu ekran denemesi beklenir.
+
+Google Gmail/Takvim mevcut OAuth akışı Entegrasyonlar sayfasına taşındı; istemci
+JSON dosyası seçilerek tarayıcı onayı kullanılır. Kendi Cloud OAuth istemcisi
+ve izinleri gerekir, canlı hesap doğrulaması yapılmadı. Keep kişisel hesap için
+resmî entegrasyon olarak sunulmaz. Yönetici modu kullanıcı seçerse normal UAC
+onayıyla sonraki açılışta istenir; varsayılan kapalıdır.

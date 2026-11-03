@@ -1,5 +1,6 @@
 """Small deterministic Turkish controls that don't require an API or model."""
 import unicodedata
+import re
 
 INTENTS = {
     "kamerayi ac": "camera_open", "kamerayi kapat": "camera_stop",
@@ -19,9 +20,15 @@ INTENTS = {
 def local_intent(text: str) -> str | None:
     text = text.casefold().replace("ı", "i").replace("i\u0307", "i")
     text = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
-    text = text.strip(" .!?\n\t")
+    text = text.strip(" ,.!?\n\t")
     for prefix in ("jarvis ", "rei ", "rey "):
         if text.startswith(prefix):
             text = text[len(prefix):]
             break
+    text = re.sub(r'^(?:jarvis|rei|rey)\s*[,，:]\s*', '', text)
+    text = text.strip(" ,.!?\n\t")
+    if text.startswith('lutfen '):
+        text = text[7:]
+    if text.endswith(' lutfen'):
+        text = text[:-7]
     return INTENTS.get(" ".join(text.split()))

@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Türkçe komutlar](COMMANDS.md)
 
-![Dokuz el hareketinin çizimli rehberi](assets/hand-controls.svg)
+![Temel el hareketlerinin çizimli rehberi](assets/hand-controls.svg)
 
 ## Başlatma
 
@@ -34,6 +34,13 @@ El kaybolduğunda veya kontrol kapatıldığında uygulamanın kendi tuttuğu s�
 
 **Sağ tık:** başparmak ve orta parmak uçlarını birleştirip ayır. Aynı anda
 başparmak–işaret kıstırması yapma.
+
+**Pencere taşıma:** imleci pencerenin üzerine getir. İşaret ve orta parmağını
+açık tutarken başparmak ile yüzük parmağının ucunu birleştir. Pencere seçilir;
+elini hareket ettirerek diğer ekrana taşı ve parmaklarını ayır. Çerçeve seçimi
+gösterir. El kaybolursa veya F8'e basılırsa taşıma bırakılır. Ekranı kaplayan
+pencere taşıma sırasında normal boyuta geçer, bırakınca tekrar ekranı kaplar.
+Kamera ve işleme nedeniyle sıfır gecikme garanti edilemez.
 
 ## Kaydırma ve duraklatma
 

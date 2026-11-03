@@ -758,6 +758,15 @@ def set_activity_quiet(quiet: bool) -> None:
 
 
 def execute_command(command):
+    # Exact REI controls must also work when recognized by the microphone.
+    from rei.local_intents import local_intent
+    intent = local_intent(command) if isinstance(command, str) else None
+    character = _state.character_widget
+    target = getattr(character, "text_interface", None) if character else None
+    signal = getattr(target, "local_command", None)
+    if intent and signal is not None:
+        signal.emit(intent)
+        return
     if _state.command_registry:
         _state.command_registry.execute(command)
 

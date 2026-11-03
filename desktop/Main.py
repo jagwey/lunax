@@ -479,6 +479,10 @@ def main():
             cleanup_failed = True
             exit_code = 1
 
+    if (not os.environ.get('ARI_SMOKE_SECONDS') and ConfigManager.get('request_admin_on_start', False)):
+        from rei.elevation import request_elevated_restart
+        if request_elevated_restart(sys.argv):
+            return 0
     if not ensure_single_instance(sys.argv):
         return 0
 

@@ -14,6 +14,7 @@ class HandCamera(QThread):
     frame_ready = Signal(object)
     status = Signal(str)
     tracking = Signal(str)
+    window_outline = Signal(object)
 
     def __init__(self, camera_index=0):
         super().__init__()
@@ -26,6 +27,7 @@ class HandCamera(QThread):
     def run(self):
         capture = None
         mouse = None
+        window_drag = None
         try:
             import cv2
             import mediapipe as mp
@@ -33,6 +35,9 @@ class HandCamera(QThread):
             mouse = pyautogui
             mouse.FAILSAFE = True
             mouse.PAUSE = 0
+            if sys.platform == 'win32':
+                from rei.window_drag import WindowsWindowDrag
+                window_drag = WindowsWindowDrag()
             for relative in ("modules/hand_landmark/hand_landmark_full.tflite", "modules/palm_detection/palm_detection_full.tflite"):
                 if not (Path(mp.__file__).parent / relative).is_file():
                     raise RuntimeError("El takip modeli pakette eksik. REI kurulumunu yeniden indir; otomatik model indirilmedi.")
@@ -64,8 +69,12 @@ class HandCamera(QThread):
                     events = self.controller.update(points, time.monotonic(), enabled=self.control_enabled)
                     for event in events:
                         if event.kind == "move":
-                            width, height = mouse.size()
-                            mouse.moveTo(int(event.value[0] * (width - 1)), int(event.value[1] * (height - 1)))
+                            if window_drag:
+                                import ctypes
+                                ctypes.windll.user32.SetCursorPos(*window_drag.screen_point(event.value))
+                            else:
+                                width, height = mouse.size()
+                                mouse.moveTo(int(event.value[0] * (width - 1)), int(event.value[1] * (height - 1)))
                         elif event.kind == "click": mouse.click()
                         elif event.kind == "right_click": mouse.click(button="right")
                         elif event.kind == "down":
@@ -75,16 +84,29 @@ class HandCamera(QThread):
                             mouse.mouseUp()
                             self.mouse_held = False
                         elif event.kind == "scroll": mouse.scroll(event.value)
+                        elif event.kind == "window_begin" and window_drag:
+                            rect = window_drag.begin(event.value)
+                            self.window_outline.emit(rect)
+                            if rect is None:
+                                self.status.emit('İmlecin altında taşınabilir pencere bulunamadı.')
+                        elif event.kind == "window_move" and window_drag:
+                            self.window_outline.emit(window_drag.move(event.value))
+                        elif event.kind == "window_end" and window_drag:
+                            window_drag.finish()
+                            self.window_outline.emit(None)
                         elif event.kind == "paused":
                             self.tracking.emit("El kontrolü duraklatıldı • yumruğunu tutarak devam et" if event.value else "El kontrolü etkin")
-                    self.tracking.emit(("Duraklatıldı" if self.controller.paused else "El algılandı") if landmarks else "El bekleniyor")
+                    self.tracking.emit(("Duraklatıldı" if self.controller.paused else "Pencere taşınıyor" if window_drag and window_drag.hwnd else "El algılandı") if landmarks else "El bekleniyor")
                     display = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     h, w, _ = display.shape
                     self.frame_ready.emit(QImage(display.data, w, h, display.strides[0], QImage.Format_RGB888).copy())
-                    self.stop_event.wait(max(0, 1 / 24 - (time.monotonic() - started)))
+                    self.stop_event.wait(max(0, 1 / 30 - (time.monotonic() - started)))
         except Exception as error:
             self.status.emit(str(error) or "Kamera/el kontrolü başlatılamadı")
         finally:
+            if window_drag:
+                window_drag.finish()
+                self.window_outline.emit(None)
             if mouse is not None and self.mouse_held:
                 try:
                     mouse.FAILSAFE = False

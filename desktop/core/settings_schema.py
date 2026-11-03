@@ -250,3 +250,5 @@ DEFAULT_SETTINGS.update({'language': 'tr', 'speech_language': 'tr-TR', 'edge_tts
 
 # REI installer updater defaults (1.1.1).
 DEFAULT_SETTINGS.update(update_check_enabled=True, auto_update_enabled=True, embedding_warmup_enabled=False)
+DEFAULT_SETTINGS.update(request_admin_on_start=False)
+DEFAULT_SETTINGS.update(llm_model='qwen3:8b')

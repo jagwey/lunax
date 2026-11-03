@@ -26,13 +26,30 @@ class GmailService:
         return dict(response.json())
 
     def read_emails(self, max_results: int = 5, query: str = "in:inbox") -> list[dict[str, Any]]:
+        max_results = max(1, min(int(max_results), 20))
         response = google_auth.request_with_auth(
             requests.get,
             "https://gmail.googleapis.com/gmail/v1/users/me/messages",
-            params={"maxResults": int(max_results), "q": query},
+            params={"maxResults": max_results, "q": query},
             timeout=30,
         )
-        return list(response.json().get("messages", []))
+        messages = []
+        for entry in response.json().get("messages", [])[:max_results]:
+            message_id = entry.get('id', '')
+            if not message_id or not all(c in '0123456789abcdefABCDEF' for c in message_id):
+                continue
+            detail = google_auth.request_with_auth(
+                requests.get,
+                f"https://gmail.googleapis.com/gmail/v1/users/me/messages/{message_id}",
+                params={'format': 'metadata', 'metadataHeaders': ['From', 'Subject', 'Date']},
+                timeout=30,
+            ).json()
+            headers = detail.get('payload', {}).get('headers', [])
+            fields = {h.get('name', '').lower(): h.get('value', '') for h in headers if isinstance(h, dict)}
+            messages.append({'id': message_id, 'from': fields.get('from', ''),
+                             'subject': fields.get('subject', ''), 'date': fields.get('date', ''),
+                             'snippet': detail.get('snippet', '')})
+        return messages
 
 
 def get_gmail_service() -> GmailService:

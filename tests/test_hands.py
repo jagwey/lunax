@@ -79,3 +79,16 @@ class HandControlTests(unittest.TestCase):
         points = pointing()
         points[8] = (float("nan"), .5, 0)
         self.assertEqual(HandController().update(points, 0, enabled=True), [])
+
+    def test_window_grab_starts_immediately_and_releases_when_hand_is_lost(self):
+        points = pointing()
+        points[12] = (.45, .2, 0)
+        points[4] = (.55, .72, 0)
+        control = HandController()
+        first = control.update(points, 1, enabled=True)
+        self.assertIn('window_begin', [event.kind for event in first])
+        self.assertNotIn('scroll', [event.kind for event in first])
+        second = control.update(points, 1.01, enabled=True)
+        self.assertIn('window_move', [event.kind for event in second])
+        self.assertIn('window_end', [event.kind for event in control.update(None, 1.02, enabled=True)])
+        self.assertFalse(control.window_dragging)

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QGroupBox,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -108,18 +109,26 @@ class _AgentSettingsPage(QWidget):
         box.addWidget(QLabel(_("settings.agent.max_subagents")))
         box.addWidget(self.subagent_spin)
 
-        self.google_checkbox = QCheckBox(_("settings.agent.google_tools"))
+        self.google_group = QGroupBox('Google · Gmail ve Takvim')
+        google_box = QVBoxLayout(self.google_group)
+        explanation = QLabel('Google hesabına tarayıcıda giriş yap ve Gmail okuma, gönderme ve Takvim izinlerini inceleyerek onayla. İlk kurulum için bir Google Cloud masaüstü OAuth istemcisi gerekir.')
+        explanation.setWordWrap(True)
+        google_box.addWidget(explanation)
+        self.google_checkbox = QCheckBox('Gmail ve Google Takvim araçlarını kullan')
         self.google_checkbox.setChecked(bool(settings.get("google_calendar_enabled", False)))
-        box.addWidget(self.google_checkbox)
+        google_box.addWidget(self.google_checkbox)
         self.google_client_id = QLineEdit(str(settings.get("google_client_id", "") or ""))
         self.google_client_id.setPlaceholderText(_("settings.agent.google_client_id"))
-        box.addWidget(self.google_client_id)
+        google_box.addWidget(self.google_client_id)
         self.google_client_secret = QLineEdit(str(settings.get("google_client_secret", "") or ""))
         self.google_client_secret.setPlaceholderText(_("settings.agent.google_client_secret"))
         self.google_client_secret.setEchoMode(QLineEdit.Password)
-        box.addWidget(self.google_client_secret)
+        google_box.addWidget(self.google_client_secret)
+        import_button = QPushButton('Google OAuth istemci dosyasını seç')
+        import_button.clicked.connect(self._import_google_client)
+        google_box.addWidget(import_button)
         self.google_status = QLabel("")
-        box.addWidget(self.google_status)
+        google_box.addWidget(self.google_status)
         google_buttons = QHBoxLayout()
         self.google_connect_button = QPushButton(_("settings.agent.google_connect"))
         self.google_disconnect_button = QPushButton(_("settings.agent.google_disconnect"))
@@ -127,7 +136,7 @@ class _AgentSettingsPage(QWidget):
         self.google_disconnect_button.clicked.connect(self._disconnect_google)
         google_buttons.addWidget(self.google_connect_button)
         google_buttons.addWidget(self.google_disconnect_button)
-        box.addLayout(google_buttons)
+        google_box.addLayout(google_buttons)
         self._google_auth_thread = None
         self._refresh_google_status()
 
@@ -215,7 +224,35 @@ class _AgentSettingsPage(QWidget):
         if not client_id or not client_secret:
             self.google_status.setText(_("settings.agent.google_credentials_required"))
             return
+        self.google_checkbox.setChecked(True)
+        from core.config_manager import ConfigManager
+        settings = ConfigManager.load_settings()
+        settings.update(google_client_id=client_id, google_client_secret=client_secret,
+                        google_calendar_enabled=self.google_checkbox.isChecked())
+        if not ConfigManager.save_settings(settings):
+            self.google_status.setText('Google bağlantı bilgileri güvenli biçimde kaydedilemedi.')
+            return
         self._start_google_auth("connect", client_id, client_secret)
+
+    def _import_google_client(self):
+        import json
+        from pathlib import Path
+        path, _ = QFileDialog.getOpenFileName(self, 'Google OAuth istemci dosyası', '', 'JSON (*.json)')
+        if not path:
+            return
+        try:
+            source = Path(path)
+            if source.stat().st_size > 65536:
+                raise ValueError('Dosya çok büyük')
+            data = json.loads(source.read_text(encoding='utf-8'))['installed']
+            client_id, client_secret = data['client_id'], data['client_secret']
+            if not isinstance(client_id, str) or not isinstance(client_secret, str) or not client_id or not client_secret:
+                raise ValueError('Eksik istemci bilgileri')
+            self.google_client_id.setText(client_id)
+            self.google_client_secret.setText(client_secret)
+            self.google_status.setText('İstemci bilgileri alındı. Google hesabına bağlanabilirsin.')
+        except (OSError, UnicodeError, ValueError, KeyError, TypeError):
+            self.google_status.setText('Geçerli bir Google masaüstü OAuth JSON dosyası seç.')
 
     def _disconnect_google(self) -> None:
         self._start_google_auth("disconnect", "", "")

@@ -186,6 +186,29 @@ class _ValidatorThread(QThread):
             self.done.emit(False, f"✗ {msg[:100]}")
 
 
+class _ModelListThread(QThread):
+    done = Signal(str, object, str)
+
+    def __init__(self, provider, key, base_url):
+        super().__init__()
+        self.provider, self.key, self.base_url = provider, key, base_url
+
+    def run(self):
+        try:
+            if self.provider == 'anthropic':
+                client = importlib.import_module('anthropic').Anthropic(api_key=self.key, timeout=10, max_retries=0)
+            else:
+                kwargs = {'api_key': self.key or 'not-needed', 'timeout': 10, 'max_retries': 0}
+                if self.base_url:
+                    kwargs['base_url'] = self.base_url
+                client = importlib.import_module('openai').OpenAI(**kwargs)
+            page = client.models.list()
+            names = sorted({item.id for item in page.data if isinstance(getattr(item, 'id', None), str)})
+            self.done.emit(self.provider, names[:1000], '')
+        except Exception:
+            self.done.emit(self.provider, [], 'Modeller alınamadı. Bağlantıyı ve API anahtarını kontrol et.')
+
+
 # ── LLM 설정 페이지 ────────────────────────────────────────────────────────────
 
 class _LLMSettingsPage(QWidget):
@@ -211,6 +234,8 @@ class _LLMSettingsPage(QWidget):
         self._provider_title_labels: dict[str, QLabel] = {}
         self._custom_list_widgets: list[QWidget] = []
         self._orphaned_keys_button: QPushButton | None = None
+        self._model_threads = set()
+        self._last_selected_provider = None
         self._init_ui()
 
     def _provider_options(self):
@@ -264,6 +289,25 @@ class _LLMSettingsPage(QWidget):
         self.llm_model_input.setPlaceholderText(_("예: gpt-4o, llama-3.3-70b-versatile..."))
         llm_vbox.addWidget(self.llm_model_input)
 
+        self.quick_key_label = QLabel('Seçili sağlayıcının API anahtarı')
+        llm_vbox.addWidget(self.quick_key_label)
+        self.quick_key_input = QLineEdit()
+        self.quick_key_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.quick_key_input.setPlaceholderText('API anahtarını buraya gir')
+        self.quick_key_input.textEdited.connect(self._quick_key_changed)
+        llm_vbox.addWidget(self.quick_key_input)
+        model_row = QHBoxLayout()
+        self.model_list = QComboBox()
+        self.model_list.addItem('Önce modelleri getir', '')
+        self.model_list.currentIndexChanged.connect(self._select_discovered_model)
+        model_row.addWidget(self.model_list, 1)
+        self.list_models_button = QPushButton('Kullanılabilir modelleri getir')
+        self.list_models_button.clicked.connect(self._list_models)
+        model_row.addWidget(self.list_models_button)
+        llm_vbox.addLayout(model_row)
+        self.model_list_status = create_muted_label('Liste, seçtiğin sağlayıcıdan isteğinle alınır.')
+        llm_vbox.addWidget(self.model_list_status)
+
         self.ollama_hint_label = create_muted_label(
             _("Ollama 사용 시 API 키는 필요 없습니다. 서버 주소는 기본적으로 ") +
             "http://localhost:11434/v1 " + _("를 사용합니다.")
@@ -274,60 +318,70 @@ class _LLMSettingsPage(QWidget):
         self.ollama_url_input.setPlaceholderText("http://localhost:11434/v1")
         llm_vbox.addWidget(self.ollama_url_input)
 
+        advanced_toggle = QPushButton('Gelişmiş model ayarları')
+        advanced_toggle.setCheckable(True)
+        llm_vbox.addWidget(advanced_toggle)
+        advanced = QWidget()
+        advanced_layout = QVBoxLayout(advanced)
+        advanced_layout.setContentsMargins(0, 0, 0, 0)
+        advanced.hide()
+        advanced_toggle.toggled.connect(advanced.setVisible)
+        llm_vbox.addWidget(advanced)
+
         self.llm_router_checkbox = QCheckBox(_("작업 유형별 자동 라우팅 사용"))
         self.llm_router_checkbox.setChecked(bool(self._settings.get("llm_router_enabled", True)))
         self.llm_router_checkbox.setToolTip(
             _("분석/계획과 실행/수정 요청을 구분해 역할별 제공자·모델 설정을 우선 사용합니다.")
         )
-        llm_vbox.addWidget(self.llm_router_checkbox)
+        advanced_layout.addWidget(self.llm_router_checkbox)
         self.fact_suggestions_checkbox = QCheckBox(
             _("사용자 발화에서 기억 제안 추출")
         )
         self.fact_suggestions_checkbox.setChecked(
             bool(self._settings.get("fact_extraction_suggestions_enabled", True))
         )
-        llm_vbox.addWidget(self.fact_suggestions_checkbox)
+        advanced_layout.addWidget(self.fact_suggestions_checkbox)
 
-        llm_vbox.addWidget(QLabel(_("플래너 제공자 (선택):")))
+        advanced_layout.addWidget(QLabel(_("플래너 제공자 (선택):")))
         self._role_provider_combos["llm_planner_provider"] = self._make_role_provider_combo(
             self._settings.get("llm_planner_provider", "")
         )
-        llm_vbox.addWidget(self._role_provider_combos["llm_planner_provider"])
+        advanced_layout.addWidget(self._role_provider_combos["llm_planner_provider"])
 
-        llm_vbox.addWidget(QLabel(_("플래너 모델 (선택):")))
+        advanced_layout.addWidget(QLabel(_("플래너 모델 (선택):")))
         self.llm_planner_model_input = QLineEdit(self._settings.get("llm_planner_model", ""))
         self.llm_planner_model_input.setPlaceholderText(_("비워두면 기본 모델과 동일"))
-        llm_vbox.addWidget(self.llm_planner_model_input)
+        advanced_layout.addWidget(self.llm_planner_model_input)
 
-        llm_vbox.addWidget(QLabel(_("실행/수정 제공자 (선택):")))
+        advanced_layout.addWidget(QLabel(_("실행/수정 제공자 (선택):")))
         self._role_provider_combos["llm_execution_provider"] = self._make_role_provider_combo(
             self._settings.get("llm_execution_provider", "")
         )
-        llm_vbox.addWidget(self._role_provider_combos["llm_execution_provider"])
+        advanced_layout.addWidget(self._role_provider_combos["llm_execution_provider"])
 
-        llm_vbox.addWidget(QLabel(_("실행/수정 모델 (선택):")))
+        advanced_layout.addWidget(QLabel(_("실행/수정 모델 (선택):")))
         self.llm_execution_model_input = QLineEdit(self._settings.get("llm_execution_model", ""))
         self.llm_execution_model_input.setPlaceholderText(_("비워두면 기본 모델과 동일"))
-        llm_vbox.addWidget(self.llm_execution_model_input)
+        advanced_layout.addWidget(self.llm_execution_model_input)
 
-        llm_vbox.addWidget(QLabel(_("기억 추출 제공자 (선택):")))
+        advanced_layout.addWidget(QLabel(_("기억 추출 제공자 (선택):")))
         self._role_provider_combos["llm_memory_extractor_provider"] = (
             self._make_role_provider_combo(
                 self._settings.get("llm_memory_extractor_provider", "")
             )
         )
-        llm_vbox.addWidget(
+        advanced_layout.addWidget(
             self._role_provider_combos["llm_memory_extractor_provider"]
         )
 
-        llm_vbox.addWidget(QLabel(_("기억 추출 모델 (선택):")))
+        advanced_layout.addWidget(QLabel(_("기억 추출 모델 (선택):")))
         self.llm_memory_extractor_model_input = QLineEdit(
             self._settings.get("llm_memory_extractor_model", "")
         )
         self.llm_memory_extractor_model_input.setPlaceholderText(
             _("비워두면 실행 모델과 동일")
         )
-        llm_vbox.addWidget(self.llm_memory_extractor_model_input)
+        advanced_layout.addWidget(self.llm_memory_extractor_model_input)
 
         vbox.addWidget(llm_group)
 
@@ -347,6 +401,11 @@ class _LLMSettingsPage(QWidget):
         self._orphaned_keys_button.clicked.connect(self._confirm_delete_orphaned_custom_keys)
         custom_vbox.addWidget(self._orphaned_keys_button)
         self._refresh_custom_provider_list()
+        custom_toggle = QPushButton('Özel sağlayıcı ayarları')
+        custom_toggle.setCheckable(True)
+        custom_group.hide()
+        custom_toggle.toggled.connect(custom_group.setVisible)
+        vbox.addWidget(custom_toggle)
         vbox.addWidget(custom_group)
 
         # 제공자별 API Key 그룹
@@ -359,6 +418,11 @@ class _LLMSettingsPage(QWidget):
         for label, data, key, placeholder in self._provider_options():
             self._add_provider_settings_row(api_vbox, label, data, key, placeholder)
 
+        api_toggle = QPushButton('Diğer sağlayıcıların ayrıntıları')
+        api_toggle.setCheckable(True)
+        api_group.hide()
+        api_toggle.toggled.connect(api_group.setVisible)
+        vbox.addWidget(api_toggle)
         vbox.addWidget(api_group)
         vbox.addStretch()
 
@@ -407,6 +471,7 @@ class _LLMSettingsPage(QWidget):
         self._provider_setting_widgets[provider] = row
         self._provider_title_labels[provider] = title
         self._llm_key_inputs[provider] = key_input
+        key_input.textChanged.connect(lambda value, p=provider: self._provider_key_changed(p, value))
         self._llm_model_inputs[provider] = model_input
         self._validate_labels[provider] = status
         validate_btn.clicked.connect(lambda checked=False, p=provider: self._run_validation(p))
@@ -580,6 +645,19 @@ class _LLMSettingsPage(QWidget):
 
     def _on_llm_changed(self):
         provider = self.llm_provider_combo.currentData()
+        previous = self._last_selected_provider
+        if previous is not None and previous != provider:
+            if previous in self._llm_model_inputs:
+                self._llm_model_inputs[previous].setText(self.llm_model_input.text())
+            field = self._llm_model_inputs.get(provider)
+            self.llm_model_input.setText(field.text() if field and field.text().strip() else self._provider_config(provider).get('default_model', ''))
+            self.model_list.clear()
+            self.model_list.addItem('Önce modelleri getir', '')
+        self._last_selected_provider = provider
+        key_field = self._llm_key_inputs.get(provider)
+        self.quick_key_input.setText(key_field.text() if key_field else '')
+        self.quick_key_label.setVisible(provider != 'ollama')
+        self.quick_key_input.setVisible(provider != 'ollama')
         is_ollama = provider == "ollama"
         self.ollama_hint_label.setVisible(is_ollama)
         self.ollama_url_input.setVisible(is_ollama)
@@ -589,6 +667,51 @@ class _LLMSettingsPage(QWidget):
         ):
             self._diagnostic_status_provider = None
             self.llm_diagnostic_status.clear()
+
+    def _quick_key_changed(self, value):
+        field = self._llm_key_inputs.get(self.llm_provider_combo.currentData())
+        if field is not None:
+            field.setText(value)
+
+    def _provider_key_changed(self, provider, value):
+        if (hasattr(self, 'quick_key_input') and self.llm_provider_combo.currentData() == provider
+                and self.quick_key_input.text() != value):
+            self.quick_key_input.setText(value)
+
+    def _select_discovered_model(self, index):
+        model = self.model_list.itemData(index)
+        if model:
+            self.llm_model_input.setText(model)
+
+    def _list_models(self):
+        provider = self.llm_provider_combo.currentData()
+        key_field = self._llm_key_inputs.get(provider)
+        key = key_field.text().strip() if key_field else ''
+        if provider != 'ollama' and provider not in self._custom_providers and not key:
+            self.model_list_status.setText('Önce API anahtarını gir.')
+            return
+        config = self._provider_config(provider)
+        base = self.ollama_url_input.text().strip() if provider == 'ollama' else config.get('base_url')
+        thread = _ModelListThread(provider, key, base)
+        self._model_threads.add(thread)
+        _live_validator_threads.add(thread)
+        self.list_models_button.setEnabled(False)
+        self.model_list_status.setText('Modeller alınıyor…')
+        thread.done.connect(self._models_received)
+        thread.finished.connect(lambda: self._model_threads.discard(thread))
+        thread.finished.connect(lambda: _live_validator_threads.discard(thread))
+        thread.start()
+
+    def _models_received(self, provider, names, error):
+        self.list_models_button.setEnabled(True)
+        if provider != self.llm_provider_combo.currentData():
+            self.model_list_status.setText('Sağlayıcı değişti; modelleri tekrar getir.')
+            return
+        self.model_list.clear()
+        self.model_list.addItem('Bir model seç', '')
+        for name in names:
+            self.model_list.addItem(name, name)
+        self.model_list_status.setText(error or (f'{len(names)} model bulundu.' if names else 'Bu hesapta model bulunamadı.'))
 
     def _validate_selected_provider(self):
         provider = self.llm_provider_combo.currentData()
@@ -761,7 +884,7 @@ class _LLMSettingsPage(QWidget):
 
     def cleanup_threads(self):
         """다이얼로그 닫힐 때 실행 중인 검증 스레드 정리."""
-        threads = set(self._validator_threads.values()) | self._retired_validator_threads
+        threads = set(self._validator_threads.values()) | self._retired_validator_threads | self._model_threads
         for provider in self._validation_generation:
             self._validation_generation[provider] += 1
         for thread in threads:

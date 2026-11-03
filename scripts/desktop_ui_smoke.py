@@ -37,6 +37,9 @@ def main():
         raw_font = QRawFont.fromFont(font)
         assert all(raw_font.supportsCharacter(c) for c in "REI Türkçe şğıİ"), family
         from ui.character_widget import CharacterWidget
+        from ui.window_outline import outline_color
+        assert outline_color('#ffffff').name() == '#0053bf'
+        assert outline_color('rgba(10,20,30,255)').name() == '#00f0ff'
         with patch.object(CharacterWidget, "_enforce_topmost"):
             character = CharacterWidget()
         assert character.height() == 160
@@ -78,6 +81,27 @@ def main():
         assert settings._tts_page.edge_voice_combo.currentData() == "tr-TR-AhmetNeural"
         tab_names = [settings.tabs.tabText(i) for i in range(settings.tabs.count())]
         assert "Yapay zekâ ayarları" in tab_names, tab_names
+        assert 'Entegrasyonlar' in tab_names
+        llm = settings._llm_page
+        llm.llm_provider_combo.setCurrentIndex(llm.llm_provider_combo.findData('nvidia_nim'))
+        llm.quick_key_input.textEdited.emit('example-test-key')
+        assert llm._llm_key_inputs['nvidia_nim'].text() == 'example-test-key'
+        llm._models_received('nvidia_nim', ['example/model'], '')
+        llm.model_list.setCurrentIndex(1)
+        assert llm.llm_model_input.text() == 'example/model'
+        assert settings._agent_page.google_group.parent() is not None
+        settings.admin_on_start.setChecked(True)
+        with patch('ui.settings_dialog.ConfigManager.load_settings', return_value=dict(settings.original_settings)), \
+             patch('ui.settings_dialog.ConfigManager.save_settings', return_value=True) as saved, \
+             patch('ui.settings_dialog.refresh_activity_monitor'), \
+             patch.object(settings, 'character_settings_changed', return_value=False), \
+             patch.object(settings, 'theme_settings_changed', return_value=False), \
+             patch.object(settings, 'accept'), patch('threading.Thread'):
+            settings._save()
+        values = saved.call_args.args[0]
+        assert values['nvidia_nim_api_key'] == 'example-test-key'
+        assert values['llm_provider'] == 'nvidia_nim' and values['llm_model'] == 'example/model'
+        assert values['request_admin_on_start'] is True
         settings.show()
         assert any("Yüklü sürüm" in label.text() for label in settings._update_page.findChildren(QLabel))
         from core import update_checker_rei as updater
