@@ -705,6 +705,9 @@ class LLMProvider:
                     {"id": "", "name": "", "argument_parts": [], "arguments": None},
                 )
                 call_id = self._response_field(tool_delta, "id")
+                extra_content = self._response_field(tool_delta, "extra_content")
+                if isinstance(extra_content, dict):
+                    partial.setdefault("extra_content", {}).update(extra_content)
                 if call_id and not partial["id"]:
                     partial["id"] = str(call_id)
                 function = self._response_field(tool_delta, "function", {}) or {}
@@ -733,6 +736,7 @@ class LLMProvider:
                 arguments = "".join(partial["argument_parts"])
             tool_calls.append({
                 "id": partial["id"] or f"tool_call_{index}",
+                **({"extra_content": partial["extra_content"]} if "extra_content" in partial else {}),
                 "function": {
                     "name": partial["name"],
                     "arguments": arguments,
@@ -1242,6 +1246,11 @@ class LLMProvider:
                         "id": self._response_field(tc, "id") or "tool_call",
                         "name": name,
                         "arguments": args,
+                        # Gemini validates the original call and its opaque signature.
+                        # Keep wire arguments separate from locally normalized inputs.
+                        "_wire_function": {"name": name, "arguments": raw_arguments if isinstance(raw_arguments, str) else json.dumps(raw_arguments or {}, ensure_ascii=False)},
+                        **({"extra_content": self._response_field(tc, "extra_content")}
+                           if isinstance(self._response_field(tc, "extra_content"), dict) else {}),
                     })
                     ctx_mgr.record_command(name, args)
 
@@ -1490,7 +1499,8 @@ class LLMProvider:
                 assistant_tool_calls.append({
                     "id": tc.get("id", tc.get("name", "tool_0")),
                     "type": "function",
-                    "function": {"name": tc.get("name", ""), "arguments": json.dumps(tc.get("arguments", {}), ensure_ascii=False)},
+                    "function": tc.get("_wire_function") or {"name": tc.get("name", ""), "arguments": json.dumps(tc.get("arguments", {}), ensure_ascii=False)},
+                    **({"extra_content": tc["extra_content"]} if isinstance(tc.get("extra_content"), dict) else {}),
                 })
 
             tool_result_messages = []
@@ -1528,10 +1538,18 @@ class LLMProvider:
             messages.append({"role": "assistant", "content": None, "tool_calls": assistant_tool_calls})
             messages.extend(tool_result_messages)
 
+            followup_options = {}
+            if provider == "gemini":
+                names = {tc.get("name") for tc in tool_calls}
+                declarations = [tool for tool in self.get_available_tools()
+                                if tool.get("function", {}).get("name") in names]
+                if declarations:
+                    followup_options = {"tools": declarations, "tool_choice": "none"}
             response = client.chat.completions.create(
                 model=model, messages=messages, temperature=0.7,
                 max_tokens=self._estimate_max_tokens(original_msg),
                 extra_body=self._reasoning_extra_body(provider),
+                **followup_options,
             )
             if cancel_event is not None and cancel_event.is_set():
                 return ""
@@ -1545,7 +1563,9 @@ class LLMProvider:
             if cancel_event is not None and cancel_event.is_set():
                 return ""
             self._log_provider_exception(logging.error, "feed_tool_result 오류", provider, e)
-            return self._error_response(e) if self._is_custom_provider(provider) else f"도구 결과 처리 실패: {e}"
+            if getattr(e, "status_code", None) == 400:
+                return "Araç çalıştırıldı ancak yapay zekâ sonucu yorumlayamadı (400). Aynı işlemi tekrar yaptırmadan önce sonucunu kontrol et."
+            return self._error_response(e)
 
     @staticmethod
     def _tool_result_text(result) -> str:

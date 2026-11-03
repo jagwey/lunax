@@ -301,3 +301,14 @@ sağlayıcı oluşturmayı, sahte PCM ses akışını ve Windows DPAPI şifrelem
 round-trip'ini geçti. `41604307090` gerçek Win32 test penceresinin seçilmesi,
 taşınması ve görsel çerçevenin açılıp kapatılmasını doğruladı. Bunlar fiziksel
 el takibi/çoklu monitör, gerçek Gemini anahtarı veya Google hesabı testi değildir.
+
+
+### 1.1.7 — Gemini araç sonucu 400 düzeltmesi
+
+Kullanıcı günlüğünde Gemini araç sonuçlandırma isteği HTTP 400 dönüyor.
+OpenAI uyumlu yanıtın extra_content/google/thought_signature alanı hem normal
+hem akışlı yanıtta korunuyor; orijinal fonksiyon argümanları yerel normalizasyondan
+ayrı tutuluyor. Sonuç isteği eşleşen araç şemasını da içeriyor.
+400 hatası Türkçe ve gizli yanıt gövdesi gösterilmeden açıklanıyor; araç işlemi
+otomatik tekrar edilmiyor. Sahte imzalı paralel çağrılar için çevrimdışı regresyon
+testi eklendi. Gerçek kullanıcı API anahtarıyla çağrı yapılmadı.
