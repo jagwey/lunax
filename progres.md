@@ -324,3 +324,5 @@ testi eklendi. Gerçek kullanıcı API anahtarıyla çağrı yapılmadı.
 Gmail gövde/taslak/çöp, Takvim güncelle/sil, Drive listele/oku/yükle eklendi;
 riskli işlemler onay ister, hesap yeniden bağlanmalı. El kontrolünde pencere
 tutma yumrukla, fırlatma komşu monitöre taşır. Notlar: `docs/RELEASE-1.1.7.md`.
+Yayın: build run `41616940907`, publish run `41618250555`, commit `9ab779b`,
+https://github.com/jagwey/rei/releases/tag/v1.1.7
