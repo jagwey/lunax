@@ -78,6 +78,7 @@ class HandCamera(QThread):
                                 width, height = mouse.size()
                                 mouse.moveTo(int(event.value[0] * (width - 1)), int(event.value[1] * (height - 1)))
                         elif event.kind == "click": mouse.click()
+                        elif event.kind == "double_click": mouse.doubleClick()
                         elif event.kind == "right_click": mouse.click(button="right")
                         elif event.kind == "down":
                             mouse.mouseDown()

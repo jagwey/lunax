@@ -5,7 +5,8 @@ Right hand moves the cursor and never clicks; left hand triggers clicks, drags a
 from dataclasses import dataclass
 import math
 
-PINCH_CLOSE, PINCH_OPEN = .04, .06  # normalized thumb-index distance; the gap stops flicker at the edge
+PINCH_CLOSE, PINCH_OPEN = .04, .06  # normalized thumb-finger distance; the gap stops flicker at the edge
+GESTURES = ("double_v", "double_pinch", "right_click", "window", "scroll", "combo")
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,8 @@ class HandController:
         self.paused = False
         self.pointer = None
         self.scroll_y = None
-        self.pinched = False
+        self.enabled_gestures = set(GESTURES)
+        self.pinched = self.middle_pinched = False
         self.pinch_started = None
         self.dragging = False
         self.window_dragging = False
@@ -60,7 +62,7 @@ class HandController:
     def reset(self):
         events = self._release()
         self.pointer = self.scroll_y = self.combo = self.left_raw = None
-        self.pinched = False
+        self.pinched = self.middle_pinched = False
         self.left, self.left_frames = "idle", 0
         return events
 
@@ -78,11 +80,22 @@ class HandController:
     def _left_pose(self, points):
         extended = _shape(points)
         if extended is None:
-            self.pinched = False
+            self.pinched = self.middle_pinched = False
             return "idle"
-        self.pinched = math.dist(points[4][:2], points[8][:2]) < (PINCH_OPEN if self.pinched else PINCH_CLOSE)
+        index = math.dist(points[4][:2], points[8][:2])
+        middle = math.dist(points[4][:2], points[12][:2])
+        index_hit = index < (PINCH_OPEN if self.pinched else PINCH_CLOSE)
+        middle_hit = middle < (PINCH_OPEN if self.middle_pinched else PINCH_CLOSE)
+        if index_hit and middle_hit:  # both fingers near the thumb: only the closer one counts
+            index_hit, middle_hit = index <= middle, middle < index
+        self.pinched, self.middle_pinched = index_hit, middle_hit
         if self.pinched:
             return "pinch"
+        if self.middle_pinched:
+            return "middle_pinch"
+        if extended[0] and extended[1] and not extended[2] and not extended[3] \
+                and math.dist(points[8][:2], points[12][:2]) > math.dist(points[5][:2], points[9][:2]):
+            return "v"
         if extended[0] and extended[3] and not extended[1] and not extended[2]:
             return "rock"
         if not any(extended):
@@ -106,11 +119,15 @@ class HandController:
             elif self.pinch_started is not None:
                 events.append(HandEvent("click"))
             self.pinch_started = None
+        on = self.enabled_gestures
         if new == "pinch":
             self.pinch_started = now
-        elif new == "fist":  # fires on the transition, so a held fist clicks once
+        # Each one-shot fires on the transition, so a held pose triggers once until the hand changes.
+        elif (new == "v" and "double_v" in on) or (new == "middle_pinch" and "double_pinch" in on):
+            events.append(HandEvent("double_click"))
+        elif new == "fist" and "right_click" in on:
             events.append(HandEvent("right_click"))
-        elif new == "rock" and self.pointer is not None:
+        elif new == "rock" and "window" in on and self.pointer is not None:
             events.append(HandEvent("window_begin", self.pointer))
             self.window_dragging = True
         return events
@@ -130,7 +147,7 @@ class HandController:
             events += self._left_changed(raw, now)
         right = hands.get("Right")
         shape = _shape(right)
-        both = ("palm" if raw == "palm" and shape and all(shape)
+        both = None if "combo" not in self.enabled_gestures else ("palm" if raw == "palm" and shape and all(shape)
                 else "fist" if raw == "fist" and shape is not None and not any(shape) else None)
         if both:
             if both != self.combo:
@@ -148,7 +165,8 @@ class HandController:
                 and now - self.pinch_started >= self.click_hold:
             self.dragging = True
             events.append(HandEvent("down"))
-        if shape and shape[0] and shape[1] and not shape[2] and not shape[3]:  # scroll: cursor stays locked
+        if "scroll" in self.enabled_gestures and shape and shape[0] and shape[1] \
+                and not shape[2] and not shape[3]:  # scroll: cursor stays locked
             y = right[9][1]
             if self.scroll_y is not None:
                 steps = int((self.scroll_y - y) * 80)

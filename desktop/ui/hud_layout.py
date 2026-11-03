@@ -126,9 +126,15 @@ def build_hud(window):
     camera.content.addWidget(muted('İmleç tepkisi'))
     w.smoothing=QSlider(Qt.Horizontal);w.smoothing.setRange(10,65);w.smoothing.setValue(30)
     w.smoothing.valueChanged.connect(w.set_smoothing);camera.content.addWidget(w.smoothing)
+    w.gesture_toggles={}
+    for key,label in (('double_v','Çift Tık V'),('double_pinch','Çift Tık Orta Çimdik'),('right_click','Sağ Tık'),
+                      ('window','Pencere Taşıma'),('scroll','Scroll'),('combo','İki El Komboları')):
+        box=w.gesture_toggles[key]=QCheckBox(label);box.setChecked(ConfigManager.get(f'hand_{key}', True) is True)
+        box.toggled.connect(lambda checked,key=key:(ConfigManager.set_value(f'hand_{key}', checked),w.apply_gesture_toggles()))
+        camera.content.addWidget(box)
     w.camera_status=muted('Kamera isteğinle açılır. F8: acil durdur.');camera.content.addWidget(w.camera_status)
     w.hand_status=muted('El kontrolü kapalı');camera.content.addWidget(w.hand_status)
-    guide=muted('Sağ İşaret: İmleç\nSağ İki Parmak: Kaydır\nSağ Yumruk: İmleci duraklat (Debriyaj)\nSol Çimdik (Başparmak + İşaret): Sol tık / Basılı tutarak sürükle\nSol Yumruk: Sağ tık\nSol İşaret + Serçe (Rock): Pencereyi tut ve taşı (Bırakmak için avucu aç)\nİki El Açık Avuç (1 sn): Sistemi uyut\nİki El Yumruk (1 sn): Sistemi uyandır\nF8: Kamera ve kontrolü kapat')
+    guide=muted('Sağ İşaret: İmleç\nSağ İki Parmak: Kaydır\nSağ Yumruk: İmleci duraklat (Debriyaj)\nSol Çimdik (Başparmak + İşaret): Sol tık / Basılı tutarak sürükle\nSol V İşareti veya Başparmak + Orta: Çift tık (Ayarlardan seçilebilir)\nSol Yumruk: Sağ tık\nSol İşaret + Serçe (Rock): Pencereyi tut ve taşı (Bırakmak için avucu aç)\nİki El Açık Avuç (1 sn): Sistemi uyut\nİki El Yumruk (1 sn): Sistemi uyandır\nF8: Kamera ve kontrolü kapat')
     guide.hide()
     guide_button=QPushButton('El hareketleri rehberi');guide_button.setCheckable(True)
     guide_button.toggled.connect(guide.setVisible);camera.content.addWidget(guide_button);camera.content.addWidget(guide)

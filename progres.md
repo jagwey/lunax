@@ -344,3 +344,8 @@ uzun pinch sürükle, yumruk tek sağ tık, rock pencere tut/avuç bırak). İki
 Notlar: `docs/RELEASE-1.1.8.md`.
 Yayın: build run `41631276087`, publish run `41632656680`, commit `90348e0`,
 https://github.com/jagwey/rei/releases/tag/v1.1.8
+
+## 2026-11-03 — Sol el çift tık + jest ayarları
+- Sol V işareti veya başparmak+orta çimdik (4-12) = çift tık, tek sefer; iki çimdik yakınsa yakın olan sayılır.
+- Ayarlara 6 jest anahtarı (`hand_<key>`, kalıcı): çift tık V, çift tık orta çimdik, sağ tık, pencere taşıma, scroll, iki el komboları.
+- Testler: `tests/test_hands.py` 16/16, tüm suite 83 OK.

@@ -126,6 +126,36 @@ class HandControlTests(unittest.TestCase):
         control.pinched = True
         self.assertEqual(control._left_pose(points), "pinch")
 
+    def test_left_v_double_clicks_once_until_idle(self):
+        control = HandController()
+        v = pointing()
+        v[8], v[12] = (.3, .2, 0), (.47, .2, 0)
+        kinds, t = run(control, {"Left": v}, 0, n=12)
+        self.assertEqual(kinds.count("double_click"), 1)
+        _, t = run(control, {}, t, n=10)
+        kinds, _ = run(control, {"Left": v}, t)
+        self.assertEqual(kinds.count("double_click"), 1)
+
+    def test_left_middle_pinch_double_clicks_and_closer_pinch_wins(self):
+        control = HandController()
+        points = pointing()
+        points[4] = (.46, .72, 0)  # touching the middle tip
+        kinds, _ = run(control, {"Left": points}, 0)
+        self.assertEqual(kinds, ["double_click"])
+        points[8] = (.44, .74, 0)  # index also near, but the middle tip is closer
+        self.assertEqual(control._left_pose(points), "middle_pinch")
+        points[8] = (.46, .725, 0)
+        self.assertEqual(control._left_pose(points), "pinch")
+
+    def test_disabled_gesture_does_nothing(self):
+        control = HandController()
+        control.enabled_gestures -= {"right_click", "double_pinch"}
+        points = pointing()
+        points[4] = (.46, .72, 0)
+        kinds, t = run(control, {"Left": points}, 0)
+        kinds += run(control, {"Left": fist()}, t)[0]
+        self.assertEqual(kinds, [])
+
     def test_bad_landmarks_stop_control(self):
         points = pointing()
         points[8] = (float("nan"), .5, 0)

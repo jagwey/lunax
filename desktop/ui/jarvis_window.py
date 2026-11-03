@@ -221,6 +221,7 @@ class JarvisWindow(QMainWindow):
         self.camera = HandCamera(self.camera_index.value())
         self.camera.control_enabled = self.gesture_enabled.isChecked()
         self.camera.controller.smoothing = self.smoothing.value() / 100
+        self.apply_gesture_toggles()
         self.camera.frame_ready.connect(self.show_camera_frame)
         self.camera.status.connect(self.camera_status.setText)
         self.camera.tracking.connect(self.hand_status.setText)
@@ -242,6 +243,10 @@ class JarvisWindow(QMainWindow):
     def set_gesture_control(self, enabled):
         if self.camera:
             self.camera.control_enabled = enabled
+
+    def apply_gesture_toggles(self):
+        if self.camera:
+            self.camera.controller.enabled_gestures = {key for key, box in self.gesture_toggles.items() if box.isChecked()}
 
     def set_smoothing(self, value):
         if self.camera:
