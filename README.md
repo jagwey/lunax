@@ -18,13 +18,13 @@ Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü s�
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
 açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
 
-REI 1.1.7: model seçimi ve anahtar alanı sadeleştirildi; pencere
+REI 1.1.8: iki elli kamera kontrolü (sağ el imleç, sol el tık/sürükle), Google araç düzeltmeleri. REI 1.1.7: model seçimi ve anahtar alanı sadeleştirildi; pencere
 taşıma hareketi ile [Google bağlantıları ve Windows izinleri](docs/INTEGRATIONS.md)
 ayarları eklendi. Fiziksel el hareketi ve canlı Google hesabı henüz denenmedi.
 Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-> **Sürüm:** [v1.1.7](https://github.com/jagwey/rei/releases/tag/v1.1.7) — Seçtiğin piksel maskot,
+> **Sürüm:** [v1.1.8](https://github.com/jagwey/rei/releases/tag/v1.1.8) — Seçtiğin piksel maskot,
 > 7 animasyon / 28 kare, JARVIS HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
 > kurulum, el modeli, güncelleme sonrası yeniden açılış ve kaldırma testleri geçti.
 > Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
