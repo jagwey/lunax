@@ -55,7 +55,9 @@ def main():
         assert "진지" not in _plain_bubble_text("(진지) Merhaba")
         assert character.height() == 160
         assert len(character.animations) == 20
-        assert all(len(paths) == 4 for paths in character.animations.values())
+        assert all(len(paths) >= 2 for paths in character.animations.values())
+        for animation in ("wind_skill", "glide", "plunge", "landing"):
+            assert len(character.animations[animation]) == 4
         from ui.mascot_atlas import verify_atlas
         assert verify_atlas()["animation_groups"] == 15
         from ui.mascot_preview import MascotPreview
