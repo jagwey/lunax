@@ -14,6 +14,11 @@ from i18n.translator import _
 
 
 class LLMProviderTests(unittest.TestCase):
+    def setUp(self):
+        # Behavior tests supply their own clients. Never inherit a real local/cloud
+        # client from role defaults; SDK construction has a separate test class.
+        self.enterContext(patch.object(LLMProvider, "_make_client", return_value=None))
+
     def _run_stream_chat(self, provider, callback, clean_response=None):
         request_context = {
             "intent": "conversation",
@@ -416,7 +421,8 @@ class LLMProviderTests(unittest.TestCase):
         names = {item["function"]["name"] for item in request["tools"]}
         self.assertTrue({"launch_app", "close_app", "get_running_apps", "focus_window"} <= names)
         self.assertEqual(request["tool_choice"], "required")
-        self.assertEqual(calls, [{"id": "open-1", "name": "launch_app", "arguments": {"app_name": "네이버 웨일"}}])
+        self.assertEqual(calls, [{"id": "open-1", "name": "launch_app", "arguments": {"app_name": "네이버 웨일"},
+                                 "_wire_function": {"name": "launch_app", "arguments": '{"app_name":"네이버 웨일"}'}}])
 
     def test_chat_with_tools_records_plain_response_once(self):
         provider = self._stream_provider()
@@ -706,6 +712,7 @@ class LLMProviderTests(unittest.TestCase):
             "id": "call-1",
             "name": "get_current_time",
             "arguments": {},
+            "_wire_function": {"name": "get_current_time", "arguments": "{}"},
         }]))
         self.assertEqual(streamed, [])
 
@@ -732,6 +739,7 @@ class LLMProviderTests(unittest.TestCase):
             "id": "call-2",
             "name": "get_current_time",
             "arguments": {},
+            "_wire_function": {"name": "get_current_time", "arguments": "{}"},
         }]))
         self.assertEqual(streamed, ["바로 확인해볼게요."])
 
@@ -850,10 +858,11 @@ class LLMProviderTests(unittest.TestCase):
         )
 
     def test_anthropic_tool_result_rejects_missing_or_mismatched_calls(self):
-        provider = LLMProvider(provider="anthropic", model="test")
+        provider = LLMProvider(provider="anthropic", model="test", router_enabled=False)
         provider.client = Mock()
         calls = [{"id": "missing", "name": "read_file", "arguments": {}}]
-        self.assertIn("실패", provider.feed_tool_result("read", calls, []))
+        with patch.object(provider, "_error_response", return_value="request rejected"):
+            self.assertEqual(provider.feed_tool_result("read", calls, []), "request rejected")
         self.assertIn("실패", provider.feed_tool_result("read", calls, ["data"]))
         provider.client.messages.create.assert_not_called()
 
@@ -965,7 +974,7 @@ class LLMProviderTests(unittest.TestCase):
             '(평온) tool_calls: [{"name":"run_agent_task"}] <function=run_agent_task>{"goal":"Ari autonomy test"}</function> 진행할게요.'
         )
 
-        self.assertEqual(cleaned, "(평온) 진행할게요.")
+        self.assertEqual(cleaned, "진행할게요.")  # Internal emotion labels are removed by REI.
 
     def test_resolve_route_keeps_base_model_when_router_disabled(self):
         provider = LLMProvider(

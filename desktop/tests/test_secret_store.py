@@ -10,7 +10,7 @@ from unittest.mock import patch
 from core import secret_store
 from core.config_manager import ConfigManager
 from core.secret_store import SecretStore, SecretStoreError
-from core.settings_schema import SENSITIVE_SETTINGS_KEYS
+from core.settings_schema import SENSITIVE_SETTINGS_KEYS, DEFAULT_SETTINGS
 
 
 @contextlib.contextmanager
@@ -133,7 +133,9 @@ class SecretStoreTests(unittest.TestCase):
 
         with _isolated_settings() as path:
             with _opaque_crypto():
-                self.assertEqual(len(SENSITIVE_SETTINGS_KEYS), 14)
+                required = {key for key in DEFAULT_SETTINGS if key.endswith("_api_key")}
+                required.update({"google_client_secret", "telegram_bot_token"})
+                self.assertTrue(required.issubset(SENSITIVE_SETTINGS_KEYS))
                 self.assertTrue(
                     ConfigManager.save_settings({"llm_provider": "openai", **values})
                 )
