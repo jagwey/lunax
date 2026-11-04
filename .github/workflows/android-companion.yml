@@ -28,7 +28,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install Android build tools
         shell: pwsh
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.1.0'
+        run: |
+          $sdkManager = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\sdkmanager.bat'
+          if (-not (Test-Path -LiteralPath $sdkManager)) { throw 'Android SDK command-line tools are missing.' }
+          & $sdkManager 'platforms;android-36' 'build-tools;36.1.0'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile Android without private signing material
         shell: pwsh
         run: ./android-companion/build.ps1 -Unsigned
