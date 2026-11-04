@@ -51,7 +51,13 @@ public class PhoneAgent extends AccessibilityService {
         TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(17);title.setText("REI telefon işlemi\n"+args.optString("action")+"\n"+args.optString("package")+"\n"+args.optString("text").substring(0,Math.min(200,args.optString("text").length())));approval.addView(title);
         Button yes=new Button(this);yes.setText("Bu işleme izin ver");approval.addView(yes);
         Button no=new Button(this);no.setText("Reddet");approval.addView(no);
-        yes.setOnClickListener(v->{removeApproval();main.postDelayed(()->{if(command.optDouble("expires")*1000<System.currentTimeMillis())answer(id,false,"Süre doldu.",null);else execute(id,args);},250);});
+        final String source=Api.base(this);
+        yes.setOnClickListener(v->{removeApproval();worker.execute(()->{
+            try{JSONObject status=Api.request(this,"/status",null,false);
+                if(!source.equals(Api.base(this))||!status.optBoolean("computer_access")||command.optDouble("expires")*1000<System.currentTimeMillis())throw new Exception();
+                main.postDelayed(()->execute(id,args),250);
+            }catch(Exception e){answer(id,false,"Bağlantı veya bilgisayar izni değişti; işlem uygulanmadı.",null);}
+        });});
         no.setOnClickListener(v->{removeApproval();answer(id,false,"Kullanıcı reddetti.",null);});
         try{WindowManager.LayoutParams p=new WindowManager.LayoutParams(-1,-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,android.graphics.PixelFormat.TRANSLUCENT);p.gravity=Gravity.TOP;((WindowManager)getSystemService(WINDOW_SERVICE)).addView(approval,p);
@@ -71,6 +77,7 @@ public class PhoneAgent extends AccessibilityService {
     }
     void execute(String id,JSONObject args){
         try{
+            if(!getSharedPreferences("rei",0).getBoolean("phone_agent_enabled",false))throw new Exception();
             String action=args.optString("action");boolean ok=false;JSONObject payload=new JSONObject();
             if(action.equals("observe")){
                 clearNodes();AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)throw new Exception();
