@@ -9,11 +9,13 @@ import android.content.ComponentName;
 
 public class ReiWakeJob extends JobService {
     static final int ID=43901;
-    static void schedule(Context context){
+    static boolean schedule(Context context){
+        try{
         JobInfo job=new JobInfo.Builder(ID,new ComponentName(context,ReiWakeJob.class))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true)
             .setPeriodic(15*60*1000L).build();
-        context.getSystemService(JobScheduler.class).schedule(job);
+        return context.getSystemService(JobScheduler.class).schedule(job)==JobScheduler.RESULT_SUCCESS;
+        }catch(RuntimeException e){return false;}
     }
     static void cancel(Context context){context.getSystemService(JobScheduler.class).cancel(ID);}
     @Override public boolean onStartJob(JobParameters params){
