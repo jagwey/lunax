@@ -54,7 +54,7 @@ def main():
         from ui.speech_bubble import _plain_bubble_text
         assert "진지" not in _plain_bubble_text("(진지) Merhaba")
         assert character.height() == 160
-        assert len(character.animations) == 15
+        assert len(character.animations) == 20
         assert all(len(paths) == 4 for paths in character.animations.values())
         from ui.mascot_atlas import verify_atlas
         assert verify_atlas()["animation_groups"] == 15
