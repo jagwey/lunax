@@ -989,22 +989,28 @@ class CharacterWidget(QWidget):
         self.is_climbing = True
         self.velocity_x = self.velocity_y = 0
         self._walk_target_y = None
-        self.set_animation("fall")
+        self._wind_burst_until = time.monotonic() + 2.4
+        self.set_animation("wind_skill" if "wind_skill" in self.animations else "fall")
         self.move_animation = QPropertyAnimation(self, b"geometry")
-        self.move_animation.setDuration(1400)
+        self.move_animation.setDuration(1550)
         self.move_animation.setStartValue(self.geometry())
         end = QRect(target.center().x()-self.width()//2, target.top()-self.height()+self.ground_offset, self.width(), self.height())
-        self.move_animation.setKeyValueAt(.5, QRect((self.x()+end.x())//2, min(self.y(),end.y())-65,self.width(),self.height()))
+        lift = max(90, min(180, abs(self.y() - end.y()) * .25 + 90))
+        midpoint = QRect((self.x() + end.x()) // 2, min(self.y(), end.y()) - lift, self.width(), self.height())
+        self.move_animation.setKeyValueAt(.26, midpoint)
+        self.move_animation.setKeyValueAt(.52, QRect(midpoint.x() + int(math.sin(self.x() * .01) * 18), midpoint.y() - 22, self.width(), self.height()))
+        self.move_animation.setKeyValueAt(.78, QRect((midpoint.x() + end.x()) // 2, end.y() - 32, self.width(), self.height()))
         self.move_animation.setEndValue(end)
-        self.move_animation.setEasingCurve(QEasingCurve.InOutSine)
+        self.move_animation.setEasingCurve(QEasingCurve.OutCubic)
         def landed():
             self.is_climbing = False
-            self.set_animation("sit")
+            self.set_animation("landing" if "landing" in self.animations else "sit")
+            if "landing" in self.animations:
+                QTimer.singleShot(520, lambda: self.set_animation("sit") if self.current_animation == "landing" else None)
             self.start_behavior_timer()
         self.move_animation.finished.connect(landed)
         self.move_animation.start()
         return True
-
     def random_behavior(self):
         """랜덤 행동 (벽 타기 확률 추가)"""
         if self._activity_paused():
