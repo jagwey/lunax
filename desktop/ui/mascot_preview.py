@@ -17,14 +17,14 @@ class MascotPreview(QDialog):
         self.selector = QComboBox()
         for label, name in [('Bekleme / göz kırpma','idle'),('Yürüme','walk'),
                             ('Konuşma','talk'),('Düşünme','think'),('Uyku','sleep'),
-                            ('Düşme','fall'),('Tırmanma','climb')]:
-            self.selector.addItem(label, name)
+                            ('Düşme','fall'),('Tırmanma','climb'),('Rüzgâr sıçraması','wind_skill'),('Süzülme','glide'),('Plunge / iniş','plunge'),('Yumuşak iniş','landing'),('Selamlama','greet'),('Başarı','success'),('Hata','error'),('Dinleme','listen'),('Uyanma','wake')]:
+            if name in self.frames:`n                self.selector.addItem(label, name)
         layout.addWidget(self.selector)
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignCenter)
         self.preview.setMinimumSize(300, 300)
         layout.addWidget(self.preview, 1)
-        note = QLabel('7 animasyon\nGörsel önizleme; görev çalıştırmaz.')
+        note = QLabel('Rüzgâr ve gezgin tepkileri\nGörsel önizleme; görev çalıştırmaz.')
         note.setAlignment(Qt.AlignCenter)
         layout.addWidget(note)
         self.timer = QTimer(self)
