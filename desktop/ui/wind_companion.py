@@ -41,7 +41,8 @@ class WindCompanion(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         w, h = self.width(), self.height()
-        c = self.character`n        energy = self.energy
+        c = self.character
+        energy = self.energy
         wind_skill = c.current_animation == 'wind_skill'
         gliding = c.current_animation == 'glide'
         plunging = c.current_animation == 'plunge'
