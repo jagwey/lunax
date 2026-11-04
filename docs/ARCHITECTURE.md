@@ -1,5 +1,45 @@
 # Mimari ve güven sınırları
 
+## Güncel karar — 4 Kasım 2026
+
+Mevcut Ari/PySide6 uygulaması korunur. Yeni bir asistan motoru veya ikinci bir
+arayüz kurulmaz. İlk hedef Windows 11, 8 GB RAM ve RTX 3060 sınıfı dizüstüdür;
+API/hibrit kullanım ve isteğe bağlı küçük yerel ses modelleri tercih edilir.
+Büyük yerel LLM zorunlu değildir; mevcut kullanıcının sağlayıcı seçimi değiştirilmez.
+
+Çalışan katmanlar:
+- `desktop/agent/llm_provider.py` + `provider_config.py`: ortak sağlayıcı;
+  Gemini, Anthropic, OpenAI, Groq, OpenRouter, Ollama ve özel uç noktalar.
+  Mevcut rol yönlendirme ve yapılandırılmış fallback korunur. Her sağlayıcı için
+  canlı hesap testi yapılmış sayılmaz; kesin istek maliyeti kaydı henüz yoktur.
+- `desktop/commands/ai_command.py`: mevcut araç yürütme ve görev akışı;
+  `rei/computer_access.py`: oturum erişimi ve hassas işlem onayları.
+- `desktop/agent/task_queue.py`, `mcp_client.py`, `desktop/memory/` ve
+  `desktop/core/plugin_loader.py`: mevcut kuyruk, MCP, hafıza ve eklentiler.
+- `rei/quick_workflow.py`: tam eşleşen yerel çok adımlı komut; hedef ön kontrolü,
+  sabit argüman listesi, iptal ve kısmi hata. `desktop/ui/quick_workflow_action.py`
+  HUD'a bağlar; CLI aynı planı varsayılan olarak yalnızca önizler.
+- `rei/core.py`: bağımsız hafif çekirdek ve SQLite meta veri/outbox;
+  `Tool.permission` SAFE/MONITOR/ASK/BLOCK. Eski consent sözleşmesi korunur.
+  Bu çekirdek bütün masaüstü araçlarını henüz yönetmez.
+- Android köprüsü seçili PC ajanını çağırır; anahtarlar PC'de kalır.
+  Ayrıntı [ANDROID.md](ANDROID.md).
+
+Öncelik Windows API/UIA → uygulama API'si → görsel kontrol; koordinatlar son
+seçenektir. Yeni açma akışı yalnızca işletim sistemine istek gönderir, CDP veya
+oturum paylaşımı başlatmaz. Dönen `dispatched` sayfa/pencere doğrulaması değildir.
+
+Sonraki ortak politika adaptörü mevcut onayları zayıflatmadan araçları aynı
+sözleşmeye taşımalı. Kodlama ajanı adaptörleri seçilmiş proje, sınırlı izin,
+zaman aşımı, iptal ve doğrulanmış sonuçla çalışmalı. Büyük referans projeler
+tümden gömülmeyecek. [Güvenlik](SECURITY.md), [ilerleme](PROGRESS.md),
+[kaynak kararları](OPEN_SOURCE_REFERENCES.md).
+
+## Önceki çekirdek tasarımı ve tarihsel notlar
+
+Aşağıdaki ilk tasarımın “ileride” ifadeleri ilk çekirdek aşamasına aittir;
+güncel kapsam için yukarıdaki katmanlar ve PROGRESS esas alınır.
+
 Güncelleme: Ari tabanlı masaüstü `desktop/` altında eklendi. Bu belge ilk REI
 çekirdeğini anlatır; tüm masaüstü araçlarının bu çekirdeğin izin kapısından geçtiği
 varsayılmamalı. Güncel bütünleşme: [ARI_INTEGRATION.md](ARI_INTEGRATION.md).

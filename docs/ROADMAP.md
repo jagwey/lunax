@@ -1,5 +1,47 @@
 # Aşamalı geliştirme
 
+## Güncel altı faz — 4 Kasım 2026
+
+İlk hedef: Windows 11, 8 GB RAM, RTX 3060 sınıfı laptop, oyunla eşzamanlı
+kullanım. API/hibrit varsayılan tasarım; büyük yerel model zorunlu değil.
+Özellik kodunun bulunması gerçek donanımda doğrulanması anlamına gelmez.
+
+1. **Temel çalışan REI — mevcut ve genişletildi.** Qt metin arayüzü, sağlayıcı
+   katmanı, araçlar, yapılandırma, DPAPI ve günlük zaten var. Bu turda deterministik
+   Brave/GitHub/proje açma ve çekirdek dört seviye izni eklendi. Kabul: modelsiz
+   örnek komut, reddedilen izin, kısmi hata, iptal ve sır içermeyen test sonuçları.
+   Mevcut EXE'ye dağıtım ve gerçek pencere doğrulaması ayrıca yapılacak.
+2. **Sesli REI — mevcut adaptörleri doğrula.** Türkçe/İngilizce, wake word,
+   PTT, VAD/STT/TTS, mikrofon kapatma, sessiz mod ve araya girme. Kabul: fiziksel
+   mikrofon/ses cihazıyla Türkçe örnek seti, yanlış uyanma ve kesme gecikmesi;
+   isteğe bağlı model yükleme/boşaltma. Test edilmeden tamamlandı denmez.
+3. **Computer Use — mevcut araçları sağlamlaştır.** Önce Win32/UIA ve uygulama
+   API'leri, sonra izinli Brave Playwright/CDP adaptörü. Kabul: oturum izni,
+   sayfa içeriğinde prompt injection denemeleri, işlem sonrası yeniden gözlem;
+   riskli form gönderiminde somut onay ve çerez/şifre gizliliği.
+4. **Agent Orchestration — mevcut kuyruğu genişlet.** Claude Code, Cursor,
+   Codex, OpenCode için ayrı küçük adaptörler; Antigravity yalnızca desteklenen
+   sözleşmeyle. Kabul: seçilmiş proje, izin reddi, paralel görev kimlikleri,
+   zaman aşımı/iptal, yeniden açılışta belirsiz görevi tekrar çalıştırmama ve
+   gerçek test raporu. CLI'nin açılması görevin bittiği anlamına gelmez.
+5. **Hafıza ve MCP — mevcut altyapıyı birleştir.** Hafızayı incele/düzelt/sil,
+   hassas veri varsayılanı, bağlam özeti, izinli araç keşfi. Kabul: veri silme,
+   dış sunucu izin kapsamı ve kötü niyetli eklenti için ayrı süreç sınırı.
+   Aynı süreçteki eklenti güvenlik izolasyonu olarak sunulmaz.
+6. **Optimizasyon ve dağıtım.** Oyun sırasında animasyon/dinleme bütçesi,
+   boşta CPU/RAM/GPU, model unload, istek token/maliyet kaydı, installer/update.
+   Kabul: hedef donanımda ölçülen boşta/oyun/ses değerleri, imza/hash ve yükseltme
+   kontrolleri. Mevcut yayın zinciri var; yeni kaynak değişikliği yeni EXE değildir.
+
+Bağımlılıklar: ortak izin kapısı yeni yan etkili adaptörlerden önce; maliyet ve
+gizlilik sınırı sağlayıcı fallback genişletilmeden önce; kaynak ölçümü yeni
+ağır modellerden önce. Güçlü 32–64 GB masaüstü profili daha sonra eklenebilir.
+
+## Tarihsel ilk yol haritası
+
+Aşağıdaki eski donanım ve gelecek ifadeleri arşivdir; güncel hedef üstteki
+altı faz ve [PROGRESS.md](PROGRESS.md) kaydıdır.
+
 Güncelleme: Ari'nin kaynak uygulaması Türkçe arayüz ve yeni robotla `desktop/`
 altına entegre edildi. Aşağıdaki ilk planın GUI/STT/TTS/oyun bağlantı kodlarının
 bir bölümü artık Ari'den geliyor; gerçek cihaz doğrulaması hâlâ gereklidir.

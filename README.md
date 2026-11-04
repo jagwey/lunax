@@ -12,6 +12,19 @@
 
 # REI
 
+Güncel geliştirme: [ilerleme](docs/PROGRESS.md) · [mimari](docs/ARCHITECTURE.md) ·
+[altı faz](docs/ROADMAP.md) · [güvenlik](docs/SECURITY.md) ·
+[açık kaynak seçimleri](docs/OPEN_SOURCE_REFERENCES.md).
+
+Kaynak sürümünde HUD'a şu komutu yazabilirsin:
+**“Rei, Brave'i aç, GitHub profilime git ve bilgisayarımdaki REI projesinin klasörünü göster.”**
+Oturumluk Tam bilgisayar erişimi açıkken sabit yerel akış çalışır; model/API
+çağrısı yapmaz. Proje kaynağı bulunamazsa klasör sorulur. Süreç başlatma sonucu
+pencerenin/sayfanın hazır olduğu iddiasıyla sunulmaz. Bu ek henüz kurulu EXE'de değildir.
+
+CLI önizlemesi: `python -m rei quick "Brave'i aç ve GitHub profilime git" --project .`.
+Uygulamak için `--execute`; GitHub sahibi checkout'tan okunamazsa `--github-profile KULLANICI`.
+
 **JARVIS paneli ve piksel maskotuyla Windows'ta, bilgisayara bağlanan Android uygulamasıyla telefonda kişisel ajan.**
 
 Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü sürümü
