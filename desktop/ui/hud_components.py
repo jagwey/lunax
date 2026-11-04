@@ -5,11 +5,21 @@ from pathlib import Path
 
 import psutil
 from PySide6.QtCore import Qt, QTimer, QPointF, QRectF, QSize
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap, QIcon, QFont, QLinearGradient
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap, QIcon, QFont, QFontMetrics, QLinearGradient
 from PySide6.QtWidgets import QWidget, QFrame, QVBoxLayout, QLabel, QProgressBar, QHBoxLayout, QToolButton
 from core.resource_manager import ResourceManager
 
-CYAN = '#55d9f3'
+# Shared HUD design tokens: one palette, a 4px spacing scale and fixed type sizes.
+TOKENS = {
+    'bg': '#030b12', 'surface': 'rgba(3,20,32,224)', 'surface_alt': 'rgba(2,16,27,210)',
+    'line': '#245a6e', 'line_strong': '#3f9cb8', 'accent': '#55d9f3', 'accent_soft': '#2f8fac',
+    'text': '#e2f6fb', 'text_body': '#c9e9f1', 'text_muted': '#93bfcf', 'text_dim': '#6f9db0',
+    'ok': '#62e0c8', 'danger_bg': 'rgba(70,26,46,210)', 'danger_line': '#a65d78', 'danger_text': '#ffdbe7',
+    'space_xs': 4, 'space_sm': 8, 'space_md': 12, 'space_lg': 16, 'space_xl': 24,
+    'radius': 4, 'font': 'Segoe UI', 'font_display': 'Bahnschrift',
+    'size_caption': 11, 'size_body': 12, 'size_display': 42,
+}
+CYAN = TOKENS['accent']
 
 
 class HudBackdrop(QWidget):
@@ -52,15 +62,16 @@ class HudCard(QFrame):
         super().__init__()
         self.setObjectName('HudCard')
         self.content = QVBoxLayout(self)
-        self.content.setContentsMargins(15,13,15,15)
-        self.content.setSpacing(10)
+        space=TOKENS['space_lg']
+        self.content.setContentsMargins(space,TOKENS['space_md'],space,space)
+        self.content.setSpacing(TOKENS['space_sm'])
         row=QHBoxLayout()
         heading=QLabel(title)
         heading.setObjectName('HudHeading')
         row.addWidget(heading)
         row.addStretch()
         corner=QLabel('+')
-        corner.setStyleSheet('color:#328da6;font-size:17px')
+        corner.setStyleSheet(f"color:{TOKENS['accent_soft']};font-size:15px")
         row.addWidget(corner)
         self.content.addLayout(row)
 
@@ -71,12 +82,15 @@ class HudCard(QFrame):
         path=QPainterPath(QPointF(0,12))
         for x,y in ((12,0),(w-15,0),(w,15),(w,h-12),(w-12,h),(0,h),(0,12)):
             path.lineTo(x,y)
-        p.fillPath(path,QColor(2,18,30,219))
-        p.setPen(QPen(QColor(48,137,170,150),1))
+        fill=QLinearGradient(0,0,0,h)
+        fill.setColorAt(0,QColor(4,26,40,228));fill.setColorAt(1,QColor(2,15,25,222))
+        p.fillPath(path,fill)
+        p.setPen(QPen(QColor(48,137,170,140),1))
         p.drawPath(path)
-        p.setPen(QPen(QColor(61,201,235,220),2))
-        p.drawLine(12,1,min(w-20,80),1)
-        p.drawLine(w-1,h-36,w-1,h-15)
+        p.setPen(QPen(QColor(85,217,243,230),2))
+        p.drawLine(12,1,min(w-20,88),1)
+        p.setPen(QPen(QColor(85,217,243,120),2))
+        p.drawLine(w-1,h-32,w-1,h-15)
 
 
 class HudReactor(QWidget):
@@ -96,8 +110,11 @@ class HudReactor(QWidget):
     def paintEvent(self, event):
         p=QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        center=QPointF(self.width()/2,self.height()/2)
-        radius=min(self.width(),self.height())*.43
+        # Reserve a caption strip under the ring so the status text never overlaps the arcs.
+        caption_height=22
+        ring_height=max(1,self.height()-caption_height)
+        center=QPointF(self.width()/2,ring_height/2)
+        radius=min(self.width(),ring_height)*.43
         p.setBrush(QColor(0,21,34,80))
         p.setPen(QPen(QColor(69,169,200,75),1))
         p.drawEllipse(center,radius,radius)
@@ -116,14 +133,24 @@ class HudReactor(QWidget):
                        QPointF(center.x()+math.cos(angle)*outer,center.y()+math.sin(angle)*outer))
         p.setPen(QPen(QColor(75,202,238,100),1))
         for dx,dy in ((-1,0),(1,0),(0,-1),(0,1)):
-            p.drawLine(QPointF(center.x()+dx*radius*.26,center.y()+dy*radius*.26),
-                       QPointF(center.x()+dx*radius*.5,center.y()+dy*radius*.5))
-        p.setPen(QColor('#c7f4ff'))
-        p.setFont(QFont('Segoe UI',21,QFont.Bold))
-        p.drawText(QRectF(0,center.y()-24,self.width(),36),Qt.AlignCenter,'R E I')
-        p.setFont(QFont('Segoe UI',8))
-        p.setPen(QColor('#68c4db'))
-        p.drawText(QRectF(0,center.y()+15,self.width(),24),Qt.AlignCenter,'GÖREV ETKİN' if self.active else 'KOMUT BEKLENİYOR')
+            p.drawLine(QPointF(center.x()+dx*radius*.56,center.y()+dy*radius*.56),
+                       QPointF(center.x()+dx*radius*.66,center.y()+dy*radius*.66))
+        inner=radius*.46
+        p.setPen(QColor('#d4f6ff'))
+        title=QFont(TOKENS['font'],max(10,round(radius*.2)),QFont.Bold)
+        title.setLetterSpacing(QFont.AbsoluteSpacing,max(2,radius*.04))
+        p.setFont(title)
+        p.drawText(QRectF(center.x()-inner,center.y()-inner,inner*2,inner*2),Qt.AlignCenter,'REI')
+        width=self.width()-8
+        label='GÖREV ETKİN' if self.active else 'KOMUT BEKLENİYOR'
+        caption=QFont(TOKENS['font'],9,QFont.DemiBold)
+        caption.setLetterSpacing(QFont.AbsoluteSpacing,1)
+        while caption.pointSize()>6 and QFontMetrics(caption).horizontalAdvance(label)>width:
+            caption.setPointSize(caption.pointSize()-1)
+        p.setFont(caption)
+        p.setPen(QColor(TOKENS['ok'] if self.active else '#7fd3e6'))
+        text=QFontMetrics(caption).elidedText(label,Qt.ElideRight,int(width))
+        p.drawText(QRectF(4,self.height()-caption_height,width,caption_height),Qt.AlignCenter,text)
 
 
 class SystemTelemetry(HudCard):

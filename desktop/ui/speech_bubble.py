@@ -7,8 +7,8 @@ import logging
 import re
 import threading
 from PySide6.QtWidgets import QWidget
-from PySide6.QtCore import Qt, QRect, QPoint
-from PySide6.QtGui import QPainter, QColor, QFont, QFontMetrics, QFontDatabase, QPolygon
+from PySide6.QtCore import Qt, QRect, QRectF, QPointF
+from PySide6.QtGui import QPainter, QColor, QFont, QFontMetrics, QFontDatabase, QPainterPath, QPen
 
 from ui import theme as theme_module
 
@@ -47,6 +47,8 @@ class SpeechBubble(QWidget):
     """말풍선 위젯"""
 
     MAX_LINES = 8
+    SHADOW = 3
+    TAIL = 15
 
     def __init__(self, text, parent):
         super().__init__(parent)
@@ -112,7 +114,7 @@ class SpeechBubble(QWidget):
         # 꼬리 공간 추가
         self.bubble_height += 15
 
-        self.setFixedSize(self.bubble_width, self.bubble_height)
+        self.setFixedSize(self.bubble_width + self.SHADOW, self.bubble_height + self.SHADOW)
 
     def update_text(self, text: str) -> None:
         """말풍선 텍스트를 갱신하고 크기를 재계산합니다."""
@@ -148,40 +150,43 @@ class SpeechBubble(QWidget):
 
         self.move(x, y)
 
+    def _bubble_path(self) -> QPainterPath:
+        """Body and tail as one outline, so no seam is drawn between them."""
+        body = QRectF(.5, .5, self.bubble_width - 1, self.bubble_height - self.TAIL - 1)
+        path = QPainterPath()
+        path.addRoundedRect(body, 12, 12)
+        tail_x = self.bubble_width / 2
+        tail = QPainterPath(QPointF(tail_x - 9, body.bottom() - 1))
+        tail.quadTo(QPointF(tail_x - 1, body.bottom() + 4), QPointF(tail_x + 1, body.bottom() + self.TAIL - 2))
+        tail.quadTo(QPointF(tail_x + 3, body.bottom() + 4), QPointF(tail_x + 9, body.bottom() - 1))
+        tail.closeSubpath()
+        return path.united(tail).simplified()
+
     def paintEvent(self, event):
-        """말풍선 그리기"""
+        """Soft-shadowed bubble with a thin accent line; colors follow the active theme."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
+        path = self._bubble_path()
 
-        # 말풍선 영역 (꼬리 제외)
-        bubble_rect = QRect(0, 0, self.bubble_width, self.bubble_height - 15)
+        painter.setPen(Qt.NoPen)
+        for offset, alpha in ((self.SHADOW, 22), (self.SHADOW - 1.5, 30)):
+            painter.setBrush(QColor(0, 20, 35, alpha))
+            painter.drawPath(path.translated(offset * .5, offset))
 
-        # 테마 기반 색상
         bg_color = QColor(theme_module.COLOR_BG_WHITE)
-        bg_color.setAlpha(245)
-        border_color = QColor(210, 210, 210)
-
-        # 배경 그리기
+        bg_color.setAlpha(248)
         painter.setBrush(bg_color)
-        painter.setPen(border_color)
-        painter.drawRoundedRect(bubble_rect, 10, 10)
+        painter.setPen(QPen(QColor(150, 190, 210, 170), 1))
+        painter.drawPath(path)
 
-        # 꼬리 그리기
-        tail_x = self.bubble_width // 2
-        tail_y = bubble_rect.bottom()
-        tail_points = [
-            (tail_x - 8, tail_y),
-            (tail_x, tail_y + 15),
-            (tail_x + 8, tail_y)
-        ]
-        polygon = QPolygon([QPoint(x, y) for x, y in tail_points])
-        painter.setBrush(bg_color)
-        painter.setPen(border_color)
-        painter.drawPolygon(polygon)
+        accent = QColor(theme_module.COLOR_PRIMARY)
+        accent.setAlpha(200)
+        painter.setPen(QPen(accent, 2, Qt.SolidLine, Qt.RoundCap))
+        painter.drawLine(QPointF(14, 1.5), QPointF(min(self.bubble_width - 14, 54), 1.5))
 
-        # 텍스트 그리기
         painter.setPen(QColor(theme_module.COLOR_TEXT_PRIMARY))
         painter.setFont(self.font)
+        bubble_rect = QRect(0, 0, self.bubble_width, self.bubble_height - self.TAIL)
         text_rect = bubble_rect.adjusted(self.padding, self.padding, -self.padding, -self.padding)
         painter.drawText(
             text_rect, Qt.TextWordWrap | Qt.AlignCenter, getattr(self, "display_text", self.text)

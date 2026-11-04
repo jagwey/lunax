@@ -374,3 +374,9 @@ Windows paket işi 41643164751. Sonraki commitler test ve belgelerdir.
 Kalibrasyonda kontrol kapanır, kullanıcı tekrar açar. Pencere çerçevesinde
 PENCERE TUTULDU etiketi. Kamera panelinde 0–5 maskot hareket sıklığı; 0 yalnızca
 kendiliğinden hareketi durdurur. Henüz yeni EXE yayımlanmadı.
+
+### 2026-11-04 — HUD ve maskot tasarım cilası
+- `desktop/ui/hud_components.py`: ortak `TOKENS` (renk, 4px boşluk ölçeği, tipografi); kart degrade dolgu; halka yazısı halkanın altındaki şeride taşındı (taşma yok).
+- `desktop/ui/hud_layout.py`: stylesheet token'lardan üretiliyor; checkbox/scrollbar/slider/focus stilleri; sol kart genişlikleri eşitlendi; jestler 2 sütun ızgara; imleç tepkisi değer etiketi; maskot hareket sıklığı Maskot kartına taşındı; düşük kontrastlı metinler açıldı.
+- Maskot: `speech_bubble.py` tek parça gövde+kuyruk, yumuşak gölge, vurgu çizgisi; `wind_companion.py` yumuşak geçişli (eased) efekt, uçları sönen rüzgâr şeritleri, yaprak çırpınması. Sprite pikselleri değişmedi.
+- Doğrulama: 90 test OK, `scripts/desktop_ui_smoke.py` OK (PySide6 6.6.1 geçici venv).
