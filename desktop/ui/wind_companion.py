@@ -1,5 +1,6 @@
 """Procedural Anemo accents; the original sprite pixels are never modified."""
 import math
+import time
 from PySide6.QtCore import Qt, QTimer, QRectF, QPointF
 from PySide6.QtGui import QPainter, QColor, QPen, QPolygonF, QConicalGradient, QBrush
 from PySide6.QtWidgets import QWidget
