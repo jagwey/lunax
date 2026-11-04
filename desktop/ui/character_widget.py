@@ -7,6 +7,7 @@ import os
 import secrets
 import threading
 import time
+import math
 import sys
 import logging
 import ctypes
@@ -187,6 +188,7 @@ class CharacterWidget(QWidget):
         self._reaction_timer = QTimer(self)
         self._reaction_timer.setSingleShot(True)
         self._reaction_timer.timeout.connect(self._finish_reaction)
+        self._wind_burst_until = 0.0
         self._activity_away = False
         self._activity_locked = False
         self._activity_quiet = False
