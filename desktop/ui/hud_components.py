@@ -101,62 +101,65 @@ class HudCard(QFrame):
 class HudReactor(QWidget):
     def __init__(self):
         super().__init__()
-        self.phase=0
-        self.active=False
-        self.setMinimumSize(200,160)
-        self.timer=QTimer(self)
+        self.phase = 0.0
+        self.active = False
+        self.setMinimumSize(220, 180)
+        self.timer = QTimer(self)
         self.timer.timeout.connect(self.animate)
-        self.timer.start(50)
+        self.timer.start(40)
 
     def animate(self):
-        self.phase=(self.phase+(2.6 if self.active else .7))%360
+        self.phase = (self.phase + (3.4 if self.active else 0.9)) % 360
         self.update()
 
     def paintEvent(self, event):
-        p=QPainter(self)
+        p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        # Reserve a caption strip under the ring so the status text never overlaps the arcs.
-        caption_height=22
-        ring_height=max(1,self.height()-caption_height)
-        center=QPointF(self.width()/2,ring_height/2)
-        radius=min(self.width(),ring_height)*.43
-        p.setBrush(QColor(0,21,34,80))
-        p.setPen(QPen(QColor(69,169,200,75),1))
-        p.drawEllipse(center,radius,radius)
+        caption_height = 24
+        ring_height = max(1, self.height() - caption_height)
+        center = QPointF(self.width() / 2, ring_height / 2)
+        radius = min(self.width(), ring_height) * 0.39
+        pulse = 1.0 + 0.035 * math.sin(math.radians(self.phase * (1.7 if self.active else 0.8)))
+        glow = 0.18 + (0.12 if self.active else 0.0)
+        for scale, alpha in ((1.24, 18), (1.12, 28), (1.0, 60)):
+            r = radius * scale * pulse
+            p.setBrush(QColor(75, 211, 239, int(alpha * (1 + glow))))
+            p.setPen(Qt.NoPen)
+            p.drawEllipse(center, r, r)
+        p.setBrush(QColor(7, 24, 43, 235))
+        p.setPen(QPen(QColor(91, 215, 239, 190), 1.2))
+        p.drawEllipse(center, radius, radius)
         p.setBrush(Qt.NoBrush)
-        for ratio,width,alpha,span in ((1,1,130,310),(.88,2,220,235),(.72,1,170,280),(.52,2,240,110)):
-            r=radius*ratio
-            p.setPen(QPen(QColor(69,204,238,alpha),width))
-            start=self.phase*(1 if ratio>.75 else -1)+ratio*130
-            p.drawArc(QRectF(center.x()-r,center.y()-r,r*2,r*2),int(start*16),span*16)
-        for degrees in range(0,360,6):
-            angle=math.radians(degrees)
-            long=degrees%30==0
-            p.setPen(QPen(QColor(88,211,239,200 if long else 90),1))
-            outer,inner=radius*(1.06 if long else 1.035),radius*.98
-            p.drawLine(QPointF(center.x()+math.cos(angle)*inner,center.y()+math.sin(angle)*inner),
-                       QPointF(center.x()+math.cos(angle)*outer,center.y()+math.sin(angle)*outer))
-        p.setPen(QPen(QColor(75,202,238,100),1))
-        for dx,dy in ((-1,0),(1,0),(0,-1),(0,1)):
-            p.drawLine(QPointF(center.x()+dx*radius*.56,center.y()+dy*radius*.56),
-                       QPointF(center.x()+dx*radius*.66,center.y()+dy*radius*.66))
-        inner=radius*.46
-        p.setPen(QColor('#d4f6ff'))
-        title=QFont(TOKENS['font'],max(10,round(radius*.2)),QFont.Bold)
-        title.setLetterSpacing(QFont.AbsoluteSpacing,max(2,radius*.04))
+        for ratio, width, alpha, span, direction in ((1.0, 2, 220, 250, 1), (.84, 1.5, 180, 190, -1), (.66, 1, 150, 300, 1), (.48, 2, 230, 105, -1)):
+            r = radius * ratio
+            start = self.phase * direction + ratio * 120
+            color = QColor(110, 231, 249, alpha) if not self.active else QColor(192, 132, 252, alpha)
+            p.setPen(QPen(color, width, Qt.SolidLine, Qt.RoundCap))
+            p.drawArc(QRectF(center.x() - r, center.y() - r, r * 2, r * 2), int(start * 16), span * 16)
+        for degrees in range(0, 360, 15):
+            angle = math.radians(degrees)
+            inner = radius * 1.04
+            outer = radius * (1.10 if degrees % 45 == 0 else 1.065)
+            p.setPen(QPen(QColor(126, 223, 242, 210 if degrees % 45 == 0 else 90), 1.2))
+            p.drawLine(QPointF(center.x() + math.cos(angle) * inner, center.y() + math.sin(angle) * inner),
+                       QPointF(center.x() + math.cos(angle) * outer, center.y() + math.sin(angle) * outer))
+        inner = radius * .52
+        title = QFont(TOKENS['font_display'], max(11, round(radius * .19)), QFont.DemiBold)
+        title.setLetterSpacing(QFont.AbsoluteSpacing, max(1.5, radius * .025))
         p.setFont(title)
-        p.drawText(QRectF(center.x()-inner,center.y()-inner,inner*2,inner*2),Qt.AlignCenter,'REI')
-        width=self.width()-8
-        label='GÖREV ETKİN' if self.active else 'KOMUT BEKLENİYOR'
-        caption=QFont(TOKENS['font'],9,QFont.DemiBold)
-        caption.setLetterSpacing(QFont.AbsoluteSpacing,1)
-        while caption.pointSize()>6 and QFontMetrics(caption).horizontalAdvance(label)>width:
-            caption.setPointSize(caption.pointSize()-1)
+        p.setPen(QColor('#f2fcff'))
+        p.drawText(QRectF(center.x() - inner, center.y() - inner, inner * 2, inner * 2), Qt.AlignCenter, 'REI')
+        dot_radius = max(3.0, radius * .035)
+        p.setBrush(QColor('#c084fc' if self.active else '#63e6be'))
+        p.setPen(Qt.NoPen)
+        p.drawEllipse(QPointF(center.x(), center.y() + radius * .62), dot_radius, dot_radius)
+        width = self.width() - 8
+        label = 'GÖREV ETKİN' if self.active else 'KOMUT BEKLENİYOR'
+        caption = QFont(TOKENS['font'], 9, QFont.DemiBold)
+        caption.setLetterSpacing(QFont.AbsoluteSpacing, 1)
         p.setFont(caption)
-        p.setPen(QColor(TOKENS['ok'] if self.active else '#7fd3e6'))
-        text=QFontMetrics(caption).elidedText(label,Qt.ElideRight,int(width))
-        p.drawText(QRectF(4,self.height()-caption_height,width,caption_height),Qt.AlignCenter,text)
-
+        p.setPen(QColor(TOKENS['ok'] if self.active else '#9fe8f4'))
+        p.drawText(QRectF(4, self.height() - caption_height, width, caption_height), Qt.AlignCenter, label)
 
 class SystemTelemetry(HudCard):
     def __init__(self):
