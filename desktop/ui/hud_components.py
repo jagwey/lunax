@@ -11,13 +11,13 @@ from core.resource_manager import ResourceManager
 
 # Shared HUD design tokens: one palette, a 4px spacing scale and fixed type sizes.
 TOKENS = {
-    'bg': '#030b12', 'surface': 'rgba(3,20,32,224)', 'surface_alt': 'rgba(2,16,27,210)',
-    'line': '#245a6e', 'line_strong': '#3f9cb8', 'accent': '#55d9f3', 'accent_soft': '#2f8fac',
-    'text': '#e2f6fb', 'text_body': '#c9e9f1', 'text_muted': '#93bfcf', 'text_dim': '#6f9db0',
-    'ok': '#62e0c8', 'danger_bg': 'rgba(70,26,46,210)', 'danger_line': '#a65d78', 'danger_text': '#ffdbe7',
+    'bg': '#050914', 'surface': 'rgba(10,22,42,236)', 'surface_alt': 'rgba(8,19,36,232)',
+    'line': '#285878', 'line_strong': '#5bd7ef', 'accent': '#6ee7f9', 'accent_soft': '#3e9fbd',
+    'text': '#effbff', 'text_body': '#d0e7f0', 'text_muted': '#9dbccc', 'text_dim': '#7195aa',
+    'ok': '#63e6be', 'danger_bg': 'rgba(70,26,46,210)', 'danger_line': '#a65d78', 'danger_text': '#ffdbe7',
     'space_xs': 4, 'space_sm': 8, 'space_md': 12, 'space_lg': 16, 'space_xl': 24,
-    'radius': 4, 'font': 'Segoe UI', 'font_display': 'Bahnschrift',
-    'size_caption': 11, 'size_body': 12, 'size_display': 42,
+    'radius': 10, 'font': 'Segoe UI Variable', 'font_display': 'Segoe UI Variable Display',
+    'size_caption': 11, 'size_body': 13, 'size_display': 44,
 }
 CYAN = TOKENS['accent']
 
@@ -36,20 +36,20 @@ class HudBackdrop(QWidget):
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), QColor('#030b12'))
+        p.fillRect(self.rect(), QColor('#050914'))
         if not self.scaled_background.isNull():
             image = self.scaled_background
             p.drawPixmap((self.width()-image.width())//2, (self.height()-image.height())//2, image)
         gradient = QLinearGradient(0, 0, self.width(), 0)
         for position, alpha in ((0, 215),(.22, 105),(.5, 35),(.78, 105),(1, 215)):
-            gradient.setColorAt(position, QColor(1, 10, 20, alpha))
+            gradient.setColorAt(position, QColor(4, 8, 24, alpha))
         p.fillRect(self.rect(), gradient)
         vignette = QLinearGradient(0, 0, 0, self.height())
         vignette.setColorAt(0, QColor(0, 8, 15, 35))
         vignette.setColorAt(.5, QColor(0, 8, 15, 8))
         vignette.setColorAt(1, QColor(0, 8, 15, 72))
         p.fillRect(self.rect(), vignette)
-        p.fillRect(self.rect(), QColor(0, 8, 15, 30))
+        p.fillRect(self.rect(), QColor(5, 9, 24, 48))
         w,h=self.width(),self.height()
         p.setPen(QPen(QColor(47,170,207,110),1))
         for direction in (1,-1):
@@ -88,7 +88,7 @@ class HudCard(QFrame):
         for x,y in ((12,0),(w-15,0),(w,15),(w,h-12),(w-12,h),(0,h),(0,12)):
             path.lineTo(x,y)
         fill=QLinearGradient(0,0,0,h)
-        fill.setColorAt(0,QColor(4,26,40,228));fill.setColorAt(1,QColor(2,15,25,222))
+        fill.setColorAt(0,QColor(13,35,58,238));fill.setColorAt(1,QColor(7,18,37,232))
         p.fillPath(path,fill)
         p.setPen(QPen(QColor(48,137,170,140),1))
         p.drawPath(path)
