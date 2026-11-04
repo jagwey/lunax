@@ -146,6 +146,10 @@ class CharacterWidget(QWidget):
         "ceiling": 4,
         "sleep": 4,
         "surprised": 2,
+        "wind_skill": 4,
+        "glide": 4,
+        "plunge": 4,
+        "landing": 4,
     }
     # 스레드 안전한 시그널
     show_speech_bubble_signal = Signal(str, int)  # text, duration
