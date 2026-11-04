@@ -18,7 +18,8 @@ class MascotPreview(QDialog):
         for label, name in [('Bekleme / göz kırpma','idle'),('Yürüme','walk'),
                             ('Konuşma','talk'),('Düşünme','think'),('Uyku','sleep'),
                             ('Düşme','fall'),('Tırmanma','climb'),('Rüzgâr sıçraması','wind_skill'),('Süzülme','glide'),('Plunge / iniş','plunge'),('Yumuşak iniş','landing'),('Selamlama','greet'),('Başarı','success'),('Hata','error'),('Dinleme','listen'),('Uyanma','wake')]:
-            if name in self.frames:`n                self.selector.addItem(label, name)
+            if name in self.frames:
+                self.selector.addItem(label, name)
         layout.addWidget(self.selector)
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignCenter)
