@@ -57,7 +57,7 @@ def main():
         assert len(character.animations) == 15
         assert all(len(paths) == 4 for paths in character.animations.values())
         from ui.mascot_atlas import verify_atlas
-        assert verify_atlas()["animation_groups"] == 7
+        assert verify_atlas()["animation_groups"] == 15
         from ui.mascot_preview import MascotPreview
         preview = MascotPreview()
         for index in range(7):
