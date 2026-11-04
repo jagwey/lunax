@@ -118,9 +118,9 @@ def build_hud(window):
     w.reactor=HudReactor();w.reactor.setMaximumHeight(280);middle.addWidget(w.reactor,1)
     console=HudCard('KOMUT BAĞLANTISI')
     w.console_panel=console
-    console.content.setSizeConstraint(QLayout.SetDefaultConstraint)
+    console.content.setSizeConstraint(QLayout.SetDefaultConstraint);console.content.setSpacing(6)
     w.transcript=QPlainTextEdit();w.transcript.setReadOnly(True)
-    w.transcript.setMinimumHeight(54);w.transcript.setMaximumHeight(118)
+    w.transcript.setMinimumHeight(42);w.transcript.setMaximumHeight(82)
     w.transcript.setPlaceholderText('REI ile Türkçe çalış.\n\nYerel komut: kamerayı aç\nYerel komut: not defterini aç\nGelişmiş görevler için modelini Ayarlar’dan bağla.')
     console.content.addWidget(w.transcript)
     w.progress=muted('Yerel komutlar hazır · Model bağlantısını Ayarlar’dan yapılandır.')
