@@ -3,6 +3,12 @@
 Güncel kablosuz bağlantı ve telefon ajanı kurulumu bu belgenin sonundadır.
 Aşağıdaki ilk kurulum adımları USB seçeneği için geçerlidir.
 
+Bildirim izleme kullanıcı tarafından açılır. Sürekli izleme Android'in süre
+sınırına ulaştığında veya sistem tarafından durdurulduğunda JobScheduler yaklaşık
+15 dakikalık arka plan kontrolünü sürdürür. Android pil/ağ politikaları bu kontrolü
+geciktirebilir; anlık veya kesintisiz teslim garantisi verilmez. İzlemeyi kapatma
+düğmesi sürekli hizmeti ve planlanmış arka plan işini birlikte durdurur.
+
 REI Android, bilgisayardaki Rei ajanını telefondan kullanır. İlk kararlı Android sürümünde bilgisayarın açık ve USB bağlantısının etkin olması gerekir. Bağımsız bir telefon modeli veya internet üzerinden uzak erişim içermez.
 
 ## Kurulum ve eşleştirme
@@ -72,4 +78,3 @@ kapalı/izin kapalı olduğunda görev başarı diye raporlanmaz.
 
 Aşağıdaki 1.0 kurulum notlarının USB'ye özgü sınırları 1.1'de isteğe bağlı TLS
 taşımasıyla genişletilmiştir. Android 1.1 aynı paket ve imzayla güncellenir.
-

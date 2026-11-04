@@ -40,8 +40,15 @@ Qt ana ekran ve yönetim paneli oluşturma; yerel sahte istemciyle bütçe/meta 
 kontrolü başarılı. İlk Android 1.1.0 derlemesi başarılı; son kaynakla tekrar
 derlenerek paketlenecek. Hesap ve donanım uçtan uca testleri yapılmadı.
 
-Devam: Windows installer derleme/yayın, son APK ve kaynak belgeleri. Yayın
-sonrasında uygulamalar kurulmalı/aktarılmalı; son kullanıcı testi tamamlandı denmez.
+Kaynak commitleri: `ba1de0f`, SDK/kurulum düzeltmesi `d34a239`, Android onay
+yenilemesi `20785ab`. Windows installer kaynağı `d34a239721b3274c1fb24ff3459df98d96737e5b`;
+derleme [41881762744](https://github.com/jagwey/rei/actions/runs/41881762744).
+Core ve Android kaynak akışları bu commitlerde başarılı. Android son sürümde
+JobScheduler ile yaklaşık 15 dakikalık arka plan bildirim kontrolü de eklendi;
+kesintisiz/anlık teslim garantisi yoktur. Son APK yeniden derlendi.
+
+Devam: Windows installer yayını ve Android 1.1.0 release. Son kullanıcı testi
+tamamlandı denmez; gerçek hesap bağlantıları bu turda yapılmaz.
 
 ## Önceki kayıt — PROJECT REI / Faz 1
 

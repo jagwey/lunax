@@ -8,6 +8,7 @@ geçerlidir. Aynı anda iki görev çalışır; kuyruk en fazla sekiz aktif/bekl
 Codex inceleme read-only; düzenleme workspace-write. Claude incelemede Read/Glob/Grep,
 düzenlemede bunlara Edit/Write ekler; shell aracı açılmaz. Düzenleme ayrı detached
 Git worktree'dedir. Ana proje, kirli/untracked dosyaları ve dalı korunur.
+Düzenleme alanı son committen başlar; kaydedilmemiş değişiklikler bu alana otomatik aktarılmaz.
 Cursor yalnızca öneri, OpenCode plan kipi; otomatik izin atlama bayrağı verilmez.
 Desteklenmeyen CLI sürümünde başarısızlık açıkça görünür, başka ajana sessiz geçilmez.
 
