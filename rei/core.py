@@ -17,6 +17,14 @@ class Status(StrEnum):
     FAILED = "failed"
     CANCELLED = "cancelled"
     INTERRUPTED = "interrupted"
+    BLOCKED = "blocked"
+
+
+class Permission(StrEnum):
+    SAFE = "safe"
+    MONITOR = "monitor"
+    ASK = "ask"
+    BLOCK = "block"
 
 
 @dataclass(frozen=True)
@@ -40,6 +48,18 @@ class Tool:
     handler: Callable[[dict], object]
     consent: bool = True
     resource: str = "light"
+    permission: Permission | None = None
+
+    def __post_init__(self):
+        if self.permission is not None:
+            object.__setattr__(self, "permission", Permission(self.permission))
+
+    @property
+    def policy(self) -> Permission:
+        # Host registration owns policy. Legacy consent=True remains ASK.
+        if self.permission is not None:
+            return Permission(self.permission)
+        return Permission.ASK if self.consent else Permission.SAFE
 
 
 @dataclass
@@ -75,6 +95,7 @@ class Journal:
                             "SET status=excluded.status", (task.id, task.action.tool, task.status))
             if terminal:
                 message = {Status.SUCCEEDED: "Görev tamamlandı", Status.FAILED: "Görev başarısız",
+                           Status.BLOCKED: "Görev engellendi",
                            Status.CANCELLED: "Görev iptal edildi"}[task.status]
                 self.db.execute("INSERT OR IGNORE INTO notifications(task_id,message) VALUES(?,?)",
                                 (task.id, message))
@@ -130,10 +151,15 @@ class Engine:
         if self.stopped:
             return task
         tool = self._tools[task.action.tool]
+        if tool.policy == Permission.BLOCK:
+            self._grants.discard((task.id, task.action))
+            task.status = Status.BLOCKED
+            self.journal.save(task, terminal=True)
+            return task
         if self.gaming and tool.resource in {"camera", "screen", "local_model", "voice"}:
             return task
         grant = (task.id, task.action)
-        if tool.consent and grant not in self._grants:
+        if tool.policy == Permission.ASK and grant not in self._grants:
             task.status = Status.WAITING
             self.journal.save(task)
             return task

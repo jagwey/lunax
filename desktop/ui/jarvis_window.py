@@ -153,6 +153,9 @@ class JarvisWindow(QMainWindow):
             from ui.cowork_panel import start_cowork
             start_cowork(self, text)
             return
+        from ui.quick_workflow_action import handle_quick_workflow
+        if handle_quick_workflow(self, text):
+            return
         from ui.shortcut_action import handle_shortcut_request
         if handle_shortcut_request(self, text):
             self.command.clear()

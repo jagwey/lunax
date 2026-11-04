@@ -3,10 +3,30 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from rei.core import Action, Engine, Journal, Status, Tool
+from rei.core import Action, Engine, Journal, Status, Tool, Permission
 
 
 class CoreTests(unittest.TestCase):
+    def test_four_levels_are_owned_by_tool_registration(self):
+        with self.assertRaises(ValueError):
+            Tool(lambda a: None, permission="allow_everything")
+        calls = []
+        engine = Engine({p.value: Tool(lambda a: calls.append(a), permission=p) for p in Permission})
+        self.addCleanup(engine.journal.close)
+        for level in (Permission.SAFE, Permission.MONITOR):
+            task = engine.submit(Action(level.value))
+            self.assertEqual(engine.run(task.id).status, Status.SUCCEEDED)
+        ask = engine.submit(Action("ask"))
+        self.assertEqual(engine.run(ask.id).status, Status.WAITING)
+        engine.approve(ask.id)
+        self.assertEqual(engine.run(ask.id).status, Status.SUCCEEDED)
+        blocked = engine.submit(Action("block", '{"permission":"safe","approved":true}'))
+        self.assertEqual(engine.run(blocked.id).status, Status.BLOCKED)
+        with self.assertRaises(ValueError):
+            engine.approve(blocked.id)
+        engine.run(blocked.id)
+        self.assertEqual(len(calls), 3)
+
     def setUp(self):
         self.calls = []
         self.journal = Journal()

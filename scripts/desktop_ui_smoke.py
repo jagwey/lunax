@@ -167,6 +167,27 @@ def main():
         character.grab().save(str(artifacts / "rei-karakter.png"))
         from ui.jarvis_window import JarvisWindow
         command_center = JarvisWindow(None, character)
+        from rei.computer_access import set_full_access
+        request = "Rei, Brave'i aç, GitHub profilime git ve bilgisayarımdaki REI projesinin klasörünü göster."
+        with patch('ui.quick_workflow_action.run_workflow') as dispatch:
+            command_center.command.setText(request)
+            command_center.send()
+            dispatch.assert_not_called()
+            assert "Tam bilgisayar erişimi" in command_center.transcript.toPlainText()
+            set_full_access(True)
+            try:
+                from rei.quick_workflow import Launch
+                plan = [Launch('browser', ('brave.exe', 'https://github.com/jagwey')),
+                        Launch('project', ('explorer.exe', str(ROOT)))]
+                dispatch.return_value = [{'step': s.kind, 'status': 'dispatched'} for s in plan]
+                with patch('ui.quick_workflow_action.plan_workflow', return_value=plan):
+                    command_center.command.setText(request)
+                    command_center.send()
+                dispatch.assert_called_once()
+                assert "ayrıca doğrulanmalıdır" in command_center.transcript.toPlainText()
+                assert not command_center.workers  # No LLM/audio/network worker.
+            finally:
+                set_full_access(False)
         with patch('threading.Thread') as speech_thread:
             command_center.read_responses.setChecked(True)
             command_center.receive_response('Deneme yanıtı')

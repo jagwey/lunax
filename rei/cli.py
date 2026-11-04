@@ -36,9 +36,30 @@ def main():
     inspect = sub.add_parser("files", help="Seçilen klasörde dosya adlarını oku")
     inspect.add_argument("workspace", type=Path)
     inspect.add_argument("--path", default=".")
+    workflow = sub.add_parser("quick", help="Brave/GitHub/proje klasörü için modelsiz yerel komut")
+    workflow.add_argument("text")
+    workflow.add_argument("--project", type=Path, required=True)
+    workflow.add_argument("--github-profile", default="")
+    workflow.add_argument("--execute", action="store_true", help="Önizlemedeki uygulama açma işlemlerini uygula")
     args = parser.parse_args()
     if args.command == "demo":
         result = demo()
+    elif args.command == "quick":
+        from .quick_workflow import parse_workflow, plan_workflow, project_owner, run_workflow
+        actions = parse_workflow(args.text)
+        if actions is None:
+            parser.error("Komutun tamamı tanınmadı; hiçbir işlem yapılmadı")
+        try:
+            plan = plan_workflow(actions, args.project, args.github_profile or project_owner(args.project))
+        except (ValueError, OSError):
+            parser.exit(2, "Yerel komut hazırlanamadı. Proje, profil ve Brave kurulumunu kontrol et.\n")
+        result = {"mode": "execute" if args.execute else "preview", "steps": [
+            {"step": step.kind, "argv": step.argv} for step in plan]}
+        if args.execute:
+            result["results"] = run_workflow(plan)
+            if any(r["status"] != "dispatched" for r in result["results"]):
+                print(json.dumps(result, ensure_ascii=True))
+                raise SystemExit(1)
     elif args.command == "desktop":
         from .desktop import launch, readiness
         if args.check:
