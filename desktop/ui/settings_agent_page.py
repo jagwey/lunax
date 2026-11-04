@@ -42,12 +42,17 @@ class _GoogleAuthThread(QThread):
         try:
             from services import google_auth
             if self.action == "connect":
-                google_auth.authorize(
+                missing = google_auth.authorize(
                     self.client_id,
                     self.client_secret,
                     cancel_event=self.cancel_event,
                 )
-                self.result.emit(True, "settings.agent.google_auth_success")
+                if missing:
+                    names = ", ".join(google_auth.SCOPE_LABELS.get(item, item) for item in missing)
+                    self.result.emit(False, f"Bağlandı ama şu izinler verilmedi: {names}. "
+                                            "Tekrar bağlan ve izin ekranında tüm kutuları işaretle.")
+                else:
+                    self.result.emit(True, "settings.agent.google_auth_success")
             else:
                 google_auth.sign_out()
                 self.result.emit(True, "settings.agent.google_disconnected")

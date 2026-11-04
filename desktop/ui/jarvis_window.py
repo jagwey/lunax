@@ -149,6 +149,10 @@ class JarvisWindow(QMainWindow):
         text = self.command.text().strip()
         if not text or self.workers:
             return
+        if self.cowork_mode.isChecked():
+            from ui.cowork_panel import start_cowork
+            start_cowork(self, text)
+            return
         from ui.shortcut_action import handle_shortcut_request
         if handle_shortcut_request(self, text):
             self.command.clear()
@@ -206,6 +210,8 @@ class JarvisWindow(QMainWindow):
         worker.deleteLater()
 
     def cancel_current(self):
+        from ui.cowork_panel import stop_cowork
+        stop_cowork(self)
         try:
             from core.VoiceCommand import _state, stop_speaking
             from commands.ai_command import AICommand

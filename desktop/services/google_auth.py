@@ -23,12 +23,21 @@ from i18n.translator import _
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 EXCHANGE_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
+DRIVE_SCOPE = "https://www.googleapis.com/auth/drive"
 SCOPES = (
     "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/gmail.send",
-    "https://www.googleapis.com/auth/drive",
+    DRIVE_SCOPE,
 )
+SCOPE_LABELS = {
+    "https://www.googleapis.com/auth/calendar": "Takvim",
+    "https://www.googleapis.com/auth/gmail.modify": "Gmail okuma",
+    "https://www.googleapis.com/auth/gmail.send": "E-posta gönderme",
+    DRIVE_SCOPE: "Google Drive",
+}
+RECONNECT_HINT = ("Ayarlar → Entegrasyonlar bölümünden hesabı yeniden bağla ve "
+                  "Google izin ekranında tüm kutuları işaretli bırak.")
 AUTH_CACHE_FILENAME = "google_token.dpapi"
 LEGACY_AUTH_CACHE_FILENAME = "google_token.json"
 CALLBACK_READ_TIMEOUT = 3
@@ -36,6 +45,10 @@ CALLBACK_READ_TIMEOUT = 3
 
 class GoogleAuthRequired(RuntimeError):
     pass
+
+
+class GoogleApiDisabled(GoogleAuthRequired):
+    """The Google Cloud project has the API switched off; re-signing in will not help."""
 
 
 class GoogleOAuthError(RuntimeError):
@@ -87,6 +100,31 @@ def save_token(token: dict) -> None:
         "access_token", "refresh_token", "expires_at", "scope", "client_id", "client_secret"
     )}, ensure_ascii=False).encode("utf-8")
     write_bytes_atomic(_token_path(), protect_bytes(payload))
+
+
+def granted_scopes(token: dict | None) -> set[str] | None:
+    """Scopes stored with the token, or None for old tokens that never recorded them."""
+    raw = str((token or {}).get("scope", "") or "").strip()
+    return set(raw.split()) if raw else None
+
+
+def missing_scopes(token: dict | None = None, required=SCOPES) -> list[str]:
+    if token is None:
+        token = load_token()
+    granted = granted_scopes(token)
+    if granted is None:
+        return []
+    return [scope for scope in required if scope not in granted]
+
+
+def require_scope(scope: str) -> None:
+    """Fail early with a Turkish reconnect hint when the consent screen skipped `scope`."""
+    token = load_token()
+    if not token:
+        raise GoogleAuthRequired("Google hesabı bağlı değil. " + RECONNECT_HINT)
+    if scope in missing_scopes(token, (scope,)):
+        label = SCOPE_LABELS.get(scope, scope)
+        raise GoogleAuthRequired(f"{label} izni verilmemiş. " + RECONNECT_HINT)
 
 
 def clear_token() -> None:
@@ -171,7 +209,8 @@ def refresh_access_token(client_id: str, client_secret: str, refresh_token: str)
     return _oauth_response(response, (client_secret, refresh_token))
 
 
-def authorize(client_id: str, client_secret: str, *, open_browser=webbrowser.open, timeout: int = 180, cancel_event=None) -> None:
+def authorize(client_id: str, client_secret: str, *, open_browser=webbrowser.open, timeout: int = 180, cancel_event=None) -> list[str]:
+    """Sign in and return the scopes the user left unchecked (empty when all were granted)."""
     received = threading.Event()
     result: dict[str, str] = {}
     expected_state = ""
@@ -242,6 +281,7 @@ def authorize(client_id: str, client_secret: str, *, open_browser=webbrowser.ope
             except requests.RequestException:
                 pass
             raise RuntimeError(_("Google 인증이 취소되었습니다."))
+        return missing_scopes(token)
     finally:
         server.server_close()
 
@@ -312,9 +352,16 @@ def request_with_auth(method, url: str, **kwargs):
         response = method(url, headers=headers, **kwargs)
         if response.status_code == 401:
             raise GoogleAuthRequired("Google 인증을 다시 연결해 주세요.")
-    if response.status_code == 403 and "insufficient" in response.text.lower():
-        # Tokens granted before SCOPES grew lack the new permissions.
-        raise GoogleAuthRequired("Google izinleri güncellendi; Ayarlar'dan hesabı yeniden bağla.")
+    if response.status_code == 403:
+        lowered = response.text.lower()
+        if "accessnotconfigured" in lowered or "service_disabled" in lowered or "has not been used" in lowered:
+            raise GoogleApiDisabled(
+                "Google Cloud projende ilgili API kapalı (Drive, Gmail veya Takvim API'si). "
+                "console.cloud.google.com → API'ler ve Hizmetler → Kitaplık bölümünden etkinleştir, "
+                "birkaç dakika sonra tekrar dene.")
+        if "insufficient" in lowered:
+            # Tokens granted before SCOPES grew, or with a box unchecked, lack the permission.
+            raise GoogleAuthRequired("Google izni eksik. " + RECONNECT_HINT)
     response.raise_for_status()
     return response
 

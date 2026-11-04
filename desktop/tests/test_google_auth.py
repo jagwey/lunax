@@ -55,6 +55,19 @@ class GoogleAuthTests(unittest.TestCase):
         self.assertEqual(params["scope"], [" ".join(google_auth.SCOPES)])
         self.assertEqual(params["prompt"], ["consent"])
 
+    def test_missing_scopes_reports_boxes_left_unchecked(self):
+        granted = " ".join(s for s in google_auth.SCOPES if s != google_auth.DRIVE_SCOPE)
+        self.assertEqual(google_auth.missing_scopes({"scope": granted}), [google_auth.DRIVE_SCOPE])
+        self.assertEqual(google_auth.missing_scopes({"scope": " ".join(google_auth.SCOPES)}), [])
+        self.assertEqual(google_auth.missing_scopes({"scope": ""}), [])  # old token: unknown, not blocked
+
+    def test_authorize_returns_scopes_the_consent_screen_skipped(self):
+        outcome, _post, _errors = self._authorize_callback(
+            lambda params: "state=%s&code=c" % params["state"][0])
+        self.assertIsNone(outcome)  # the fake token only carries scope "scope", so every scope is missing
+        saved = google_auth.load_token()
+        self.assertEqual(google_auth.missing_scopes(saved), list(google_auth.SCOPES))
+
     def test_cancel_event_stops_authorization_wait(self):
         cancel_event = threading.Event()
 

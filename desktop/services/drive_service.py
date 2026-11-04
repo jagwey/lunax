@@ -42,6 +42,7 @@ def _take(chunks, limit: int):
 
 class DriveService:
     def list_files(self, query: str = "", max_results: int = 20) -> list[dict[str, Any]]:
+        google_auth.require_scope(google_auth.DRIVE_SCOPE)
         response = google_auth.request_with_auth(
             requests.get, DRIVE_API,
             params={"q": _drive_query(query), "pageSize": max(1, min(int(max_results), 100)),
@@ -52,6 +53,7 @@ class DriveService:
         return list(response.json().get("files", []))
 
     def read_file(self, file_id: str) -> dict[str, Any]:
+        google_auth.require_scope(google_auth.DRIVE_SCOPE)
         fid = quote(file_id, safe="")
         meta = google_auth.request_with_auth(
             requests.get, f"{DRIVE_API}/{fid}", params={"fields": "id,name,mimeType"}, timeout=30,
@@ -73,6 +75,7 @@ class DriveService:
         return {**meta, "text": data.decode(response.encoding or "utf-8", errors="ignore")[:MAX_TEXT_CHARS]}
 
     def upload_file(self, local_path: str, folder_id: str = "") -> dict[str, Any]:
+        google_auth.require_scope(google_auth.DRIVE_SCOPE)
         path = Path(local_path).expanduser()
         if not path.is_file():
             raise FileNotFoundError(str(path))

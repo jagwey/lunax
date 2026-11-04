@@ -824,6 +824,10 @@ class AICommand(FastPathMixin, BaseCommand):
                 return self._format_tool_payload(drive.upload_file(arg("local_path"), arg("folder_id")))
             return f"Bilinmeyen Google aracı: {name}"
         except Exception as exc:
+            from services.google_auth import GoogleAuthRequired
+            if isinstance(exc, GoogleAuthRequired):
+                # Already a readable Turkish hint (reconnect / API disabled); no stack trace needed.
+                return str(exc)
             logging.error("Google aracı başarısız (%s): %s", name, exc, exc_info=True)
             return f"Google işlemi başarısız: {exc}"
 

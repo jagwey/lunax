@@ -28,6 +28,11 @@ def set_confirmation_handler(handler):
     _confirm = handler
 
 
+def confirm_action(description: str) -> bool:
+    """Ask the user about one concrete action; anything but an explicit True is a no."""
+    return _confirm(description[:12000]) is True
+
+
 def authorize_tool(name: str, arguments: dict) -> bool:
     if name in READ_ONLY:
         return True
