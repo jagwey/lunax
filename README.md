@@ -12,23 +12,36 @@
 
 # REI
 
-**JARVIS görünümünde veya masaüstündeki piksel karakterinle kullanabileceğin Türkçe Windows asistanı.**
+**JARVIS paneli ve piksel maskotuyla Windows'ta, bilgisayara bağlanan Android uygulamasıyla telefonda kişisel ajan.**
 
 Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü sürümü
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
 açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
 
-REI 1.1.9: sol el V işareti / baş+orta parmak çift tık, jestler ayrı ayrı açılıp kapanıyor. REI 1.1.8: iki elli kamera kontrolü (sağ el imleç, sol el tık/sürükle), Google araç düzeltmeleri. REI 1.1.7: model seçimi ve anahtar alanı sadeleştirildi; pencere
-taşıma hareketi ile [Google bağlantıları ve Windows izinleri](docs/INTEGRATIONS.md)
-ayarları eklendi. Fiziksel el hareketi ve canlı Google hesabı henüz denenmedi.
-Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
-Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
+Windows sürümü [v1.1.14](https://github.com/jagwey/rei/releases/tag/v1.1.14), Android sürümü
+[1.0.0](https://github.com/jagwey/rei/releases/tag/android-v1.0.0).
+Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu masaüstünde bulunur.
+Kamera ve el hareketlerinin gerçek donanımdaki davranışı cihazına göre ayrıca doğrulanmalıdır.
 
-> **Sürüm:** [v1.1.9](https://github.com/jagwey/rei/releases/tag/v1.1.9) — Seçtiğin piksel maskot,
-> 7 animasyon / 28 kare, JARVIS HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
-> kurulum, el modeli, güncelleme sonrası yeniden açılış ve kaldırma testleri geçti.
-> Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
-> v1.1.0 önceki kaynak sürümüdür. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
+## Android ve hesap bağlantıları
+
+- **Sohbet, Görevler, Bağlantı:** telefondan bilgisayardaki seçili ajanla konuş; yanıt akışını ve araç adımlarını izle.
+- Bağlantı kopunca yeniden bağlanma kartı otomatik açılır; sohbet ve eşleştirme korunur. Belirsiz görevler kendiliğinden tekrarlanmaz.
+- İşlem onayları ilgili mobil görev için telefonda gösterilir. Bilgisayarın erişim modu korunur.
+- Önemli görev sonuçları, hatalar ve onaylar için isteğe bağlı Android bildirimleri; değişmeyen durumlar sessizdir.
+- Telefonda GitHub güncelleme kontrolü, doğrulanmış APK indirme ve Android'in kurulum ekranı. Aynı imzayla güncelleme verileri korur.
+- Bilgisayarda **Dil: Türkçe / Language: English** menü seçenekleri ve ayarlarda Türkçe/English seçimi.
+- Google Tasks/Kişiler okuma, Spotify PKCE bağlantısı, Telegram/Discord bot araçları, WhatsApp Web ve onaylı Android USB araçları.
+
+İlk Android sürümü için bilgisayarın ve Rei'nin açık olması, yetkilendirilmiş USB bağlantısı gerekir.
+API anahtarları bilgisayarda kalır; telefona veya GitHub'a kopyalanmaz. Hesap bağlantıları ayrıca kurulmalıdır;
+uygulamayı yüklemek tüm hesaplara kendiliğinden erişim vermez. Gemini API veya ücretli servis etkinleştirilmez.
+
+**Kurulum:** [Android sürümündeki](https://github.com/jagwey/rei/releases/tag/android-v1.0.0) APK'yı
+telefona, `REI-connections.zip` eklentisini bilgisayarda `%APPDATA%/REI/plugins/` içine kur.
+[Eşleştirme, bildirimler, güncellemeler ve derleme](docs/ANDROID.md) ·
+[Hesap bağlantıları ve desteklenen izinler](extensions/rei_connections/README.md).
+Android sürümleri ayrı `android-vX.Y.Z` etiketlerini kullanır; Windows güncelleme kanalı ayrı kalır.
 
 ### HUD ana ekranı
 

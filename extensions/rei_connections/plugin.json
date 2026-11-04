@@ -1,0 +1,7 @@
+{
+  "name": "REI Hesap ve Telefon Bağlantıları",
+  "version": "1.2.0",
+  "api_version": "1.0",
+  "entry": "plugin.py",
+  "description": "Google Tasks/Kişiler, Telegram, Discord, Spotify, WhatsApp Web ve Android USB araçları."
+}

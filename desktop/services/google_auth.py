@@ -24,17 +24,24 @@ AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 EXCHANGE_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 DRIVE_SCOPE = "https://www.googleapis.com/auth/drive"
+TASKS_READ_SCOPE = "https://www.googleapis.com/auth/tasks.readonly"
+CONTACTS_READ_SCOPE = "https://www.googleapis.com/auth/contacts.readonly"
+# Drive already authorizes Docs, Sheets and Slides; avoid redundant broad scopes.
 SCOPES = (
     "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/gmail.send",
     DRIVE_SCOPE,
+    TASKS_READ_SCOPE,
+    CONTACTS_READ_SCOPE,
 )
 SCOPE_LABELS = {
     "https://www.googleapis.com/auth/calendar": "Takvim",
     "https://www.googleapis.com/auth/gmail.modify": "Gmail okuma",
     "https://www.googleapis.com/auth/gmail.send": "E-posta gönderme",
     DRIVE_SCOPE: "Google Drive",
+    TASKS_READ_SCOPE: "Google Tasks okuma",
+    CONTACTS_READ_SCOPE: "Google Kişiler okuma",
 }
 RECONNECT_HINT = ("Ayarlar → Entegrasyonlar bölümünden hesabı yeniden bağla ve "
                   "Google izin ekranında tüm kutuları işaretli bırak.")
