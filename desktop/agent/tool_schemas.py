@@ -671,7 +671,10 @@ CORE_TOOL_SCHEMAS.extend([
 
 def build_available_tools(plugin_tools: list[dict]) -> list[dict]:
     tools = deepcopy(CORE_TOOL_SCHEMAS)
-    tools.extend(deepcopy(plugin_tools))
+    from agent.rei_hub import schemas
+    tools.extend(schemas())
+    known = {tool["function"]["name"] for tool in tools}
+    tools.extend(deepcopy([tool for tool in plugin_tools if tool["function"]["name"] not in known]))
     return tools
 
 

@@ -1,5 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jagwey.rei.companion" android:versionCode="10000" android:versionName="1.0.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jagwey.rei.companion" android:versionCode="10100" android:versionName="1.1.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+  <queries>
+    <package android:name="com.whatsapp" /><package android:name="org.telegram.messenger" />
+    <package android:name="com.spotify.music" /><package android:name="com.discord" />
+    <package android:name="com.brave.browser" /><package android:name="com.android.chrome" />
+  </queries>
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -10,5 +15,9 @@
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
     <service android:name=".MonitorService" android:exported="false" android:foregroundServiceType="dataSync" />
+    <service android:name=".PhoneAgent" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/rei_accessibility" />
+    </service>
   </application>
 </manifest>

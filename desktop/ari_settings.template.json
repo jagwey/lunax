@@ -1,6 +1,6 @@
 {
-  "llm_provider": "ollama",
-  "llm_model": "qwen3:14b",
+  "llm_provider": "openrouter",
+  "llm_model": "openrouter/free",
   "llm_planner_provider": "",
   "llm_planner_model": "",
   "llm_execution_provider": "",

@@ -167,11 +167,12 @@ class LLMProvider:
             )
             if provider == "anthropic":
                 import anthropic
-                return anthropic.Anthropic(
+                from agent.usage_meter import wrap_client
+                return wrap_client(anthropic.Anthropic(
                     api_key=api_key,
                     timeout=timeout,
                     max_retries=1,
-                )
+                ), provider)
             else:
                 from openai import OpenAI
                 kwargs = {"api_key": api_key, "timeout": timeout, "max_retries": 1}
@@ -188,7 +189,8 @@ class LLMProvider:
                         "HTTP-Referer": "https://github.com/Ari-Assistant",
                         "X-Title": "Ari Voice Assistant",
                     }
-                return OpenAI(**kwargs)
+                from agent.usage_meter import wrap_client
+                return wrap_client(OpenAI(**kwargs), provider)
         except Exception as e:
             self._log_provider_exception(logging.error, "LLM 클라이언트 초기화 실패", provider, e)
             return None
@@ -586,6 +588,9 @@ class LLMProvider:
 
     @staticmethod
     def _error_response(error: Exception) -> str:
+        from rei.usage import BudgetExceeded
+        if isinstance(error, BudgetExceeded):
+            return str(error)
         status = getattr(error, "status_code", None)
         if status in {401, 403}:
             return _("(걱정) 인증에 실패했어요. 설정에서 인증 정보를 확인해주세요.")
@@ -1867,6 +1872,9 @@ class LLMProvider:
         return tools, "required" if ctx.get("force_tool") else "auto"
 
     def _plugin_tool_is_allowed_for_intent(self, tool_name: str, intent: str) -> bool:
+        from agent.rei_hub import DEFINITIONS, CONNECTION_DEFINITIONS
+        if any(tool_name == item[0] for item in DEFINITIONS + CONNECTION_DEFINITIONS):
+            return True
         intents = self._plugin_tool_intents.get(tool_name)
         if intents is None:
             return intent != "conversation"

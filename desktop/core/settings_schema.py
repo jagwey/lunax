@@ -256,3 +256,8 @@ DEFAULT_SETTINGS.update(update_check_enabled=True, auto_update_enabled=True, emb
 DEFAULT_SETTINGS.update(request_admin_on_start=False)
 DEFAULT_SETTINGS.update(llm_model='qwen3:8b')
 DEFAULT_SETTINGS.update(tts_read_responses=True)
+DEFAULT_SETTINGS.update(
+    llm_provider="openrouter", llm_model="openrouter/free", llm_router_enabled=False,
+    usage_daily_usd=0, usage_daily_tokens=0, usage_prices={"openrouter/openrouter/free": [0, 0]},
+    rei_agent_projects=[], rei_project_path="", rei_github_profile="",
+)

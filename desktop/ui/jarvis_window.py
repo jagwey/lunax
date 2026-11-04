@@ -95,6 +95,9 @@ class JarvisWindow(QMainWindow):
         from html import escape
         set_confirmation_handler(lambda description: manager.request_confirmation(escape(description),
             SafetyReport(level=DangerLevel.DANGEROUS, summary="Bu işlem mevcut veriyi değiştirebilir veya dışarıya gönderebilir.")))
+        from agent.rei_hub import start_services, get_hub
+        QTimer.singleShot(0, start_services)
+        QApplication.instance().aboutToQuit.connect(get_hub().close)
 
     @staticmethod
     def card():
@@ -121,6 +124,15 @@ class JarvisWindow(QMainWindow):
             if enabled:
                 self.stop_camera()
                 self.camera_status.setText("Oyun modu: kamera ve el kontrolü kapatıldı.")
+                if not self.workers:
+                    import threading
+                    def unload_local():
+                        try:
+                            from ui.control_hub import unload_ollama
+                            unload_ollama()
+                        except Exception:
+                            pass
+                    threading.Thread(target=unload_local, name="REI-Game-Unload", daemon=True).start()
             elif not self.camera or not self.camera.isRunning():
                 self.camera_status.setText("Kamera kapalı. İstediğinde Kamerayı aç ile başlat.")
 
@@ -307,6 +319,13 @@ class JarvisWindow(QMainWindow):
         if self.character:
             self.character.show()
         ConfigManager.set_value("presentation_mode", "robot")
+
+    def open_control_hub(self):
+        from ui.control_hub import ControlHub
+        if not hasattr(self, "control_hub"):
+            self.control_hub = ControlHub(self)
+        self.control_hub.show()
+        self.control_hub.raise_()
 
     def show_center(self):
         if self.character:

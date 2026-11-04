@@ -3,7 +3,47 @@
 Her oturumda önce bu dosyayı oku. Ayrıntılı eski sürüm geçmişi `../progres.md`;
 başka yerel çalışmalar kullanıcıya aittir ve topluca commit edilmemelidir.
 
-## 2026-11-04 — PROJECT REI / Faz 1
+## 2026-11-04 — REI 1.2.0 / Android 1.1.0 geliştirmesi
+
+Kullanıcı hesap bağlamalarını sonraya bıraktı; bağlantı yerleri hazırlanacak.
+Kapsamlı son kullanıcı testlerini kendisi/ucuz araçlarla yapacak. Bu turda
+yalnızca derleme, mevcut temel kapılar ve kısa yerel arayüz kontrolleri yapılır.
+
+Eklenen kaynak:
+- Yönetim merkezi: ajan/proje kaydı, görev listesi/çıktı/iptal, hesap ve telefon
+  paneli, kullanım sınırları, hafıza/beceri erişimi, kaynak ölçümü, acil durdurma.
+- Codex/Claude/Cursor/OpenCode CLI adaptörleri; 2 paralel iş, en fazla 8 bekleyen,
+  zaman aşımı ve Windows alt süreç ağacı iptali. Codex/Claude düzenleme ayrı Git
+  worktree'de; ana projeye otomatik birleştirme yok. Cursor/OpenCode öneri/plan
+  kipinde. Ajan sürecinin bitmesi gerçek test başarısı olarak sunulmaz.
+- Windows UIA gözlemi ve snapshot/node ile Invoke/Value/Focus; Brave'de ayrı
+  profil, sekme/denetim/metin gözlemi, benzersiz locator ve hedef URL kontrolü.
+  Çerez/şifre okuma ve keyfi JavaScript aracı yok.
+- Model çağrılarında SQLite meta veri sayacı, ihtiyatlı token rezervasyonu,
+  ayarlanabilir günlük token/USD sınırı ve kullanıcı fiyat kaydı. Fiyatı bilinmeyen
+  model USD sınırı açıkken durur. CLI kullanım faturası bu sayaca dahil değildir.
+- Kaynak ölçümü CSV, mevcut oyun modunda kamera durdurma ve boşta yerel Ollama
+  modelini unload isteği. GPU değeri yalnızca isteğe bağlı nvidia-smi ölçümünde var.
+- Hesap bileşenleri Windows paketine dahili alınır; eski REI-connections eklentisi
+  dosyası korunarak mükerrer köprü çalıştırması engellenir. Hesaplar bağlanmadı.
+- İsteğe bağlı Telegram/Discord /rei komut dinleme: özel/izinli gönderici,
+  kanal sınırı, yeniden çalıştırmayan cursor; yeni ayarlar varsayılan kapalı.
+- Android: isteğe bağlı pinlenmiş TLS kablosuz bağlantı ve kullanıcı tarafından
+  açılan erişilebilirlik ajanı. Ekran gözlemi/snapshot, uygulama açma, geri/ana ekran,
+  dokunma/metin/kaydırma; değişiklikler telefonda ayrıca onaylanır. Android kilitleri
+  aşılmaz, SMS/özel veritabanı/root erişimi eklenmedi. İzinler kapalı başlar.
+- Yeni kurulum API-first OpenRouter free profili; mevcut ayarlar değiştirilmez.
+  Yerel model indirilmez, ücretli servis veya abonelik açılmaz.
+
+Temel kontroller: Python derlemesi; 112 mevcut çekirdek testi (1 atlandı);
+Qt ana ekran ve yönetim paneli oluşturma; yerel sahte istemciyle bütçe/meta veri
+kontrolü başarılı. İlk Android 1.1.0 derlemesi başarılı; son kaynakla tekrar
+derlenerek paketlenecek. Hesap ve donanım uçtan uca testleri yapılmadı.
+
+Devam: Windows installer derleme/yayın, son APK ve kaynak belgeleri. Yayın
+sonrasında uygulamalar kurulmalı/aktarılmalı; son kullanıcı testi tamamlandı denmez.
+
+## Önceki kayıt — PROJECT REI / Faz 1
 
 Başlangıç: `main`, `1b50b5b`; Windows 1.1.14 ve Android 1.0.0 zaten yayımlı.
 Mevcut Ari/PySide6 sağlayıcı, araç, ses, hafıza, MCP ve görev altyapısı korundu.

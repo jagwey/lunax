@@ -30,7 +30,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ReiActivity extends Activity {
-    public static final String VERSION="1.0.0";
+    public static final String VERSION="1.1.0";
     final int BG=Color.rgb(8,17,27), CARD=Color.rgb(16,31,45), INK=Color.rgb(237,246,249), MUTED=Color.rgb(153,178,191), ACCENT=Color.rgb(86,224,205), WARN=Color.rgb(255,190,110);
     final ExecutorService worker=Executors.newFixedThreadPool(3);
     final Handler main=new Handler();
@@ -111,7 +111,18 @@ public class ReiActivity extends Activity {
     Button smallButton(LinearLayout row,String title,View.OnClickListener action){Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextColor(ACCENT);b.setTextSize(13);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(26,45,58)));b.setOnClickListener(action);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(46),1);p.setMargins(dp(2),dp(5),dp(2),0);row.addView(b,p);return b;}
     LinearLayout connectionCard(LinearLayout parent){
         LinearLayout box=card(parent,online?"Bilgisayarın bağlı":"Rei’ye bağlan");
-        connectionHint=label(online?"USB bağlantısı hazır. Eşleştirme kayıtlı.":"USB kablosunu bağla ve bilgisayardaki Rei’yi açık tut. Bağlantı geri geldiğinde otomatik deneyeceğim.",14,MUTED);box.addView(connectionHint);
+        connectionHint=label(online?"Bilgisayar bağlantısı hazır. Eşleştirme kayıtlı.":"USB veya güvenli kablosuz bağlantıyı ayarla. Bilgisayardaki Rei açık olmalı.",14,MUTED);box.addView(connectionHint);
+        EditText server=new EditText(this);server.setTextColor(INK);server.setSingleLine(true);server.setText(Api.base(this));server.setHint("https://bilgisayar-adresi:43902");box.addView(server);
+        EditText fingerprint=new EditText(this);fingerprint.setTextColor(INK);fingerprint.setSingleLine(true);fingerprint.setHintTextColor(MUTED);fingerprint.setHint("PC'deki sertifika SHA-256 özeti");fingerprint.setText(getSharedPreferences("rei",0).getString("server_pin",""));box.addView(fingerprint);
+        button(box,"Bağlantı adresini kaydet",false,v->{try{Api.configure(this,server.getText().toString().trim(),fingerprint.getText().toString().trim());activeJob="";lastSession="";online=false;toast("Bağlantı kaydedildi. Adres değiştiyse yeniden eşleştir.");refresh(true);}catch(Exception e){toast("HTTPS adresini ve sertifika özetini kontrol et.");}});
+        button(box,"USB bağlantısına dön",false,v->{try{Api.configure(this,Api.BASE,"");activeJob="";lastSession="";online=false;showPage("settings");refresh(true);}catch(Exception ignored){}});
+        button(box,"Telefon ajanı izinlerini ayarla",false,v->{
+            new AlertDialog.Builder(this).setTitle("REI telefon ajanı")
+              .setMessage("Ekrandaki uygulama kontrolleri bilgisayardaki REI’ye iletilebilir. Şifre alanları okunmaz. Dokunma, metin girme ve uygulama açma işlemleri telefonda ayrıca onaylanır. Android Erişilebilirlik ayarında REI’yi kendin açmalısın. Devam edilsin mi?")
+              .setPositiveButton("Etkinleştir ve ayarları aç",(d,w)->{getSharedPreferences("rei",0).edit().putBoolean("phone_agent_enabled",true).apply();startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));})
+              .setNegativeButton("Vazgeç",null).show();
+        });
+        button(box,"Telefon ajanını kapat",false,v->{getSharedPreferences("rei",0).edit().putBoolean("phone_agent_enabled",false).apply();toast("Telefon ajanı komutları kapatıldı. Android ayarından hizmeti de kapatabilirsin.");});
         code=input(box,"6 haneli eşleştirme kodu");code.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         button(box,"Kodu kullanarak eşleştir",true,v->pair(code.getText().toString().trim()));button(box,"Bağlantıyı yeniden dene",false,v->refresh(true));
         box.addView(label("Kod nerede? Bilgisayarda Rei → Hesap ve telefon bağlantıları → Android eşleştirme kodu oluştur. Kod 5 dakika geçerlidir.",12,MUTED));return box;

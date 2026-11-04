@@ -5,7 +5,7 @@ from pathlib import Path
 from functools import partial
 
 # The host reloads the entry module; refresh our own helper modules as well.
-for helper_name in ("rei_connections_ui", "rei_companion_bridge", "rei_connections_core", "rei_language"):
+for helper_name in ("rei_connections_ui", "rei_companion_bridge", "rei_wireless", "rei_remote_commands", "rei_connections_core", "rei_language"):
     previous = sys.modules.get(helper_name)
     expected = Path(__file__).with_name(helper_name + ".py")
     if previous is not None and Path(getattr(previous, "__file__", "")) != expected:
@@ -13,7 +13,7 @@ for helper_name in ("rei_connections_ui", "rei_companion_bridge", "rei_connectio
             previous.stop_jobs()
             if getattr(previous, "_panel", None) is not None:
                 previous._panel.close()
-        elif helper_name == "rei_companion_bridge":
+        elif helper_name in {"rei_companion_bridge", "rei_wireless", "rei_remote_commands"}:
             previous.stop()
         sys.modules.pop(helper_name, None)
 
@@ -21,7 +21,7 @@ import rei_connections_core as core
 
 PLUGIN_INFO = {
     "name": "REI Hesap ve Telefon Bağlantıları",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "api_version": "1.0",
     "description": "Google Tasks/Kişiler, Telegram, Discord, Spotify, WhatsApp Web ve Android USB araçları.",
 }
@@ -89,11 +89,24 @@ def register(context):
                     return runner
             return None
         bridge.start(resolver=find_runner)
+        import rei_wireless
+        import rei_remote_commands
+        rei_remote_commands.start(resolver=find_runner)
+        if core.load_config().get("wireless_enabled"):
+            try:
+                rei_wireless.start(core.load_config().get("wireless_address", ""))
+            except Exception:
+                pass  # USB remains available; panel shows the actual wireless status.
         if context.app is not None:
             context.app.aboutToQuit.connect(bridge.stop)
+            context.app.aboutToQuit.connect(rei_wireless.stop)
+            context.app.aboutToQuit.connect(rei_remote_commands.stop)
     return {"show_panel": show_panel}
 
 
 def unregister(context=None):
+    for helper in ("rei_remote_commands", "rei_wireless"):
+        if helper in sys.modules:
+            sys.modules[helper].stop()
     if "rei_companion_bridge" in sys.modules:
         sys.modules["rei_companion_bridge"].stop()

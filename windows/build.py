@@ -32,6 +32,13 @@ def main():
             "--add-binary", f"{ROOT / 'dist-helper/REI-Updater.exe'}:."]
     for folder in ("images", "theme", "i18n", "resources"):
         args.extend(["--add-data", f"{DESKTOP / folder}:{folder}"])
+    connections = ROOT / "build/builtin-connections"
+    connections.mkdir(parents=True, exist_ok=True)
+    for path in (ROOT / "extensions/rei_connections").iterdir():
+        if path.is_file() and (path.name.startswith("rei_") and path.suffix == ".py" or path.name in {"plugin.json", "README.md"}):
+            shutil.copyfile(path, connections / path.name)
+    args.extend(["--add-data", f"{connections}:resources/rei_connections",
+                 "--collect-submodules", "rei", "--collect-submodules", "cryptography"])
     for name in ("icon.png", "ari_settings.template.json"):
         args.extend(["--add-data", f"{DESKTOP / name}:."])
     args.extend(["--add-data", f"{ROOT / 'third_party'}:third_party",

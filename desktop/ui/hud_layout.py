@@ -79,6 +79,7 @@ def build_hud(window):
     header.addWidget(w.badge)
     w.game_button=QPushButton('Oyun modu');w.game_button.setCheckable(True)
     w.game_button.toggled.connect(w.toggle_game_mode);header.addWidget(w.game_button)
+    hub_button=QPushButton('Yönetim merkezi');hub_button.clicked.connect(w.open_control_hub);header.addWidget(hub_button)
     layout.addLayout(header)
 
     columns=QHBoxLayout();columns.setSpacing(TOKENS['space_lg']);layout.addLayout(columns,1)

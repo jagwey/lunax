@@ -6,7 +6,7 @@ import threading
 from PySide6.QtCore import QThread, Signal, Qt
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFileDialog, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea,
-    QVBoxLayout, QWidget)
+    QVBoxLayout, QWidget, QComboBox)
 import rei_connections_core as core
 
 _panel = None
@@ -43,6 +43,11 @@ class ConnectionsPanel(QDialog):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("REI · Hesap ve telefon bağlantıları")
+        try:
+            from ui.control_hub import DIALOG_STYLE
+            self.setStyleSheet(DIALOG_STYLE)
+        except ImportError:
+            pass
         self.resize(690, 780)
         self.config = core.load_config()
         self.fields = {}
@@ -62,12 +67,19 @@ class ConnectionsPanel(QDialog):
             "BotFather'da bir bot oluştur. Botun mesaj gönderebileceği sohbet kimliklerini virgülle ayır. Bu bağlantı kişisel Telegram geçmişinin tamamını okumaz.")
         self.field(telegram, "telegram_token", "Bot anahtarı", secret=True)
         self.field(telegram, "telegram_chats", "İzinli sohbet kimlikleri", values=True)
+        self.telegram_incoming = QCheckBox("İzinli özel sohbetimden /rei komutlarını kabul et ve yanıtla")
+        self.telegram_incoming.setChecked(bool(self.config.get("telegram_incoming")))
+        telegram.addRow(self.telegram_incoming)
         self.buttons(telegram, [("BotFather'ı aç", lambda: core.brave_open("https://t.me/BotFather")),
                                ("Kopyalanan anahtarı al", self.import_telegram_clipboard),
                                ("Bağlantıyı test et", lambda: self.test("telegram"))])
 
         discord = self.group(box, "Discord · bot bağlantısı",
             "Discord Developer Portal'da oluşturduğun botu gerekli kanallara ekle. Kanalı görme/mesaj geçmişi izinleri gerekir; mesaj içeriği Discord ayarlarına bağlıdır. Yönetici izni gerekmez.")
+        self.discord_incoming = QCheckBox("İzinli kanal ve kullanıcılardan /rei komutlarını kabul et ve yanıtla")
+        self.discord_incoming.setChecked(bool(self.config.get("discord_incoming")))
+        discord.addRow(self.discord_incoming)
+        self.field(discord, "discord_users", "Komut verebilen kullanıcı kimlikleri", values=True)
         self.field(discord, "discord_token", "Bot anahtarı", secret=True)
         self.field(discord, "discord_channels", "İzinli kanal kimlikleri", values=True)
         self.buttons(discord, [("Developer Portal", lambda: core.brave_open("https://discord.com/developers/applications")),
@@ -97,6 +109,22 @@ class ConnectionsPanel(QDialog):
         mobile = self.group(box, "REI Android uygulaması",
             "İlk sürüm USB üzerinden bilgisayardaki Rei’ye bağlanır. Eşleştirme kodu 5 dakika geçerlidir. Gönderme ve bilgisayar işlemlerinde mevcut onaylar korunur. Bildirimler yalnızca başlattığın görevin sonucu veya hatası için gelir.")
         self.buttons(mobile, [("Android eşleştirme kodu oluştur", self.pair_mobile)])
+        wireless = self.group(box, "Android · güvenli kablosuz bağlantı",
+            "Telefon ve PC aynı özel ağda veya kendi VPN ağında olmalı. Bağlantı TLS ve sertifika eşleştirmesi kullanır. "
+            "Windows güvenlik duvarı veya modem ayarları otomatik değiştirilmez. Telefona aşağıdaki adresi ve sertifika özetini gir, sonra 6 haneli kodla eşleştir.")
+        self.wireless_address = QComboBox()
+        import rei_wireless
+        self.wireless_address.addItems(rei_wireless.addresses())
+        selected = self.config.get("wireless_address", "")
+        if selected:
+            self.wireless_address.setCurrentText(selected)
+        wireless.addRow("Bilgisayarın özel ağ adresi", self.wireless_address)
+        self.wireless_info = QLineEdit()
+        self.wireless_info.setReadOnly(True)
+        wireless.addRow("Adres / sertifika", self.wireless_info)
+        self.buttons(wireless, [("Kablosuz bağlantıyı aç", self.start_wireless),
+                               ("Kablosuz bağlantıyı kapat", self.stop_wireless),
+                               ("Bağlantı bilgilerini göster", self.show_wireless)])
         box.addStretch()
         self.status = QLabel("Hazır. Alanlar boşsa henüz bağlantı kurulmamış olabilir.")
         self.status.setWordWrap(True)
@@ -135,6 +163,9 @@ class ConnectionsPanel(QDialog):
 
     def save(self):
         changes = {}
+        for key, field in (("telegram_incoming", self.telegram_incoming), ("discord_incoming", self.discord_incoming)):
+            if field.isChecked() != bool(self.config.get(key)):
+                changes[key] = field.isChecked()
         if self.phone_enabled.isChecked() != bool(self.config.get("phone_enabled")):
             changes["phone_enabled"] = self.phone_enabled.isChecked()
         for key, (field, secret, values) in self.fields.items():
@@ -144,7 +175,7 @@ class ConnectionsPanel(QDialog):
             parsed = [v.strip() for v in value.split(",") if v.strip()] if values else value
             if parsed != self.config.get(key, [] if values else ""):
                 changes[key] = parsed
-        for key in ("telegram_chats", "discord_channels"):
+        for key in ("telegram_chats", "discord_channels", "discord_users"):
             for value in changes.get(key, self.config.get(key, [])):
                 core.numeric_id(value)
         core.update_config(changes)
@@ -158,6 +189,32 @@ class ConnectionsPanel(QDialog):
                 field.setText(", ".join(stored) if isinstance(stored, list) else str(stored))
         self.phone_enabled.setChecked(bool(self.config.get("phone_enabled")))
         self.status.setText("Ayarlar şifreli kaydedildi. Bağlantıyı test ederek doğrula.")
+
+    def start_wireless(self):
+        address = self.wireless_address.currentText()
+        if QMessageBox.question(self, "Kablosuz telefon erişimi", "REI, " + address +
+            " adresinde sertifikalı telefon bağlantısını açacak. Telefon eşleştirme ve mevcut işlem onayları korunur. Açılsın mı?") != QMessageBox.Yes:
+            return
+        def enable(cancel):
+            import rei_wireless
+            result = rei_wireless.start(address)
+            core.update_config({"wireless_enabled": True, "wireless_address": address, "companion_enabled": True})
+            return result
+        self.run_job(enable)
+
+    def stop_wireless(self):
+        def disable(cancel):
+            import rei_wireless
+            rei_wireless.stop()
+            core.update_config({"wireless_enabled": False})
+            return {"wireless_enabled": False}
+        self.run_job(disable)
+
+    def show_wireless(self):
+        import rei_wireless
+        state = rei_wireless.status()
+        self.wireless_info.setText(state.get("url", "Kapalı") + "  " + state.get("certificate_sha256", ""))
+        self.status.setText("Telefonda Bağlantı bölümüne adresi ve sertifika özetini gir. Sertifika özeti gizli anahtar değildir.")
 
     def save_clicked(self):
         try:

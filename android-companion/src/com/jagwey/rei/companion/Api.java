@@ -15,10 +15,48 @@ import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.X509TrustManager;
+import javax.net.ssl.TrustManager;
+import java.security.MessageDigest;
+import java.security.cert.X509Certificate;
 import org.json.JSONObject;
 
 final class Api {
     static final String BASE = "http://127.0.0.1:43901";
+    static String base(Context context){return context.getSharedPreferences("rei",0).getString("server_url",BASE);}
+    static void configure(Context context,String address,String fingerprint) throws Exception {
+        if(address.isEmpty())address=BASE;
+        URL url=new URL(address);
+        boolean usb=address.equals(BASE);
+        String pin=fingerprint.replace(":","").replace(" ","").toLowerCase(java.util.Locale.ROOT);
+        if(!usb&&(!url.getProtocol().equals("https")||url.getUserInfo()!=null||!url.getPath().isEmpty()||url.getQuery()!=null||url.getRef()!=null||!pin.matches("[0-9a-f]{64}")))
+            throw new Exception("HTTPS adresi ve 64 karakterlik sertifika özeti gerekli.");
+        SharedPreferences pref=context.getSharedPreferences("rei",0);
+        SharedPreferences.Editor edit=pref.edit().putString("server_url",address).putString("server_pin",usb?"":pin);
+        if(!base(context).equals(address))edit.remove("token").remove("iv").remove("active_job").remove("server_session");
+        edit.apply();
+    }
+    static void pin(Context context,HttpsURLConnection connection) throws Exception {
+        final String expected=context.getSharedPreferences("rei",0).getString("server_pin","");
+        if(!expected.matches("[0-9a-f]{64}"))throw new Exception("Sertifika özeti gerekli.");
+        X509TrustManager manager=new X509TrustManager(){
+            public X509Certificate[] getAcceptedIssuers(){return new X509Certificate[0];}
+            public void checkClientTrusted(X509Certificate[] chain,String auth) throws java.security.cert.CertificateException {throw new java.security.cert.CertificateException("Not a client verifier");}
+            public void checkServerTrusted(X509Certificate[] chain,String auth) throws java.security.cert.CertificateException {
+                try {if(chain==null||chain.length==0)throw new Exception();chain[0].checkValidity();
+                    byte[] digest=MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded());StringBuilder hex=new StringBuilder();
+                    for(byte b:digest)hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+                    if(!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),hex.toString().getBytes(StandardCharsets.US_ASCII)))throw new Exception();
+                }catch(Exception e){throw new java.security.cert.CertificateException("REI sertifikası eşleşmiyor.");}
+            }
+        };
+        SSLContext ssl=SSLContext.getInstance("TLS");ssl.init(null,new TrustManager[]{manager},null);
+        connection.setSSLSocketFactory(ssl.getSocketFactory());
+        // Host identity is the exact per-install public key certificate pin above.
+        connection.setHostnameVerifier((host,session)->true);
+    }
     static class ApiError extends Exception {
         final int status;
         ApiError(int status,String message){super(message);this.status=status;}
@@ -58,7 +96,10 @@ final class Api {
         return new String(cipher.doFinal(Base64.decode(encrypted,Base64.NO_WRAP)),StandardCharsets.UTF_8);
     }
     static JSONObject request(Context context, String path, JSONObject body, boolean pairing) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(BASE + path).openConnection();
+        String endpoint=base(context);
+        if(!endpoint.equals(BASE)&&!endpoint.startsWith("https://"))throw new Exception("Güvensiz sunucu adresi.");
+        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint + path).openConnection();
+        if(connection instanceof HttpsURLConnection)pin(context,(HttpsURLConnection)connection);
         connection.setConnectTimeout(3500); connection.setReadTimeout(9000); connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Accept", "application/json");
         if (!pairing) {

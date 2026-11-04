@@ -537,6 +537,16 @@ class PluginManager:
             ]
 
     def _load_single_plugin(self, plugin: PluginInfo, context: PluginContext) -> PluginInfo:
+        if getattr(sys, "frozen", False) and plugin.name == "REI Hesap ve Telefon Bağlantıları":
+            from core.resource_manager import ResourceManager
+            bundled = Path(ResourceManager.get_bundle_path("resources/rei_connections/rei_connections_core.py"))
+            if bundled.is_file():
+                # This legacy optional plugin is now bundled. Preserve its archive and
+                # account data while preventing two bridge/confirmation owners.
+                plugin.enabled = False
+                plugin.loaded = False
+                plugin.error = "Bu özellik artık dahili: Yönetim merkezi → Hesaplar ve telefon. Eski eklenti dosyası korundu."
+                return plugin
         approved_digest = self._approve_plugin_load(plugin, context)
         if approved_digest is None:
             raise RuntimeError(_("플러그인 로드가 거부되었습니다."))

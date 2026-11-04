@@ -158,6 +158,8 @@ class AICommand(FastPathMixin, BaseCommand):
             "cancel_scheduled_task":    self._handle_cancel_scheduled_task,
             "list_scheduled_tasks":     self._handle_list_scheduled_tasks,
         }
+        from agent.rei_hub import dispatch
+        table.update(dispatch())
         for name, handler in self._plugin_handlers.items():
             if name not in table:
                 table[name] = handler

@@ -1,4 +1,4 @@
-"""USB-only Android companion bridge. Binds to loopback, never to the LAN."""
+"""Local USB bridge; optional pinned TLS LAN server lives in rei_wireless."""
 from collections import deque
 import hashlib
 import hmac
@@ -184,7 +184,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def safe_origin(self):
-        return not self.headers.get("Origin") and self.headers.get("Host") in {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+        hosts = getattr(self.server, "allowed_hosts", {f"127.0.0.1:{PORT}", f"localhost:{PORT}"})
+        return not self.headers.get("Origin") and self.headers.get("Host") in hosts
 
     def do_GET(self):
         try:
@@ -194,6 +195,9 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == "/status":
                 return self.reply(200, {"ok": True, "rei_chat_ready": get_runner() is not None,
                                         **core.status(), **model_info()})
+            if parsed.path == "/phone/commands":
+                import rei_device_queue
+                return self.reply(200, {"commands": rei_device_queue.pending()})
             if parsed.path == "/jobs":
                 with _lock:
                     summaries = [{"id": key, "state": value["state"],
@@ -220,7 +224,8 @@ class Handler(BaseHTTPRequestHandler):
             if not self.safe_origin():
                 return self.reply(403, {"error": "İzin verilmeyen kaynak."})
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 8192:
+            limit = 65536 if self.path.startswith("/phone/results/") else 8192
+            if not 0 < size <= limit:
                 return self.reply(413, {"error": "İstek boyutu geçersiz."})
             body = json.loads(self.rfile.read(size))
             if not isinstance(body, dict):
@@ -229,6 +234,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, {"token": pair(body.get("code", ""))})
             if not authorized(self.headers.get("Authorization", "")):
                 return self.reply(401, {"error": "Eşleştirme gerekli."})
+            if self.path.startswith("/phone/results/"):
+                import rei_device_queue
+                return self.reply(200, rei_device_queue.result(self.path[15:], body))
             if self.path.startswith("/approvals/"):
                 accepted = answer_approval(self.path[11:], body.get("approved") is True)
                 return self.reply(200 if accepted else 409, {"accepted": accepted})
