@@ -30,7 +30,7 @@ class MascotAtlasTests(unittest.TestCase):
 
     def test_five_unique_groups_and_compatibility_behaviors(self):
         tokens=self.spec.tokens('atlas.png')
-        self.assertEqual(len(tokens),16)
+        self.assertEqual(len(tokens),20)
         self.assertEqual(len({token for name in self.spec.animations for token in tokens[name]}),20)
         self.assertNotEqual(tokens['climb'],tokens['walk'])
         self.assertNotEqual(tokens['fall'],tokens['walk'])
