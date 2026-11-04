@@ -281,22 +281,38 @@ def scrollbar_thin_style() -> str:
 """
 
 INPUT_STYLE = f"""
-    QLineEdit {{ border: 1px solid {COLOR_BORDER_INPUT}; border-radius: {RADIUS_XS};
-                 padding: 0 10px; background: {COLOR_BG_INPUT}; height: 30px; color: {COLOR_TEXT_PRIMARY}; }}
-    QLineEdit:focus {{ border: 1px solid {COLOR_PRIMARY}; background: {COLOR_BG_WHITE}; }}
+    QDialog, QTabWidget, QScrollArea, QWidget {{ background: {COLOR_BG_MAIN}; color: {COLOR_TEXT_PRIMARY}; font-family: '{FONT_KO}'; }}
+    QGroupBox {{ border: 1px solid {COLOR_BORDER_CARD}; border-radius: {RADIUS_MD}; margin-top: 14px; padding: 18px 12px 12px; background: {COLOR_BG_PANEL}; }}
+    QGroupBox::title {{ subcontrol-origin: margin; left: 14px; padding: 0 8px; color: {COLOR_PRIMARY}; font-weight: 700; }}
+    QLineEdit, QTextEdit, QComboBox, QSpinBox {{ border: 1px solid {COLOR_BORDER_INPUT}; border-radius: {RADIUS_SM}; padding: 8px 10px; min-height: 30px; background: {COLOR_BG_INPUT}; color: {COLOR_TEXT_PRIMARY}; selection-background-color: {COLOR_PRIMARY_DARK}; }}
+    QLineEdit:focus, QTextEdit:focus, QComboBox:focus, QSpinBox:focus {{ border: 1px solid {COLOR_PRIMARY}; background: {COLOR_BG_WHITE}; }}
+    QPushButton {{ border: 1px solid {COLOR_BORDER_INPUT}; border-radius: {RADIUS_SM}; padding: 8px 16px; min-height: 28px; background: {COLOR_BG_INPUT}; color: {COLOR_TEXT_PRIMARY}; }}
+    QPushButton:hover {{ border-color: {COLOR_PRIMARY}; background: {COLOR_BG_WHITE}; }}
+    QPushButton:pressed {{ background: {COLOR_PRIMARY_DARK}; color: white; }}
+    QCheckBox {{ spacing: 8px; color: {COLOR_TEXT_SECONDARY}; padding: 4px 0; }}
+    QCheckBox::indicator {{ width: 16px; height: 16px; border: 1px solid {COLOR_BORDER_INPUT}; border-radius: 5px; background: {COLOR_BG_INPUT}; }}
+    QCheckBox::indicator:checked {{ background: {COLOR_PRIMARY}; border-color: {COLOR_PRIMARY}; }}
 """
 
 CHAT_INPUT_STYLE = f"""
-    QLineEdit {{ border: 1px solid {COLOR_BORDER_INPUT}; border-radius: 18px;
-                 padding: 0 15px; background: {COLOR_BG_INPUT}; color: {COLOR_TEXT_PRIMARY}; }}
-    QLineEdit:focus {{ border: 1px solid {COLOR_PRIMARY}; background: {COLOR_BG_WHITE}; }}
+    QDialog, QTabWidget, QScrollArea, QWidget {{ background: {COLOR_BG_MAIN}; color: {COLOR_TEXT_PRIMARY}; font-family: '{FONT_KO}'; }}
+    QGroupBox {{ border: 1px solid {COLOR_BORDER_CARD}; border-radius: {RADIUS_MD}; margin-top: 14px; padding: 18px 12px 12px; background: {COLOR_BG_PANEL}; }}
+    QGroupBox::title {{ subcontrol-origin: margin; left: 14px; padding: 0 8px; color: {COLOR_PRIMARY}; font-weight: 700; }}
+    QLineEdit, QTextEdit, QComboBox, QSpinBox {{ border: 1px solid {COLOR_BORDER_INPUT}; border-radius: {RADIUS_SM}; padding: 8px 10px; min-height: 30px; background: {COLOR_BG_INPUT}; color: {COLOR_TEXT_PRIMARY}; selection-background-color: {COLOR_PRIMARY_DARK}; }}
+    QLineEdit:focus, QTextEdit:focus, QComboBox:focus, QSpinBox:focus {{ border: 1px solid {COLOR_PRIMARY}; background: {COLOR_BG_WHITE}; }}
+    QPushButton {{ border: 1px solid {COLOR_BORDER_INPUT}; border-radius: {RADIUS_SM}; padding: 8px 16px; min-height: 28px; background: {COLOR_BG_INPUT}; color: {COLOR_TEXT_PRIMARY}; }}
+    QPushButton:hover {{ border-color: {COLOR_PRIMARY}; background: {COLOR_BG_WHITE}; }}
+    QPushButton:pressed {{ background: {COLOR_PRIMARY_DARK}; color: white; }}
+    QCheckBox {{ spacing: 8px; color: {COLOR_TEXT_SECONDARY}; padding: 4px 0; }}
+    QCheckBox::indicator {{ width: 16px; height: 16px; border: 1px solid {COLOR_BORDER_INPUT}; border-radius: 5px; background: {COLOR_BG_INPUT}; }}
+    QCheckBox::indicator:checked {{ background: {COLOR_PRIMARY}; border-color: {COLOR_PRIMARY}; }}
 """
 
 TAB_STYLE = f"""
     QTabWidget::pane {{ border: none; }}
     QTabBar::tab {{ font-family: '{FONT_KO}'; font-size: {FONT_SIZE_NORMAL}pt;
-                    padding: 8px 18px; color: {COLOR_MUTED}; }}
-    QTabBar::tab:selected {{ color: {COLOR_PRIMARY};
+                    padding: 10px 18px; margin-right: 4px; color: {COLOR_MUTED}; border-radius: 8px; }}
+    QTabBar::tab:selected {{ color: {COLOR_PRIMARY}; background: {COLOR_BG_PANEL};
                              border-bottom: 2px solid {COLOR_PRIMARY}; }}
 """
 
