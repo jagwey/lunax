@@ -12,7 +12,7 @@
 
 # REI
 
-## 1.2.0 · tek yönetim merkezi
+## 1.2.1 · daha akıcı HUD ve native el kontrolü
 
 **Yönetim merkezi** düğmesi: kodlama ajanları/projeler, görev kuyruğu ve iptal,
 hesap/telefon kurulum yerleri, kullanım sınırları, kaynak ölçümü, hafıza ve acil durdurma.
@@ -55,7 +55,7 @@ Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü s�
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
 açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
 
-Windows sürümü [v1.2.0](https://github.com/jagwey/rei/releases/tag/v1.2.0), Android sürümü
+Windows sürümü [v1.2.1](https://github.com/jagwey/rei/releases/tag/v1.2.0), Android sürümü
 [1.1.0](https://github.com/jagwey/rei/releases/tag/android-v1.1.0).
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu masaüstünde bulunur.
 Kamera ve el hareketlerinin gerçek donanımdaki davranışı cihazına göre ayrıca doğrulanmalıdır.
