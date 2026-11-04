@@ -2,6 +2,7 @@
 import json
 import re
 import threading
+import time
 
 from PySide6.QtCore import QThread, Signal, Qt
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFileDialog, QFormLayout,
@@ -97,6 +98,7 @@ class ConnectionsPanel(QDialog):
         whatsapp = self.group(box, "WhatsApp · kişisel hesap",
             "WhatsApp Web'i aç ve telefonundan Bağlı cihazlar ile QR kodunu okut. Rei sohbet taslağını açabilir; gönderme onayı WhatsApp'ta kalır. Business API ve ücretli mesaj hizmeti açılmaz.")
         self.buttons(whatsapp, [("WhatsApp Web'i eşleştir", lambda: core.brave_open("https://web.whatsapp.com/"))])
+        self.buttons(whatsapp, [("REI denetimli WhatsApp oturumu aç", self.open_whatsapp_agent)])
 
         phone = self.group(box, "Android telefon · USB",
             "Telefonu veri kablosuyla bağla. USB hata ayıklama ve bilgisayar güven onayını telefonda kendin ver. Ekran görme, dokunma, uygulama açma ve ortak depolamada dosya aktarımı desteklenir. Android'in kilitleri ve özel uygulama verileri korunur; sınırsız/root erişimi verilmez.")
@@ -166,6 +168,8 @@ class ConnectionsPanel(QDialog):
         for key, field in (("telegram_incoming", self.telegram_incoming), ("discord_incoming", self.discord_incoming)):
             if field.isChecked() != bool(self.config.get(key)):
                 changes[key] = field.isChecked()
+                if field.isChecked():
+                    changes[key.replace("incoming", "accept_after")] = int(time.time())
         if self.phone_enabled.isChecked() != bool(self.config.get("phone_enabled")):
             changes["phone_enabled"] = self.phone_enabled.isChecked()
         for key, (field, secret, values) in self.fields.items():
@@ -201,6 +205,15 @@ class ConnectionsPanel(QDialog):
             core.update_config({"wireless_enabled": True, "wireless_address": address, "companion_enabled": True})
             return result
         self.run_job(enable)
+
+    def open_whatsapp_agent(self):
+        if not core.computer_access.full_access_enabled():
+            self.status.setText("Önce ana panelde oturumluk bilgisayar erişimini aç.")
+            return
+        def open_session(cancel):
+            from agent.rei_hub import get_hub
+            return get_hub().browser.call({"action": "open", "url": "https://web.whatsapp.com/"})
+        self.run_job(open_session)
 
     def stop_wireless(self):
         def disable(cancel):

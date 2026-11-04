@@ -37,7 +37,7 @@ public class MonitorService extends Service {
             JSONObject event=events.getJSONObject(i);String kind=event.optString("kind");
             if(kind.equals("completed")||kind.equals("failed")||kind.equals("approval_required")||kind.startsWith("agent_")){
                 Notification notification=new Notification.Builder(this,"rei_important").setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setContentTitle(kind.equals("failed")?"REI · görev hatası":kind.equals("approval_required")?"REI · onayın gerekiyor":"REI · yanıt hazır").setContentText(event.optString("text"))
+                    .setContentTitle(kind.equals("failed")||kind.equals("agent_failed")||kind.equals("agent_timed_out")||kind.equals("agent_unverified")?"REI · görevini kontrol et":kind.equals("approval_required")?"REI · onayın gerekiyor":"REI · görev bilgisi hazır").setContentText(event.optString("text"))
                     .setContentIntent(open()).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build();
                 getSystemService(NotificationManager.class).notify((int)(100+event.optLong("id")),notification);
             }

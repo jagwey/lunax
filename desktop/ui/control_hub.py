@@ -93,10 +93,14 @@ class ControlHub(QDialog):
         self.button(row, "Çalışma klasörünü aç", self.open_workspace)
         box.addLayout(row)
         self.jobs = QListWidget()
+        self.jobs.addItem("Henüz görev yok. Bir proje seçip görevini sıraya alabilirsin.")
+        self.jobs.setMaximumHeight(125)
         self.jobs.currentRowChanged.connect(self.show_job)
         box.addWidget(self.jobs)
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
+        self.output.setPlaceholderText("Bir görev seçtiğinde ajan yanıtı ve çalışma klasörü burada görünür.")
+        self.output.setMinimumHeight(100)
         box.addWidget(self.output)
         self.job_ids = []
 
@@ -161,6 +165,7 @@ class ControlHub(QDialog):
                      "WhatsApp · ayrı Web oturumu", "Android · USB veya sertifikalı kablosuz bağlantı"):
             box.addWidget(QLabel(text))
         self.button(box, "Hesap ve telefon bağlantılarını aç", self.connections)
+        self.button(box, "Google / model / ses bağlantı ayarları", self.open_settings)
         self.button(box, "Brave otomasyon oturumunu aç", self.open_browser)
         self.button(box, "Brave otomasyon oturumunu kapat", self.close_browser)
         box.addWidget(QLabel("Hesap bağlamak isteğe bağlıdır. Yeni hesap veya ücretli abonelik otomatik açılmaz."))
@@ -171,6 +176,15 @@ class ControlHub(QDialog):
             connection_module("rei_connections_ui").show_panel()
         except Exception:
             self.note.setText("Bağlantı bileşeni yüklenemedi; güncel Windows paketini kontrol et.")
+
+    def open_settings(self):
+        parent = self.parent()
+        if parent is not None and callable(getattr(parent, "open_settings", None)):
+            parent.open_settings()
+        else:
+            from ui.settings_dialog import SettingsDialog
+            dialog = SettingsDialog(self)
+            dialog.exec()
 
     def open_browser(self):
         if not full_access_enabled():

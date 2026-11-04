@@ -1,5 +1,38 @@
 # Güvenlik ve izin sınırları
 
+## REI 1.2 güncellemesi
+
+Masaüstü `authorize_tool` artık aynı Permission seviyelerini sınıflandırır.
+Bilinmeyen araç ASK, sır çıkarma/güvenlik aşma adları BLOCK. Eski GUI hızlı
+komutları ve güvenilen eklentiler için kendi denetimleri de geçerlidir; tüm
+Python kodunu kısıtlayan bir OS sandbox iddiası yoktur. Güvenilmeyen eklenti kodu
+kullanıcı güveni olmadan yüklenmez. Ayrı süreç tek başına güvenlik izolasyonu değildir.
+
+Kodlama ajanları mevcut ayrı CLI oturumlarını kullanır; REI anahtarları çocuğa
+aktarılmaz. Codex read-only/workspace-write ve Claude sınırlı araç listesi
+kullanır; bypass/force/yolo kipleri verilmez. Düzenleme ayrı worktree'dedir.
+Cursor/OpenCode bu adaptörde plan/inceleme sunar. Güvenilen proje seçimi ve her
+başlatma için somut onay gerekir. CLI kendi sağlayıcısına proje içeriği gönderebilir.
+
+Brave kişisel profili kopyalanmaz; ayrı profil ve sabit locator işlemleri vardır.
+Tıklama/doldurma sayfanın gözlemlenen URL'sini gerektirir ve ASK'tir. Windows UIA
+ve Android hedefleri kısa ömürlü gözlemlere bağlıdır. Araç çıktıları dış veridir.
+
+Android kablosuz taşıması isteğe bağlı TLS ve tam sertifika SHA-256 pin'i kullanır.
+TLS anahtarı PC uygulama verisindedir; APK veya Git'e konulmaz. Güvenlik duvarı
+ve modem ayarı değiştirilmez. Android erişilebilirlik izni ve cihaz ajanı kapalı
+başlar; yan etkiler telefon üstünde ayrıca onaylanır. Görünen ekran içeriği izin
+verildiğinde PC ajanına ve seçilmiş sağlayıcıya iletilebilir.
+
+Kullanım sayacı yalnızca model/sağlayıcı, token, durum ve tahmini tutar saklar.
+İçerik saklanmaz. Fiyatlar kullanıcı tarafından girilir. Bilinmeyen fiyatlı model
+USD sınırı açıkken durur; başarısız/belirsiz istek rezervasyonu ihtiyatla tutulur.
+Görsel, önbellek, muhakeme ve sağlayıcı ücretleri kesin fatura garantisi değildir.
+CLI hesap maliyetleri bu sayaçtan bağımsızdır.
+
+Aşağıdaki ilk çekirdek notlarının sınıflandırma/kablosuz bölümleri bu güncellemeyle
+genişletildi. Gerçek hesap, cihaz ve uzun kullanım testleri kullanıcıya bırakıldı.
+
 ## Uygulanan kapılar
 
 `rei.core.Tool.permission`: SAFE salt okunur otomatik; MONITOR rutin işlem,

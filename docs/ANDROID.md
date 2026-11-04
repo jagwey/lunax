@@ -1,4 +1,7 @@
-# REI Android 1.0.0
+# REI Android 1.1.0
+
+Güncel kablosuz bağlantı ve telefon ajanı kurulumu bu belgenin sonundadır.
+Aşağıdaki ilk kurulum adımları USB seçeneği için geçerlidir.
 
 REI Android, bilgisayardaki Rei ajanını telefondan kullanır. İlk kararlı Android sürümünde bilgisayarın açık ve USB bağlantısının etkin olması gerekir. Bağımsız bir telefon modeli veya internet üzerinden uzak erişim içermez.
 
@@ -45,3 +48,28 @@ Windows, JDK 21, Android platform 36 ve build-tools 36.1.0 gerekir. CI özel imz
 ```
 
 Cihaza güncelleme dağıtırken ilk kurulumla aynı imzalama anahtarını `-KeystorePath` ile ver; parola `REI_ANDROID_STORE_PASS` ortam değişkeninden okunur. İmzalama dosyaları, hesap token'ları ve yerel ayarlar repoya eklenmez.
+# Android 1.1 · kablosuz bağlantı ve telefon ajanı
+
+Bilgisayarda Yönetim merkezi → Hesaplar ve telefon → bağlantı panelini aç.
+Kablosuz bölümünde bu bilgisayarın özel ağ adresini seçip bağlantıyı aç.
+Adresi ve sertifika SHA-256 özetini göster. Telefonda Bağlantı bölümüne bu iki
+değeri gir; sonra PC'deki 6 haneli kodla eşleştir. Adres değişince eski eşleştirme
+silinir. TLS sertifikası uyuşmazsa bağlantı reddedilir; düz HTTP yalnızca USB
+loopback adresinde kullanılabilir. PC açık olmalı. Güvenlik duvarı/modem/VPN
+ayarları uygulama tarafından değiştirilmez. USB hâlâ desteklenir.
+
+Telefon ajanı başlangıçta kapalıdır. Telefonda “Telefon ajanı izinlerini ayarla”
+düğmesinin açıklamasını inceleyip Android Erişilebilirlik ayarından hizmeti aç.
+REI ekran denetimlerini okuyabilir; şifre/edit alan değerleri gözleme eklenmez.
+Dokunma, yazma ve uygulama açma gibi işlemler telefonda ayrıca gösterilip onaylanır.
+Ekran değişirse veya gözlem eskirse işlem reddedilir; otomatik tekrar yapılmaz.
+İstediğinde uygulamadaki kapat düğmesi ve Android ayarından izni geri alabilirsin.
+Bu, Android kilitlerini aşma, SMS/özel veritabanı okuma veya root erişimi değildir.
+
+PC aracı `rei_phone_agent`: önce `observe`, sonra sonuçtaki snapshot/node.
+Komut yanıtları süreli kuyruktadır; command_id ile sonucu sorgula. Telefon
+kapalı/izin kapalı olduğunda görev başarı diye raporlanmaz.
+
+Aşağıdaki 1.0 kurulum notlarının USB'ye özgü sınırları 1.1'de isteğe bağlı TLS
+taşımasıyla genişletilmiştir. Android 1.1 aynı paket ve imzayla güncellenir.
+

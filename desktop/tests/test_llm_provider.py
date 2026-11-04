@@ -1285,7 +1285,9 @@ class LLMProviderTests(unittest.TestCase):
         )[0]
         other_names = {tool["function"]["name"] for tool in other}
 
-        self.assertEqual(other_names, {"get_current_time", "plugin_unscoped"})
+        from agent.rei_hub import schemas
+        builtin_names = {tool["function"]["name"] for tool in schemas()}
+        self.assertEqual(other_names, {"get_current_time", "plugin_unscoped"} | builtin_names)
 
     def test_anthropic_tool_request_uses_selected_tools_and_estimated_budget(self):
         provider = LLMProvider(provider="anthropic", model="test")
@@ -1546,7 +1548,7 @@ class LLMClientTimeoutTests(unittest.TestCase):
             self.provider._make_client("openai", "test-key")
 
         options = client_factory.call_args.kwargs
-        self.assertIsInstance(options["timeout"], httpx.Timeout)
+        # SDK-native Timeout may use httpx or httpx2, depending on installed SDK.
         self.assertEqual(options["timeout"].read, 37.0)
         self.assertEqual(options["timeout"].connect, 5.0)
         self.assertEqual(options["max_retries"], 1)
@@ -1560,7 +1562,7 @@ class LLMClientTimeoutTests(unittest.TestCase):
             self.provider._make_client("anthropic", "test-key", role="planner")
 
         options = client_factory.call_args.kwargs
-        self.assertIsInstance(options["timeout"], httpx.Timeout)
+        # Preserve the configured values without requiring a different SDK's type.
         self.assertEqual(options["timeout"].read, 87.0)
         self.assertEqual(options["timeout"].connect, 5.0)
         self.assertEqual(options["max_retries"], 1)

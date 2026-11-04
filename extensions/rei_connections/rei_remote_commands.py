@@ -1,6 +1,7 @@
 """Opt-in inbound bot commands; allowlisted sender + explicit /rei prefix."""
 import threading
 import time
+from datetime import datetime
 
 import rei_connections_core as core
 
@@ -56,7 +57,8 @@ def poll():
                     chat, sender = message.get("chat", {}), message.get("from", {})
                     target = str(chat.get("id", ""))
                     if (chat.get("type") == "private" and str(sender.get("id")) == target
-                            and target in config.get("telegram_chats", []) and message.get("date", 0) >= _started):
+                            and target in config.get("telegram_chats", [])
+                            and message.get("date", 0) >= max(_started, config.get("telegram_accept_after", 0))):
                         run("telegram", target, str(message.get("text", "")))
             if config.get("discord_incoming") and config.get("discord_token") and config.get("discord_users"):
                 cursors = dict(config.get("discord_cursors", {}))
@@ -69,7 +71,9 @@ def poll():
                         cursors[channel] = str(max(identity, int(cursors.get(channel, 0))))
                         core.update_config({"discord_cursors": cursors})
                         author = message.get("author", {})
-                        if previous and identity > previous and not author.get("bot") and str(author.get("id")) in config.get("discord_users", []):
+                        timestamp = datetime.fromisoformat(message.get("timestamp", "").replace("Z", "+00:00")).timestamp()
+                        if (previous and identity > previous and timestamp >= max(_started, config.get("discord_accept_after", 0))
+                                and not author.get("bot") and str(author.get("id")) in config.get("discord_users", [])):
                             run("discord", channel, str(message.get("content", "")))
         except Exception:
             pass  # Do not log credential-bearing bot request URLs.

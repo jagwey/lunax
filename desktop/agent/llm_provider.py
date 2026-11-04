@@ -167,6 +167,7 @@ class LLMProvider:
             )
             if provider == "anthropic":
                 import anthropic
+                timeout = anthropic.Timeout(self._read_timeout_seconds(provider, role), connect=5.0)
                 from agent.usage_meter import wrap_client
                 return wrap_client(anthropic.Anthropic(
                     api_key=api_key,
@@ -174,7 +175,8 @@ class LLMProvider:
                     max_retries=1,
                 ), provider)
             else:
-                from openai import OpenAI
+                from openai import OpenAI, Timeout
+                timeout = Timeout(self._read_timeout_seconds(provider, role), connect=5.0)
                 kwargs = {"api_key": api_key, "timeout": timeout, "max_retries": 1}
                 if provider == "ollama":
                     kwargs["api_key"] = api_key or "ollama"

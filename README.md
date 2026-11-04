@@ -12,6 +12,28 @@
 
 # REI
 
+## 1.2 geliştirmesi · tek yönetim merkezi
+
+**Yönetim merkezi** düğmesi: kodlama ajanları/projeler, görev kuyruğu ve iptal,
+hesap/telefon kurulum yerleri, kullanım sınırları, kaynak ölçümü, hafıza ve acil durdurma.
+Hesapları daha sonra bağlayabilirsin; anahtarlar sohbetten istenmez.
+
+- Codex/Claude/Cursor/OpenCode mevcut CLI oturumunu kullanır; iki görev paralel
+  yürür. Codex/Claude düzenlemeleri ayrı Git worktree'de kalır, otomatik merge yoktur.
+- Windows UIA ile denetim gözlemi ve hedefli eylemler; ayrı Brave profilinde
+  sekmeler, sayfa/denetim okuma, locator ile tıklama/doldurma. Şifre/çerez okuma yoktur.
+- Günlük token ve tahmini USD sınırı; yalnızca meta veri kaydı. Fiyatları kullanıcı
+  girer; CLI ajan faturaları ayrıca kendi sağlayıcısındadır.
+- Android 1.1: USB veya sertifika eşleştirmeli TLS kablosuz bağlantı. İsteğe bağlı
+  erişilebilirlik ajanı, ekranda gözlemlenmiş hedefler ve telefonda işlem onayı.
+- Telegram/Discord gelen `/rei` komutları isteğe bağlı ve izinli göndericilerle
+  sınırlıdır; başlangıçta kapalıdır. WhatsApp kişisel hesap için Web/taslak desteğidir.
+- Yeni kurulum hafif API-first OpenRouter free profilidir; büyük yerel model
+  yüklenmez. Mevcut sağlayıcı ve hesap ayarları korunur.
+
+Bu sürümün gerçek hesap, cihaz ve uzun kullanım testleri kullanıcıya bırakılmıştır.
+[1.2 notları](docs/RELEASE-1.2.0.md) · [güncel ilerleme](docs/PROGRESS.md).
+
 Güncel geliştirme: [ilerleme](docs/PROGRESS.md) · [mimari](docs/ARCHITECTURE.md) ·
 [altı faz](docs/ROADMAP.md) · [güvenlik](docs/SECURITY.md) ·
 [açık kaynak seçimleri](docs/OPEN_SOURCE_REFERENCES.md).

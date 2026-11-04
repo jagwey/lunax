@@ -39,6 +39,10 @@ class Hub:
 
     def publish(self, kind, text):
         try:
+            states = {"agent_completed": "Ajan yanıt verdi; sonucu inceleyebilirsin.", "agent_failed": "Ajan görevinde hata oluştu.",
+                      "agent_timed_out": "Ajan görevinin süresi doldu.", "agent_cancelled": "Ajan görevi iptal edildi.",
+                      "agent_unverified": "Ajan süreci bitti; görev sonucu doğrulanamadı."}
+            text = states.get(kind, text)
             connection_module("rei_companion_bridge").publish(kind, text)
         except Exception:
             pass
@@ -87,7 +91,7 @@ class Hub:
         return {"cpu_percent": psutil.cpu_percent(), "memory_percent": psutil.virtual_memory().percent,
                 "rei_ram_mb": round(process.memory_info().rss / 1048576, 1),
                 "threads": process.num_threads(), "processes": len(psutil.pids()),
-                "gpu": "ölçülmedi", "sample": "anlık"}
+                "gpu": self.performance.latest.get("gpu", "ölçülmedi") if self.performance.latest.get("gpu") != "" else "ölçülmedi", "sample": "anlık"}
 
     def start_connections(self, resolver):
         self.resolver = resolver

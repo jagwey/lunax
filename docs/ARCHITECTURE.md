@@ -1,5 +1,25 @@
 # Mimari ve güven sınırları
 
+## REI 1.2 bileşenleri
+
+`agent/rei_hub.py` masaüstü ve telefonun ortak lazy servis köküdür;
+`ui/control_hub.py` kurulum/görev/kullanım ekranıdır. Araçlar mevcut AICommand
+dispatch ve LLM şema yoluna eklenir. Bağlantı modülleri Windows paketine dahildir;
+eski aynı adlı bağlantı eklentisi dosyası korunup çift köprü oluşması engellenir.
+
+`rei/agent_jobs.py`: iki işçi, bounded kuyruk/çıktı, yalnızca görev meta verisi,
+ayrı worktree ve CLI protokol sonucu. `rei/usage.py`: SDK create vekili,
+SQLite rezervasyon/ölçüm, içerik saklamadan sınır kontrolü.
+`agent/windows_controls.py` ve `brave_session.py`: tek işçi üzerinde UIA/Selenium
+nesneleri, kısa ömürlü hedef ve sonuç gözlemi. `rei/performance.py`: isteğe bağlı
+yerel CSV örneklemesi; GPU yalnızca varsa nvidia-smi ile.
+
+Android `PhoneAgent` kullanıcı tarafından açılan erişilebilirlik hizmetidir;
+`rei_device_queue.py` süreli komut/sonuçları taşır. `rei_wireless.py` ayrı özel
+arayüzde pinlenmiş TLS sunar; loopback USB yolu korunur. `rei_remote_commands.py`
+yalnızca etkinleştirilmiş, izinli bot komutlarını kabul eder. Hesap kurulumu bu
+turun dışında tutulmuştur. Alt bölümlerdeki ilk tasarım notları tarihsel bağlamdır.
+
 ## Güncel karar — 4 Kasım 2026
 
 Mevcut Ari/PySide6 uygulaması korunur. Yeni bir asistan motoru veya ikinci bir
