@@ -12,7 +12,7 @@
 
 # REI
 
-## 1.2 geliştirmesi · tek yönetim merkezi
+## 1.2.0 · tek yönetim merkezi
 
 **Yönetim merkezi** düğmesi: kodlama ajanları/projeler, görev kuyruğu ve iptal,
 hesap/telefon kurulum yerleri, kullanım sınırları, kaynak ölçümü, hafıza ve acil durdurma.
@@ -34,15 +34,17 @@ Hesapları daha sonra bağlayabilirsin; anahtarlar sohbetten istenmez.
 Bu sürümün gerçek hesap, cihaz ve uzun kullanım testleri kullanıcıya bırakılmıştır.
 [1.2 notları](docs/RELEASE-1.2.0.md) · [güncel ilerleme](docs/PROGRESS.md).
 
+![REI yönetim merkezi: ajanlar, projeler, görevler ve hesap kurulumları](docs/assets/rei-control-hub-1.2.png)
+
 Güncel geliştirme: [ilerleme](docs/PROGRESS.md) · [mimari](docs/ARCHITECTURE.md) ·
 [altı faz](docs/ROADMAP.md) · [güvenlik](docs/SECURITY.md) ·
 [açık kaynak seçimleri](docs/OPEN_SOURCE_REFERENCES.md).
 
-Kaynak sürümünde HUD'a şu komutu yazabilirsin:
+HUD'a şu komutu yazabilirsin:
 **“Rei, Brave'i aç, GitHub profilime git ve bilgisayarımdaki REI projesinin klasörünü göster.”**
 Oturumluk Tam bilgisayar erişimi açıkken sabit yerel akış çalışır; model/API
 çağrısı yapmaz. Proje kaynağı bulunamazsa klasör sorulur. Süreç başlatma sonucu
-pencerenin/sayfanın hazır olduğu iddiasıyla sunulmaz. Bu ek henüz kurulu EXE'de değildir.
+pencerenin/sayfanın hazır olduğu iddiasıyla sunulmaz. REI 1.2.0 paketine dahildir.
 
 CLI önizlemesi: `python -m rei quick "Brave'i aç ve GitHub profilime git" --project .`.
 Uygulamak için `--execute`; GitHub sahibi checkout'tan okunamazsa `--github-profile KULLANICI`.
@@ -53,8 +55,8 @@ Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü s�
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
 açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
 
-Windows sürümü [v1.1.14](https://github.com/jagwey/rei/releases/tag/v1.1.14), Android sürümü
-[1.0.0](https://github.com/jagwey/rei/releases/tag/android-v1.0.0).
+Windows sürümü [v1.2.0](https://github.com/jagwey/rei/releases/tag/v1.2.0), Android sürümü
+[1.1.0](https://github.com/jagwey/rei/releases/tag/android-v1.1.0).
 Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu masaüstünde bulunur.
 Kamera ve el hareketlerinin gerçek donanımdaki davranışı cihazına göre ayrıca doğrulanmalıdır.
 
@@ -68,12 +70,14 @@ Kamera ve el hareketlerinin gerçek donanımdaki davranışı cihazına göre ay
 - Bilgisayarda **Dil: Türkçe / Language: English** menü seçenekleri ve ayarlarda Türkçe/English seçimi.
 - Google Tasks/Kişiler okuma, Spotify PKCE bağlantısı, Telegram/Discord bot araçları, WhatsApp Web ve onaylı Android USB araçları.
 
-İlk Android sürümü için bilgisayarın ve Rei'nin açık olması, yetkilendirilmiş USB bağlantısı gerekir.
+Android için bilgisayarın ve Rei'nin açık olması gerekir. Yetkili USB bağlantısı veya
+sertifika özetiyle eşleştirilmiş özel ağ/VPN üzerinden TLS kullanılabilir.
 API anahtarları bilgisayarda kalır; telefona veya GitHub'a kopyalanmaz. Hesap bağlantıları ayrıca kurulmalıdır;
 uygulamayı yüklemek tüm hesaplara kendiliğinden erişim vermez. Gemini API veya ücretli servis etkinleştirilmez.
 
-**Kurulum:** [Android sürümündeki](https://github.com/jagwey/rei/releases/tag/android-v1.0.0) APK'yı
-telefona, `REI-connections.zip` eklentisini bilgisayarda `%APPDATA%/REI/plugins/` içine kur.
+**Kurulum:** Windows 1.2.0 kurulum paketini bilgisayara, [Android sürümündeki](https://github.com/jagwey/rei/releases/tag/android-v1.1.0) APK'yı
+telefona kur. Bağlantılar Windows paketine dahildir; ayrıca eklenti yüklemek gerekmez.
+Yönetim merkezi → Hesaplar ve telefon bölümünden eşleştirmeyi aç.
 [Eşleştirme, bildirimler, güncellemeler ve derleme](docs/ANDROID.md) ·
 [Hesap bağlantıları ve desteklenen izinler](extensions/rei_connections/README.md).
 Android sürümleri ayrı `android-vX.Y.Z` etiketlerini kullanır; Windows güncelleme kanalı ayrı kalır.

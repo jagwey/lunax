@@ -41,14 +41,19 @@ kontrolü başarılı. İlk Android 1.1.0 derlemesi başarılı; son kaynakla te
 derlenerek paketlenecek. Hesap ve donanım uçtan uca testleri yapılmadı.
 
 Kaynak commitleri: `ba1de0f`, SDK/kurulum düzeltmesi `d34a239`, Android onay
-yenilemesi `20785ab`. Windows installer kaynağı `d34a239721b3274c1fb24ff3459df98d96737e5b`;
-derleme [41881762744](https://github.com/jagwey/rei/actions/runs/41881762744).
+yenilemesi `20785ab`, arka plan kontrolü `8c8063c`, CLI keşfi `dcf078d`, Android
+ağ izni/planlama hata yönetimi `112ff12`. Windows installer kaynağı
+`dcf078d4ca46cdd5318e0576f5ca1386b42485a0`;
+derleme [41884332312](https://github.com/jagwey/rei/actions/runs/41884332312) başarılı.
 Core ve Android kaynak akışları bu commitlerde başarılı. Android son sürümde
 JobScheduler ile yaklaşık 15 dakikalık arka plan bildirim kontrolü de eklendi;
 kesintisiz/anlık teslim garantisi yoktur. Son APK yeniden derlendi.
 
-Devam: Windows installer yayını ve Android 1.1.0 release. Son kullanıcı testi
-tamamlandı denmez; gerçek hesap bağlantıları bu turda yapılmaz.
+Windows paket derleme/açılış kontrolü ve Core/Android kaynak akışları başarılı.
+Android 1.1.0 bağlı telefona veriyi silmeden güncelleme olarak yüklendi; sürüm
+doğrulandı. Release'ler: [Windows 1.2.0](https://github.com/jagwey/rei/releases/tag/v1.2.0)
+ve [Android 1.1.0](https://github.com/jagwey/rei/releases/tag/android-v1.1.0).
+Son kullanıcı testi tamamlandı denmez; gerçek hesap bağlantıları bu turda yapılmadı.
 
 ## Önceki kayıt — PROJECT REI / Faz 1
 
