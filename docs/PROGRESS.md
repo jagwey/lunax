@@ -55,6 +55,14 @@ doğrulandı. Release'ler: [Windows 1.2.0](https://github.com/jagwey/rei/release
 ve [Android 1.1.0](https://github.com/jagwey/rei/releases/tag/android-v1.1.0).
 Son kullanıcı testi tamamlandı denmez; gerçek hesap bağlantıları bu turda yapılmadı.
 
+Yayın [41886027073](https://github.com/jagwey/rei/actions/runs/41886027073) başarılı;
+Windows latest `v1.2.0`, Android `android-v1.1.0`, ikisi de taslak/önizleme değil.
+İndirilen installer ve APK SHA-256 değerleri release metadata ile doğrulandı.
+Yerel PC kurulumu açık REI.exe dosyasına erişim engeliyle (Inno exit 5) geri
+alındı; **bilgisayarda hâlâ 1.1.14**, telefonda **1.1.0** var. Eski REI tamamen
+kapatılıp indirilen 1.2.0 installer çalıştırılmalı. Hesap ayarları değiştirilmedi.
+[Son test devir kılavuzu](TEST_HANDOFF.md) hazır; gerçek kullanım doğrulaması bekleniyor.
+
 ## Önceki kayıt — PROJECT REI / Faz 1
 
 Başlangıç: `main`, `1b50b5b`; Windows 1.1.14 ve Android 1.0.0 zaten yayımlı.
