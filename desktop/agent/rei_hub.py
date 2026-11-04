@@ -51,7 +51,9 @@ class Hub:
     def agents(self):
         with self.lock:
             if self._agents is None:
-                self._agents = AgentJobs(self.root / "agents", self.publish)
+                from core.config_manager import ConfigManager
+                self._agents = AgentJobs(self.root / "agents", self.publish,
+                                         lambda: ConfigManager.get("rei_agent_paths", {}))
             return self._agents
 
     @property
@@ -82,8 +84,9 @@ class Hub:
         return {"job_id": identity, "state": "queued", "verified_task_success": False}
 
     def agent_status(self, args):
+        from core.config_manager import ConfigManager
         return self.agents.detail(args["job_id"]) if args.get("job_id") else {
-            "agents": discover(), "jobs": self.agents.list()}
+            "agents": discover(ConfigManager.get("rei_agent_paths", {})), "jobs": self.agents.list()}
 
     def system(self, args):
         import psutil

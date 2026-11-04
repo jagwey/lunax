@@ -82,6 +82,7 @@ class ControlHub(QDialog):
         form.addRow("Proje", self.project)
         form.addRow("Görev türü", self.mode)
         box.addLayout(form)
+        self.button(box, "Seçili ajanın program dosyasını göster", self.choose_agent)
         self.button(box, "Proje klasörü ekle", self.add_project)
         self.prompt = QPlainTextEdit()
         self.prompt.setPlaceholderText("Örnek: Bu projedeki hata nedenini incele ve düzeltme öner.")
@@ -114,6 +115,15 @@ class ControlHub(QDialog):
                 ConfigManager.set_value("rei_agent_projects", values)
                 self.project.addItem(folder)
             self.project.setCurrentText(folder)
+
+    def choose_agent(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Ajanın doğrudan çalıştırılabilir dosyasını seç", "", "Program (*.exe)")
+        if path:
+            values = dict(ConfigManager.get("rei_agent_paths", {}))
+            values[self.provider.currentData()] = str(Path(path).resolve())
+            ConfigManager.set_value("rei_agent_paths", values)
+            self.note.setText("Program yolu kaydedildi. Bu işlem hesap girişi yapmaz.")
+            self.refresh()
 
     def submit(self):
         if not full_access_enabled():
@@ -340,7 +350,7 @@ class ControlHub(QDialog):
 
     def refresh(self):
         names = {"codex": "Codex", "claude": "Claude", "cursor": "Cursor", "opencode": "OpenCode"}
-        self.agents_label.setText(" · ".join(names[k] + (": kurulu · giriş ayrı" if v["available"] else ": kurulum gerekli") for k, v in discover().items()))
+        self.agents_label.setText(" · ".join(names[k] + (": kurulu · giriş ayrı" if v["available"] else ": kurulum gerekli") for k, v in discover(ConfigManager.get("rei_agent_paths", {})).items()))
         if self.hub._agents is not None:
             jobs = self.hub.agents.list()
             selected = self.jobs.currentRow()

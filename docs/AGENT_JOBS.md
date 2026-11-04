@@ -2,6 +2,9 @@
 
 Yönetim merkezi → Ajanlar ve projeler → Proje klasörü ekle. CLI kurulumu ve
 girişi ayrı yapılır; “kurulu” etiketi girişin doğrulandığı anlamına gelmez.
+PATH dışında kurulan Codex/Claude için bilinen kullanıcı klasörleri de taranır.
+Bulunamayan ajanı “program dosyasını göster” düğmesiyle seçebilirsin; bu işlem
+hesap bağlamaz ve başka bir ajana sessiz geçiş yapmaz.
 Görev, proje ve kip gösterilerek başlatılır; sağlayıcının kendi kullanım koşulları
 geçerlidir. Aynı anda iki görev çalışır; kuyruk en fazla sekiz aktif/bekleyen iştir.
 

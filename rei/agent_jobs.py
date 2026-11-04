@@ -22,13 +22,27 @@ def redact(text):
     return re.sub(r"\b(?:sk-|gsk_|AIza)[A-Za-z0-9_\-]{16,}", "[gizli]", text)
 
 
-def discover():
+def discover(paths=None):
     names = {"codex": ("codex.exe", "codex"), "claude": ("claude.exe", "claude"),
              "cursor": ("agent.exe", "cursor-agent.exe", "agent", "cursor-agent"),
              "opencode": ("opencode.exe", "opencode")}
     result = {}
     for provider, candidates in names.items():
-        path = next((shutil.which(n) for n in candidates if shutil.which(n)), None)
+        selected = (paths or {}).get(provider, "")
+        path = str(Path(selected).expanduser().resolve()) if selected and Path(selected).expanduser().is_file() else None
+        if not path:
+            path = next((shutil.which(n) for n in candidates if shutil.which(n)), None)
+        if not path:
+            home = Path.home()
+            local = Path(os.environ.get("LOCALAPPDATA", str(home / "AppData/Local")))
+            fallbacks = {
+                "claude": [home / ".local/bin/claude.exe"],
+                "codex": sorted((local / "OpenAI/Codex/bin").glob("*/codex.exe"),
+                                key=lambda p: p.stat().st_mtime, reverse=True),
+                "cursor": [home / ".local/bin/agent.exe", home / ".local/bin/cursor-agent.exe"],
+                "opencode": [home / ".opencode/bin/opencode.exe", home / ".local/bin/opencode.exe"],
+            }
+            path = next((str(p) for p in fallbacks[provider] if p.is_file()), None)
         result[provider] = {"available": bool(path and Path(path).suffix.lower() not in {".cmd", ".bat", ".ps1"}),
                             "path": path or ""}
     return result
@@ -71,8 +85,9 @@ class Job:
 
 
 class AgentJobs:
-    def __init__(self, root: Path, notify=lambda *args: None):
+    def __init__(self, root: Path, notify=lambda *args: None, executable_paths=lambda: {}):
         self.root, self.notify = root, notify
+        self.executable_paths = executable_paths
         root.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
         self.jobs = {}
@@ -101,7 +116,7 @@ class AgentJobs:
         project = Path(project).resolve(strict=True)
         if not project.is_dir() or not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 16000:
             raise ValueError("Proje veya görev geçersiz")
-        available = discover().get(provider, {})
+        available = discover(self.executable_paths()).get(provider, {})
         if not available.get("available"):
             raise ValueError("Ajanın doğrudan çalıştırılabilir dosyası bulunamadı; kurulum/oturum gerekli")
         command(provider, available["path"], project, prompt, mode)  # Validate before queuing.
