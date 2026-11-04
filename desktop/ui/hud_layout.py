@@ -19,7 +19,7 @@ QLabel#Muted {{color:{T['text_muted']};font-size:{T['size_caption']}px;}}
 QLabel#Subtle {{color:{T['text_dim']};font-size:{T['size_caption']}px;}}
 QLabel#MetricValue {{color:#7eeaff;font-size:{T['size_caption']}px;font-weight:600;}}
 QLabel#Clock {{color:#d2f5ff;font-family:'{T['font_display']}','{T['font']}';font-size:{T['size_display']}px;font-weight:600;}}
-QLabel#Brand {{color:#b2eeff;font-size:22px;font-weight:600;letter-spacing:10px;}}
+QLabel#Brand {{color:#d8f8ff;font-family:'{T['font_display']}','{T['font']}';font-size:30px;font-weight:700;letter-spacing:3px;padding-left:3px;}}
 QLabel#Badge {{color:{T['ok']};font-size:{T['size_caption']}px;padding:4px 10px;border:1px solid rgba(98,224,200,90);border-radius:11px;background:rgba(6,40,44,150);}}
 QPushButton {{color:#b4eaf8;background:rgba(5,37,54,200);border:1px solid {T['line']};border-radius:{T['radius']}px;padding:7px 12px;min-height:18px;}}
 QPushButton:hover {{background:#10475c;border-color:#69d9f2;color:white;}}
@@ -64,7 +64,7 @@ def build_hud(window):
     w=window
     w.setWindowTitle('REI • Kişisel Asistan')
     w.setStyleSheet(STYLE)
-    w.setMinimumSize(1024,700)
+    w.setMinimumSize(960,660)
     available=QApplication.primaryScreen().availableGeometry()
     w.resize(min(1400,max(1120,available.width()-60)),min(890,max(740,available.height()-70)))
     root=HudBackdrop();w.setCentralWidget(root)
@@ -73,7 +73,7 @@ def build_hud(window):
     header=QHBoxLayout()
     status=muted('KİŞİSEL WINDOWS ASİSTANI\nYEREL KONTROL MERKEZİ')
     status.setMinimumWidth(240);header.addWidget(status)
-    brand=QLabel('R E I');brand.setObjectName('Brand');brand.setAlignment(Qt.AlignCenter)
+    brand=QLabel('REI');brand.setObjectName('Brand');brand.setAlignment(Qt.AlignCenter)
     header.addWidget(brand,1)
     w.badge=QLabel('●  Komut bekleniyor');w.badge.setObjectName('Badge')
     header.addWidget(w.badge)
@@ -106,9 +106,9 @@ def build_hud(window):
     remove_button=QPushButton('Uygulama kaldır');remove_button.clicked.connect(lambda:remove_app(w));cowork.content.addWidget(remove_button)
     refresh_apps_label(w);left.addWidget(cowork)
     left.addStretch()
-    left_column=QWidget();left_column.setFixedWidth(246);left_column.setLayout(left)
+    left_column=QWidget();left_column.setMinimumWidth(214);left_column.setMaximumWidth(290);left_column.setLayout(left)
     left_scroll=QScrollArea();left_scroll.setWidgetResizable(True);left_scroll.setWidget(left_column)
-    left_scroll.setFixedWidth(254);left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    left_scroll.setMinimumWidth(222);left_scroll.setMaximumWidth(300);left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
     left_scroll.viewport().setStyleSheet('background:transparent');columns.addWidget(left_scroll)
 
     middle=QVBoxLayout();middle.setSpacing(6);middle.setSizeConstraint(QLayout.SetMinimumSize)
@@ -218,7 +218,7 @@ def build_hud(window):
     right_layout.addStretch()
     w.camera_scroll=QScrollArea();w.camera_scroll.setWidgetResizable(True)
     w.camera_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-    w.camera_scroll.setMinimumWidth(310);w.camera_scroll.setMaximumWidth(320)
+    w.camera_scroll.setMinimumWidth(276);w.camera_scroll.setMaximumWidth(344)
     w.camera_scroll.viewport().setStyleSheet('background:transparent');w.camera_scroll.setWidget(right)
     columns.addWidget(w.camera_scroll)
 
