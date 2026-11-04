@@ -65,9 +65,10 @@ class IconPerches:
         self.worker.finished.connect(lambda: setattr(self,'worker',None))
         self.worker.start()
     def accept(self, bounds):
-        # Physical desktop coordinates are reliable at 100% scaling. Other DPI modes
-        # use the normal floor until per-monitor mapping has been validated.
-        self.rects = [QRect(*r) for r in bounds] if self.character.devicePixelRatioF() == 1 else []
+        from PySide6.QtGui import QGuiApplication
+        from rei.screen_map import physical_to_logical
+        screens = [(*s.geometry().getRect(), s.devicePixelRatio()) for s in QGuiApplication.screens()]
+        self.rects = [QRect(*r) for r in (physical_to_logical(b, screens) for b in bounds) if r]
         self.updated = time.monotonic()
     def ground(self, height, fallback):
         if time.monotonic()-self.updated > 8: return fallback

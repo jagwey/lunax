@@ -60,6 +60,9 @@ def main():
                     "sentencepiece", "mediapipe.tasks.python.genai.bundler", "mediapipe.tasks.python.genai.converter", "mediapipe.tasks.python.test",
                     "mediapipe.tasks.python.benchmark"):
         args.extend(["--exclude-module", package])
+    # Generate the UI Automation wrapper now: a frozen app cannot write comtypes.gen at runtime.
+    run([sys.executable, "-c", "from comtypes.client import GetModule; GetModule('UIAutomationCore.dll')"])
+    args.extend(["--collect-submodules", "comtypes.gen"])
     args.append(str(ROOT / "windows/rei_entry.py"))
     run(args)
     # Bundle the actual installed distribution license files and a dependency inventory.

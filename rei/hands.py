@@ -15,10 +15,6 @@ class HandEvent:
     value: object = None
 
 
-def _map(point):
-    return tuple(min(.995, max(.005, (v - .12) / .76)) for v in point[:2])
-
-
 def _shape(points):
     """Extended flags for index, middle, ring, pinky; None when the landmarks are unusable."""
     if points is None or len(points) != 21 or not all(math.isfinite(v) for p in points for v in p[:2]):
