@@ -84,7 +84,8 @@ def main():
         tray.set_character_widget(character)
         labels = [action.text() for action in tray.menu.actions()]
         assert "Ayarlar" in labels and len(labels) >= 10, labels
-        translated_chat_label = _("?? Text chat")
+        source_chat_label = "\U0001F4AC \uD14D\uC2A4\uD2B8 \uB300\uD654"
+        translated_chat_label = _(source_chat_label)
         assert translated_chat_label.endswith(" sohbet"), translated_chat_label
         from ui.settings_dialog import SettingsDialog
         # Device detection is not needed to verify rendering and must not probe audio.
