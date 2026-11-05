@@ -19,6 +19,13 @@ Kaynak arşivi hazırlayan publish akışı binary-only hazırlık akışına ç
 yerel yayıncı yalnızca installer/portable/doğrulama/özet dosyalarını kabul eder.
 Dağıtım ve sonraki sürümler için ayrıntılar: [DISTRIBUTION.md](DISTRIBUTION.md).
 Alpha.2 ikili dosyaları aynıdır; yeni güncelleme adresi sonraki build'e girecektir.
+117 çekirdek testi (1 atlandı), eski UI smoke ve 7 çalışma alanı kontrolü geçti.
+Yayıncı planı kaynak ZIP'ini dışarıda bıraktı. Dağıtım transferi `42094645390`
+başarılı; public sürümde yalnızca installer, portable, verification ve SHA256SUMS
+bulunur ve dört dosyanın özetleri yerelle eşleşti. Tek kullanımlık transfer
+bağlantısı GitHub Secret'ından, transfer workflow'u public ana daldan kaldırıldı.
+[Herkese açık alpha.2](https://github.com/jagwey/rei-releases/releases/tag/v2.0.0-alpha.2)
+yayımlandı; önceki kaynak arşivleri sadece private depoda kaldı.
 
 ## 2026-11-05 — REI 2.0 Rebirth Faz 1
 

@@ -68,6 +68,8 @@ def main():
             command.append("--prerelease")
         gh(*command, *(str(p) for p in files))
         release = json.loads(gh("release", "view", args.tag, "--repo", REPOSITORY, "--json", "assets,isDraft,isPrerelease"))
+        if not release["isDraft"] or release["isPrerelease"] != prerelease:
+            raise RuntimeError("Release state changed unexpectedly")
         assets = {asset["name"]: asset for asset in release["assets"]}
         if set(assets) != {p.name for p in files}:
             raise RuntimeError("Unexpected release assets; draft left unpublished")
