@@ -26,6 +26,7 @@ kararlı indirmeler aşağıdaki 1.2.0 / Android 1.1.0 sürümleridir. Yeni ekra
 tam İngilizce çeviri henüz tamamlanmadı. Gelişmiş delegasyon, One Euro ve fiziksel
 robot sonraki fazlardadır. Gerçek model/hesap/kamera/donanım doğrulaması yapılmadı.
 
+[Kaynak ön sürümünü indir](https://github.com/jagwey/rei/releases/tag/v2.0.0-alpha.1) ·
 [Faz 1 uygulaması, araştırma ve sınırlar](docs/REBIRTH_PHASE1.md) ·
 [2.0.0-alpha.1 notları](docs/RELEASE-2.0.0-alpha.1.md) ·
 [yol haritası](docs/ROADMAP.md).

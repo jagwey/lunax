@@ -21,4 +21,4 @@ Gerçek ücretli sağlayıcı/hesap, kamera, telefon veya fiziksel donanım test
 Eski başlangıç regresyon dosyasında, değişmemiş ana dalda da oluşan 3 başarısız
 test var; bu ön sürüm tam başlangıç/paket kabulü olarak değerlendirilmemeli.
 
-[Uygulama ve araştırma kaydı](REBIRTH_PHASE1.md).
+[Uygulama ve araştırma kaydı](https://github.com/jagwey/rei/blob/3b301a2a1c2fdda1b23a11b5b13c8e1da1ad5007/docs/REBIRTH_PHASE1.md).

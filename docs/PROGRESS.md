@@ -29,8 +29,12 @@ Yeni runtime bağımlılığı yok. Yeni ekran tam İngilizceye çevrilmedi; pau
 Gerçek model/hesap, kamera, mikrofon, Android, robot ve RTX3060/16GB ölçümü
 yapılmadı. Bu kaynak alpha yeni EXE/APK içermez; kararlı paketler korunur.
 
-Devam: ayrı dalı commit/push et, CI sonuçlarını kontrol et ve kaynak alpha ön
-sürümü yayımla. Sonraki geliştirme Faz 2; paket/cihaz kabulü henüz yapılmadı.
+Yayımlandı: kaynak `3b301a2a1c2fdda1b23a11b5b13c8e1da1ad5007` feature dalına gönderildi.
+[GitHub CI](https://github.com/jagwey/rei/actions/runs/42086176914) beş grubun
+tamamında başarılı. [v2.0.0-alpha.1](https://github.com/jagwey/rei/releases/tag/v2.0.0-alpha.1)
+kaynak ön sürümü; arşiv, SHA256SUMS ve doğrulama kaydı yüklendi, GitHub asset
+özetleri yerel hash'lerle eşleştirildi. Latest/kararlı sürüme çevrilmedi.
+Sonraki geliştirme Faz 2; paket/cihaz kabulü henüz yapılmadı.
 
 ## 2026-11-04 — REI 1.2.0 / Android 1.1.0 geliştirmesi
 
