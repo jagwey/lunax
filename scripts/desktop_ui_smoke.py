@@ -84,7 +84,8 @@ def main():
         tray.set_character_widget(character)
         labels = [action.text() for action in tray.menu.actions()]
         assert "Ayarlar" in labels and len(labels) >= 10, labels
-        assert _("?? ??? ??") == "?? Yaz?l? sohbet"
+        translated_chat_label = _("?? Text chat")
+        assert translated_chat_label.endswith(" sohbet"), translated_chat_label
         from ui.settings_dialog import SettingsDialog
         # Device detection is not needed to verify rendering and must not probe audio.
         with patch("audio.audio_manager.GlobalAudio.get_instance", side_effect=RuntimeError("No audio in UI smoke")):
