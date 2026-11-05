@@ -86,8 +86,7 @@ class JarvisWindow(QMainWindow):
         self.game_changed.connect(self.handle_game_change)
         self.presentation_command.connect(lambda mode: self.show_robot() if mode == "robot" else self.show_center())
         self.local_command.connect(self.handle_local_intent)
-        from ui.hud_layout import build_hud
-        build_hud(self)
+        self.build_interface()
         # Construct the confirmation bridge on the GUI thread before any worker uses it.
         from agent.confirmation_manager import get_confirmation_manager
         from agent.safety_checker import SafetyReport, DangerLevel
@@ -98,6 +97,10 @@ class JarvisWindow(QMainWindow):
         from agent.rei_hub import start_services, get_hub
         QTimer.singleShot(0, start_services)
         QApplication.instance().aboutToQuit.connect(get_hub().close)
+
+    def build_interface(self):
+        from ui.hud_layout import build_hud
+        build_hud(self)
 
     @staticmethod
     def card():

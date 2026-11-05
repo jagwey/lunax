@@ -129,6 +129,7 @@ class _Bridge(QObject):
     """크로스-스레드 Signal 브릿지"""
     # holder: {"event": threading.Event, "result": bool} — 호출별 독립 객체로 경쟁 조건 방지
     request_dialog = Signal(str, object, object)  # action_desc, report, holder
+    approval_status = Signal(str)
 
 
 class ConfirmationManager:
@@ -169,10 +170,12 @@ class ConfirmationManager:
                 logging.debug("확인 안내 TTS 실패: %s", e)
 
         holder: dict = {"event": threading.Event(), "result": False}
+        self._bridge.approval_status.emit("waiting_approval")
         self._bridge.request_dialog.emit(action_desc, report, holder)
 
         wait_sec = ConfirmationDialog.COUNTDOWN_SECONDS + 5
         confirmed = holder["event"].wait(timeout=wait_sec)
+        self._bridge.approval_status.emit("approval_resolved")
         if not confirmed:
             logging.warning("확인 다이얼로그 timeout (%d초)", wait_sec)
             holder.clear()

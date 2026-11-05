@@ -3,6 +3,35 @@
 Her oturumda önce bu dosyayı oku. Ayrıntılı eski sürüm geçmişi `../progres.md`;
 başka yerel çalışmalar kullanıcıya aittir ve topluca commit edilmemelidir.
 
+## 2026-11-05 — REI 2.0 Rebirth Faz 1
+
+Doğru `jagwey/rei` kaynağı temiz ayrı checkout'a alındı:
+`C:\Users\Osman\Documents\Codex\rei-rebirth`, dal `feat/rei-2-rebirth`.
+Başlangıç `fc0fb666b6c0e2125e0908eb83ad4d414ac44f18`.
+Eski yanlış remote'lu veya silinmiş yerel proje klasörleri değiştirilmedi.
+
+Yeni varsayılan PySide6 çalışma alanı gerçek sohbet, CLI ajan başlatma/stream/
+iptal, plan/adım/araç/onay olayları ve metadata görev geçmişine bağlıdır.
+Sohbet içeriği yeni geçmişe yazılmaz; kesilen işler tekrar yürütülmez.
+Merkezi izinler ve mevcut kullanıcı ayarları korunur. Kamera stop UI'da beklemez.
+CLI kısa çıktısının tamponda beklemesi ve erken iptal durumu düzeltildi.
+
+Kontroller: 116 çekirdek test (1 atlandı), 7 yeni Qt/entegrasyon kontrolü,
+71 mevcut sağlayıcı testi ve eski masaüstü UI smoke kontrolü geçti.
+Ek `test_main_startup.py` kontrolünde 3 hata mevcut; değişmemiş başlangıç commit'i
+ile aynı üç hata doğrulandı. Ayrıntı Faz 1 kaydında; tam açılış kabulü yapılmadı.
+Qt testleri gerçek olay döngüsü/QThread ve yerel Python CLI alt sürecini kullanır;
+model ve hesap çağrıları fixture'dır. Önizleme `docs/assets/rei-workspace-2.png`.
+
+Araştırma, yeniden kullanım, gelecek faz sınırları: [REBIRTH_PHASE1.md](REBIRTH_PHASE1.md).
+Yeni runtime bağımlılığı yok. Yeni ekran tam İngilizceye çevrilmedi; pause,
+çok ajanlı delegasyon, One Euro ve fiziksel Robot Studio tamamlanmadı.
+Gerçek model/hesap, kamera, mikrofon, Android, robot ve RTX3060/16GB ölçümü
+yapılmadı. Bu kaynak alpha yeni EXE/APK içermez; kararlı paketler korunur.
+
+Devam: ayrı dalı commit/push et, CI sonuçlarını kontrol et ve kaynak alpha ön
+sürümü yayımla. Sonraki geliştirme Faz 2; paket/cihaz kabulü henüz yapılmadı.
+
 ## 2026-11-04 — REI 1.2.0 / Android 1.1.0 geliştirmesi
 
 Kullanıcı hesap bağlamalarını sonraya bıraktı; bağlantı yerleri hazırlanacak.

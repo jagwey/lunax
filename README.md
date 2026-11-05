@@ -12,6 +12,24 @@
 
 # REI
 
+## 2.0 Rebirth · Faz 1 geliştirmesi
+
+Yeni varsayılan **çalışma alanı**: antrasit/cyan PySide6 arayüzü, dokuz bölüm,
+canlı sohbet/plan/araç olayları, mevcut dört kodlama ajanı ve iptal edilebilir görevler.
+Eski model, hesap, hafıza ve izin ayarları korunur; ikinci ajan motoru kurulmaz.
+Görev geçmişi yalnızca durum meta verisini tutar; yarım işler yeniden çalıştırılmaz.
+
+![REI 2.0 çalışma alanı: izole test verisiyle önizleme](docs/assets/rei-workspace-2.png)
+
+Bu **kaynak kod ön sürümüdür**. Yeni EXE/APK veya telefona güncelleme içermez;
+kararlı indirmeler aşağıdaki 1.2.0 / Android 1.1.0 sürümleridir. Yeni ekran Türkçedir;
+tam İngilizce çeviri henüz tamamlanmadı. Gelişmiş delegasyon, One Euro ve fiziksel
+robot sonraki fazlardadır. Gerçek model/hesap/kamera/donanım doğrulaması yapılmadı.
+
+[Faz 1 uygulaması, araştırma ve sınırlar](docs/REBIRTH_PHASE1.md) ·
+[2.0.0-alpha.1 notları](docs/RELEASE-2.0.0-alpha.1.md) ·
+[yol haritası](docs/ROADMAP.md).
+
 ## 1.2.0 · tek yönetim merkezi
 
 **Yönetim merkezi** düğmesi: kodlama ajanları/projeler, görev kuyruğu ve iptal,
@@ -40,7 +58,7 @@ Güncel geliştirme: [ilerleme](docs/PROGRESS.md) · [mimari](docs/ARCHITECTURE.
 [altı faz](docs/ROADMAP.md) · [güvenlik](docs/SECURITY.md) ·
 [açık kaynak seçimleri](docs/OPEN_SOURCE_REFERENCES.md).
 
-HUD'a şu komutu yazabilirsin:
+Kararlı 1.2 HUD'da şu komut desteklenir (2.0 çalışma alanında ayrı kısayol olarak taşınmadı; CLI yolu korunur):
 **“Rei, Brave'i aç, GitHub profilime git ve bilgisayarımdaki REI projesinin klasörünü göster.”**
 Oturumluk Tam bilgisayar erişimi açıkken sabit yerel akış çalışır; model/API
 çağrısı yapmaz. Proje kaynağı bulunamazsa klasör sorulur. Süreç başlatma sonucu
@@ -49,7 +67,7 @@ pencerenin/sayfanın hazır olduğu iddiasıyla sunulmaz. REI 1.2.0 paketine dah
 CLI önizlemesi: `python -m rei quick "Brave'i aç ve GitHub profilime git" --project .`.
 Uygulamak için `--execute`; GitHub sahibi checkout'tan okunamazsa `--github-profile KULLANICI`.
 
-**JARVIS paneli ve piksel maskotuyla Windows'ta, bilgisayara bağlanan Android uygulamasıyla telefonda kişisel ajan.**
+**Windows'ta çalışma alanı ve piksel maskotu; bilgisayara bağlanan Android uygulamasıyla telefonda kişisel ajan.**
 
 Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü sürümü
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol

@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+import codecs
 import json
 import os
 from pathlib import Path
@@ -164,12 +165,15 @@ class AgentJobs:
             job.state = "running"
             self.save(job)
             def read():
+                decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
                 while True:
-                    block = job.process.stdout.read(4096)
+                    # Buffered read(n) can hide short progress events until n bytes/EOF.
+                    block = job.process.stdout.read1(4096)
+                    with self.lock:
+                        text = decoder.decode(block, final=not block)
+                        job.output = redact(job.output + text)[-262144:]
                     if not block:
                         break
-                    with self.lock:
-                        job.output = (job.output + redact(block.decode("utf-8", errors="replace")))[-262144:]
             reader = threading.Thread(target=read, daemon=True)
             reader.start()
             if stdin:
@@ -178,8 +182,9 @@ class AgentJobs:
             deadline = time.monotonic() + timeout
             while job.process.poll() is None:
                 if job.cancel.wait(.2) or time.monotonic() >= deadline:
-                    job.state = "cancelled" if job.cancel.is_set() else "timed_out"
+                    terminal_state = "cancelled" if job.cancel.is_set() else "timed_out"
                     terminate(job.process)
+                    job.state = terminal_state
                     break
             reader.join(3)
             if job.state not in TERMINAL:
@@ -198,6 +203,10 @@ class AgentJobs:
         finally:
             if job.process is not None and job.process.poll() is None:
                 terminate(job.process)
+            if job.process is not None:
+                for stream in (job.process.stdin, job.process.stdout):
+                    if stream is not None and not stream.closed:
+                        stream.close()
             job.prompt = ""
             self.save(job)
             self.notify("agent_" + job.state, "Kodlama ajanı: " + job.provider + " · " + job.state)

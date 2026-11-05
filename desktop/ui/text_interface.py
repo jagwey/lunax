@@ -68,11 +68,14 @@ class TextInterfaceThread(QThread):
     response_ready = Signal(str)
     progress_event = Signal(str, dict)   # event_type, kwargs_dict
     stream_chunk = Signal(str)
+    execution_failed = Signal(str)
+    tool_result = Signal(str, object)
 
     def __init__(self, ai_assistant, query: str):
         super().__init__()
         self.ai_assistant = ai_assistant
         self.query = query
+        self.failed = False
 
     def run(self) -> None:
         self._attach_progress_callback()
@@ -80,6 +83,8 @@ class TextInterfaceThread(QThread):
             response = self._execute_query()
             self.response_ready.emit(str(response))
         except Exception as e:
+            self.failed = True
+            self.execution_failed.emit(type(e).__name__)
             logger.error("텍스트 처리 오류: %s", e)
             self.response_ready.emit(_("오류가 발생했습니다: {error}").format(error=e))
         finally:
@@ -87,18 +92,17 @@ class TextInterfaceThread(QThread):
 
     def _execute_query(self) -> str:
         # AICommand 경로 우선 시도 (tool calling, agent 포함)
-        try:
-            from core.VoiceCommand import _state
-            _command_registry = _state.command_registry
-            if _command_registry:
-                from commands.ai_command import AICommand
-                for command in _command_registry.commands:
-                    if isinstance(command, AICommand):
-                        return command.run_interaction(
-                            self.query, stream_callback=self._on_stream_chunk
-                        )
-        except Exception as e:
-            logger.error("AICommand 경로 실행 실패: %s", e)
+        from core.VoiceCommand import _state
+        _command_registry = _state.command_registry
+        if _command_registry:
+            from commands.ai_command import AICommand
+            for command in _command_registry.commands:
+                if isinstance(command, AICommand):
+                    # A failed tool run must never be silently retried via another backend.
+                    return command.run_interaction(
+                        self.query, stream_callback=self._on_stream_chunk,
+                        tool_result_callback=lambda name, result: self.tool_result.emit(name, result),
+                    )
 
         # 폴백: ai_assistant 직접 호출
         if hasattr(self.ai_assistant, "chat_with_tools"):

@@ -155,7 +155,10 @@ class HandCamera(QThread):
         self.finished.connect(lambda: _LIVE_CAMERAS.discard(self))
         self.start()
 
-    def stop(self):
+    def request_stop(self):
         self.control_enabled = False
         self.stop_event.set()
+
+    def stop(self):
+        self.request_stop()
         self.wait(2500)

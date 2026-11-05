@@ -783,15 +783,15 @@ def main():
             # 캐릭터 우클릭 메뉴를 트레이 메뉴와 공유 (플러그인 액션 포함)
             character.set_tray_menu(tray_icon.menu)
 
-        from ui.jarvis_window import JarvisWindow
-        jarvis_window = JarvisWindow(ai_assistant, character,
+        from ui.workspace_window import WorkspaceWindow
+        jarvis_window = WorkspaceWindow(ai_assistant, character,
             open_settings=tray_icon.open_settings if tray_icon else (lambda: None),
             open_tasks=tray_icon.open_scheduled_tasks if tray_icon else (lambda: None),
             open_history=lambda: rei_bridge.show_history() if rei_bridge is not None else None)
         character.set_text_interface(jarvis_window)
         if tray_icon:
             tray_icon.set_text_interface(jarvis_window)
-            tray_icon.add_plugin_menu_action("JARVIS kontrol paneli", jarvis_window.show_center)
+            tray_icon.add_plugin_menu_action("REI çalışma alanı", jarvis_window.show_center)
             tray_icon.add_plugin_menu_action("Kamera ve el kontrolünü durdur", jarvis_window.stop_camera)
         if ConfigManager.get("presentation_mode", "jarvis") == "robot":
             jarvis_window.show_robot()

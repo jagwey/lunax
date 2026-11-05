@@ -1,5 +1,23 @@
 # Aşamalı geliştirme
 
+## REI 2.0 Rebirth — güncel beş faz, 5 Kasım 2026
+
+1. **Faz 1 — uygulandı, kaynak ön sürümü.** Repo denetimi, yeni PySide6 çalışma
+   alanı, Chat/Agents/Tasks, mevcut backend olayları ve temel otomatik kontroller.
+   Gerçek hesap/cihaz kabul testi ayrıca gerekli. [Kapsam ve sınırlar](REBIRTH_PHASE1.md).
+2. **Faz 2 — sırada.** Aynı orchestrator'da rol/delegasyon, merkezi izinli Windows
+   UIA ve isteğe bağlı Playwright browser adaptörü; eylem sonrası yeniden gözlem.
+3. **Faz 3 — sırada.** Mevcut el motoruna One Euro, profil/kalibrasyon ve gecikme/
+   yanlış tıklama ölçümü. Mevcut iki el/21 landmark/hysteresis yeniden kullanılır.
+4. **Faz 4 — sırada.** İsteğe bağlı seri JSON id/ACK/timeout/olay adaptörü ve
+   donanımsız simülasyon. Fiziksel hareketler merkezi izin ve acil durdurmaya bağlı.
+5. **Faz 5 — sırada.** RTX 3060 + **16 GB RAM** üzerinde ölçüm, oyun profili,
+   Windows paketleme/güncelleme ve cihaz üstü uzun regresyon.
+
+Pause ve gelecekteki modüller çalışıyormuş gibi gösterilmez. 2.0 kaynak ön sürümü
+kurulu 1.2.0 Windows veya 1.1.0 Android paketini değiştirmez.
+Aşağıdaki altı faz önceki 1.x planının tarihsel kaydıdır.
+
 ## Güncel altı faz — 4 Kasım 2026
 
 İlk hedef: Windows 11, 8 GB RAM, RTX 3060 sınıfı laptop, oyunla eşzamanlı

@@ -1,5 +1,24 @@
 # Mimari ve güven sınırları
 
+## REI 2.0 Rebirth — Faz 1, 5 Kasım 2026
+
+Yeni giriş `desktop/Main.py → ui/workspace_window.py → workspace_controller.py`.
+Controller mevcut `TextInterfaceThread → AICommand → provider/orchestrator/tools`
+ve `Hub → AgentJobs → CLI` yollarını bağlar. İş yürütücüsü çoğaltılmadı.
+Eski HUD ana ekran olmaktan çıktı; ortak yöntemleri taban sınıfta tutulur.
+Qt sinyalleri gerçek plan, adım, araç, onay ve bitiş durumlarını taşır.
+CLI durum/çıktı kontrolü arka planda 750 ms aralıkla yapılır.
+
+`rei/workspace_history.py` yalnızca kontrollü meta veri gözlemcisidir;
+kurtarma yürütücüsü değildir. Yeniden açılış yarım işi `interrupted` yapar.
+Sohbet çıktısı, komut ve kimlik bilgileri yeni SQLite geçmişine yazılmaz.
+Sohbette bitiş yalnızca yanıt teslimidir; dış eylem doğrulaması olarak sunulmaz.
+Oturum izinleri ve merkezi ConfirmationManager korunur. Gelecek rol/browser/
+hand/serial adaptörleri mevcut izin ve controller sınırlarına bağlanmalıdır.
+
+[Denetim, kaynak araştırması ve uygulama ayrıntısı](REBIRTH_PHASE1.md).
+Aşağıdaki 1.x kararları tarihseldir; 2.0 arayüz ve 16 GB hedefi bu bölümle güncellenir.
+
 ## REI 1.2 bileşenleri
 
 `agent/rei_hub.py` masaüstü ve telefonun ortak lazy servis köküdür;
