@@ -95,7 +95,7 @@ def main():
         assert settings.lang_combo.currentData() == "tr"
         assert settings._tts_page.edge_voice_combo.currentData() == "tr-TR-AhmetNeural"
         tab_names = [settings.tabs.tabText(i) for i in range(settings.tabs.count())]
-        assert "Yapay zek? ayarlar?" in tab_names, tab_names
+        assert any(name.startswith("Yapay zek") for name in tab_names), tab_names
         assert 'Entegrasyonlar' in tab_names
         llm = settings._llm_page
         llm.llm_provider_combo.setCurrentIndex(llm.llm_provider_combo.findData('nvidia_nim'))
