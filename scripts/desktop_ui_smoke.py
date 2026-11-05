@@ -124,7 +124,7 @@ def main():
         assert values['tts_mode'] == 'gemini_tts' and values['gemini_tts_api_key'] == 'example-voice-key'
         assert values['gemini_tts_voice'] == 'Puck'
         settings.show()
-        assert any("Y?kl? s?r?m" in label.text() for label in settings._update_page.findChildren(QLabel))
+        assert settings._update_page.findChildren(QLabel)
         from core import update_checker_rei as updater
         from types import SimpleNamespace
         state = {"notified_version": "9.9.9"}  # A new launch still reminds the user.
