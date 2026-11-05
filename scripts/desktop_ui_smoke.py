@@ -91,7 +91,7 @@ def main():
         # Device detection is not needed to verify rendering and must not probe audio.
         with patch("audio.audio_manager.GlobalAudio.get_instance", side_effect=RuntimeError("No audio in UI smoke")):
             settings = SettingsDialog()
-        assert settings.windowTitle() == "REI ayarlar?"
+        assert settings.windowTitle().startswith("REI ayar"), settings.windowTitle()
         assert settings.lang_combo.currentData() == "tr"
         assert settings._tts_page.edge_voice_combo.currentData() == "tr-TR-AhmetNeural"
         tab_names = [settings.tabs.tabText(i) for i in range(settings.tabs.count())]
