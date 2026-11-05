@@ -1,5 +1,11 @@
 # REI 2.0 Rebirth — Faz 1
 
+Windows EXE/ZIP deneme paketi: [2.0.0-alpha.2](https://github.com/jagwey/rei/releases/tag/v2.0.0-alpha.2).
+Paketin gerçek açılış/kapanış, installer ve updater kontrolleri
+[Windows build](https://github.com/jagwey/rei/actions/runs/42088184992) üzerinde geçti.
+Aşağıdaki kaynak alpha.1 notları ilk teslimin tarihsel kaydıdır; gerçek hesap ve
+cihaz kabulü halen kullanıcı denemesi gerektirir.
+
 5 Kasım 2026; `feat/rei-2-rebirth`. Bu dal çalışan kaynak geliştirmesidir.
 Kararlı Windows 1.2.0 ve Android 1.1.0 paketlerini değiştirmez.
 

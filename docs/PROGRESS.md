@@ -5,10 +5,14 @@ başka yerel çalışmalar kullanıcıya aittir ve topluca commit edilmemelidir.
 
 ## 2026-11-05 — REI 2.0 Rebirth Faz 1
 
-Kullanıcı EXE istedi: alpha.2 için Windows build sürümü 2.0.0 / kanal alpha.
-Yeni çalışma alanı testinden sonra mevcut temiz Windows runner üzerinde EXE,
-installer ve portable oluşturulacak; gerçek EXE açılış/kapanış ve updater smoke
-kapısı geçmeden paket başarılı denmeyecek. Kararlı/latest sürümü korunacak.
+Alpha.2 Windows paketi: build sürümü 2.0.0 / kanal alpha, kaynak
+`beda3697cffdcaa5f9c42b8032bd1738ab4968c4`. [Windows build](https://github.com/jagwey/rei/actions/runs/42088184992)
+başarılı: 116 kaynak testi (1 atlandı), 7 Qt kontrolü; gerçek portable ve kurulu
+EXE açılış/kapanış, MediaPipe ve maskot kontrolleri, installer, updater ile yeniden
+açılış ve uninstall geçti. İki GUI raporunda error_count=0. Core CI
+`42088150262` başarılı. Kararlı/latest korunur; gerçek hesap/cihaz kabulü ayrı kalır.
+Yeni paketler [alpha.2](https://github.com/jagwey/rei/releases/tag/v2.0.0-alpha.2)
+sayfasındadır. Aşağıdaki alpha.1 kaynak kaydı tarihsel durumdur.
 
 Doğru `jagwey/rei` kaynağı temiz ayrı checkout'a alındı:
 `C:\Users\Osman\Documents\Codex\rei-rebirth`, dal `feat/rei-2-rebirth`.

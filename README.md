@@ -21,15 +21,18 @@ Görev geçmişi yalnızca durum meta verisini tutar; yarım işler yeniden çal
 
 ![REI 2.0 çalışma alanı: izole test verisiyle önizleme](docs/assets/rei-workspace-2.png)
 
-Bu **kaynak kod ön sürümüdür**. Yeni EXE/APK veya telefona güncelleme içermez;
-güncel Windows paketi [kararlı sürüm sayfasındadır](https://github.com/jagwey/rei/releases/latest).
+Windows deneme paketi **2.0.0-alpha.2** hazır: taşınabilir ZIP'i tamamen çıkarıp
+`REI/REI.exe` dosyasını aç. `_internal` klasörünü yanında tut; eski REI'yi önce
+tepsi simgesinden tamamen kapat. Python kurulumu gerekmez. Kurulum EXE'si de
+aynı sürüm sayfasındadır; kurulu REI'yi değiştirebilir. Android güncellemesi içermez.
+Kararlı Windows paketi [kararlı sürüm sayfasındadır](https://github.com/jagwey/rei/releases/latest).
 Aşağıdaki 1.2.0 bölümü önceki sürümün kaydıdır. Yeni ekran Türkçedir;
 tam İngilizce çeviri henüz tamamlanmadı. Gelişmiş delegasyon, One Euro ve fiziksel
 robot sonraki fazlardadır. Gerçek model/hesap/kamera/donanım doğrulaması yapılmadı.
 
-[Kaynak ön sürümünü indir](https://github.com/jagwey/rei/releases/tag/v2.0.0-alpha.1) ·
+[Windows EXE/ZIP deneme paketini indir](https://github.com/jagwey/rei/releases/tag/v2.0.0-alpha.2) ·
 [Faz 1 uygulaması, araştırma ve sınırlar](docs/REBIRTH_PHASE1.md) ·
-[2.0.0-alpha.1 notları](docs/RELEASE-2.0.0-alpha.1.md) ·
+[2.0.0-alpha.2 notları](docs/RELEASE-2.0.0-alpha.2.md) ·
 [yol haritası](docs/ROADMAP.md).
 
 ## 1.2.0 · tek yönetim merkezi
