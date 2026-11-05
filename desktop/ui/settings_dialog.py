@@ -102,9 +102,22 @@ class SettingsDialog(QDialog):
 
     def __init__(self, parent=None, update_checker=None):
         super().__init__(parent)
-        self.setWindowTitle(_("아리 설정"))
-        self.setMinimumWidth(600)
-        self.setMinimumHeight(550)
+        self.setWindowTitle(_("REI ayarları"))
+        screen = self.screen() or (parent.screen() if parent is not None else None)
+        if screen is not None:
+            available = screen.availableGeometry()
+            self.setMinimumSize(
+                min(720, max(600, available.width() - 120)),
+                min(680, max(550, available.height() - 120)),
+            )
+            self.resize(
+                min(980, max(760, available.width() - 180)),
+                min(820, max(620, available.height() - 160)),
+            )
+        else:
+            self.setMinimumSize(720, 620)
+            self.resize(820, 680)
+        self.setSizeGripEnabled(True)
         self.settings = ConfigManager.load_settings()
         self.update_checker = update_checker
         self.original_settings = dict(self.settings)
@@ -118,9 +131,14 @@ class SettingsDialog(QDialog):
         self.setFont(QFont(FONT_KO, FONT_SIZE_NORMAL))
         self.setStyleSheet(INPUT_STYLE)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(10)
 
         self.tabs = QTabWidget()
         self.tabs.setStyleSheet(TAB_STYLE)
+        self.tabs.setUsesScrollButtons(True)
+        self.tabs.setElideMode(Qt.ElideRight)
+        self.tabs.tabBar().setExpanding(False)
         layout.addWidget(self.tabs)
 
         # 1. RP 설정 탭

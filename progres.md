@@ -1,6 +1,28 @@
 # REI — Devralma ve ilerleme kaydı
 
-Son güncelleme: 3 Kasım 2026. Kullanıcı: Jagwey. Depo: https://github.com/jagwey/rei
+Son güncelleme: 5 Kasım 2026. Kullanıcı: Jagwey. Depo: https://github.com/jagwey/rei
+
+## 1.2.3 — hibrit performans temeli
+
+- Python/PySide6 ana uygulaması korunur; MediaPipe/OpenCV ve Windows SendInput
+  native-backed sınırları kullanılır.
+- El performansı rolling window ile güncel gecikmeyi raporlar.
+- Negatif sanal masaüstü koordinatları için SendInput normalizasyonu test edilir.
+- Yeni DLL, ABI ve PyInstaller riski eklenmeden önce gerçek cihaz profili gereklidir.
+
+## 5 Kasım 2026 — 1.2.2 inceleme düzeltmeleri
+
+- README sürüm/release bağlantıları 1.2.2 ile hizalandı; eski geliştirme sürümü
+  ifadeleri güncel ürün metniyle ayrıştırıldı.
+- HUD 1280×720 sınıfı ekranlarda daha düşük minimum pencere boyutuyla açılabilir
+  hale getirildi; komut alanı, günlük, görev durumu ve ana kontroller için erişilebilir
+  adlar eklendi.
+- AI görevleri artık hata oluştuğunda tamamlanmış gibi görünmüyor. İstek,
+  plan, politika, yürütme, doğrulama ve kayıt adımları Türkçe durum etiketleriyle
+  gösteriliyor; başarısızlık ayrı durum olarak korunuyor.
+- Yerel çekirdek testleri ve Python derleme kontrolü tekrar geçti. Qt/ses smoke
+  doğrulaması bu geliştirme makinesinde eksik PySide6 ve ses bağımlılıkları nedeniyle
+  çalıştırılamadı; CI Windows runner doğrulaması gereklidir.
 
 ## Kullanıcının istediği ürün
 
@@ -382,3 +404,17 @@ kendiliğinden hareketi durdurur. Henüz yeni EXE yayımlanmadı.
 - Doğrulama: 90 test OK, `scripts/desktop_ui_smoke.py` OK (PySide6 6.6.1 geçici venv).
 Yayın 1.1.13: build run `41804338285`, publish run `41805697419`, commit `70fa89a`,
 https://github.com/jagwey/rei/releases/tag/v1.1.13
+
+## 1.1.14 — Native mouse input and hand-pipeline measurements
+
+- Windows hand control now uses a small `SendInput` adapter instead of PyAutoGUI
+  for cursor movement, click, drag, and scroll events. Non-Windows development
+  keeps the PyAutoGUI fallback.
+- Absolute cursor mapping uses the Windows virtual desktop bounds, so the input
+  path supports negative monitor coordinates and mixed multi-monitor layouts.
+- `HandCamera` records capture, MediaPipe inference, gesture, input, output, and
+  total frame timings. Every 60 frames it reports average milliseconds and FPS
+  in the existing camera status area.
+- Added focused tests for the input fallback and performance snapshot. Python
+  validation could not be rerun in this session because the sandbox refused to
+  start `python.exe`; no release binary should be produced until CI passes.

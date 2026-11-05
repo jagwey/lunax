@@ -30,12 +30,22 @@ class MascotAtlasTests(unittest.TestCase):
 
     def test_five_unique_groups_and_compatibility_behaviors(self):
         tokens=self.spec.tokens('atlas.png')
-        self.assertEqual(len(tokens),11)
+        self.assertEqual(len(tokens),16)
         self.assertEqual(len({token for name in self.spec.animations for token in tokens[name]}),20)
         self.assertNotEqual(tokens['climb'],tokens['walk'])
         self.assertNotEqual(tokens['fall'],tokens['walk'])
         self.assertEqual(tokens['sit'],tokens['sleep'])
         self.assertNotEqual(tokens['idle'],tokens['talk'])
+        self.assertNotEqual(tokens['greet'],tokens['success'])
+        self.assertEqual(len(tokens['listen']),4)
+
+    def test_reaction_timings_are_bounded(self):
+        for animation in ('greet', 'success', 'error', 'listen', 'wake'):
+            self.assertEqual(
+                len(self.spec.animations[animation]),
+                len(self.spec.durations[animation]),
+            )
+            self.assertTrue(all(50 <= ms <= 10000 for ms in self.spec.durations[animation]))
 
     def test_idle_blink_and_sleep_have_deliberate_timing(self):
         self.assertGreaterEqual(self.spec.duration('idle',0),1000)

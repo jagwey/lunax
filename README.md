@@ -18,15 +18,16 @@ Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü s�
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
 açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
 
-REI 1.1.9: sol el V işareti / baş+orta parmak çift tık, jestler ayrı ayrı açılıp kapanıyor. REI 1.1.8: iki elli kamera kontrolü (sağ el imleç, sol el tık/sürükle), Google araç düzeltmeleri. REI 1.1.7: model seçimi ve anahtar alanı sadeleştirildi; pencere
-taşıma hareketi ile [Google bağlantıları ve Windows izinleri](docs/INTEGRATIONS.md)
-ayarları eklendi. Fiziksel el hareketi ve canlı Google hesabı henüz denenmedi.
-Komut ver, kameranı yerel olarak kullan, el hareketlerinle fareyi yönet ve modelini kendin seç.
-Dosya/uygulama araçları, ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
+REI 1.2.3: Aurora HUD teması, yenilenmiş ayarlar ekranı, native Windows fare girişi,
+performans telemetrisi ve Kazuha esintili rüzgâr animasyonları içerir. Fiziksel el
+hareketi, canlı Google hesabı, gerçek mikrofon/kamera ve uzun süreli kullanıcı oturumu
+henüz her cihazda uçtan uca doğrulanmış değildir. Komut ver, kameranı yerel olarak
+kullan, el hareketlerinle fareyi yönet ve modelini kendin seç. Dosya/uygulama araçları,
+ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-> **Sürüm:** [v1.1.9](https://github.com/jagwey/rei/releases/tag/v1.1.9) — Seçtiğin piksel maskot,
-> 7 animasyon / 28 kare, JARVIS HUD, EXE, Türkçe installer ve otomatik güncelleme. Gerçek paket,
-> kurulum, el modeli, güncelleme sonrası yeniden açılış ve kaldırma testleri geçti.
+> **Mevcut sürüm:** 1.2.3 — Seçtiğin piksel maskot, JARVIS HUD, EXE,
+Türkçe installer ve otomatik güncelleme. Kaynak, paket ve installer doğrulamaları
+CI üzerinde geçti; gerçek cihaz özellikleri ayrıca doğrulanmalıdır.
 > Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
 > v1.1.0 önceki kaynak sürümüdür. Güncel sonuçlar [progres.md](progres.md) içinde tutulur.
 
@@ -43,7 +44,7 @@ uygulamasıdır. Seçilen maskot ve gerçek sistem verileri uygulamaya bağlıd�
 ### JARVIS paneli ve piksel maskot
 
 - Animasyonlu kontrol merkezi, Türkçe menüler, yazılı komut alanı ve görev durumu.
-- v1.1.2 HUD: canlı saat/tarih, gerçek CPU/RAM/disk/ağ/pil göstergeleri. Konum,
+- 1.2.3 HUD: canlı saat/tarih, gerçek CPU/RAM/disk/ağ/pil göstergeleri. Konum,
   hava veya GPU ölçümü bağlı değilken bu alanlarda uydurma değer gösterilmez.
 - **Maskot görünümü** düğmesiyle masaüstü karakterine geçiş. Sistem tepsisindeki
   **JARVIS kontrol paneli** seçeneğiyle panele dönüş.
@@ -52,7 +53,8 @@ uygulamasıdır. Seçilen maskot ve gerçek sistem verileri uygulamaya bağlıd�
 
 <p align="center"><img src="desktop/resources/mascot/master.png" width="180" alt="Kullanıcının seçtiği REI piksel karakteri"></p>
 
-- **Geliştirme sürümü 1.1.4: 7 animasyon, 28 kare:** bekleme/göz kırpma, yürüme, konuşma, düşünme, uyku, düşme ve tırmanma.
+- **1.2.3 maskot sistemi:** bekleme/göz kırpma, yürüme, konuşma, düşünme, uyku,
+  düşme, tırmanma ve rüzgâr geçiş animasyonları.
 - Panelde **Animasyonları dene** ile hareketleri önizle. Görsel önizleme görev çalıştırmaz.
 - Konuşma TTS oynarken, düşünme görev beklerken etkinleşir; hareket halindeki karakterin yürümesini kesmez.
 - Düşme ve tırmanma ayrı karelere sahiptir; diğer uyumluluk davranışları mevcut grupları kullanır.
@@ -97,7 +99,8 @@ uygulamasıdır. Seçilen maskot ve gerçek sistem verileri uygulamaya bağlıd�
 ## Hızlı başlangıç
 
 1. [Releases](https://github.com/jagwey/rei/releases) sayfasından yayımlanmış
-   sürümün **`REI-Setup-X.Y.Z.exe`** dosyasını indir. v1.1.0 kaynak sürümüdür, EXE içermez.
+   sürümün **`REI-Setup-X.Y.Z.exe`** dosyasını indir. Güncel Windows sürümü
+   [v1.2.3](https://github.com/jagwey/rei/releases/tag/v1.2.3)'dir.
 2. Türkçe kurulum sihirbazıyla REI'yi kendi kullanıcı hesabına kur ve aç.
 3. İlk olarak `hesap makinesini aç` veya `kamerayı aç` gibi model gerektirmeyen bir komut dene.
 4. Gelişmiş doğal dil görevleri için **Ayarlar → Yapay zekâ ayarları** bölümünden

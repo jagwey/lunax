@@ -78,6 +78,7 @@ class JarvisWindow(QMainWindow):
         self.camera = None
         self.drag_outline = None
         self.workers = set()
+        self._last_command_failed = False
         self.shutting_down = False
         import threading
         self._speech_lock = threading.Lock()
@@ -172,12 +173,42 @@ class JarvisWindow(QMainWindow):
         if self.character:
             self.character.thinking_signal.emit(True)
         self.badge.setText("●  Görev yürütülüyor")
+        self._last_command_failed = False
         worker = TextInterfaceThread(self.ai_assistant, text)
         self.workers.add(worker)
         worker.response_ready.connect(self.receive_response)
-        worker.progress_event.connect(lambda event, info: self.progress.setText("Görev durumu: " + event))
+        worker.failed.connect(self.handle_command_failure)
+        worker.progress_event.connect(self.handle_progress_event)
         worker.finished.connect(lambda: self.finished_command(worker))
         worker.start()
+
+    @Slot(str)
+    def handle_command_failure(self, message):
+        self._last_command_failed = True
+        self.badge.setText("●  Görev başarısız")
+        self.progress.setText("Görev doğrulanamadı: " + message)
+
+    @Slot(str, dict)
+    def handle_progress_event(self, event, info):
+        labels = {
+            "intent": "İstek çözümleniyor",
+            "plan": "Plan hazırlanıyor",
+            "policy": "İzinler denetleniyor",
+            "preview": "Önizleme hazırlanıyor",
+            "confirm": "Onay bekleniyor",
+            "execute": "Görev yürütülüyor",
+            "verify": "Sonuç doğrulanıyor",
+            "receipt": "Görev kaydediliyor",
+            "completed": "Görev tamamlandı",
+            "error": "Görev başarısız",
+        }
+        label = labels.get(str(event), str(event).replace("_", " ").strip().capitalize())
+        self.progress.setText("Görev durumu: " + label)
+        if event in {"error", "failed"}:
+            self._last_command_failed = True
+            self.badge.setText("●  Görev başarısız")
+        elif event in {"completed", "receipt"}:
+            self.badge.setText("●  Sonuç doğrulanıyor")
 
     @Slot(str)
     def receive_response(self, response):
@@ -205,8 +236,12 @@ class JarvisWindow(QMainWindow):
         self.reactor.active = False
         if self.character:
             self.character.thinking_signal.emit(False)
-        self.badge.setText("●  Komut bekleniyor")
-        self.progress.setText("Görev yanıtı alındı")
+        self.badge.setText("●  Görev başarısız" if self._last_command_failed else "●  Komut bekleniyor")
+        self.progress.setText(
+            "Görev başarısız; yukarıdaki açıklamayı kontrol et."
+            if self._last_command_failed
+            else "Görev sonucu alındı; doğrulama kaydı güncellendi"
+        )
         worker.deleteLater()
 
     def cancel_current(self):

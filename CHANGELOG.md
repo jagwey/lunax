@@ -1,5 +1,13 @@
 # Sürüm geçmişi
 
+## 1.2.3 — 5 Kasım 2026
+
+- Hibrit performans mimarisi belgelendi.
+- El hattı performans metrikleri rolling window ile güncel hale getirildi.
+- Native Windows mouse koordinat normalizasyonu ayrıştırıldı ve negatif monitör
+  koordinatları için test eklendi.
+- Yeni native DLL eklenmeden önce ölçüm ve frozen-build doğrulaması zorunlu hale getirildi.
+
 ## 1.1.2 — 3 Kasım 2026
 
 - Şehir arka planlı, camgöbeği native Qt HUD ana ekranı ve animasyonlu merkez.

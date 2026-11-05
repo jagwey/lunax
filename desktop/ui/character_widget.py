@@ -183,6 +183,10 @@ class CharacterWidget(QWidget):
         self._listen_press_timer.setInterval(350)
         self._listen_press_timer.timeout.connect(self._begin_character_push_to_talk)
         self.current_animation = "idle"
+        self._reaction_restore_animation = None
+        self._reaction_timer = QTimer(self)
+        self._reaction_timer.setSingleShot(True)
+        self._reaction_timer.timeout.connect(self._finish_reaction)
         self._activity_away = False
         self._activity_locked = False
         self._activity_quiet = False
@@ -765,6 +769,40 @@ class CharacterWidget(QWidget):
             self.frame_index = 0
             self.update_frame()
 
+    def play_reaction(self, animation_name: str, duration: int | None = None) -> bool:
+        """Play a short one-shot mascot reaction, then return to the prior state."""
+        if animation_name not in self.animations:
+            return False
+        if self.dragging or self.is_falling or self.is_climbing:
+            return False
+        if self._reaction_timer.isActive():
+            self._reaction_timer.stop()
+        if self._reaction_restore_animation is None:
+            self._reaction_restore_animation = self.current_animation
+        self.current_animation = animation_name
+        self.frame_index = 0
+        self.update_frame()
+        if duration is None:
+            try:
+                duration = sum(
+                    self._mascot_spec.duration(animation_name, index)
+                    for index in range(len(self.animations[animation_name]))
+                )
+            except (AttributeError, KeyError, TypeError):
+                duration = max(600, len(self.animations[animation_name]) * 140)
+        self._reaction_timer.start(max(250, int(duration)))
+        return True
+
+    def _finish_reaction(self):
+        restore = self._reaction_restore_animation or "idle"
+        self._reaction_restore_animation = None
+        if restore not in self.animations:
+            restore = "idle" if "idle" in self.animations else next(iter(self.animations), None)
+        if restore:
+            self.current_animation = restore
+            self.frame_index = 0
+            self.update_frame()
+
     def start_behavior_timer(self):
         """랜덤 간격으로 행동 타이머 시작"""
         if self._activity_paused():
@@ -803,14 +841,11 @@ class CharacterWidget(QWidget):
         self._activity_away = False
         self._refresh_activity_behavior()
         if away_seconds >= 30 * 60:
-            animation = "surprised" if "surprised" in self.animations else "idle"
-            self.set_animation(animation)
-            QTimer.singleShot(
-                1000,
-                lambda: self.set_animation("idle")
-                if self.current_animation == animation
-                else None,
+            animation = "greet" if "greet" in self.animations else (
+                "surprised" if "surprised" in self.animations else "idle"
             )
+            if not self.play_reaction(animation, 1200):
+                self.set_animation(animation)
 
     @Slot()
     def _on_session_locked(self) -> None:

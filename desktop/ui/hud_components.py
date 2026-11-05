@@ -41,10 +41,15 @@ class HudBackdrop(QWidget):
             image = self.scaled_background
             p.drawPixmap((self.width()-image.width())//2, (self.height()-image.height())//2, image)
         gradient = QLinearGradient(0, 0, self.width(), 0)
-        for position, alpha in ((0, 190),(.25, 80),(.5, 30),(.75, 80),(1, 190)):
+        for position, alpha in ((0, 215),(.22, 105),(.5, 35),(.78, 105),(1, 215)):
             gradient.setColorAt(position, QColor(1, 10, 20, alpha))
         p.fillRect(self.rect(), gradient)
-        p.fillRect(self.rect(), QColor(0, 8, 15, 42))
+        vignette = QLinearGradient(0, 0, 0, self.height())
+        vignette.setColorAt(0, QColor(0, 8, 15, 35))
+        vignette.setColorAt(.5, QColor(0, 8, 15, 8))
+        vignette.setColorAt(1, QColor(0, 8, 15, 72))
+        p.fillRect(self.rect(), vignette)
+        p.fillRect(self.rect(), QColor(0, 8, 15, 30))
         w,h=self.width(),self.height()
         p.setPen(QPen(QColor(47,170,207,110),1))
         for direction in (1,-1):

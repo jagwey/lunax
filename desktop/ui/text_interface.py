@@ -66,6 +66,7 @@ class TextInterfaceThread(QThread):
     """비동기 AI 응답 + 에이전트 실행 스레드."""
 
     response_ready = Signal(str)
+    failed = Signal(str)
     progress_event = Signal(str, dict)   # event_type, kwargs_dict
     stream_chunk = Signal(str)
 
@@ -81,7 +82,9 @@ class TextInterfaceThread(QThread):
             self.response_ready.emit(str(response))
         except Exception as e:
             logger.error("텍스트 처리 오류: %s", e)
-            self.response_ready.emit(_("오류가 발생했습니다: {error}").format(error=e))
+            message = _("오류가 발생했습니다: {error}").format(error=e)
+            self.failed.emit(message)
+            self.response_ready.emit(message)
         finally:
             self._detach_progress_callback()
 

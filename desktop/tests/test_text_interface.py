@@ -90,6 +90,22 @@ class TextInterfaceStreamingTests(unittest.TestCase):
             self.assertEqual(interface._execute_query(), "")
             provider.chat_with_tools.assert_not_called()
 
+    def test_thread_emits_failure_signal_when_query_execution_raises(self):
+        thread = TextInterfaceThread(Mock(), "test")
+        errors = []
+        responses = []
+        thread.failed.connect(errors.append)
+        thread.response_ready.connect(responses.append)
+        thread._attach_progress_callback = lambda: None
+        thread._detach_progress_callback = lambda: None
+        thread._execute_query = Mock(side_effect=RuntimeError("provider unavailable"))
+
+        thread.run()
+
+        self.assertEqual(len(errors), 1)
+        self.assertIn("provider unavailable", errors[0])
+        self.assertEqual(responses, errors)
+
     def test_handle_stream_chunk_starts_tts_on_long_sentence_boundary(self):
         interface, spoken = self._make_interface()
 

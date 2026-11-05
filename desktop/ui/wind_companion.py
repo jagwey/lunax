@@ -35,20 +35,45 @@ class WindCompanion(QWidget):
 
     def _active(self):
         c = self.character
-        return bool(c.is_falling or c.is_climbing or c.current_animation == 'walk')
+        return bool(
+            c.is_falling
+            or c.is_climbing
+            or c.current_animation in {'walk', 'wind_skill', 'glide', 'plunge', 'landing'}
+            or getattr(c, '_wind_burst_until', 0) > time.monotonic()
+        )
 
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         w, h = self.width(), self.height()
         energy = self.energy
+        c = self.character
+        wind_skill = c.current_animation == 'wind_skill'
+        gliding = c.current_animation == 'glide'
+        plunging = c.current_animation == 'plunge'
+        landing = c.current_animation == 'landing'
+        if wind_skill or gliding or plunging or landing:
+            center = QPointF(w * .5, h * .48)
+            radius = min(w, h) * (.28 if gliding else .34)
+            ring_alpha = int(70 + 90 * energy)
+            for ring in range(3):
+                ring_radius = radius * (1 + ring * .22 + .05 * math.sin(self.phase * 2 + ring))
+                p.setPen(QPen(QColor(119, 239, 218, max(10, ring_alpha - ring * 24)), 1.5 if ring == 0 else 1))
+                p.drawEllipse(center, ring_radius, ring_radius * (.35 if gliding else .55))
+            if plunging:
+                p.setPen(QPen(QColor(151, 246, 230, 150), 2))
+                for offset in (-.22, 0, .22):
+                    p.drawLine(
+                        QPointF(w * (.5 + offset), h * .15),
+                        QPointF(w * (.5 + offset * .45), h * .75),
+                    )
         # Wind ribbons: tapered with a conical gradient so each arc fades out at its tail.
         for index in range(3):
             visibility = max(0.0, min(1.0, energy * 3 - index)) if index else 1.0
             alpha = int((45 + 95 * energy) * visibility)
             if alpha <= 2:
                 continue
-            y = h * (.70 + index * .09)
+            y = h * (.70 + index * .09) - (10 if wind_skill else 0)
             rect = QRectF(w*.08 + index*w*.03, y, w*(.84 - index*.06), h*.15)
             start = (self.phase*57 + index*90) % 360
             gradient = QConicalGradient(rect.center(), start)
@@ -71,3 +96,6 @@ class WindCompanion(QWidget):
             p.setBrush(QColor(205, 73, 43, int(85 + 85*energy)))
             p.drawPolygon(leaf)
             p.restore()
+        if wind_skill or landing:
+            p.setPen(QPen(QColor(196, 255, 239, int(110 + 80 * energy)), 1.4))
+            p.drawArc(QRectF(w * .18, h * .18, w * .64, h * .54), int(-self.phase * 100), 210 * 16)

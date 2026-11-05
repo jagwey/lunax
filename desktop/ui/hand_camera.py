@@ -6,6 +6,8 @@ from pathlib import Path
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 from rei.hands import HandController
+from core.hand_performance import HandPerformance
+from core.mouse_input import create_mouse_input
 
 _LIVE_CAMERAS = set()
 
@@ -22,6 +24,7 @@ class HandCamera(QThread):
         self.stop_event = threading.Event()
         self.control_enabled = False
         self.controller = HandController()
+        self.performance = HandPerformance()
         self.mouse_held = False
         self.calibration_requested = threading.Event()
         self.calibration_until = 0
@@ -39,10 +42,7 @@ class HandCamera(QThread):
         try:
             import cv2
             import mediapipe as mp
-            import pyautogui
-            mouse = pyautogui
-            mouse.FAILSAFE = True
-            mouse.PAUSE = 0
+            mouse = create_mouse_input()
             if sys.platform == 'win32':
                 from rei.window_drag import WindowsWindowDrag
                 window_drag = WindowsWindowDrag()
@@ -64,12 +64,16 @@ class HandCamera(QThread):
                         if ctypes.windll.user32.GetAsyncKeyState(0x77) & 0x8000:  # F8 emergency stop
                             self.status.emit("F8 ile kamera ve el kontrolü durduruldu")
                             break
+                    capture_started = time.perf_counter_ns()
                     ok, frame = capture.read()
+                    capture_ms = (time.perf_counter_ns() - capture_started) / 1_000_000
                     if not ok:
                         raise RuntimeError("Kameradan görüntü alınamadı")
                     frame = cv2.flip(frame, 1)
                     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                    inference_started = time.perf_counter_ns()
                     result = hands.process(rgb)
+                    inference_ms = (time.perf_counter_ns() - inference_started) / 1_000_000
                     landmarks = result.multi_hand_landmarks or []
                     for hand in landmarks:
                         mp.solutions.drawing_utils.draw_landmarks(frame, hand, mp.solutions.hands.HAND_CONNECTIONS)
@@ -97,7 +101,10 @@ class HandCamera(QThread):
                             self.calibration_until = 0
                         else:
                             self.status.emit(f'Kalibrasyon: sağ işaret parmağını rahatça eriştiğin dört köşeye götür. {max(1,int(self.calibration_until-now))} sn')
+                    gesture_started = time.perf_counter_ns()
                     events = self.controller.update(tracked, now, enabled=self.control_enabled and not calibrating)
+                    gesture_ms = (time.perf_counter_ns() - gesture_started) / 1_000_000
+                    input_started = time.perf_counter_ns()
                     for event in events:
                         if event.kind == "move":
                             if window_drag:
@@ -105,15 +112,15 @@ class HandCamera(QThread):
                                 ctypes.windll.user32.SetCursorPos(*window_drag.screen_point(event.value))
                             else:
                                 width, height = mouse.size()
-                                mouse.moveTo(int(event.value[0] * (width - 1)), int(event.value[1] * (height - 1)))
+                                mouse.move_to(int(event.value[0] * (width - 1)), int(event.value[1] * (height - 1)))
                         elif event.kind == "click": mouse.click()
-                        elif event.kind == "double_click": mouse.doubleClick()
+                        elif event.kind == "double_click": mouse.double_click()
                         elif event.kind == "right_click": mouse.click(button="right")
                         elif event.kind == "down":
-                            mouse.mouseDown()
+                            mouse.mouse_down()
                             self.mouse_held = True
                         elif event.kind == "up":
-                            mouse.mouseUp()
+                            mouse.mouse_up()
                             self.mouse_held = False
                         elif event.kind == "scroll": mouse.scroll(event.value)
                         elif event.kind == "window_begin" and window_drag:
@@ -128,10 +135,30 @@ class HandCamera(QThread):
                             self.window_outline.emit(None)
                         elif event.kind == "paused":
                             self.tracking.emit("El kontrolü duraklatıldı • iki elini 1 sn yumruk yaparak devam et" if event.value else "El kontrolü etkin")
+                    input_ms = (time.perf_counter_ns() - input_started) / 1_000_000
+                    tracking_started = time.perf_counter_ns()
                     self.tracking.emit(("Duraklatıldı" if self.controller.paused else "Pencere taşınıyor" if window_drag and window_drag.hwnd else "El algılandı") if landmarks else "El bekleniyor")
                     display = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     h, w, _ = display.shape
                     self.frame_ready.emit(QImage(display.data, w, h, display.strides[0], QImage.Format_RGB888).copy())
+                    ui_ms = (time.perf_counter_ns() - tracking_started) / 1_000_000
+                    total_ms = (time.monotonic() - started) * 1000
+                    self.performance.record(
+                        capture_ms=capture_ms,
+                        inference_ms=inference_ms,
+                        gesture_ms=gesture_ms,
+                        input_ms=input_ms,
+                        ui_ms=ui_ms,
+                        total_ms=total_ms,
+                    )
+                    if self.performance.snapshot().frames % 60 == 0:
+                        snapshot = self.performance.snapshot()
+                        self.status.emit(
+                            "El hattı: %.1f FPS • %.1f ms toplam "
+                            "(kamera %.1f / model %.1f / giriş %.1f)"
+                            % (snapshot.fps, snapshot.total_ms, snapshot.capture_ms,
+                               snapshot.inference_ms, snapshot.input_ms)
+                        )
                     self.stop_event.wait(max(0, 1 / 30 - (time.monotonic() - started)))
         except Exception as error:
             self.status.emit(str(error) or "Kamera/el kontrolü başlatılamadı")
@@ -141,12 +168,9 @@ class HandCamera(QThread):
                 self.window_outline.emit(None)
             if mouse is not None and self.mouse_held:
                 try:
-                    mouse.FAILSAFE = False
-                    mouse.mouseUp()
+                    mouse.mouse_up()
                 except Exception:
                     pass
-                finally:
-                    mouse.FAILSAFE = True
             if capture is not None:
                 capture.release()
 
