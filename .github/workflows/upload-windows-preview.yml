@@ -1,5 +1,13 @@
 name: Upload verified Windows preview
 on:
+  workflow_call:
+    inputs:
+      run_id:
+        required: true
+        type: string
+      release_tag:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       run_id:
