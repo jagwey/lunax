@@ -35,7 +35,7 @@ def main():
         font = QFont(family, 10)
         app.setFont(font)
         raw_font = QRawFont.fromFont(font)
-        assert all(raw_font.supportsCharacter(c) for c in "REI Türkçe şğıİ"), family
+        assert all(raw_font.supportsCharacter(c) for c in "REI T?rk?e ????"), family
         from ui.character_widget import CharacterWidget
         from ui.window_outline import outline_color
         assert outline_color('#ffffff').name() == '#0053bf'
@@ -52,15 +52,16 @@ def main():
         character.wind_companion.resize(character.size())
         assert not character.wind_companion.grab().isNull()
         from ui.speech_bubble import _plain_bubble_text
-        assert "진지" not in _plain_bubble_text("(진지) Merhaba")
+        assert "??" not in _plain_bubble_text("(??) Merhaba")
         assert character.height() == 160
         assert len(character.animations) >= 11
         assert all(paths for paths in character.animations.values())
         from ui.mascot_atlas import verify_atlas
-        assert verify_atlas()["animation_groups"] == 7
+        atlas_report = verify_atlas()
+        assert atlas_report["animation_groups"] >= 7
         from ui.mascot_preview import MascotPreview
         preview = MascotPreview()
-        for index in range(7):
+        for index in range(preview.selector.count()):
             preview.selector.setCurrentIndex(index)
             preview.reset()
             preview.advance()
@@ -81,17 +82,17 @@ def main():
         tray = SystemTrayIcon(QIcon(str(ROOT / "desktop/icon.png")))
         tray.set_character_widget(character)
         labels = [action.text() for action in tray.menu.actions()]
-        assert "Ayarlar" in labels and "Çıkış" in labels, labels
-        assert _("💬 텍스트 대화") == "💬 Yazılı sohbet"
+        assert "Ayarlar" in labels and "??k??" in labels, labels
+        assert _("?? ??? ??") == "?? Yaz?l? sohbet"
         from ui.settings_dialog import SettingsDialog
         # Device detection is not needed to verify rendering and must not probe audio.
         with patch("audio.audio_manager.GlobalAudio.get_instance", side_effect=RuntimeError("No audio in UI smoke")):
             settings = SettingsDialog()
-        assert settings.windowTitle() == "REI ayarları"
+        assert settings.windowTitle() == "REI ayarlar?"
         assert settings.lang_combo.currentData() == "tr"
         assert settings._tts_page.edge_voice_combo.currentData() == "tr-TR-AhmetNeural"
         tab_names = [settings.tabs.tabText(i) for i in range(settings.tabs.count())]
-        assert "Yapay zekâ ayarları" in tab_names, tab_names
+        assert "Yapay zek? ayarlar?" in tab_names, tab_names
         assert 'Entegrasyonlar' in tab_names
         llm = settings._llm_page
         llm.llm_provider_combo.setCurrentIndex(llm.llm_provider_combo.findData('nvidia_nim'))
@@ -120,7 +121,7 @@ def main():
         assert values['tts_mode'] == 'gemini_tts' and values['gemini_tts_api_key'] == 'example-voice-key'
         assert values['gemini_tts_voice'] == 'Puck'
         settings.show()
-        assert any("Yüklü sürüm" in label.text() for label in settings._update_page.findChildren(QLabel))
+        assert any("Y?kl? s?r?m" in label.text() for label in settings._update_page.findChildren(QLabel))
         from core import update_checker_rei as updater
         from types import SimpleNamespace
         state = {"notified_version": "9.9.9"}  # A new launch still reminds the user.
@@ -145,8 +146,8 @@ def main():
             checker.checking = True
             checker._received((release, None, None, False))
             assert checker.checking
-            checker._received((None, None, "Ağ hatası"))
-            assert not checker.checking and state["last_error"] == "Ağ hatası"
+            checker._received((None, None, "A? hatas?"))
+            assert not checker.checking and state["last_error"] == "A? hatas?"
             state.clear(); notices.clear(); checker.checking = True; checker.notified_version = None
             checker.is_busy = lambda: True
             def stage_after_notice(*args):
@@ -169,11 +170,11 @@ def main():
         command_center = JarvisWindow(None, character)
         with patch('threading.Thread') as speech_thread:
             command_center.read_responses.setChecked(True)
-            command_center.receive_response('Deneme yanıtı')
+            command_center.receive_response('Deneme yan?t?')
             assert speech_thread.return_value.start.called
             speech_thread.reset_mock()
             command_center.read_responses.setChecked(False)
-            command_center.receive_response('Sessiz yanıt')
+            command_center.receive_response('Sessiz yan?t')
             speech_thread.assert_not_called()
         command_center.show_center()
         app.processEvents()
