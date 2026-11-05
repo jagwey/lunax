@@ -52,7 +52,8 @@ def main():
         character.wind_companion.resize(character.size())
         assert not character.wind_companion.grab().isNull()
         from ui.speech_bubble import _plain_bubble_text
-        assert "??" not in _plain_bubble_text("(??) Merhaba")
+        marker = "\uC9C4\uC9C0"
+        assert marker not in _plain_bubble_text(f"({marker}) Merhaba")
         assert character.height() == 160
         assert len(character.animations) >= 11
         assert all(paths for paths in character.animations.values())
