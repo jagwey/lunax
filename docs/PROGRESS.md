@@ -5,6 +5,11 @@ başka yerel çalışmalar kullanıcıya aittir ve topluca commit edilmemelidir.
 
 ## 2026-11-05 — REI 2.0 Rebirth Faz 1
 
+Kullanıcı EXE istedi: alpha.2 için Windows build sürümü 2.0.0 / kanal alpha.
+Yeni çalışma alanı testinden sonra mevcut temiz Windows runner üzerinde EXE,
+installer ve portable oluşturulacak; gerçek EXE açılış/kapanış ve updater smoke
+kapısı geçmeden paket başarılı denmeyecek. Kararlı/latest sürümü korunacak.
+
 Doğru `jagwey/rei` kaynağı temiz ayrı checkout'a alındı:
 `C:\Users\Osman\Documents\Codex\rei-rebirth`, dal `feat/rei-2-rebirth`.
 Başlangıç `fc0fb666b6c0e2125e0908eb83ad4d414ac44f18`.
