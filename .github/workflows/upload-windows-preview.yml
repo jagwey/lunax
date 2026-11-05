@@ -53,4 +53,4 @@ jobs:
           path: artifacts
       - name: Upload verified binaries to draft
         shell: bash
-        run: gh release upload "$RELEASE_TAG" artifacts/* --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$RELEASE_TAG" artifacts/REI-Setup-*.exe artifacts/REI-Portable-*.zip artifacts/build-dependencies.txt --clobber --repo "$GITHUB_REPOSITORY"

@@ -26,6 +26,13 @@ def payload():
 
 
 class ReleaseUpdateTests(unittest.TestCase):
+    def test_private_source_repository_is_not_an_update_source(self):
+        self.assertEqual(RELEASES_URL, "https://github.com/jagwey/rei-releases/releases")
+        data = payload()
+        data["assets"][0]["browser_download_url"] = release().url.replace("/rei-releases/", "/rei/")
+        with self.assertRaises(ValueError):
+            parse_release(data, "1.1.1")
+
     def test_latest_version_and_uploaded_installer_are_required(self):
         self.assertEqual(parse_release(payload(), "1.1.1"), release())
         self.assertIsNone(parse_release(payload(), "1.1.2"))

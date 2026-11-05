@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jagwey/rei/releases"><strong>Sürümleri indir</strong></a> ·
+  <a href="https://github.com/jagwey/rei-releases/releases"><strong>Sürümleri indir</strong></a> ·
   <a href="#hızlı-başlangıç">Başlangıç</a> ·
   <a href="#el-hareketleri">El hareketleri</a> ·
   <a href="#türkçe-komutlar">Komutlar</a> ·
@@ -11,6 +11,10 @@
 </p>
 
 # REI
+
+Geliştirme `main` dalında ve özel kaynak deposunda sürer. Herkese açık
+[dağıtım deposunda](https://github.com/jagwey/rei-releases) yalnızca uygulama
+paketleri ve dağıtım belgeleri yayımlanır. [Yayın düzeni](docs/DISTRIBUTION.md).
 
 ## 2.0 Rebirth · Faz 1 geliştirmesi
 
@@ -25,12 +29,13 @@ Windows deneme paketi **2.0.0-alpha.2** hazır: taşınabilir ZIP'i tamamen çı
 `REI/REI.exe` dosyasını aç. `_internal` klasörünü yanında tut; eski REI'yi önce
 tepsi simgesinden tamamen kapat. Python kurulumu gerekmez. Kurulum EXE'si de
 aynı sürüm sayfasındadır; kurulu REI'yi değiştirebilir. Android güncellemesi içermez.
-Kararlı Windows paketi [kararlı sürüm sayfasındadır](https://github.com/jagwey/rei/releases/latest).
+Bu dağıtım deposunda şu anda 2.0 ön sürümü bulunur; önceki kararlı Windows
+ve Android paketleri özel depoda korunur. Henüz yeni bir kararlı/latest sürüm yoktur.
 Aşağıdaki 1.2.0 bölümü önceki sürümün kaydıdır. Yeni ekran Türkçedir;
 tam İngilizce çeviri henüz tamamlanmadı. Gelişmiş delegasyon, One Euro ve fiziksel
 robot sonraki fazlardadır. Gerçek model/hesap/kamera/donanım doğrulaması yapılmadı.
 
-[Windows EXE/ZIP deneme paketini indir](https://github.com/jagwey/rei/releases/tag/v2.0.0-alpha.2) ·
+[Windows EXE/ZIP deneme paketini indir](https://github.com/jagwey/rei-releases/releases/tag/v2.0.0-alpha.2) ·
 [Faz 1 uygulaması, araştırma ve sınırlar](docs/REBIRTH_PHASE1.md) ·
 [2.0.0-alpha.2 notları](docs/RELEASE-2.0.0-alpha.2.md) ·
 [yol haritası](docs/ROADMAP.md).
@@ -171,7 +176,7 @@ uygulamasıdır. Seçilen maskot ve gerçek sistem verileri uygulamaya bağlıd�
 
 ## Hızlı başlangıç
 
-1. [Releases](https://github.com/jagwey/rei/releases) sayfasından yayımlanmış
+1. [Releases](https://github.com/jagwey/rei-releases/releases) sayfasından yayımlanmış
    sürümün **`REI-Setup-X.Y.Z.exe`** dosyasını indir. v1.1.0 kaynak sürümüdür, EXE içermez.
 2. Türkçe kurulum sihirbazıyla REI'yi kendi kullanıcı hesabına kur ve aç.
 3. İlk olarak `hesap makinesini aç` veya `kamerayı aç` gibi model gerektirmeyen bir komut dene.
@@ -260,7 +265,7 @@ flowchart LR
     H --> I[Kurulum · REI yeniden açılır]
 ```
 
-Yalnızca `jagwey/rei` deposundaki kararlı sürümler kabul edilir. Kaynak-only
+Yalnızca `jagwey/rei-releases` deposundaki kararlı sürümler kabul edilir. Kaynak-only
 sürümler, tamamlanmamış yüklemeler ve daha eski/eşit sürümler kurulmaz.
 Başarısız bir sürüm otomatik olarak tekrar tekrar denenmez.
 
@@ -329,9 +334,12 @@ Kaynak testleri Linux/Windows ve Python 3.11/3.12 üzerinde, Qt kontrolü ayrı 
 job'unda çalışır. Paket hattı gerçek EXE, el çıkarımı, installer, kurulu EXE,
 güncelleme yardımcısı ve kaldırma yollarını test eder.
 
-## Açık kaynak ve lisanslar
+## Dağıtım ve lisanslar
 
-REI'nin kodu [MIT](LICENSE) lisanslıdır. Ari kaynak bildirimleri korunur;
+Geliştirme kaynakları özel `jagwey/rei` deposunda tutulur; herkese açık
+`jagwey/rei-releases` deposuna yalnızca uygulama paketleri ve dağıtım belgeleri
+gönderilir. Yeni REI geliştirmeleri [LICENSE](LICENSE) kapsamındadır.
+Önceki MIT dağıtımlarının bildirimi ve Ari kaynak bildirimleri korunur;
 MediaPipe **0.10.14** Apache-2.0 ile kullanılır. Bu Legacy Hands sürümü Windows
 paket uyumluluğu için sabitlenmiştir; yeni Tasks API'sine geçiş ayrı çalışma gerektirir.
 Özgün dokümantasyon çizimleri `scripts/generate_readme_art.py` ile yeniden üretilebilir.

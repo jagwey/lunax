@@ -515,7 +515,7 @@ class SettingsDialog(QDialog):
         self.auto_update_enabled.setEnabled(self.update_checker is not None)
         layout.addWidget(self.auto_update_enabled)
         network_notice = QLabel(
-            "Yalnızca jagwey/rei GitHub sürümleri kullanılır. Kurulum dosyasının SHA-256 değeri doğrulanır. Oyun veya görev sırasında kurulum bekler."
+            "Yalnızca jagwey/rei-releases GitHub sürümleri kullanılır. Kurulum dosyasının SHA-256 değeri doğrulanır. Oyun veya görev sırasında kurulum bekler."
         )
         network_notice.setWordWrap(True)
         layout.addWidget(network_notice)
@@ -585,7 +585,7 @@ class SettingsDialog(QDialog):
         if not isinstance(notes_url, str) or not notes_url:
             if build_info.get("channel") in {"stable", "beta"}:
                 notes_url = (
-                    "https://github.com/jagwey/rei/releases/tag/v"
+                    "https://github.com/jagwey/rei-releases/releases/tag/v"
                     f"{build_info['version']}"
                 )
         try:
@@ -616,7 +616,7 @@ class SettingsDialog(QDialog):
         import re
         version = get_update_status().get("pending_version", "")
         if isinstance(version, str) and re.fullmatch(r'\d+\.\d+\.\d+', version):
-            QDesktopServices.openUrl(QUrl(f"https://github.com/jagwey/rei/releases/tag/v{version}"))
+            QDesktopServices.openUrl(QUrl(f"https://github.com/jagwey/rei-releases/releases/tag/v{version}"))
 
     def _skip_update_version(self):
         if self.update_checker is not None:

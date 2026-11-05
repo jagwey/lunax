@@ -3,6 +3,23 @@
 Her oturumda önce bu dosyayı oku. Ayrıntılı eski sürüm geçmişi `../progres.md`;
 başka yerel çalışmalar kullanıcıya aittir ve topluca commit edilmemelidir.
 
+## 2026-11-05 — Ana dal, yerel klasör ve kapalı kaynak dağıtımı
+
+Kullanıcı kaynakları kapattı; bundan sonra geliştirme `main` dalında ve
+`C:\Users\Osman\OneDrive\Desktop\Projects プロジェクト\Y.U.R.E.İ` klasöründedir.
+Klasörün eski web-shooter `.git` kaydı geri alınabilir şekilde
+`C:\Users\Osman\Documents\Codex\repo-metadata-backups\YUREI-old-web-shooter-git-20261105-222225`
+konumunda korundu; eski iptal edilmiş uygulamanın dosyaları geri getirilmedi.
+`jagwey/rei` GitHub deposu private yapıldı ve API üzerinden doğrulandı.
+Herkese açık `jagwey/rei-releases` yalnızca dağıtım belgeleri ve ikili paketler içindir.
+Faz 1 dalı main'e fast-forward alındı; diğer remote dallar korunur.
+Güncelleme ve installer adresleri yeni dağıtım deposuna yönlendirildi.
+Yeni geliştirme lisansı, eski MIT ve üçüncü taraf bildirimleri ayrıldı.
+Kaynak arşivi hazırlayan publish akışı binary-only hazırlık akışına çevrildi;
+yerel yayıncı yalnızca installer/portable/doğrulama/özet dosyalarını kabul eder.
+Dağıtım ve sonraki sürümler için ayrıntılar: [DISTRIBUTION.md](DISTRIBUTION.md).
+Alpha.2 ikili dosyaları aynıdır; yeni güncelleme adresi sonraki build'e girecektir.
+
 ## 2026-11-05 — REI 2.0 Rebirth Faz 1
 
 Alpha.2 Windows paketi: build sürümü 2.0.0 / kanal alpha, kaynak

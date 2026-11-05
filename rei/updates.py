@@ -12,7 +12,7 @@ import tempfile
 from urllib.parse import urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
-REPOSITORY = "jagwey/rei"
+REPOSITORY = "jagwey/rei-releases"
 API_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 RELEASES_URL = f"https://github.com/{REPOSITORY}/releases"
 MAX_INSTALLER_SIZE = 1024 * 1024 * 1024

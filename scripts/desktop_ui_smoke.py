@@ -126,7 +126,7 @@ def main():
         state = {"notified_version": "9.9.9"}  # A new launch still reminds the user.
         notices = []
         checker = updater.UpdateChecker(SimpleNamespace(showMessage=lambda *args: notices.append(args)))
-        release = SimpleNamespace(version="9.9.9", notes_url="https://github.com/jagwey/rei/releases/tag/v9.9.9")
+        release = SimpleNamespace(version="9.9.9", notes_url="https://github.com/jagwey/rei-releases/releases/tag/v9.9.9")
         def save_update(changes):
             state.update(changes)
             return dict(state)

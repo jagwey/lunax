@@ -1,5 +1,10 @@
 # Üçüncü taraf kaynaklar
 
+Yeni özgün REI geliştirmeleri kapalı kaynak olarak tutulur. Bu tercih üçüncü
+taraf lisanslarını veya daha önce MIT ile dağıtılmış materyalin izinlerini
+değiştirmez. Önceki REI MIT bildirimi
+`third_party/REI-PREVIOUS-MIT-LICENSE.txt` içinde korunur.
+
 `desktop/` altındaki Ari kaynakları **DO0OG/Ari-VoiceCommand** projesinden,
 `766807a68e6552000dc15df3abc0ed67830e3ddf` commit'inden alınmıştır.
 Kaynak: https://github.com/DO0OG/Ari-VoiceCommand
