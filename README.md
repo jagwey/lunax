@@ -22,7 +22,8 @@ Görev geçmişi yalnızca durum meta verisini tutar; yarım işler yeniden çal
 ![REI 2.0 çalışma alanı: izole test verisiyle önizleme](docs/assets/rei-workspace-2.png)
 
 Bu **kaynak kod ön sürümüdür**. Yeni EXE/APK veya telefona güncelleme içermez;
-kararlı indirmeler aşağıdaki 1.2.0 / Android 1.1.0 sürümleridir. Yeni ekran Türkçedir;
+güncel Windows paketi [kararlı sürüm sayfasındadır](https://github.com/jagwey/rei/releases/latest).
+Aşağıdaki 1.2.0 bölümü önceki sürümün kaydıdır. Yeni ekran Türkçedir;
 tam İngilizce çeviri henüz tamamlanmadı. Gelişmiş delegasyon, One Euro ve fiziksel
 robot sonraki fazlardadır. Gerçek model/hesap/kamera/donanım doğrulaması yapılmadı.
 
