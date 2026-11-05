@@ -1,5 +1,10 @@
 # Sürüm geçmişi
 
+## 1.2.4 — 5 Kasım 2026
+
+- Genişletilmiş maskot atlası için desktop UI smoke testindeki eski sabit kare
+  varsayımları kaldırıldı.
+
 ## 1.2.3 — 5 Kasım 2026
 
 - Hibrit performans mimarisi belgelendi.

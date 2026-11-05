@@ -2,6 +2,11 @@
 
 Son güncelleme: 5 Kasım 2026. Kullanıcı: Jagwey. Depo: https://github.com/jagwey/rei
 
+## 1.2.4 — doğrulama düzeltmesi
+
+- Desktop UI smoke testi genişletilmiş mascot atlasıyla uyumlu hale getirildi.
+- 1.2.3 hibrit performans temeli ve test kapsamı korunur.
+
 ## 1.2.3 — hibrit performans temeli
 
 - Python/PySide6 ana uygulaması korunur; MediaPipe/OpenCV ve Windows SendInput

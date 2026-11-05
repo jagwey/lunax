@@ -18,14 +18,14 @@ Güncelleme kontrolü: Ayarlar → Bilgi ve güncelleme bölümünden yüklü s�
 görebilir, GitHub'daki yeni sürümleri elle kontrol edebilirsin. Otomatik kontrol
 açıksa REI açıldığında da kontrol eder; yeni sürüm bildirilir.
 
-REI 1.2.3: Aurora HUD teması, yenilenmiş ayarlar ekranı, native Windows fare girişi,
+REI 1.2.4: Aurora HUD teması, yenilenmiş ayarlar ekranı, native Windows fare girişi,
 performans telemetrisi ve Kazuha esintili rüzgâr animasyonları içerir. Fiziksel el
 hareketi, canlı Google hesabı, gerçek mikrofon/kamera ve uzun süreli kullanıcı oturumu
 henüz her cihazda uçtan uca doğrulanmış değildir. Komut ver, kameranı yerel olarak
 kullan, el hareketlerinle fareyi yönet ve modelini kendin seç. Dosya/uygulama araçları,
 ses sağlayıcıları, görev geçmişi ve oyun modu tek masaüstü uygulamasında buluşur.
 
-> **Mevcut sürüm:** 1.2.3 — Seçtiğin piksel maskot, JARVIS HUD, EXE,
+> **Mevcut sürüm:** 1.2.4 — Seçtiğin piksel maskot, JARVIS HUD, EXE,
 Türkçe installer ve otomatik güncelleme. Kaynak, paket ve installer doğrulamaları
 CI üzerinde geçti; gerçek cihaz özellikleri ayrıca doğrulanmalıdır.
 > Dosyalar [Releases](https://github.com/jagwey/rei/releases) üzerinden dağıtılır.
@@ -44,7 +44,7 @@ uygulamasıdır. Seçilen maskot ve gerçek sistem verileri uygulamaya bağlıd�
 ### JARVIS paneli ve piksel maskot
 
 - Animasyonlu kontrol merkezi, Türkçe menüler, yazılı komut alanı ve görev durumu.
-- 1.2.3 HUD: canlı saat/tarih, gerçek CPU/RAM/disk/ağ/pil göstergeleri. Konum,
+- 1.2.4 HUD: canlı saat/tarih, gerçek CPU/RAM/disk/ağ/pil göstergeleri. Konum,
   hava veya GPU ölçümü bağlı değilken bu alanlarda uydurma değer gösterilmez.
 - **Maskot görünümü** düğmesiyle masaüstü karakterine geçiş. Sistem tepsisindeki
   **JARVIS kontrol paneli** seçeneğiyle panele dönüş.
@@ -53,7 +53,7 @@ uygulamasıdır. Seçilen maskot ve gerçek sistem verileri uygulamaya bağlıd�
 
 <p align="center"><img src="desktop/resources/mascot/master.png" width="180" alt="Kullanıcının seçtiği REI piksel karakteri"></p>
 
-- **1.2.3 maskot sistemi:** bekleme/göz kırpma, yürüme, konuşma, düşünme, uyku,
+- **1.2.4 maskot sistemi:** bekleme/göz kırpma, yürüme, konuşma, düşünme, uyku,
   düşme, tırmanma ve rüzgâr geçiş animasyonları.
 - Panelde **Animasyonları dene** ile hareketleri önizle. Görsel önizleme görev çalıştırmaz.
 - Konuşma TTS oynarken, düşünme görev beklerken etkinleşir; hareket halindeki karakterin yürümesini kesmez.
@@ -100,7 +100,7 @@ uygulamasıdır. Seçilen maskot ve gerçek sistem verileri uygulamaya bağlıd�
 
 1. [Releases](https://github.com/jagwey/rei/releases) sayfasından yayımlanmış
    sürümün **`REI-Setup-X.Y.Z.exe`** dosyasını indir. Güncel Windows sürümü
-   [v1.2.3](https://github.com/jagwey/rei/releases/tag/v1.2.3)'dir.
+   [v1.2.4](https://github.com/jagwey/rei/releases/tag/v1.2.4)'dir.
 2. Türkçe kurulum sihirbazıyla REI'yi kendi kullanıcı hesabına kur ve aç.
 3. İlk olarak `hesap makinesini aç` veya `kamerayı aç` gibi model gerektirmeyen bir komut dene.
 4. Gelişmiş doğal dil görevleri için **Ayarlar → Yapay zekâ ayarları** bölümünden
