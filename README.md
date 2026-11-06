@@ -35,6 +35,8 @@ Git kurulu bir bilgisayarda, uygulamayı açmadan önce `REI_PROJECT_ROOT` ortam
 
 ## Önceki sürümün korunması
 
+Önceki geliştirmede çalışan Python/REI köprüsü de `integrations/legacy-bridge/` altında korunur. Bu isteğe bağlı geliştirici bağdaştırıcısı eski REI kaynak klasörü, Python ve Git gerektirir; taşınabilir paketin varsayılan köprüsünden ayrıdır. Açık yerel tercih ile yalnızca ön plandaki pencere başlığını, mevcut REI izin katmanından geçirerek okuyabilir. Tıklama/yazma sağlamaz. Yeni ana dal yerine arşivdeki veya korunmuş eski geliştirme klasörüne bağlanmalıdır. Korunmuş geliştirme klasöründe 12 entegrasyon testi yeniden geçti.
+
 Eski ana dal `archive/rei-before-aionui-2026-11-06` dalında ve Git geçmişinde korunur. `feat/rei-platform-rebuild` geliştirme dalı değiştirilmez. Kullanıcının yerel proje klasörü ve hesap/veri dosyaları değiştirilmez. Eski Windows indirmeleri yeni paket yayımlandıktan sonra kaldırılır; Android sürümleri ayrı üründür.
 
 Lisans ve sabit kaynak sürümleri için [THIRD_PARTY.md](THIRD_PARTY.md), doğrulamanın sınırları için [docs/VERIFICATION.md](docs/VERIFICATION.md) dosyasına bakın.
