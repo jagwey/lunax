@@ -34,6 +34,10 @@ class WorkspaceController(QObject):
         super().__init__(parent)
         self.assistant, self.hub = assistant, hub
         self.history = WorkspaceHistory(history_path)
+        from rei.transcripts import TranscriptStore
+        from core.secret_store import protect_bytes, unprotect_bytes
+        self.transcripts = TranscriptStore(self.history.path.with_name("transcripts.sqlite"), protect_bytes, unprotect_bytes, redact)
+        self.save_messages = False
         self.active = None
         self.worker = None
         self.cancel_requested = False
@@ -42,6 +46,8 @@ class WorkspaceController(QObject):
         self.closing = False
         self.calls = set()
         self.agent_states = {}
+        self.graph_ids = set()
+        self.robot_adapter = None
         self.worker_factory = worker_factory
         self.poll = QTimer(self)
         self.poll.timeout.connect(self.refresh_agents)
@@ -66,6 +72,7 @@ class WorkspaceController(QObject):
         identity = uuid4().hex
         self.history.add(identity, "chat")
         self.active, self.cancel_requested, self.last_outcome = identity, False, None
+        self.save_transcript(identity, "user", text)
         worker = (self.worker_factory or TextInterfaceThread)(self.assistant, text)
         self.worker = worker
         _LIVE_WORKERS.add(worker)
@@ -95,7 +102,17 @@ class WorkspaceController(QObject):
 
     def response(self, identity, value):
         from rei.response_text import display_text
+        self.save_transcript(identity, "assistant", display_text(str(value)))
         self.message.emit(identity, redact(display_text(str(value))))
+
+    def save_transcript(self, identity, role, text):
+        if not self.save_messages:
+            return
+        import time
+        created = time.time()
+        def save():
+            return self.transcripts.append(identity, role, text, enabled=True, created=created)
+        self.background(save, lambda _result: None)
 
     def finished(self, identity, worker):
         state = "cancelled" if self.cancel_requested else self.last_outcome or (
@@ -120,6 +137,8 @@ class WorkspaceController(QObject):
             # Keep all of it away from the Qt thread.
             worker = self.background(self._cancel_chat, lambda _: None)
             worker.finished.connect(self._cancel_finished)
+        elif identity in self.graph_ids:
+            self.graph_control(identity, "cancel")
         elif identity:
             self.background(lambda: self.hub.agents.cancel(identity), lambda _: self.changed.emit())
 
@@ -155,11 +174,49 @@ class WorkspaceController(QObject):
         if self.closing or self.calls:
             return
         # Lazy Hub: opening Chat alone must not initialize a CLI worker pool.
-        if self.hub._agents is None:
+        if self.hub._agents is None and getattr(self.hub, "_task_graph", None) is None:
             return
         def snapshot():
-            return [(row, self.hub.agents.detail(row["id"])) for row in self.hub.agents.list()]
-        self.background(snapshot, self.agent_snapshot)
+            agents = [(row, self.hub.agents.detail(row["id"])) for row in self.hub.agents.list()] if self.hub._agents else []
+            graphs = self.hub.graph_status({}) if getattr(self.hub, "_task_graph", None) else {}
+            return agents, graphs
+        self.background(snapshot, lambda result: (self.agent_snapshot(result[0]), self.graph_snapshot(result[1])))
+
+    def start_graph(self, spec):
+        def call():
+            from rei.computer_access import full_access_enabled
+            if not full_access_enabled():
+                raise ValueError("Görev grafiği için oturum erişimi gerekli.")
+            if self.robot_adapter is not None and "robot" not in self.hub.task_graph.executors:
+                self.hub.register_graph_executor("robot", self.robot_adapter)
+            return self.hub.graph_start(spec)
+        self.background(call, lambda _result: self.refresh_agents())
+
+    def graph_control(self, identity, action):
+        if not identity or identity not in self.graph_ids:
+            self.error.emit("Önce bir grafik veya grafik düğümü seç."); return
+        def call():
+            from rei.computer_access import full_access_enabled
+            if action in {"approve", "resume"} and not full_access_enabled():
+                raise ValueError("Erişim kapalı; grafik başlatılamaz.")
+            return self.hub.graph_control({"task_id": identity, "action": action}, trusted_ui=True)
+        self.background(call, lambda _result: self.changed.emit())
+
+    def graph_snapshot(self, result):
+        for graph in result.get("graphs", []):
+            rows = [(graph, "graph")] + [(node, node.get("agent", "general")) for node in graph.get("nodes", [])]
+            for detail, kind in rows:
+                identity = detail["id"]
+                self.graph_ids.add(identity)
+                if self.agent_states.get(identity) == detail:
+                    continue
+                self.agent_states[identity] = detail
+                self.history.add(identity, kind)
+                state = {"blocked": "failed", "timed_out": "failed", "unverified": "failed",
+                         "pending": "queued"}.get(detail.get("state"), detail.get("state", "queued"))
+                self.history.event(identity, "graph_" + state, state, verified=detail.get("verified") is True)
+                self.activity.emit(identity, "graph_" + state, detail)
+        self.changed.emit()
 
     def agent_snapshot(self, snapshot):
         for row, detail in snapshot:

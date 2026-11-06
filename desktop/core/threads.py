@@ -114,7 +114,8 @@ class VoiceRecognitionThread(QThread):
     def request_listening(self, push_to_talk=False) -> bool:
         """음성 입력 시작을 대기 루프에 전달한다."""
         if (
-            not self.running
+            getattr(self, "_session_muted", False)
+            or not self.running
             or self.microphone is None
             or not self._microphone_active
             or self._voice_setup_failed
@@ -133,6 +134,14 @@ class VoiceRecognitionThread(QThread):
             self._voice_wakeup.set()
         self._prewarm_llm_connection()
         return True
+
+    def set_muted(self, muted):
+        """Session privacy gate; an interrupted capture must not reach STT/tools."""
+        self._session_muted = muted is True
+        if self._session_muted:
+            self.release_listening()
+            self._discard_pending_voice_activation()
+        self._voice_wakeup.set()
 
     @staticmethod
     def _prewarm_llm_connection() -> None:
@@ -349,6 +358,10 @@ class VoiceRecognitionThread(QThread):
         try:
             logging.info("음성 감지 루프 시작")
             while self.running:
+                if getattr(self, "_session_muted", False):
+                    self._voice_wakeup.wait(.1)
+                    self._voice_wakeup.clear()
+                    continue
                 self._apply_pending_microphone()
                 if not self.running:
                     break
@@ -419,7 +432,7 @@ class VoiceRecognitionThread(QThread):
                     with self._microphone_source() as source:
                         detected = self.wake_detector.listen_for_wake_word(
                             source,
-                            detection_allowed=lambda: not should_pause_wake_detection(),
+                            detection_allowed=lambda: not getattr(self, "_session_muted", False) and not should_pause_wake_detection(),
                             interrupt_event=self._voice_wakeup,
                         )
                 except (OSError, RuntimeError, AssertionError, AttributeError, ValueError) as exc:
@@ -465,6 +478,8 @@ class VoiceRecognitionThread(QThread):
             self.cleanup()
 
     def handle_wake_word(self, command_text=None):
+        if getattr(self, "_session_muted", False):
+            return
         from VoiceCommand import _state, is_session_lock_blocked, tts_wrapper
 
         if is_session_lock_blocked():
@@ -483,7 +498,7 @@ class VoiceRecognitionThread(QThread):
 
         try:
             if command_text is not None:
-                if not is_session_lock_blocked():
+                if not getattr(self, "_session_muted", False) and not is_session_lock_blocked():
                     self.result.emit(command_text)
             else:
                 response = _RNG.choice(get_wake_responses())
@@ -518,6 +533,8 @@ class VoiceRecognitionThread(QThread):
             wake_detector_recalibrate_helper(self.wake_detector, source)
 
     def _listen_for_command(self, push_to_talk_released=None):
+        if getattr(self, "_session_muted", False):
+            return
         from VoiceCommand import (
             recognize_speech_helper,
             set_listening_indicator,
@@ -540,7 +557,7 @@ class VoiceRecognitionThread(QThread):
                 self.result,
                 stt_provider=self._stt,
                 previous_texts=self._last_texts,
-                continue_check=lambda: not is_session_lock_blocked(),
+                continue_check=lambda: not getattr(self, "_session_muted", False) and not is_session_lock_blocked(),
                 push_to_talk_released=push_to_talk_released,
                 source_context=self._microphone_source,
             )
@@ -565,6 +582,8 @@ class VoiceRecognitionThread(QThread):
 
         try:
             self._apply_pending_microphone()
+            if getattr(self, "_session_muted", False):
+                return
             if self.microphone is None or not self._microphone_active:
                 return
             if is_session_lock_blocked():

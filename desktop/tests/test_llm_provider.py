@@ -1075,7 +1075,8 @@ class LLMProviderTests(unittest.TestCase):
         provider.planner_client = object()
         provider.execution_client = object()
 
-        targets = provider.get_role_fallback_targets("planner")
+        with patch("core.config_manager.ConfigManager.get", return_value=True):
+            targets = provider.get_role_fallback_targets("planner")
 
         self.assertEqual(
             [(target[1], target[2]) for target in targets],

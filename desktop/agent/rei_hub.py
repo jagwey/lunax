@@ -5,11 +5,88 @@ import os
 from pathlib import Path
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
 
-from rei.agent_jobs import AgentJobs, discover
+from rei.agent_jobs import AgentJobs, discover, redact
+from rei.task_graph import TaskGraph, ROLES
 
 _hub = None
 _lock = threading.Lock()
+
+
+class CodingGraphAdapter:
+    retry_safe = False
+
+    def __init__(self, hub):
+        self.hub = hub
+
+    def permission(self, payload):
+        return "ASK"
+
+    def start(self, payload, timeout):
+        from rei.computer_access import full_access_enabled
+        if not full_access_enabled():
+            raise ValueError("Oturumluk bilgisayar erişimi gerekli")
+        return self.hub.agent_start({**payload, "timeout": timeout})["job_id"]
+
+    def status(self, identity):
+        return self.hub.agents.detail(identity)
+
+    def cancel(self, identity):
+        return self.hub.agents.cancel(identity)
+
+
+class OperationGraphAdapter:
+    """Existing UIA/Brave workers perform operations; no automatic replay."""
+    retry_safe = False
+
+    def __init__(self, hub, tool, service):
+        self.hub, self.tool, self.service = hub, tool, service
+        self.jobs, self.lock = {}, threading.RLock()
+        self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="REI-GraphOperation")
+
+    def permission(self, payload):
+        from rei.computer_access import tool_permission
+        return tool_permission(self.tool, payload).name
+
+    def start(self, payload, timeout):
+        identity = uuid4().hex
+        with self.lock:
+            if sum(not f.done() for f in self.jobs.values()) >= 8:
+                raise ValueError("İşlem kuyruğu dolu")
+            for key in [k for k, f in self.jobs.items() if f.done()][:-40]:
+                self.jobs.pop(key, None)
+            self.jobs[identity] = self.pool.submit(self._perform, payload)
+        return identity
+
+    def _perform(self, payload):
+        from rei.computer_access import authorize_tool, full_access_enabled
+        if not authorize_tool(self.tool, payload) or not full_access_enabled():
+            raise ValueError("Oturum erişimi kapalı veya somut işlem onaylanmadı")
+        return getattr(self.hub, self.service).call(payload)
+
+    def status(self, identity):
+        with self.lock:
+            future = self.jobs[identity]
+            if future.cancelled():
+                return {"state": "cancelled", "usage_tokens": 0}
+            if not future.done():
+                return {"state": "running"}
+            try:
+                result = future.result()
+                return {"state": "completed", "usage_tokens": 0,
+                        "verified": isinstance(result, dict) and result.get("result_verified") is True}
+            except Exception:
+                return {"state": "failed", "usage_tokens": 0, "verified": False}
+
+    def cancel(self, identity):
+        # Running UI side effects cannot be undone or falsely marked stopped.
+        with self.lock:
+            return self.jobs[identity].cancel()
+
+    def close(self):
+        self.pool.shutdown(wait=False, cancel_futures=True)
 
 
 def connection_module(name="rei_connections_core"):
@@ -32,6 +109,7 @@ class Hub:
         self._agents = None
         self._browser = None
         self._windows = None
+        self._task_graph = None
         from rei.performance import PerformanceRecorder
         self.performance = PerformanceRecorder(self.root / "measurements")
         self.resolver = None
@@ -88,6 +166,60 @@ class Hub:
         return self.agents.detail(args["job_id"]) if args.get("job_id") else {
             "agents": discover(ConfigManager.get("rei_agent_paths", {})), "jobs": self.agents.list()}
 
+    @property
+    def task_graph(self):
+        with self.lock:
+            if self._task_graph is None:
+                from agent.runtime_graph_adapter import RuntimeGraphAdapter
+                runtime = RuntimeGraphAdapter()
+                self._task_graph = TaskGraph(self.root / "graphs", {
+                    "general": runtime,
+                    "research": runtime,
+                    "coding": CodingGraphAdapter(self),
+                    "browser": OperationGraphAdapter(self, "rei_browser", "browser"),
+                    "computer": OperationGraphAdapter(self, "rei_windows", "windows")}, auto_start=True)
+            return self._task_graph
+
+    def register_graph_executor(self, role, adapter):
+        self.task_graph.register(role, adapter)
+
+    def graph_start(self, args):
+        identity = self.task_graph.submit(args.get("nodes"), limits=args.get("limits"))
+        return self.graph_status({"task_id": identity})
+
+    def graph_status(self, args):
+        graph = self.task_graph
+        identity = args.get("task_id")
+        if not identity:
+            return {"graphs": [self.graph_status({"task_id": g["id"]}) for g in graph.list()], "roles": {r: r in graph.executors for r in sorted(ROLES)},
+                    "pause_scope": "scheduling_only", "token_budget": "reported_usage_only"}
+        result = graph.detail(identity)
+        # Concrete approval context is transient, redacted, and never written to SQLite.
+        with graph.lock:
+            for node in result.get("nodes", [result] if result else []):
+                if node.get("state") == "waiting_approval":
+                    node["approval_request"] = redact(json.dumps(graph.payloads.get(node["id"], {}), ensure_ascii=False))[:12000]
+        result["pause_scope"] = "scheduling_only"
+        return result
+
+    def graph_control(self, args, *, trusted_ui=False):
+        action, identity = args.get("action"), args.get("task_id")
+        graph = self.task_graph
+        if action in {"approve", "reject"}:
+            if trusted_ui is not True:
+                raise ValueError("İzin yalnızca güvenilir kullanıcı arayüzünden verilebilir")
+            item = graph.detail(identity)
+            if "nodes" in item:
+                raise ValueError("Onay için tek bir görev düğümü seçilmeli")
+            targets = item.get("nodes", [item] if item else [])
+            changed = any([graph.approve(n["id"], action == "approve") for n in targets
+                           if n.get("state") == "waiting_approval"])
+        elif action in {"pause", "resume", "cancel"}:
+            changed = getattr(graph, action)(identity)
+        else:
+            raise ValueError("Görev kontrolü geçersiz")
+        return {"changed": changed, **self.graph_status({"task_id": identity})}
+
     def system(self, args):
         import psutil
         process = psutil.Process()
@@ -111,6 +243,11 @@ class Hub:
 
     def close(self):
         self.performance.stop()
+        if self._task_graph is not None:
+            self._task_graph.close()
+            for adapter in self._task_graph.executors.values():
+                if callable(getattr(adapter, "close", None)):
+                    adapter.close()
         if self._agents is not None:
             self._agents.close()
         if self._browser is not None and self._browser.driver is not None:
@@ -133,6 +270,14 @@ def get_hub():
 
 
 DEFINITIONS = [
+    ("rei_graph_start", "Bağımlılıkları olan sınırlı görev grafı oluştur. Kayıtlı adaptörler çalışır; ASK adımları kullanıcı onayı bekler. Model izin veremez. Token sınırı yalnızca bildirilen kullanıma uygulanır.",
+     {"nodes": {"type": "array", "items": {"type": "object"}}, "limits": {"type": "object"}},
+     ["nodes"], lambda h, a: h.graph_start(a)),
+    ("rei_graph_status", "Görev grafı/alt görev durumu, gerçek adaptörler ve izin bekleyen adımları oku.",
+     {"task_id": {"type": "string"}}, [], lambda h, a: h.graph_status(a)),
+    ("rei_graph_control", "Görev planlamasını duraklat/devam ettir veya iptal iste. Çalışan işlemi duraklatmaz; onay verme yetkisi yoktur.",
+     {"task_id": {"type": "string"}, "action": {"type": "string", "enum": ["pause", "resume", "cancel"]}},
+     ["task_id", "action"], lambda h, a: h.graph_control(a)),
     ("rei_windows", "Windows UI Automation ile pencere ve denetimleri gözlemle; dönen snapshot/node üzerinde onayla invoke/set_value/focus uygula. Önce Windows API/UIA kullan; koordinat tahmini yapma. Şifre alanı okunmaz.",
      {"action": {"type": "string", "enum": ["windows", "observe", "invoke", "set_value", "focus"]},
       "hwnd": {"type": "integer"}, "snapshot": {"type": "string"}, "node": {"type": "string"}, "text": {"type": "string"}},
@@ -150,6 +295,7 @@ DEFINITIONS = [
      {"action": {"type": "string", "enum": ["open", "tabs", "observe", "click", "fill", "close_tab", "stop"]},
       "url": {"type": "string"}, "selector": {"type": "string"}, "text": {"type": "string"},
       "expected_url": {"type": "string", "description": "click/fill için gözlemlenen sayfanın adresi"},
+      "snapshot": {"type": "string", "description": "observe tarafından dönen kısa ömürlü hedef doğrulaması"},
       "read_text": {"type": "boolean", "description": "Sayfa metnini de oku; şifre ve form değerleri alınmaz"},
       "tab": {"type": "integer"}, "new_tab": {"type": "boolean"}}, ["action"], lambda h, a: h.browser.call(a)),
     ("rei_usage", "Bugünün model kullanım/token ve tahmini maliyet özetini oku; kesin fatura değildir.", {}, [],

@@ -1755,7 +1755,7 @@ class AICommand(FastPathMixin, BaseCommand):
             return False
         return True
 
-    def run_interaction(self, text: str, stream_callback: Optional[Callable[[str], None]] = None, *, tool_result_callback: Optional[Callable[[str, Optional[str]], None]] = None) -> str:
+    def run_interaction(self, text: str, stream_callback: Optional[Callable[[str], None]] = None, *, tool_result_callback: Optional[Callable[[str, Optional[str]], None]] = None, request_cancel_event=None) -> str:
         """텍스트 UI용: 실제 도구 실행까지 포함한 응답 문자열 반환."""
         outputs: List[str] = []
 
@@ -1806,7 +1806,7 @@ class AICommand(FastPathMixin, BaseCommand):
                 output_callback(_("아직 이전 요청을 처리하고 있어요."))
             return
 
-        cancel_event = threading.Event()
+        cancel_event = request_cancel_event if request_cancel_event is not None else threading.Event()
         with self._response_cancel_lock:
             self._active_response_cancel = cancel_event
         streamed_parts: List[str] = []

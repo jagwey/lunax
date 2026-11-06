@@ -4,6 +4,7 @@ Right hand moves the cursor and never clicks; left hand triggers clicks, drags a
 """
 from dataclasses import dataclass
 import math
+from rei.hand_filters import OneEuro
 
 PINCH_CLOSE, PINCH_OPEN = .04, .06  # normalized thumb-finger distance; the gap stops flicker at the edge
 GESTURES = ("double_v", "double_pinch", "right_click", "window", "scroll", "combo")
@@ -17,7 +18,10 @@ class HandEvent:
 
 def _shape(points):
     """Extended flags for index, middle, ring, pinky; None when the landmarks are unusable."""
-    if points is None or len(points) != 21 or not all(math.isfinite(v) for p in points for v in p[:2]):
+    if not isinstance(points, (list, tuple)) or len(points) != 21 or not all(
+            isinstance(p, (list, tuple)) and len(p) >= 2 and all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and -.5 <= v <= 1.5
+                for v in p[:2]) for p in points):
         return None
     distance = lambda a, b: math.dist(points[a][:2], points[b][:2])
     if distance(5, 17) < 0.03:
@@ -26,9 +30,18 @@ def _shape(points):
 
 
 class HandController:
-    def __init__(self, smoothing=0.3, click_hold=0.25, combo_hold=1.0, debounce=4, lost_grace=0.25):
+    def __init__(self, smoothing=0.3, click_hold=0.25, combo_hold=1.0, debounce=4, lost_grace=0.25, confirmation_seconds=.06, cooldown=.15):
         self.calibration = (.12, .12, .88, .88)
         self.smoothing = smoothing
+        self.filters = (OneEuro(), OneEuro())
+        self.dominant_hand = "Right"
+        self.confidence_threshold = .65
+        self.confirmation_seconds = confirmation_seconds
+        self.cooldown = cooldown
+        self.last_actions = {}
+        self.raw_since = 0.0
+        self.last_time = None
+        self.profile = "balanced"
         self.click_hold = click_hold
         self.combo_hold = combo_hold
         self.debounce = debounce
@@ -59,6 +72,9 @@ class HandController:
     def reset(self):
         events = self._release()
         self.pointer = self.scroll_y = self.combo = self.left_raw = None
+        for filter_ in self.filters:
+            filter_.reset()
+        self.last_time = None
         self.pinched = self.middle_pinched = False
         self.left, self.left_frames = "idle", 0
         return events
@@ -67,15 +83,28 @@ class HandController:
         left, top, right, bottom = self.calibration
         return (min(.995,max(.005,(point[0]-left)/(right-left))), min(.995,max(.005,(point[1]-top)/(bottom-top))))
 
-    def _smooth(self, new):
+    def set_profile(self, name):
+        profiles = {"balanced": (.3, .06, .15), "precision": (.15, .10, .25), "responsive": (.65, .04, .15)}
+        if name not in profiles:
+            raise ValueError("Unknown hand profile")
+        self.smoothing, self.confirmation_seconds, self.cooldown = profiles[name]
+        self.profile = name
+        return self.reset()
+
+    def _smooth(self, new, now):
+        # Existing smoothing slider remains useful: larger values favour responsiveness.
+        sensitivity = max(0., min(1., float(self.smoothing)))
+        for filter_ in self.filters:
+            filter_.min_cutoff = .6 + sensitivity * 3
+            filter_.beta = 5 + sensitivity * 15
+        filtered = tuple(f.update(value, now) for f, value in zip(self.filters, new))
         if self.pointer is None:
-            self.pointer = new
-            return new
-        moved = math.dist(self.pointer, new)
-        if moved < .0015:  # dead zone: hold still against landmark jitter
-            return self.pointer
-        alpha = min(1.0, self.smoothing + moved * 6)  # fast motion follows, slow motion stays steady
-        self.pointer = tuple(old + alpha * (value - old) for old, value in zip(self.pointer, new))
+            self.pointer = filtered
+        else:
+            speed = math.dist(self.pointer, filtered)
+            deadzone = .0005 + .0015 * (1 - sensitivity) / (1 + speed * 100)
+            if speed >= deadzone:
+                self.pointer = filtered
         return self.pointer
 
     def _left_pose(self, points):
@@ -117,7 +146,7 @@ class HandController:
             if self.dragging:
                 events.append(HandEvent("up"))
                 self.dragging = False
-            elif self.pinch_started is not None:
+            elif self.pinch_started is not None and new != "idle":
                 events.append(HandEvent("click"))
             self.pinch_started = None
         on = self.enabled_gestures
@@ -131,20 +160,49 @@ class HandController:
         elif new == "rock" and "window" in on and self.pointer is not None:
             events.append(HandEvent("window_begin", self.pointer))
             self.window_dragging = True
-        return events
+        # One-shot cooldown is independent of frame rate; held poses already fire once.
+        filtered = []
+        for event in events:
+            if event.kind in ("click", "double_click", "right_click"):
+                if now - self.last_actions.get(event.kind, -math.inf) < self.cooldown:
+                    continue
+                self.last_actions[event.kind] = now
+            filtered.append(event)
+        return filtered
 
-    def update(self, hands, now, *, enabled=False):
+    def update(self, hands, now, *, enabled=False, confidences=None):
         """`hands` maps MediaPipe labels ("Right"/"Left") to 21 landmarks; a missing hand is not visible."""
-        if not enabled:
+        if not enabled or not isinstance(now, (int, float)) or not math.isfinite(now):
             return self.reset()
-        hands = hands or {}
-        events = []
+        if self.last_time is not None and now < self.last_time:
+            return self.reset()
+        timeout_events = self.reset() if self.last_time is not None and now - self.last_time > .5 else []
+        self.last_time = now
+        hands = dict(hands or {})
+        if confidences is not None:
+            for label in tuple(hands):
+                score = confidences.get(label, 0)
+                if not isinstance(score, (float, int)) or not math.isfinite(score) or score < self.confidence_threshold:
+                    hands.pop(label)
+        if self.dominant_hand == "Left":
+            hands = {"Right": hands.get("Left"), "Left": hands.get("Right")}
+        events = timeout_events
+        if _shape(hands.get("Left")) is None:
+            # Occlusion must never turn an unfinished pinch into a click, or start a drag.
+            events += self._release()
+            self.left, self.left_raw, self.left_frames = "idle", None, 0
+        if _shape(hands.get("Right")) is None:
+            self.pointer = self.scroll_y = None
+            for filter_ in self.filters:
+                filter_.reset()
+            if self.window_dragging:
+                events += self._release()
         raw = self._left_pose(hands.get("Left"))
         if raw == self.left_raw:
             self.left_frames += 1
         else:
-            self.left_raw, self.left_frames = raw, 1
-        if self.left_frames >= self.debounce and raw != self.left:
+            self.left_raw, self.left_frames, self.raw_since = raw, 1, now
+        if self.left_frames >= self.debounce and now - self.raw_since >= self.confirmation_seconds and raw != self.left:
             events += self._left_changed(raw, now)
         right = hands.get("Right")
         shape = _shape(right)
@@ -162,7 +220,7 @@ class HandController:
             events.append(HandEvent("paused", self.paused))
         if self.paused:
             return events
-        if self.left == "pinch" and not self.dragging and self.pinch_started is not None \
+        if raw == "pinch" and self.left == "pinch" and not self.dragging and self.pinch_started is not None \
                 and now - self.pinch_started >= self.click_hold:
             self.dragging = True
             events.append(HandEvent("down"))
@@ -180,6 +238,6 @@ class HandController:
         self.scroll_y = None
         # Only a lone index moves the cursor; a fist (clutch) or any other shape freezes it.
         if shape and shape[0] and not any(shape[1:]):
-            pointer = self._smooth(self.map_point(right[8]))
+            pointer = self._smooth(self.map_point(right[8]), now)
             events.append(HandEvent("window_move" if self.window_dragging else "move", pointer))
         return events

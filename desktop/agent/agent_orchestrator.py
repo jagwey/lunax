@@ -13,6 +13,7 @@ Plan → Execute+Self-Fix → Verify 다층 루프로 목표를 자율적으로 
 import logging
 import threading
 import time
+from rei.retry_policy import retry_safe_results
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, field, asdict
 from typing import Callable, Dict, List, Optional
@@ -271,6 +272,7 @@ class AgentOrchestrator:
             if (
                 not run_result.achieved
                 and not run_result.verification_unavailable
+                and retry_safe_results(run_result.step_results)
                 and not self._is_timeout_exceeded(deadline)
                 and not self._interrupt_requested.is_set()
             ):
@@ -480,6 +482,13 @@ class AgentOrchestrator:
             context["goal"] = goal
             run_result.step_results = saved_results
         resumed_results = []
+        if checkpoint:
+            uncertain = [r for raw in checkpoint.get("current_step_results", checkpoint.get("step_results", []))
+                         if (r := self._restore_step_result(raw)) is not None and not r.exec_result.success]
+            if not retry_safe_results(uncertain):
+                run_result.summary = "Kesilen yan etkili işlemin sonucu belirsiz; otomatik tekrar yerine yeni inceleme gerekli."
+                run_result.verification_unavailable = True
+                return run_result
         if resume_plan:
             raw_results = checkpoint.get("current_step_results", checkpoint.get("step_results", []))
             resumed_results = [
@@ -588,6 +597,10 @@ class AgentOrchestrator:
                 break
             run_result.step_results.extend(step_results)
 
+            if not all_success and not retry_safe_results(current_results):
+                run_result.summary = "İşlem uygulanmış olabilir; yan etkili adımlar otomatik tekrarlanmadı. Sonucu inceleyin."
+                break
+
             if not all_success:
                 failed = [
                     sr for sr in step_results if not sr.exec_result.success
@@ -625,6 +638,10 @@ class AgentOrchestrator:
                 self._say(f"[기쁨] {summary}")
                 break
             else:
+                if not retry_safe_results(current_results):
+                    run_result.summary = summary + "\nYan etkili işlem otomatik tekrarlanmadı; sonucu inceleyin."
+                    run_result.verification_unavailable = True
+                    break
                 # 모든 단계가 성공했고 상태를 확인할 수단만 없으면 다시 실행하지 않는다.
                 # 재계획하면 이미 끝난 동작(파일 생성, 전송 등)이 한 번 더 실행되고 얻은 결과도 사라진다.
                 if summary == _("요청한 결과를 실제 상태로 검증하지 못했습니다."):
@@ -794,6 +811,7 @@ class AgentOrchestrator:
     ) -> Optional[AgentRunResult]:
         if self._interrupt_requested.is_set():
             return None
+        execution_attempted = False
         try:
             from agent.skill_library import get_skill_library
             skill = get_skill_library().get_applicable_skill(goal)
@@ -830,6 +848,7 @@ class AgentOrchestrator:
                 )
                 for idx, item in enumerate(skill.steps)
             ]
+            execution_attempted = True
             all_success, step_results = self._execute_plan(
                 steps, context, goal
             )
@@ -852,6 +871,10 @@ class AgentOrchestrator:
                         context["skill_id"] = skill.skill_id
                     get_skill_library().record_feedback(skill.skill_id, positive=True)
                     return result
+            if not retry_safe_results(step_results):
+                result.summary = result.summary or "Yan etkili becerinin sonucu incelenmeli; otomatik alternatif yürütülmedi."
+                result.verification_unavailable = True
+                return result
             # 실패 시 에러 수집 후 자기수정 트리거
             error = " | ".join(
                 (sr.exec_result.error or sr.exec_result.output or "")[:120]
@@ -861,21 +884,28 @@ class AgentOrchestrator:
             get_skill_library().deprecate_if_failing(skill.skill_id, error=error)
         except Exception as e:
             logger.debug("[Orchestrator] skill 실행 생략: %s", e)
+            if execution_attempted:
+                return AgentRunResult(goal=goal, summary="Beceri yürütme sonucu belirsiz; otomatik tekrar yok.", verification_unavailable=True)
         return None
 
     def _run_compiled_skill(self, skill, goal: str) -> Optional[AgentRunResult]:
         """Direction 2: 컴파일된 Python 스킬 실행. 성공 시 AgentRunResult 반환."""
+        execution_attempted = False
         try:
             from agent.skill_library import get_skill_library
             from agent.skill_optimizer import get_skill_optimizer
             optimizer = get_skill_optimizer()
+            content = optimizer.load_compiled(skill.skill_id) or "unknown_compiled_action()"
+            execution_attempted = True
             success, output = optimizer.run_compiled(skill.skill_id, goal)
-            result = AgentRunResult(goal=goal, total_iterations=1)
+            result = AgentRunResult(goal=goal, total_iterations=1, step_results=[StepResult(
+                step=ActionStep(0, "python", content, skill.name),
+                exec_result=ExecutionResult(success=success, output=output))])
             if self._interrupt_requested.is_set():
                 return result
             if success:
                 result.step_results = [StepResult(
-                    step=ActionStep(0, "python", optimizer.load_compiled(skill.skill_id) or "", skill.name),
+                    step=ActionStep(0, "python", content, skill.name),
                     exec_result=ExecutionResult(success=True, output=output),
                 )]
                 result.achieved, result.summary = self._verify_engine.verify(goal, result.step_results)
@@ -890,9 +920,15 @@ class AgentOrchestrator:
             get_skill_library().record_feedback(
                 skill.skill_id, positive=False, error=output
             )
+            if not retry_safe_results(result.step_results):
+                result.summary = "Derlenmiş beceri sonucu belirsiz; otomatik alternatif yürütülmedi."
+                result.verification_unavailable = True
+                return result
             return None
         except Exception as exc:
             logger.debug("[Orchestrator] 컴파일 스킬 실행 오류: %s", exc)
+            if execution_attempted:
+                return AgentRunResult(goal=goal, summary="Derlenmiş beceri sonucu belirsiz; otomatik tekrar yok.", verification_unavailable=True)
             return None
 
     # ── 유틸리티 ──────────────────────────────────────────────────────────────

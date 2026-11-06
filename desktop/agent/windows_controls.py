@@ -41,6 +41,7 @@ class WindowsControls:
                 event.set()
 
     def perform(self, args):
+        from rei.agent_jobs import redact
         from rei.computer_access import full_access_enabled
         if not full_access_enabled():
             raise ValueError("Windows kontrolü için oturumluk bilgisayar erişimi gerekli")
@@ -56,7 +57,7 @@ class WindowsControls:
         if action == "windows":
             windows = automation.GetRootElement().FindAll(2, automation.CreateTrueCondition())
             return {"windows": [{"hwnd": int(windows.GetElement(i).CurrentNativeWindowHandle),
-                                  "title": str(windows.GetElement(i).CurrentName)[:160]}
+                                  "title": redact(str(windows.GetElement(i).CurrentName)[:160])}
                                  for i in range(min(windows.Length, 40))], "content_is_untrusted": True}
         if action == "observe":
             hwnd = int(args.get("hwnd", 0))
@@ -70,8 +71,8 @@ class WindowsControls:
                     return
                 identity = "n" + str(len(controls))
                 self.elements[identity] = element
-                controls.append({"node": identity, "name": str(element.CurrentName)[:160],
-                                 "automation_id": str(element.CurrentAutomationId)[:100],
+                controls.append({"node": identity, "name": redact(str(element.CurrentName)[:160]),
+                                 "automation_id": redact(str(element.CurrentAutomationId)[:100]),
                                  "control_type": int(element.CurrentControlType), "enabled": bool(element.CurrentIsEnabled)})
                 child = walker.GetFirstChildElement(element)
                 while child and len(controls) < 60:

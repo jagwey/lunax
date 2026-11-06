@@ -13,6 +13,7 @@ import time
 from typing import Callable, Dict, List, Optional, Tuple
 
 import dataclasses
+from rei.retry_policy import retry_safe_step
 
 from agent.agent_planner import AgentPlanner, ActionStep
 from agent.condition_evaluator import evaluate_condition
@@ -255,6 +256,9 @@ class ExecutionEngine:
         for att in range(1, self.MAX_STEP_RETRIES + 2):
             if self._is_cancel_requested():
                 return self._cancelled_result(), 0, fixed
+            if att > 1 and not retry_safe_step(curr):
+                context["retry_blocked"] = "recovery_introduced_side_effect"
+                return res, att - 1, fixed
             step_start = time.monotonic()
             res = self._run_step(curr, context)
             elapsed = time.monotonic() - step_start
@@ -277,6 +281,11 @@ class ExecutionEngine:
                     expected=expected,
                 )
             if res.success:
+                return res, att, fixed
+            if not retry_safe_step(curr):
+                # Dispatch may have partially applied a side effect even on an
+                # error/timeout. Never install dependencies, fix, or replay it.
+                context["retry_blocked"] = "side_effect_result_requires_review"
                 return res, att, fixed
             if att > self.MAX_STEP_RETRIES:
                 break

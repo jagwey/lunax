@@ -36,7 +36,8 @@ class WorkspaceHistory:
             db.close()
 
     def add(self, identity, kind):
-        if kind not in {"chat", "codex", "claude", "cursor", "opencode"}:
+        if kind not in {"chat", "codex", "claude", "cursor", "opencode", "graph",
+                        "general", "coding", "browser", "computer", "research", "robot"}:
             raise ValueError("Unknown task kind")
         with self.db() as db:
             db.execute("INSERT OR IGNORE INTO tasks VALUES(?,?,?,?,?,0)",

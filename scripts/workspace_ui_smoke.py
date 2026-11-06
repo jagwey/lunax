@@ -81,6 +81,9 @@ class WorkspaceSmoke(unittest.TestCase):
         self.stop.set()
         until(lambda: not self.controller.active and not self.controller.calls)
         self.controller.close()
+        graph = getattr(self.controller.hub, "_task_graph", None)
+        if graph is not None:
+            graph.close()
         self.controller.deleteLater()
         app.processEvents()
         self.tmp.cleanup()
@@ -201,6 +204,35 @@ class WorkspaceSmoke(unittest.TestCase):
                                   jobs.jobs[identity].process.poll() is not None, 8))
             self.assertIsNotNone(jobs.jobs[identity].process.poll())
         jobs.close()
+
+    def test_graph_approval_is_per_node_and_cancel_remains_responsive(self):
+        from agent.rei_hub import Hub
+        from rei.task_graph import TaskGraph
+        class Executor:
+            retry_safe = False
+            def __init__(self): self.started = False; self.cancelled = False
+            def permission(self, payload): return "ASK"
+            def start(self, payload, timeout): self.started = True; return "fixture"
+            def status(self, identity): return {"state": "cancelled" if self.cancelled else "running"}
+            def cancel(self, identity): self.cancelled = True
+        executor = Executor()
+        hub = Hub()
+        hub._task_graph = TaskGraph(Path(self.tmp.name) / "graphs", {"general": executor}, auto_start=True)
+        self.controller.hub = hub
+        set_full_access(True)
+        self.addCleanup(set_full_access, False)
+        self.controller.start_graph({"nodes": [{"agent": "general", "payload": {"prompt": "local fixture"}}]})
+        self.assertTrue(until(lambda: any(v.get("state") == "waiting_approval" and "nodes" not in v for v in self.controller.agent_states.values())))
+        graph_id = hub.task_graph.list()[0]["id"]
+        node = hub.graph_status({"task_id": graph_id})["nodes"][0]
+        self.assertIn("local fixture", node["approval_request"])
+        self.assertFalse(executor.started)
+        with self.assertRaises(ValueError): hub.graph_control({"task_id": graph_id, "action": "approve"}, trusted_ui=True)
+        with self.assertRaises(ValueError): hub.graph_control({"task_id": node["id"], "action": "approve"})
+        self.controller.graph_control(node["id"], "approve")
+        self.assertTrue(until(lambda: executor.started))
+        self.controller.graph_control(graph_id, "cancel")
+        self.assertTrue(until(lambda: hub.task_graph.detail(graph_id)["state"] == "cancelled"))
 
     def test_new_window_navigation_and_existing_settings_preserved(self):
         from core.config_manager import ConfigManager

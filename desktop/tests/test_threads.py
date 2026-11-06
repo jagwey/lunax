@@ -162,6 +162,25 @@ class TTSThreadTests(unittest.TestCase):
 
 
 class VoiceRecognitionThreadTests(unittest.TestCase):
+    def test_session_mute_discards_pending_push_to_talk_and_blocks_new_capture(self):
+        with patch("VoiceCommand.SharedMicrophone", return_value=MagicMock()):
+            thread = VoiceRecognitionThread()
+        thread.running = True
+        thread.microphone = MagicMock()
+        thread._microphone_active = True
+        with patch.object(thread, "_prewarm_llm_connection"):
+            self.assertTrue(thread.request_listening(push_to_talk=True))
+            thread.set_muted(True)
+            self.assertIsNone(thread._take_voice_activation())
+            self.assertFalse(thread.request_listening(push_to_talk=True))
+            with patch.object(thread, "_prewarm_llm_connection") as muted_prewarm:
+                thread.handle_wake_word("late recognized command")
+                thread._listen_for_command()
+                muted_prewarm.assert_not_called()
+            thread.set_muted(False)
+            self.assertTrue(thread.request_listening(push_to_talk=True))
+        thread.set_muted(True)
+
     def test_manual_activation_schedules_llm_prewarm(self):
         with patch("VoiceCommand.SharedMicrophone", return_value=MagicMock()):
             thread = VoiceRecognitionThread()
@@ -552,10 +571,11 @@ class VoiceRecognitionThreadTests(unittest.TestCase):
             patch("VoiceCommand.SharedMicrophone", side_effect=create_microphone),
             patch("VoiceCommand.get_microphone_index_helper", return_value=4),
             patch("VoiceCommand.should_pause_wake_detection", return_value=False),
+            patch("core.threads.ConfigManager.get", side_effect=lambda key, default=None: True if key == "wake_word_enabled" else default),
         ):
             thread = VoiceRecognitionThread()
             self.addCleanup(thread.stop)
-            thread._initialize_voice_recognition = lambda: (
+            thread._initialize_voice_recognition = lambda *_args: (
                 setattr(thread, "wake_detector", detector) or True
             )
             thread._apply_recognizer_settings = lambda: None

@@ -28,7 +28,7 @@ class ExecutionEngineConditionTests(unittest.TestCase):
         context = {"step_1_output": "done", "step_2_output": "saved"}
         self.assertTrue(self.engine._eval_condition("len(step_outputs) == 2", context))
 
-    def test_execute_step_with_retry_restores_backups_for_failed_write_steps(self):
+    def test_execute_step_with_retry_leaves_uncertain_write_for_review(self):
         engine = ExecutionEngine.__new__(ExecutionEngine)
         engine.MAX_STEP_RETRIES = 0
         engine.executor = SimpleNamespace(restore_last_backup=MagicMock())
@@ -50,8 +50,8 @@ class ExecutionEngineConditionTests(unittest.TestCase):
         self.assertFalse(result.success)
         self.assertEqual(attempts, 1)
         self.assertFalse(was_fixed)
-        engine.executor.restore_last_backup.assert_called_once_with(r"C:\temp\report.txt")
-        self.assertIn("자동 복구", result.output)
+        engine.executor.restore_last_backup.assert_not_called()
+        self.assertNotIn("자동 복구", result.output)
 
     def test_execute_step_with_retry_stops_on_repeated_error_signature(self):
         engine = ExecutionEngine.__new__(ExecutionEngine)

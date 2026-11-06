@@ -67,6 +67,7 @@ webdriver-manager>=4.0.1
 beautifulsoup4>=4.12.0   # HTML 파싱 (웹 스크래핑, 자율 실행 웹 작업)
 fastapi>=0.115.0         # 로컬 MCP HTTP 서버
 uvicorn>=0.30.0          # 로컬 MCP HTTP 서버 실행
+jsonschema>=4.23,<5      # Validate untrusted MCP schemas locally; remote references blocked.
 
 # ── 데이터 분석 / 시각화 ────────────────────────────────────────────────────────
 # numpy<2 와 호환: matplotlib 3.8+ (numpy>=1.21), pandas 2.x (numpy>=1.23) 모두 충족

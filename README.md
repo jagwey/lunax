@@ -12,11 +12,29 @@
 
 # REI
 
-Geliştirme `main` dalında ve özel kaynak deposunda sürer. Herkese açık
+Kaynak kod özel depoda tutulur; platform yenilemesi `feat/rei-platform-rebuild`
+dalında geliştirilir. Herkese açık
 [dağıtım deposunda](https://github.com/jagwey/rei-releases) yalnızca uygulama
 paketleri ve dağıtım belgeleri yayımlanır. [Yayın düzeni](docs/DISTRIBUTION.md).
 
-## 2.0 Rebirth · Faz 1 geliştirmesi
+## 2.0 platform yenilemesi · geliştirme dalı
+
+Bu dalda bağımlı görev grafiği, düğüm bazında onay/iptal, mevcut sohbet ve CLI
+ajanlarına bağlı yürütücüler, gözlemlenen Windows/Brave hedefleri için kontrol
+paneli, One Euro el filtreleri/profilleri ve Robot Studio simülasyonu bulunur.
+MCP şemaları doğrulanır; alternatif sağlayıcı kullanımı açık onay gerektirir.
+Mikrofon oturum başında sessizdir. Sohbet metnini kaydetmek isteğe bağlıdır ve
+Windows DPAPI ile şifreleme doğrulanmadan kayıt yapılmaz.
+
+[Uygulama ve doğrulama kaydı](docs/PLATFORM_REBUILD.md) ·
+[El motoru ve ölçümler](docs/PLATFORM_VISION.md) ·
+[Robot kapsamı](docs/PLATFORM_ROBOT.md).
+Bu geliştirme dalı için yeni release yayımlanmadı; aşağıdaki alpha.2 paketi bu
+değişiklikleri içermez. Fiziksel cihaz, gerçek hesap ve uçtan uca model testleri
+tamamlanmış sayılmaz. Keyfi öğrenilmiş el hareketleri ve tam İngilizce çeviri
+henüz yoktur; Android tarafına bu görev grafiği için yeni ekran/APK eklenmedi.
+
+### Önceki yayımlanmış ön izleme
 
 Yeni varsayılan **çalışma alanı**: antrasit/cyan PySide6 arayüzü, dokuz bölüm,
 canlı sohbet/plan/araç olayları, mevcut dört kodlama ajanı ve iptal edilebilir görevler.
@@ -32,8 +50,8 @@ aynı sürüm sayfasındadır; kurulu REI'yi değiştirebilir. Android güncelle
 Bu dağıtım deposunda şu anda 2.0 ön sürümü bulunur; önceki kararlı Windows
 ve Android paketleri özel depoda korunur. Henüz yeni bir kararlı/latest sürüm yoktur.
 Aşağıdaki 1.2.0 bölümü önceki sürümün kaydıdır. Yeni ekran Türkçedir;
-tam İngilizce çeviri henüz tamamlanmadı. Gelişmiş delegasyon, One Euro ve fiziksel
-robot sonraki fazlardadır. Gerçek model/hesap/kamera/donanım doğrulaması yapılmadı.
+tam İngilizce çeviri henüz tamamlanmadı. Bu eski pakette yeni görev grafiği,
+One Euro ve Robot Studio bulunmaz. Gerçek model/hesap/kamera/donanım doğrulaması yapılmadı.
 
 [Windows EXE/ZIP deneme paketini indir](https://github.com/jagwey/rei-releases/releases/tag/v2.0.0-alpha.2) ·
 [Faz 1 uygulaması, araştırma ve sınırlar](docs/REBIRTH_PHASE1.md) ·

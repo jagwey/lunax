@@ -169,3 +169,20 @@ Sıradaki işler: ortak masaüstü politika adaptörü, izole kodlama ajanı ya�
 döngüsü ve onaylı Brave locator adaptörü. Fiyat/bütçe kaydı olmadan maliyet
 kontrolü tamamlandı denmez. Ajan entegrasyonları ve donanım özellikleri için
 [ROADMAP.md](ROADMAP.md) kabul ölçütlerini uygula.
+## 2026-11-06 — Platform rebuild checkpoint
+
+Branch `feat/rei-platform-rebuild`, base `920ba48`; no main merge or release.
+Implemented bounded task graphs with six executor roles, node-specific approval,
+existing runtime/CLI adapters, workspace task controls, observed-target computer
+panel, One Euro hand profiles and bounded frame relay, robot simulation/studio,
+MCP schema and permission checks, explicit provider fallback opt-in, session
+microphone mute and opt-in DPAPI chat storage. SQLite transcript handle leak and
+optional plugin startup failure fixed during verification.
+
+Executed: root 163 tests OK (3 skips); desktop security/MCP/provider/retry/startup
+104 tests OK; workspace Qt integration 8 tests OK (includes real task graph with
+fixture executor and per-node approval). No account/model/camera/hardware use in
+those checks. Full local PyInstaller build is running in a dedicated environment.
+Next: finish packaged startup checks, record actual performance/acceptance limits,
+update README and commit this feature branch. New APK, physical robot firmware,
+real account/browser/UIA and microphone/camera acceptance remain unverified.

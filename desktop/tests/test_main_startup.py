@@ -34,7 +34,7 @@ def _load_main_function(function_name, namespace):
     # Main.py는 가져오기만 해도 앱 초기화가 일어나므로 대상과 시작 헬퍼만 격리 컴파일한다.
     module = ast.Module(body=functions, type_ignores=[])
     module_code = compile(module, str(MAIN_PATH), "exec")
-    isolated_namespace = dict(namespace)
+    isolated_namespace = {"os": os, "ConfigManager": ConfigManager, **namespace}
     for const in module_code.co_consts:
         if isinstance(const, types.CodeType):
             isolated_namespace[const.co_name] = types.FunctionType(
@@ -64,6 +64,9 @@ class MainStartupTests(unittest.TestCase):
                 self.exec_count = 0
 
             def setWindowIcon(self, _icon):
+                pass
+
+            def setApplicationName(self, _name):
                 pass
 
             def exec(self):
@@ -112,6 +115,9 @@ class MainStartupTests(unittest.TestCase):
 
             def cleanup(self):
                 pass
+
+            def set_text_interface(self, interface):
+                self.text_interface = interface
 
             def close(self):
                 pass
@@ -193,6 +199,8 @@ class MainStartupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as report_dir:
             report_path = os.path.join(report_dir, "smoke.json")
             with (
+                patch("PySide6.QtCore.QTranslator", return_value=Mock(load=Mock(return_value=False))),
+                patch("ui.workspace_window.WorkspaceWindow"),
                 patch.dict(
                     os.environ,
                     {
@@ -210,7 +218,7 @@ class MainStartupTests(unittest.TestCase):
                 result = main()
             report = json.loads(Path(report_path).read_text(encoding="utf-8"))
 
-        self.assertEqual(result, 0)
+        self.assertEqual(result, 0, namespace["log_exception"].call_args_list)
         self.assertIsInstance(report["pid"], int)
         self.assertTrue(report["gui_ready"])
         self.assertEqual(report["heartbeat_count"], 1)

@@ -19,8 +19,49 @@ TERMINAL = {"completed", "failed", "cancelled", "timed_out", "unverified", "inte
 
 def redact(text):
     text = re.sub(r"(?i)(bearer\s+)[\w.\-]+", r"\1[gizli]", text)
-    text = re.sub(r"(?i)((?:api[_-]?key|token|password|secret)\s*[=:]\s*)[^\s,;]+", r"\1[gizli]", text)
+    text = re.sub(r"(?i)((?:api[_-]?key|token|password|secret)[\"']?\s*[=:]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s,;}]+)", r"\1[gizli]", text)
     return re.sub(r"\b(?:sk-|gsk_|AIza)[A-Za-z0-9_\-]{16,}", "[gizli]", text)
+
+
+def protocol_summary(output):
+    """Recognize transport completion, not correctness of the requested task."""
+    values = []
+    for text in [output, *output.splitlines()]:
+        try:
+            value = json.loads(text)
+            if isinstance(value, dict) and value not in values:
+                values.append(value)
+        except ValueError:
+            pass
+    complete, usage = False, None
+    for value in values:
+        success = value.get("type") == "turn.completed" or (
+            value.get("type") == "result" and value.get("subtype") == "success" and not value.get("is_error"))
+        complete |= success
+        counts = value.get("usage")
+        if success and isinstance(counts, dict):
+            measured = [counts.get(k) for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
+            if any(type(n) is int and n >= 0 for n in measured):
+                usage = sum(n for n in measured if type(n) is int and n >= 0)
+    return complete, usage
+
+
+def inspect_changes(workspace):
+    """Inspect isolated edits without invoking project hooks or running tests."""
+    git = shutil.which("git")
+    def run(*args):
+        return subprocess.run([git, "-c", "core.fsmonitor=false", "-C", str(workspace), *args], capture_output=True,
+                              timeout=15, shell=False, creationflags=hidden())
+    if not git:
+        return [], "", None
+    status = run("status", "--porcelain=v1", "-z", "--untracked-files=all")
+    if status.returncode:
+        return [], "", None
+    paths = status.stdout.decode("utf-8", "replace").split("\0")
+    changes = [redact(path)[:400] for path in paths if path][:200]
+    diff = run("diff", "--no-ext-diff", "--no-textconv", "--", ".")
+    check = run("diff", "--no-ext-diff", "--no-textconv", "--check", "--", ".")
+    return changes, redact(diff.stdout[:48000].decode("utf-8", "replace")), check.returncode == 0
 
 
 def discover(paths=None):
@@ -80,6 +121,10 @@ class Job:
     state: str = "queued"
     output: str = ""
     workspace: str = ""
+    verification: dict = field(default_factory=dict)
+    changed_files: list = field(default_factory=list)
+    diff_preview: str = ""
+    usage_tokens: object = None
     created: float = field(default_factory=time.time)
     cancel: threading.Event = field(default_factory=threading.Event, repr=False)
     process: object = field(default=None, repr=False)
@@ -149,7 +194,9 @@ class AgentJobs:
                     raise ValueError("Düzenleme için Git gerekli")
                 target = self.root / "workspaces" / job.id
                 target.parent.mkdir(exist_ok=True)
-                result = subprocess.run([git, "-C", job.project, "worktree", "add", "--detach", str(target), "HEAD"],
+                hooks = self.root / "disabled-hooks"
+                hooks.mkdir(exist_ok=True)
+                result = subprocess.run([git, "-c", "core.hooksPath=" + str(hooks.resolve()), "-c", "core.fsmonitor=false", "-C", job.project, "worktree", "add", "--detach", str(target), "HEAD"],
                                         capture_output=True, timeout=30, shell=False, creationflags=hidden())
                 if result.returncode:
                     raise ValueError("Ayrı çalışma alanı oluşturulamadı; proje değiştirilmedi")
@@ -188,15 +235,14 @@ class AgentJobs:
                     break
             reader.join(3)
             if job.state not in TERMINAL:
-                confirmed = False
-                for line in job.output.splitlines():
-                    try:
-                        value = json.loads(line)
-                        confirmed |= value.get("type") == "turn.completed" or (
-                            value.get("type") == "result" and value.get("subtype") == "success" and not value.get("is_error"))
-                    except (ValueError, AttributeError):
-                        pass
+                confirmed, job.usage_tokens = protocol_summary(job.output)
                 job.state = "failed" if job.process.returncode else "completed" if confirmed else "unverified"
+                job.verification = {"protocol_complete": confirmed, "process_exit_code": job.process.returncode,
+                                    "task_success": False, "tests": "not_run", "diff_check": None}
+                if job.mode == "edit":
+                    job.changed_files, job.diff_preview, checked = inspect_changes(target)
+                    job.verification["diff_check"] = checked
+
         except Exception as error:
             job.state = "failed"
             job.output += "\nGörev başlatılamadı: " + type(error).__name__
@@ -222,7 +268,9 @@ class AgentJobs:
             if job is None:
                 return next((j for j in self.list() if j["id"] == identity), {})
             return {"id": job.id, "state": job.state, "workspace": job.workspace,
-                    "untrusted_output": redact(job.output)[-24000:]}
+                    "untrusted_output": redact(job.output)[-24000:], "verified": False,
+                    "verification": dict(job.verification), "changed_files": list(job.changed_files),
+                    "untrusted_diff": job.diff_preview, "usage_tokens": job.usage_tokens}
 
     def cancel(self, identity):
         with self.lock:

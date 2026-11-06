@@ -65,6 +65,7 @@ class WorkspaceWindow(JarvisWindow):
             self.hub.root / "workspace.sqlite", self)
         self.selected_task = None
         self.responses, self.streams, self.live_events = {}, {}, {}
+        self.saved_transcripts = {}
         self.setWindowTitle("REI 2.0 · Çalışma alanı")
         self.setMinimumSize(980, 650)
         self.resize(1360, 850)
@@ -75,7 +76,8 @@ class WorkspaceWindow(JarvisWindow):
         outer.setContentsMargins(0, 0, 0, 0)
         sidebar = QWidget()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(210)
+        sidebar.setMinimumWidth(190)
+        sidebar.setMaximumWidth(380)
         side = QVBoxLayout(sidebar)
         brand = QLabel("REI  /  workspace")
         brand.setObjectName("Title")
@@ -96,10 +98,14 @@ class WorkspaceWindow(JarvisWindow):
         self.recent.itemClicked.connect(self.select_recent)
         side.addWidget(self.recent, 1)
         side.addWidget(self.label("Ayarlar ve hesap anahtarları\nmevcut güvenli depoda korunur."))
-        outer.addWidget(sidebar)
-        center = QVBoxLayout()
+        workspace_split = QSplitter()
+        workspace_split.addWidget(sidebar)
+        center_widget = QWidget()
+        center = QVBoxLayout(center_widget)
         center.setContentsMargins(20, 16, 20, 16)
-        outer.addLayout(center, 1)
+        workspace_split.addWidget(center_widget)
+        workspace_split.setSizes([210, 1150])
+        outer.addWidget(workspace_split)
         header = QHBoxLayout()
         self.heading = QLabel("Chat · Sohbet")
         self.heading.setObjectName("Title")
@@ -170,8 +176,7 @@ class WorkspaceWindow(JarvisWindow):
         self.transcript = QPlainTextEdit()
         self.transcript.setReadOnly(True)
         self.transcript.document().setMaximumBlockCount(1200)
-        self.transcript.setPlaceholderText("REI ile çalışmaya başla. Model ve hesap ayarların korunur.\n"
-            "Sohbet içeriği bu ekranda oturum boyunca tutulur; görev geçmişine yalnızca durum kaydedilir.")
+        self.transcript.setPlaceholderText("REI ile çalışmaya başla. Sohbet kaydı isteğe bağlıdır; görev geçmişi yalnızca durum tutar.")
         chat_box.addWidget(self.transcript, 1)
         self.streaming = QPlainTextEdit()
         self.streaming.setReadOnly(True)
@@ -182,6 +187,21 @@ class WorkspaceWindow(JarvisWindow):
         self.read_responses.setChecked(ConfigManager.get("tts_read_responses", True) is True)
         self.read_responses.toggled.connect(lambda value: ConfigManager.set_value("tts_read_responses", value))
         chat_box.addWidget(self.read_responses)
+        voice_row = QHBoxLayout()
+        self.mic_muted = QCheckBox("Mikrofonu bu oturumda kapat")
+        self.mic_muted.setChecked(True)
+        self.mic_muted.toggled.connect(self.set_mic_muted)
+        voice_row.addWidget(self.mic_muted)
+        talk = QPushButton("Basılı tut ve konuş")
+        talk.pressed.connect(self.begin_talk)
+        talk.released.connect(self.end_talk)
+        voice_row.addWidget(talk)
+        self.button(voice_row, "Sesi kes", self.stop_voice_output)
+        chat_box.addLayout(voice_row)
+        self.set_mic_muted(True)
+        self.save_chats = QCheckBox("Bu oturumdaki yeni mesajları Windows hesabıma bağlı şifreli geçmişe kaydet")
+        self.save_chats.toggled.connect(lambda enabled: setattr(self.controller, "save_messages", enabled))
+        chat_box.addWidget(self.save_chats)
         row = QHBoxLayout()
         self.command = QLineEdit()
         self.command.setPlaceholderText("Görevini veya sorunu yaz…")
@@ -205,7 +225,7 @@ class WorkspaceWindow(JarvisWindow):
 
     def agents_page(self):
         box = self.page()
-        box.addWidget(self.label("Coding Agent · mevcut CLI oturumları. Diğer roller sonraki aşamada.\n"
+        box.addWidget(self.label("Coding Agent · mevcut CLI oturumları ve bağımlı görev grafiği.\n"
             "Düzenleme Codex/Claude için ayrı çalışma alanındadır; otomatik birleştirme yapılmaz."))
         self.agent_provider = QComboBox()
         for key, label in (("codex", "Codex"), ("claude", "Claude Code"), ("cursor", "Cursor"), ("opencode", "OpenCode")):
@@ -228,6 +248,12 @@ class WorkspaceWindow(JarvisWindow):
         self.button(row, "Görevleri göster", lambda: self.navigation.setCurrentRow(2))
         box.addLayout(row)
 
+        self.graph_spec = QPlainTextEdit()
+        self.graph_spec.setMaximumHeight(140)
+        self.graph_spec.setPlaceholderText('İsteğe bağlı görev grafiği JSON: {"nodes":[{"id":"review","agent":"coding","permission":"ASK","payload":{"provider":"codex","project":"…","prompt":"…","mode":"review"}}]}')
+        box.addWidget(self.graph_spec)
+        self.button(box, "Görev grafiğini onay için hazırla", self.start_graph)
+
     def tasks_page(self):
         box = self.page()
         self.tasks = QListWidget()
@@ -238,9 +264,12 @@ class WorkspaceWindow(JarvisWindow):
         box.addWidget(self.task_detail, 2)
         row = QHBoxLayout()
         self.button(row, "Seçili görevi iptal et", lambda: self.controller.cancel(self.selected_task))
-        pause = self.button(row, "Duraklat · sonraki aşama", lambda: None)
-        pause.setEnabled(False)
-        pause.setToolTip("Mevcut CLI süreçleri güvenilir duraklatma sunmuyor; iptal kullanılabilir.")
+        pause = self.button(row, "Grafiği duraklat", lambda: self.controller.graph_control(self.selected_task, "pause"))
+        pause.setToolTip("Yeni düğümlerin başlamasını durdurur. Çalışan CLI işlemi devam eder; onu iptal edebilirsin.")
+        self.button(row, "Devam et", lambda: self.controller.graph_control(self.selected_task, "resume"))
+        self.button(row, "Düğümü onayla", self.approve_graph_node)
+        self.button(row, "Reddet", lambda: self.controller.graph_control(self.selected_task, "reject"))
+        self.button(row, "Seçili sohbet kaydını sil", self.delete_transcript)
         box.addLayout(row)
 
     def computer_page(self):
@@ -253,11 +282,27 @@ class WorkspaceWindow(JarvisWindow):
             "Silme, gönderme ve diğer riskli işlemler somut onay ister.\n"
             "UI Automation ve ayrı profilli Brave araçları sohbet ajanı tarafından kullanılabilir."))
         self.button(box, "Mevcut bilgisayar / tarayıcı ayarları", self.open_control_hub)
-        box.addStretch()
+        from ui.computer_panel import ComputerPanel
+        self.computer_controls = ComputerPanel(self.hub, self.controller, self)
+        box.addWidget(self.computer_controls, 1)
 
     def hand_page(self):
         box = self.page()
-        box.addWidget(self.label("Mevcut MediaPipe/OpenCV motoru. Gelişmiş kalibrasyon ve One Euro optimizasyonu Faz 3 kapsamındadır."))
+        box.addWidget(self.label("MediaPipe/OpenCV · uyarlanır One Euro filtresi, izleme kaybında güvenli bırakma."))
+        row = QHBoxLayout()
+        self.hand_profile = QComboBox()
+        self.hand_profile.addItems(["balanced", "precision", "responsive"])
+        self.hand_profile.setCurrentText(ConfigManager.get("hand_profile", "balanced"))
+        self.dominant_hand = QComboBox()
+        self.dominant_hand.addItems(["Right", "Left"])
+        self.dominant_hand.setCurrentText(ConfigManager.get("hand_dominant", "Right"))
+        self.hand_profile.currentTextChanged.connect(self.apply_hand_profile)
+        self.dominant_hand.currentTextChanged.connect(self.apply_hand_profile)
+        row.addWidget(self.hand_profile); row.addWidget(self.dominant_hand)
+        box.addLayout(row)
+        self.button(box, "Ekran kalibrasyonunu başlat", self.calibrate_hands)
+        self.hand_metrics = self.label("FPS ve işlem gecikmesi kamera açılınca ölçülür. Fiziksel jest doğruluğu ölçülmedi.")
+        box.addWidget(self.hand_metrics)
         self.preview = QLabel("Kamera kapalı")
         self.preview.setAlignment(Qt.AlignCenter)
         self.preview.setMinimumSize(420, 240)
@@ -290,11 +335,14 @@ class WorkspaceWindow(JarvisWindow):
 
     def robot_page(self):
         box = self.page()
-        box.addWidget(self.label("Robot Studio · Faz 4\nSeri port sürücüsü yüklenmedi; fiziksel hareket aracı henüz eklenmedi.\n"
-            "Planlanan sınır: isteğe bağlı JSON komut kimliği / ACK / zaman aşımı / acil durdurma.\n"
-            "Mevcut masaüstü karakterini ayrı pencerede kullanabilirsin."))
+        from ui.robot_studio import RobotStudio
+        from rei.computer_access import confirm_action
+        self.robot_studio = RobotStudio(approve=lambda description:
+            full_access_enabled() and confirm_action(description), parent=self)
+        from rei.robot import RobotGraphAdapter
+        self.controller.robot_adapter = RobotGraphAdapter(self.robot_studio.controller)
+        box.addWidget(self.robot_studio, 1)
         self.button(box, "Masaüstü karakterini göster", self.show_robot)
-        box.addStretch()
 
     def models_page(self):
         box = self.page()
@@ -303,6 +351,10 @@ class WorkspaceWindow(JarvisWindow):
         box.addWidget(self.label("Bağlantı durumu ilk gerçek istekte belirlenir. Ölçülmeyen GPU/RAM veya fiyat gösterilmez.\n"
             "Yeni ücretli sağlayıcıya otomatik geçiş eklenmedi; mevcut yönlendirme ayarların korunur."))
         self.button(box, "Model / ses ayarları", self.open_settings)
+        fallback = QCheckBox("Hata halinde diğer yapılandırılmış sağlayıcıları kullanmayı onaylıyorum (veri aktarımı ve ücret doğabilir)")
+        fallback.setChecked(ConfigManager.get("allow_provider_fallback", False) is True)
+        fallback.toggled.connect(lambda enabled: ConfigManager.set_value("allow_provider_fallback", enabled))
+        box.addWidget(fallback)
         self.button(box, "Gerçek kullanım sayacı ve kaynak ölçümleri", self.open_control_hub)
         box.addStretch()
 
@@ -404,6 +456,24 @@ class WorkspaceWindow(JarvisWindow):
     def select_task(self, item):
         self.selected_task = item.data(Qt.UserRole)
         self.show_task_detail()
+        identity = self.selected_task
+        def ready(messages):
+            if self.selected_task == identity and messages:
+                self.saved_transcripts[identity] = messages
+                for key in list(self.saved_transcripts)[:-20]:
+                    self.saved_transcripts.pop(key, None)
+                self.show_task_detail()
+        self.controller.background(lambda: self.controller.transcripts.read(identity), ready)
+
+    def delete_transcript(self):
+        identity = self.selected_task
+        if not identity:
+            return
+        if QMessageBox.question(self, "Sohbet kaydını sil", "Seçili görevin şifreli mesaj kaydı silinsin mi?") == QMessageBox.Yes:
+            def deleted(_result):
+                self.saved_transcripts.pop(identity, None)
+                self.show_task_detail()
+            self.controller.background(lambda: self.controller.transcripts.delete(identity), deleted)
 
     def show_task_detail(self):
         if not self.selected_task:
@@ -413,8 +483,12 @@ class WorkspaceWindow(JarvisWindow):
         text = "\n".join(self.live_events.get(self.selected_task) or
                          [EVENT_TEXT.get(row["kind"], row["kind"]) for row in events])
         text += "\n\n" + self.responses.get(self.selected_task, "")
+        if self.selected_task in self.saved_transcripts:
+            text += "\nŞifreli sohbet geçmişi:\n" + "\n\n".join(("Sen: " if row["role"] == "user" else "REI: ") + row["text"]
+                for row in self.saved_transcripts[self.selected_task])
         if detail:
-            text += "\nÇalışma klasörü: " + detail.get("workspace", "") + "\n\n" + detail.get("untrusted_output", "")
+            import json
+            text += "\n\n" + redact(json.dumps(detail, ensure_ascii=False, indent=2))
         self.task_detail.setPlainText(text[-32000:])
 
     def add_project(self):
@@ -449,15 +523,70 @@ class WorkspaceWindow(JarvisWindow):
         if self.controller.active:
             self.controller.progress(self.controller.active, kind, {})
 
+    def set_mic_muted(self, muted):
+        thread = getattr(self.character, "voice_thread", None)
+        if thread is not None and hasattr(thread, "set_muted"):
+            thread.set_muted(muted)
+
+    def begin_talk(self):
+        thread = getattr(self.character, "voice_thread", None)
+        if self.mic_muted.isChecked():
+            self.progress.setText("Konuşmak için önce mikrofon kapatma kutusunu kaldır.")
+        elif thread is None or not thread.request_listening(push_to_talk=True):
+            self.progress.setText("Mikrofon hazır değil veya başka bir ses isteği çalışıyor.")
+
+    def end_talk(self):
+        thread = getattr(self.character, "voice_thread", None)
+        if thread is not None:
+            thread.release_listening()
+
+    def stop_voice_output(self):
+        def stop():
+            from core.VoiceCommand import stop_speaking
+            stop_speaking()
+        self.controller.background(stop, lambda _result: None)
+
+    def start_graph(self):
+        import json
+        try:
+            spec = json.loads(self.graph_spec.toPlainText())
+            if not isinstance(spec, dict) or not isinstance(spec.get("nodes"), list):
+                raise ValueError("nodes listesi gerekli")
+        except (ValueError, TypeError) as exc:
+            self.progress.setText("Görev grafiği geçersiz: " + str(exc)[:200]); return
+        if not full_access_enabled():
+            self.progress.setText("Önce bu oturum için bilgisayar erişimini aç."); return
+        if QMessageBox.question(self, "Görev grafiği", "Bu grafik hazırlanacak; ASK düğümleri ayrıca hedef bazında onay bekler.\n"
+                "Kodlama sağlayıcısının mevcut kotası/ücreti geçerlidir.\n\n" + redact(json.dumps(spec, ensure_ascii=False))[:6000]) != QMessageBox.Yes:
+            return
+        self.controller.start_graph(spec)
+        self.navigation.setCurrentRow(2)
+
+    def approve_graph_node(self):
+        import json
+        detail = self.controller.agent_states.get(self.selected_task, {})
+        if not detail or "nodes" in detail or detail.get("state") != "waiting_approval":
+            self.progress.setText("Önce onay bekleyen grafik düğümünü seç."); return
+        if not detail.get("approval_request"):
+            self.progress.setText("Somut işlem girdileri alınamadı; onay verilmedi."); return
+        if QMessageBox.question(self, "Somut görev onayı", redact(json.dumps(detail, ensure_ascii=False, indent=2))[:12000] +
+                "\n\nBu düğümün çalışmasını onaylıyor musun?") == QMessageBox.Yes:
+            self.controller.graph_control(self.selected_task, "approve")
+
     def cancel_current(self):
         self.controller.cancel(self.controller.active or self.selected_task)
 
     def emergency(self):
         self.full_access.setChecked(False)
+        self.mic_muted.setChecked(True)
         set_full_access(False)
         self.stop_camera()
+        self.robot_studio.emergency_stop()
         self.cancel_current()
         def cancel_agents():
+            if getattr(self.hub, "_task_graph", None):
+                for graph in self.hub.graph_status({}).get("graphs", []):
+                    self.hub.graph_control({"task_id": graph["id"], "action": "cancel"}, trusted_ui=True)
             if self.hub._agents:
                 for job in self.hub.agents.list():
                     self.hub.agents.cancel(job["id"])
@@ -473,6 +602,7 @@ class WorkspaceWindow(JarvisWindow):
         self.memory_panel.raise_()
 
     def cleanup(self):
+        self.robot_studio.shutdown()
         self.controller.close()
         super().cleanup()
 
@@ -509,3 +639,32 @@ class WorkspaceWindow(JarvisWindow):
             self.camera_status.setText("Kameranın kapanması bekleniyor.")
             return
         super().toggle_camera()
+        if self.camera and self.camera.isRunning():
+            self.apply_hand_profile()
+            try:
+                self.camera.metrics.disconnect(self.show_hand_metrics)
+            except RuntimeError:
+                pass
+            self.camera.metrics.connect(self.show_hand_metrics)
+
+    def apply_hand_profile(self, *_args):
+        profile = self.hand_profile.currentText()
+        ConfigManager.set_value("hand_profile", profile)
+        ConfigManager.set_value("hand_dominant", self.dominant_hand.currentText())
+        if hasattr(self, "smoothing"):
+            self.smoothing.blockSignals(True)
+            self.smoothing.setValue({"balanced": 30, "precision": 15, "responsive": 65}[profile])
+            self.smoothing.blockSignals(False)
+        if self.camera:
+            self.camera.set_profile(profile, self.dominant_hand.currentText())
+
+    def calibrate_hands(self):
+        if not self.camera or not self.camera.isRunning():
+            self.camera_status.setText("Kalibrasyon için önce kamerayı aç."); return
+        self.gesture_enabled.setChecked(False)
+        self.camera.calibration_requested.set()
+
+    def show_hand_metrics(self, values):
+        self.hand_metrics.setText(f"FPS: {values.get('fps', 0):.1f} · işlem P95: {values.get('processing_p95_ms', 0):.1f} ms · "
+            f"jest: {values.get('gesture', '—')} · atlanan önizleme: {values.get('ui_frames_replaced', 0)}\n"
+            "Gecikme: kare okuma → yayın; kamera sensörü/ekran dahil değil.")

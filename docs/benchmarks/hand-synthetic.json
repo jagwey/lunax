@@ -1,0 +1,18 @@
+{
+  "kind": "synthetic_state_machine_only",
+  "python": "3.13.17",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "frames": 10000,
+  "events": 9896,
+  "elapsed_seconds": 2.6561851000005845,
+  "mean_processing_ms": 0.26293542,
+  "p95_processing_ms": 0.4653,
+  "p99_processing_ms": 0.6038,
+  "traced_peak_bytes": 451384,
+  "instrumentation": "perf_counter_ns + tracemalloc enabled",
+  "physical_camera_fps": "SKIP: no camera opened",
+  "sensor_to_display_latency": "SKIP: requires physical measurement",
+  "gesture_accuracy": "SKIP: synthetic inputs do not measure real recognition accuracy",
+  "input_injection": "none",
+  "gpu_vram": "not measured; no model loaded"
+}

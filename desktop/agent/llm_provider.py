@@ -948,6 +948,11 @@ class LLMProvider:
         return content if isinstance(content, str) else ""
 
     def get_role_fallback_targets(self, preferred_role: str = "default") -> list[tuple[Any, str, str]]:
+        # Configured role targets are not implicit consent to send a failed
+        # request to another provider (potential billing/privacy change).
+        from core.config_manager import ConfigManager
+        if ConfigManager.get("allow_provider_fallback", False) is not True:
+            return []
         role_order = {
             "planner": ("planner", "default", "execution"),
             "execution": ("execution", "default", "planner"),

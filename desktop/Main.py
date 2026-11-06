@@ -926,8 +926,12 @@ def main():
             smoke_started_at = time.monotonic()
             QTimer.singleShot(smoke_seconds * 1000, app.quit)
         # REI integration: preserve the existing task journal and notification outbox.
-        from ui.rei_bridge import ReiBridge
-        rei_bridge = ReiBridge(tray_icon, character, get_plugin_manager())
+        if plugin_manager is not None:
+            try:
+                from ui.rei_bridge import ReiBridge
+                rei_bridge = ReiBridge(tray_icon, character, plugin_manager)
+            except Exception as exc:
+                logging.warning("REI task journal unavailable: %s", type(exc).__name__)
         gui_ready = True
 
         # 메인 이벤트 루프 실행

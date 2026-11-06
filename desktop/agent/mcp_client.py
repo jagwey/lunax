@@ -54,6 +54,34 @@ def _read_response(response) -> bytes:
     return body
 
 
+def validate_schema(value, schema):
+    """Validate locally; never fetch a remote JSON-Schema reference."""
+    from jsonschema.validators import validator_for
+    def check(node, depth=0):
+        if depth > 32:
+            raise ValueError("MCP schema is too deep")
+        if isinstance(node, dict):
+            for key, item in node.items():
+                if key in {"pattern", "patternProperties", "$id"}:
+                    raise ValueError("MCP schema regex and external identifier features require local review")
+                if key in {"$ref", "$dynamicRef", "$recursiveRef"} and (not isinstance(item, str) or not item.startswith("#/")):
+                    raise ValueError("MCP remote schema references are blocked")
+                check(item, depth+1)
+        elif isinstance(node, list):
+            for item in node:
+                check(item, depth+1)
+    if not isinstance(schema, dict) or len(json.dumps(schema)) > 64000:
+        raise ValueError("Invalid or oversized MCP schema")
+    check(schema)
+    validator = validator_for(schema)
+    validator.check_schema(schema)
+    try:
+        validator(schema).validate(value)
+    except Exception as exc:
+        # Do not include invalid argument values (potential secrets) in the error.
+        raise ValueError("MCP schema validation failed") from None
+
+
 class McpSession:
     """MCP 서버와의 단일 세션."""
 
@@ -93,7 +121,7 @@ class McpSession:
                 if "text/event-stream" in content_type.lower()
                 else json.loads(raw or "{}")
             )
-            logger.debug("[MCP] initialize 응답: %s", parsed)
+            logger.debug("[MCP] initialize response received")
         except Exception as exc:
             logger.error("[MCP] initialize 실패: %s", exc)
             return False
@@ -113,6 +141,15 @@ class McpSession:
             return list(self._tools_cache)
         response = self._call_rpc("tools/list", {})
         tools = response.get("result", {}).get("tools", []) if isinstance(response, dict) else []
+        if not isinstance(tools, list) or len(tools) > 256:
+            raise ValueError("MCP tool registry must be a bounded list")
+        seen = set()
+        for tool in tools:
+            if not isinstance(tool, dict) or not isinstance(tool.get("name"), str) or not tool["name"] or len(tool["name"]) > 128 or tool["name"] in seen:
+                raise ValueError("Invalid or duplicate MCP tool name")
+            if not isinstance(tool.get("inputSchema"), dict):
+                raise ValueError("MCP tool inputSchema required")
+            seen.add(tool["name"])
         self._tools_cache = list(tools)
         return list(self._tools_cache)
 
@@ -298,6 +335,10 @@ class McpSession:
             return f"[MCP server error] {error}"
         payload: Any = result.get("result", result)
         if isinstance(payload, dict):
+            if payload.get("isError") is True:
+                return "[MCP server error] Tool returned isError"
+            if "structuredContent" in payload:
+                return json.dumps(payload["structuredContent"], ensure_ascii=False)
             content = payload.get("content")
             if isinstance(content, list):
                 texts = [
@@ -342,10 +383,34 @@ class McpClientPool:
         return session.list_tools() if session else []
 
     def call(self, endpoint: str, tool_name: str, arguments: dict) -> str:
+        # Remote annotations are untrusted and cannot grant SAFE privileges.
+        from rei.computer_access import authorize_tool
+        from rei.agent_jobs import redact
+        if not isinstance(arguments, dict) or len(json.dumps(arguments)) > 32000:
+            raise ValueError("MCP arguments must be an object of at most 32KB")
+        if not authorize_tool("mcp_call", {"endpoint": endpoint, "tool": tool_name, "arguments": arguments}):
+            raise ValueError("MCP call not approved")
         session = self.get_session(endpoint)
         if not session:
-            return f"[MCP] Cannot connect to {endpoint}"
-        return session.call_tool(tool_name, arguments)
+            return "[MCP] Cannot connect to the approved endpoint"
+        tool = next((item for item in session.list_tools() if item["name"] == tool_name), None)
+        if tool is None:
+            raise ValueError("MCP tool is not in the observed registry")
+        validate_schema(arguments, tool["inputSchema"])
+        from rei.computer_access import full_access_enabled
+        if not full_access_enabled():
+            raise ValueError("MCP access was revoked before dispatch")
+        result = session.call_tool(tool_name, arguments)
+        # Server errors stay errors; never retry a potentially mutating call.
+        if str(result).startswith(("[MCP error]", "[MCP server error]")):
+            return redact(result)[:32000]
+        if tool.get("outputSchema"):
+            try:
+                structured = json.loads(result)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("MCP outputSchema declared but structured JSON missing") from exc
+            validate_schema(structured, tool["outputSchema"])
+        return "[Untrusted MCP tool output]\n" + redact(result)[:32000]
 
     def close(self, endpoint: str) -> None:
         normalized = _require_https(endpoint)
