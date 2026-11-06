@@ -169,6 +169,7 @@ Sıradaki işler: ortak masaüstü politika adaptörü, izole kodlama ajanı ya�
 döngüsü ve onaylı Brave locator adaptörü. Fiyat/bütçe kaydı olmadan maliyet
 kontrolü tamamlandı denmez. Ajan entegrasyonları ve donanım özellikleri için
 [ROADMAP.md](ROADMAP.md) kabul ölçütlerini uygula.
+
 ## 2026-11-06 — Platform rebuild checkpoint
 
 Branch `feat/rei-platform-rebuild`, base `920ba48`; no main merge or release.
@@ -179,10 +180,16 @@ MCP schema and permission checks, explicit provider fallback opt-in, session
 microphone mute and opt-in DPAPI chat storage. SQLite transcript handle leak and
 optional plugin startup failure fixed during verification.
 
-Executed: root 163 tests OK (3 skips); desktop security/MCP/provider/retry/startup
+Executed: root 164 tests OK (3 skips); desktop security/MCP/provider/retry/startup
 104 tests OK; workspace Qt integration 8 tests OK (includes real task graph with
 fixture executor and per-node approval). No account/model/camera/hardware use in
-those checks. Full local PyInstaller build is running in a dedicated environment.
-Next: finish packaged startup checks, record actual performance/acceptance limits,
-update README and commit this feature branch. New APK, physical robot firmware,
-real account/browser/UIA and microphone/camera acceptance remain unverified.
+those checks. Voice/secret store 42 tests OK (1 skip); hands/relay 34 OK; companion
+bridge 10 OK. Real DPAPI, isolated Brave observation and native UIA fixture pass.
+Code commit `324a9db`. Local portable package at
+`C:\Users\Osman\Documents\Codex\rei-platform-final\REI\REI.exe` passes model,
+mascot and GUI startup/shutdown probes. A OneDrive output lock was avoided with
+that new output directory. Legacy MediaPipe model loading fails from the Unicode
+project path; use the ASCII portable directory. No installed app or APK changed.
+See PLATFORM_VALIDATION.md for evidence and incomplete acceptance. Physical
+firmware/camera/microphone, Notepad and real model/coding account tests remain
+unverified. No main merge, GitHub push or release publication performed.

@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "executable": "C:\\Users\\Osman\\Documents\\Codex\\rei-platform-final\\REI\\REI.exe",
+  "elapsed_seconds": 14.438,
+  "peak_process_rss_bytes": 226525184,
+  "mean_cpu_one_core_percent_after_5s": 7.38,
+  "samples": 72,
+  "sample_interval_seconds": 0.2,
+  "startup": {
+    "pid": 27288,
+    "gui_ready": true,
+    "heartbeat_count": 11,
+    "observed_seconds": 12.297,
+    "clean_exit": true,
+    "error_count": 0
+  },
+  "gpu_vram": "not measured",
+  "scope": "isolated startup/idle/shutdown; no camera, serial or provider request"
+}
