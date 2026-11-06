@@ -22,3 +22,7 @@
 - Arayüz AionUi atıflarını korur; henüz tam REI görsel özelleştirmesi yapılmamıştır.
 
 Bu sınırlar nedeniyle yayın beta olarak işaretlenir. İndirilebilir gerçek uygulamadır; bütün REI yol haritasının tamamlandığı anlamına gelmez.
+
+## Yayımlanan arşiv
+
+`REI-Portable-2.0.0-beta.1.zip`: 415302751 bayt; SHA-256 `ada11e22047e7fd7f01622f5478d4b81ba2b8f60ee5b56ebe6ec5d8234581e8b`. GitHub sunucu özeti eşleşti. 65571 girdinin CRC kontrolü geçti. Son ZIP Türkçe karakter/boşluk içeren yeni klasöre çıkarıldı; yeni profille gerçek paket açılışı, arka uç ve MCP testi tekrar geçti. Aynı çıkarılmış pakette resmi MCP SDK ile araç çağrıları geçti. İsteğe bağlı eski Python bağdaştırıcısı için ayrıca 12 test başarılı. Yeni köprü CI kontrolleri ana dalda başarılı.
