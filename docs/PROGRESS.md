@@ -193,3 +193,10 @@ project path; use the ASCII portable directory. No installed app or APK changed.
 See PLATFORM_VALIDATION.md for evidence and incomplete acceptance. Physical
 firmware/camera/microphone, Notepad and real model/coding account tests remain
 unverified. No main merge, GitHub push or release publication performed.
+
+### GitHub delivery request
+
+The user subsequently authorized uploading the repository. GitHub metadata
+confirmed `jagwey/rei` is private. Delivery targets only
+`feat/rei-platform-rebuild`; main and releases remain unchanged. This delivery
+commit skips hosted CI; the local validation results above remain the evidence.
