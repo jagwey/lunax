@@ -27,6 +27,7 @@ _resolver = None
 _context = threading.local()
 _approvals = {}
 _previous_confirmation = None
+_presence = {}
 
 
 def get_runner():
@@ -82,6 +83,16 @@ def publish(kind, text):
     with _lock:
         _sequence += 1
         _events.append({"id": _sequence, "kind": kind, "text": str(text)[:160]})
+
+
+def set_presence(info):
+    """Latest face/body/focus reading from the desktop camera panel, served read-only at /presence."""
+    global _presence
+    with _lock:
+        _presence = {"lines": list((info or {}).get("lines", []))[:4], "focus": (info or {}).get("focus"),
+                     "active": bool(info), "updated_at": time.time()}
+    if info and info.get("alert"):
+        publish("focus_alert", info["alert"])
 
 
 def create_pairing_code():
@@ -195,6 +206,9 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == "/status":
                 return self.reply(200, {"ok": True, "rei_chat_ready": get_runner() is not None,
                                         **core.status(), **model_info()})
+            if parsed.path == "/presence":
+                with _lock:
+                    return self.reply(200, dict(_presence) or {"active": False, "lines": [], "focus": None})
             if parsed.path == "/phone/commands":
                 import rei_device_queue
                 return self.reply(200, {"commands": rei_device_queue.pending()})

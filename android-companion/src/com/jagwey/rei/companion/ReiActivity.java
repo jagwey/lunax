@@ -30,11 +30,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ReiActivity extends Activity {
-    public static final String VERSION="1.1.0";
-    final int BG=Color.rgb(8,17,27), CARD=Color.rgb(16,31,45), INK=Color.rgb(237,246,249), MUTED=Color.rgb(153,178,191), ACCENT=Color.rgb(86,224,205), WARN=Color.rgb(255,190,110);
+    public static final String VERSION="1.2.0";
+    final int BG=Color.BLACK, CARD=Color.rgb(10,10,10), RAISED=Color.rgb(20,20,20), BORDER=Color.argb(26,255,255,255), INK=Color.rgb(236,236,236), MUTED=Color.rgb(138,138,138), ACCENT=Color.WHITE, WARN=Color.rgb(255,184,107), GOOD=Color.rgb(120,220,150);
     final ExecutorService worker=Executors.newFixedThreadPool(3);
     final Handler main=new Handler();
-    LinearLayout root,page,feed,connectionBox;
+    LinearLayout root,page,feed,connectionBox,nav,focusBox;
     ScrollView scroll;
     TextView pill,subtitle,connectionHint,taskState,currentReply,updatesStatus;
     EditText code,message;
@@ -43,22 +43,23 @@ public class ReiActivity extends Activity {
     boolean online=false,checking=false,sending=false,destroyed=false,jobPolling=false;
     final Runnable heartbeat=new Runnable(){public void run(){if(!destroyed){refresh(false);main.postDelayed(this,6000);}}};
     final Runnable jobTick=()->pollJob();
+    final Runnable focusTick=new Runnable(){public void run(){if(!destroyed&&screen.equals("focus")){fetchPresence();main.postDelayed(this,3000);}}};
 
     int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
-    GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+    GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),BORDER);return d;}
     TextView label(String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextColor(color);t.setTextSize(size);t.setPadding(0,dp(3),0,dp(5));return t;}
     LinearLayout column(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.VERTICAL);return v;}
     LinearLayout card(LinearLayout parent,String heading){
-        LinearLayout v=column();v.setPadding(dp(17),dp(15),dp(17),dp(15));v.setBackground(shape(CARD,20));
+        LinearLayout v=column();v.setPadding(dp(17),dp(15),dp(17),dp(15));v.setBackground(shape(CARD,18));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(12);parent.addView(v,p);
-        if(!heading.isEmpty()){TextView t=label(heading,18,INK);t.setTypeface(null,Typeface.BOLD);v.addView(t);}return v;
+        if(!heading.isEmpty()){TextView t=label(heading,16,INK);t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));v.addView(t);}return v;
     }
     Button button(LinearLayout parent,String title,boolean primary,View.OnClickListener action){
-        Button b=new Button(this);b.setText(title);b.setTextSize(14);b.setAllCaps(false);b.setTextColor(primary?BG:INK);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primary?ACCENT:Color.rgb(29,48,62)));
+        Button b=new Button(this);b.setText(title);b.setTextSize(14);b.setAllCaps(false);b.setTextColor(primary?Color.BLACK:INK);b.setStateListAnimator(null);
+        GradientDrawable bg=shape(primary?ACCENT:RAISED,25);if(primary)bg.setStroke(0,0);b.setBackground(bg);
         b.setOnClickListener(action);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(50));p.topMargin=dp(7);parent.addView(b,p);return b;
     }
-    EditText input(LinearLayout parent,String hint){EditText e=new EditText(this);e.setTextColor(INK);e.setTextSize(16);e.setHintTextColor(MUTED);e.setHint(hint);e.setPadding(dp(8),dp(10),dp(8),dp(10));parent.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;}
+    EditText input(LinearLayout parent,String hint){EditText e=new EditText(this);e.setBackground(shape(RAISED,14));e.setTextColor(INK);e.setTextSize(16);e.setHintTextColor(MUTED);e.setHint(hint);e.setPadding(dp(14),dp(12),dp(14),dp(12));LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=dp(8);parent.addView(e,ip);return e;}
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         root=column();root.setBackgroundColor(BG);root.setPadding(dp(20),dp(24),dp(20),dp(14));setContentView(root);
@@ -66,12 +67,12 @@ public class ReiActivity extends Activity {
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);root.addView(header,new LinearLayout.LayoutParams(-1,dp(76)));
         ImageView icon=new ImageView(this);icon.setImageResource(getResources().getIdentifier("rei_icon","drawable",getPackageName()));header.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));
         LinearLayout heading=column();LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,-2,1);hp.leftMargin=dp(12);header.addView(heading,hp);
-        TextView brand=label("R E I",26,INK);brand.setTypeface(null,Typeface.BOLD);heading.addView(brand);subtitle=label("Kişisel ajan • Bilgisayarına bağlı",12,MUTED);subtitle.setSingleLine(true);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);heading.addView(subtitle);
-        pill=label("BAĞLANIYOR",10,WARN);pill.setSingleLine(true);pill.setGravity(Gravity.CENTER);pill.setPadding(dp(6),dp(6),dp(6),dp(6));pill.setBackground(shape(CARD,12));header.addView(pill,new LinearLayout.LayoutParams(dp(108),-2));
+        TextView brand=label("REI",24,INK);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.18f);heading.addView(brand);subtitle=label("Kişisel ajan • Bilgisayarına bağlı",12,MUTED);subtitle.setSingleLine(true);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);heading.addView(subtitle);
+        pill=label("BAĞLANIYOR",10,WARN);pill.setSingleLine(true);pill.setGravity(Gravity.CENTER);pill.setPadding(dp(6),dp(6),dp(6),dp(6));pill.setBackground(shape(BG,14));header.addView(pill,new LinearLayout.LayoutParams(dp(108),-2));
         page=column();root.addView(page,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav=new LinearLayout(this);root.addView(nav,new LinearLayout.LayoutParams(-1,dp(54)));
-        String[] names={"Sohbet","Görevler","Bağlantı"};String[] ids={"chat","tasks","settings"};
-        for(int i=0;i<names.length;i++){final String id=ids[i];Button b=new Button(this);b.setText(names[i]);b.setAllCaps(false);b.setTextColor(INK);b.setTextSize(13);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(CARD));b.setOnClickListener(v->showPage(id));nav.addView(b,new LinearLayout.LayoutParams(0,-1,1));}
+        nav=new LinearLayout(this);nav.setPadding(dp(4),dp(4),dp(4),dp(4));nav.setBackground(shape(CARD,26));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(54));np.topMargin=dp(6);root.addView(nav,np);
+        String[] names={"Sohbet","Odak","Görevler","Bağlantı"};String[] ids={"chat","focus","tasks","settings"};
+        for(int i=0;i<names.length;i++){final String id=ids[i];TextView b=label(names[i],13,MUTED);b.setTag(id);b.setGravity(Gravity.CENTER);b.setPadding(0,0,0,0);b.setOnClickListener(v->showPage(id));nav.addView(b,new LinearLayout.LayoutParams(0,-1,1));}
         try{String stored=Api.readEncrypted(this,"history");if(!stored.isEmpty())history=new JSONArray(stored);}catch(Exception ignored){}
         activeJob=getSharedPreferences("rei",0).getString("active_job","");lastSession=getSharedPreferences("rei",0).getString("server_session","");
         showPage("chat");main.post(heartbeat);handleBootstrap(getIntent());
@@ -80,7 +81,8 @@ public class ReiActivity extends Activity {
     void handleBootstrap(Intent intent){String pin=intent.getStringExtra("pair_code");if(pin!=null&&pin.matches("[0-9]{6}")){intent.removeExtra("pair_code");pair(pin);}}
     void showPage(String id){
         String draft=message!=null?message.getText().toString():getSharedPreferences("rei",0).getString("draft","");
-        getSharedPreferences("rei",0).edit().putString("draft",draft).apply();screen=id;page.removeAllViews();currentReply=null;taskState=null;message=null;connectionBox=null;
+        getSharedPreferences("rei",0).edit().putString("draft",draft).apply();screen=id;page.removeAllViews();currentReply=null;taskState=null;message=null;connectionBox=null;focusBox=null;main.removeCallbacks(focusTick);
+        for(int i=0;i<nav.getChildCount();i++){TextView t=(TextView)nav.getChildAt(i);boolean on=id.equals(t.getTag());t.setTextColor(on?Color.BLACK:MUTED);t.setBackground(on?shape(ACCENT,22):null);}
         scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout content=column();scroll.addView(content);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(id.equals("chat")){
             connectionBox=connectionCard(content);connectionBox.setVisibility(online?View.GONE:View.VISIBLE);
@@ -90,9 +92,15 @@ public class ReiActivity extends Activity {
             smallButton(quick,"Spotify",v->send("Spotify’da şu an ne çalıyor?","spotify"));smallButton(quick,"Telefon",v->send("Telefon bağlantısını göster","phone"));
             feed=column();content.addView(feed);renderHistory();
             if(!activeJob.isEmpty()){taskState=label("Görev devam ediyor…",12,ACCENT);content.addView(taskState);currentReply=bubble("REI","Düşünüyorum…",false);pollJob();}
-            LinearLayout composer=column();composer.setPadding(0,dp(8),0,dp(6));page.addView(composer);
-            message=input(composer,"Rei’ye bir görev yaz…");message.setMaxLines(4);message.setText(draft);
-            LinearLayout row=new LinearLayout(this);composer.addView(row);smallButton(row,"Sesle yaz",v->voice());smallButton(row,"Gönder",v->send(message.getText().toString().trim(),"chat"));
+            LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);composer.setPadding(dp(16),dp(4),dp(5),dp(4));composer.setBackground(shape(RAISED,28));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(8);page.addView(composer,cp);
+            message=new EditText(this);message.setBackground(null);message.setTextColor(INK);message.setHintTextColor(MUTED);message.setTextSize(16);message.setHint("Rei’ye sor veya görev ver…");message.setMaxLines(4);message.setText(draft);composer.addView(message,new LinearLayout.LayoutParams(0,-2,1));
+            composer.addView(roundButton("\uD83C\uDF99",false,v->voice()));composer.addView(roundButton("\u2191",true,v->send(message.getText().toString().trim(),"chat")));
+        }else if(id.equals("focus")){
+            LinearLayout intro=card(content,"Odak modu");intro.addView(label("Bilgisayardaki kamera paneli yüzünü, gözlerini ve duruşunu izler. Durum burada canlı görünür; dikkat dağılınca bildirim gelir. Görüntü bilgisayardan çıkmaz.",14,MUTED));
+            focusBox=card(content,"");focusBox.addView(label("Durum alınıyor…",15,MUTED));
+            card(content,"Nasıl açılır?").addView(label("Bilgisayarda Rei → Kamera → Yüz ve vücut bölümünde “Odak modu”nu işaretle. Bildirim için Bağlantı sekmesinden bildirim izlemeyi aç.",14,MUTED));
+            main.post(focusTick);
         }else if(id.equals("tasks")){
             card(content,"Görev geçmişi").addView(label("Telefondan başlattığın son görevler ve işlem adımları.",14,MUTED));
             feed=column();content.addView(feed);button(content,"Görevleri yenile",true,v->fetchTasks());fetchTasks();
@@ -108,7 +116,8 @@ public class ReiActivity extends Activity {
             button(privacy,"Bu telefondaki sohbeti temizle",false,v->new AlertDialog.Builder(this).setTitle("Sohbeti temizle?").setMessage("Yalnızca telefondaki sohbet geçmişi kaldırılır.").setNegativeButton("Vazgeç",null).setPositiveButton("Temizle",(d,w)->{history=new JSONArray();saveHistory();toast("Telefon sohbeti temizlendi.");}).show());
         }
     }
-    Button smallButton(LinearLayout row,String title,View.OnClickListener action){Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextColor(ACCENT);b.setTextSize(13);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(26,45,58)));b.setOnClickListener(action);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(46),1);p.setMargins(dp(2),dp(5),dp(2),0);row.addView(b,p);return b;}
+    TextView roundButton(String glyph,boolean primary,View.OnClickListener action){TextView b=label(glyph,primary?20:17,primary?Color.BLACK:INK);b.setGravity(Gravity.CENTER);b.setPadding(0,0,0,0);GradientDrawable d=shape(primary?ACCENT:RAISED,22);if(primary)d.setStroke(0,0);b.setBackground(d);b.setOnClickListener(action);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(44),dp(44));p.leftMargin=dp(6);b.setLayoutParams(p);return b;}
+    Button smallButton(LinearLayout row,String title,View.OnClickListener action){Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextColor(INK);b.setTextSize(13);b.setStateListAnimator(null);b.setBackground(shape(BG,20));b.setOnClickListener(action);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(46),1);p.setMargins(dp(2),dp(5),dp(2),0);row.addView(b,p);return b;}
     LinearLayout connectionCard(LinearLayout parent){
         LinearLayout box=card(parent,online?"Bilgisayarın bağlı":"Rei’ye bağlan");
         connectionHint=label(online?"Bilgisayar bağlantısı hazır. Eşleştirme kayıtlı.":"USB veya güvenli kablosuz bağlantıyı ayarla. Bilgisayardaki Rei açık olmalı.",14,MUTED);box.addView(connectionHint);
@@ -129,7 +138,7 @@ public class ReiActivity extends Activity {
     }
     void setConnection(boolean connected,boolean needsPair,String detail){
         if(destroyed)return;boolean changed=online!=connected;online=connected;
-        pill.setText(connected?"BAĞLI":needsPair?"EŞLEŞTİR":"BAĞLANTI YOK");pill.setTextColor(connected?ACCENT:WARN);
+        pill.setText(connected?"BAĞLI":needsPair?"EŞLEŞTİR":"BAĞLANTI YOK");pill.setTextColor(connected?GOOD:WARN);
         if(connectionBox!=null){if(screen.equals("chat"))connectionBox.setVisibility(connected?View.GONE:View.VISIBLE);connectionHint.setText(detail);}
         if(!connected){subtitle.setText(needsPair?"Eşleştirme gerekiyor":"Bilgisayar bağlantısı bekleniyor");if(changed){if(screen.equals("tasks")){showPage("settings");connectionHint.setText(detail);}scroll.post(()->scroll.fullScroll(View.FOCUS_UP));}}
         if(connected&&!activeJob.isEmpty())pollJob();if(changed&&connected&&screen.equals("tasks"))fetchTasks();
@@ -148,7 +157,7 @@ public class ReiActivity extends Activity {
     void addHistory(String role,String text){try{JSONObject item=new JSONObject();item.put("role",role);item.put("text",text);history.put(item);while(history.length()>30)history.remove(0);saveHistory();}catch(Exception ignored){}}
     void saveHistory(){try{Api.saveEncrypted(this,"history",history.toString());}catch(Exception ignored){toast("Sohbet geçmişi kaydedilemedi.");}}
     void renderHistory(){for(int i=0;i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item!=null)bubble(item.optString("role"),item.optString("text"),item.optString("role").equals("Sen"));}}
-    TextView bubble(String role,String value,boolean user){LinearLayout box=column();box.setPadding(dp(15),dp(12),dp(15),dp(12));box.setBackground(shape(user?Color.rgb(24,62,67):CARD,18));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(12);p.leftMargin=user?dp(28):0;p.rightMargin=user?0:dp(16);feed.addView(box,p);box.addView(label(role,11,user?ACCENT:MUTED));TextView body=label(value,16,INK);body.setTextIsSelectable(true);box.addView(body);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));return body;}
+    TextView bubble(String role,String value,boolean user){LinearLayout box=column();box.setPadding(dp(15),dp(12),dp(15),dp(12));if(user)box.setBackground(shape(RAISED,20));else box.setPadding(dp(2),dp(6),dp(8),dp(6));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(12);p.leftMargin=user?dp(48):0;p.rightMargin=0;feed.addView(box,p);box.addView(label(role,11,MUTED));TextView body=label(value,16,INK);body.setTextIsSelectable(true);box.addView(body);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));return body;}
     void send(String value,String kind){
         if(value.isEmpty())return;if(!online){showPage("settings");toast("Önce bilgisayardaki Rei’ye bağlan.");return;}if(sending||!activeJob.isEmpty()){toast("Önce mevcut görevin tamamlanmasını bekle.");return;}
         if(!screen.equals("chat"))showPage("chat");sending=true;addHistory("Sen",value);bubble("Sen",value,true);currentReply=bubble("REI","Görevin iletiliyor…",false);taskState=label("Bağlanıyor…",12,ACCENT);feed.addView(taskState);
@@ -169,6 +178,15 @@ public class ReiActivity extends Activity {
     }
     void answerApproval(String id,boolean yes){worker.execute(()->{try{JSONObject body=new JSONObject();body.put("approved",yes);Api.request(this,"/approvals/"+id,body,false);main.post(()->toast(yes?"İşlem onaylandı.":"İşlem reddedildi."));}catch(Exception e){main.post(()->{approvalShown="";toast("Onay iletilemedi veya süresi doldu.");});}});}
     void fetchTasks(){if(!screen.equals("tasks"))return;worker.execute(()->{try{JSONArray jobs=Api.request(this,"/jobs",null,false).optJSONArray("jobs");main.post(()->{if(!screen.equals("tasks"))return;feed.removeAllViews();if(jobs==null||jobs.length()==0){feed.addView(label("Henüz görev yok. Sohbetten ilk görevini gönder.",16,MUTED));return;}for(int i=0;i<jobs.length();i++){JSONObject j=jobs.optJSONObject(i);if(j==null)continue;LinearLayout c=card(feed,j.optString("prompt"));String state=j.optString("state");c.addView(label(state.equals("completed")?"Tamamlandı":state.equals("failed")?"Tamamlanamadı":state.equals("approval_required")?"Onay bekliyor":"Çalışıyor",13,ACCENT));c.addView(label(j.optString("reply"),14,MUTED));final String id=j.optString("id");if(state.equals("running")||state.equals("approval_required"))button(c,"Görevi aç",false,v->{activeJob=id;getSharedPreferences("rei",0).edit().putString("active_job",id).apply();showPage("chat");});}});}catch(Exception e){main.post(()->{if(screen.equals("tasks")){feed.removeAllViews();feed.addView(label("Görevler için bilgisayar bağlantısı gerekli.",16,WARN));}});}});}
+    void fetchPresence(){worker.execute(()->{try{JSONObject r=Api.request(this,"/presence",null,false);main.post(()->showPresence(r));}catch(Exception e){main.post(()->{if(focusBox!=null){focusBox.removeAllViews();focusBox.addView(label("Odak durumu için bilgisayar bağlantısı gerekli.",15,WARN));}});}});}
+    void showPresence(JSONObject r){if(focusBox==null)return;focusBox.removeAllViews();JSONObject f=r.optJSONObject("focus");
+        if(!r.optBoolean("active")){focusBox.addView(label("Kamera takibi kapalı",20,INK));focusBox.addView(label("Bilgisayarda kamerayı ve yüz/vücut takibini aç.",14,MUTED));return;}
+        if(f!=null){String state=f.optString("state");TextView big=label(f.optString("label"),26,state.equals("focused")?GOOD:state.equals("idle")?INK:WARN);big.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));focusBox.addView(big);
+            long sec=f.optLong("focused_seconds");LinearLayout stats=new LinearLayout(this);focusBox.addView(stats);
+            stat(stats,String.format(java.util.Locale.ROOT,"%02d:%02d",sec/60,sec%60),"odak süresi");stat(stats,"%"+f.optInt("score"),"skor");stat(stats,String.valueOf(f.optInt("distractions")),"dağılma");}
+        else focusBox.addView(label("Takip açık • odak modu kapalı",18,INK));
+        JSONArray lines=r.optJSONArray("lines");if(lines!=null)for(int i=0;i<lines.length();i++)focusBox.addView(label(lines.optString(i),14,MUTED));}
+    void stat(LinearLayout row,String value,String caption){LinearLayout c=column();c.setPadding(dp(12),dp(10),dp(12),dp(10));c.setBackground(shape(RAISED,14));c.addView(label(value,20,INK));c.addView(label(caption,11,MUTED));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(0,dp(8),dp(6),dp(8));row.addView(c,p);}
     void voice(){Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");intent.putExtra(RecognizerIntent.EXTRA_PROMPT,"Rei’ye söyle");try{startActivityForResult(intent,202);}catch(Exception e){toast("Bu telefonda sesle yazma hizmeti bulunamadı.");}}
     @Override protected void onActivityResult(int r,int result,Intent data){super.onActivityResult(r,result,data);if(r==202&&result==RESULT_OK&&data!=null){ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(words!=null&&!words.isEmpty()){if(!screen.equals("chat"))showPage("chat");message.setText(words.get(0));}}}
     void startMonitor(){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},101);return;}getSharedPreferences("rei",0).edit().putBoolean("notifications_enabled",true).apply();boolean background=ReiWakeJob.schedule(this);try{startForegroundService(new Intent(this,MonitorService.class));if(!background)toast("Sürekli izleme açık; Android arka plan kontrolünü planlayamadı.");}catch(Exception e){toast(background?"Arka plan bildirim kontrolü açık. Sürekli izleme için uygulama açıkken tekrar dene.":"Android bildirim izleme başlatılamadı. Uygulama açıkken tekrar dene.");}}

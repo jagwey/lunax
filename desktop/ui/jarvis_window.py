@@ -294,6 +294,11 @@ class JarvisWindow(QMainWindow):
             self.camera.focus_enabled = focus
 
     def show_presence(self, info):
+        try:
+            from agent.rei_hub import connection_module
+            connection_module("rei_companion_bridge").set_presence(info)
+        except Exception:
+            pass
         if not info:
             self.presence_status.setText("Yüz/vücut takibi kapalı.")
             return

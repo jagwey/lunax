@@ -34,6 +34,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Java derleme basarisiz.' }
 $classes = Get-ChildItem -LiteralPath (Join-Path $stage 'classes') -Recurse -Filter '*.class' | Select-Object -ExpandProperty FullName
 & (Join-Path $jdkBin 'java.exe') -cp (Join-Path $tools 'lib\d8.jar') com.android.tools.r8.D8 --min-api 26 --lib $androidJar --output (Join-Path $stage 'dex') @classes
 if ($LASTEXITCODE -ne 0) { throw 'DEX derleme basarisiz.' }
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [System.IO.Compression.ZipFile]::Open((Join-Path $stage 'base.apk'),[System.IO.Compression.ZipArchiveMode]::Update)
 try { [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path $stage 'dex\classes.dex'),'classes.dex') | Out-Null } finally { $archive.Dispose() }

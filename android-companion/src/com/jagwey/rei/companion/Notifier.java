@@ -24,11 +24,11 @@ final class Notifier {
             if(events!=null)for(int i=0;i<events.length();i++){
                 if(!pref.getBoolean("notifications_enabled",false))return;
                 JSONObject event=events.getJSONObject(i);String kind=event.optString("kind");
-                if(kind.equals("completed")||kind.equals("failed")||kind.equals("approval_required")||kind.startsWith("agent_")){
+                if(kind.equals("completed")||kind.equals("failed")||kind.equals("approval_required")||kind.equals("focus_alert")||kind.startsWith("agent_")){
                     PendingIntent open=PendingIntent.getActivity(context,0,new Intent(context,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                     boolean issue=kind.equals("failed")||kind.equals("agent_failed")||kind.equals("agent_timed_out")||kind.equals("agent_unverified");
                     Notification notification=new Notification.Builder(context,"rei_important").setSmallIcon(android.R.drawable.ic_dialog_info)
-                      .setContentTitle(issue?"REI · görevini kontrol et":kind.equals("approval_required")?"REI · onayın gerekiyor":"REI · görev bilgisi hazır")
+                      .setContentTitle(kind.equals("focus_alert")?"REI · odak modu":issue?"REI · görevini kontrol et":kind.equals("approval_required")?"REI · onayın gerekiyor":"REI · görev bilgisi hazır")
                       .setContentText(event.optString("text")).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
                       .setVisibility(Notification.VISIBILITY_PRIVATE).build();
                     manager.notify((int)(100+event.optLong("id")),notification);
