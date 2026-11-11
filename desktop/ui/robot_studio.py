@@ -96,9 +96,9 @@ class RobotFace(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
-        color = QColor("#e37f7f" if self.state == "error" else "#7bd3df")
+        color = QColor("#fca5a5" if self.state == "error" else "#f4f4f5")
         painter.setPen(QPen(color, 4))
-        painter.setBrush(QColor("#20282e"))
+        painter.setBrush(QColor("#0a0a0a"))
         w, h = self.width(), self.height()
         painter.drawRoundedRect(QRectF(8, 8, w-16, h-16), 20, 20)
         pulse = math.sin((time.monotonic()-self._started)*5)

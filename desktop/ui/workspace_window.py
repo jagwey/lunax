@@ -15,24 +15,28 @@ from ui.jarvis_window import JarvisWindow
 from ui.workspace_controller import WorkspaceController
 
 STYLE = """
-QMainWindow,QWidget {background:#1b1d21;color:#e4e6eb;font-family:'Segoe UI';font-size:13px;}
-QWidget#Sidebar {background:#16181c;} QLabel {background:transparent;}
-QLabel#Title {font-size:23px;font-weight:600;} QLabel#Muted {color:#959ca8;}
-QListWidget {background:#16181c;border:0;border-radius:8px;padding:5px;outline:0;}
-QListWidget::item {padding:11px 9px;border-radius:6px;}
-QListWidget::item:selected {background:#26383e;color:#7bd3df;}
-QPushButton {background:#292d34;border:1px solid #3a4049;border-radius:7px;padding:9px 13px;}
-QPushButton:hover {background:#353b44;border-color:#64838c;}
-QPushButton#Primary {background:#286875;border-color:#4293a1;color:white;}
-QPushButton:disabled {color:#707782;background:#24272c;}
-QPlainTextEdit,QLineEdit,QComboBox,QSpinBox {background:#22252b;border:1px solid #3b414b;
-border-radius:7px;padding:9px;selection-background-color:#285d68;}
-QPlainTextEdit:focus,QLineEdit:focus {border-color:#58a9b7;}
-QScrollArea {border:0;} QSplitter::handle {background:#343943;width:1px;}
-QScrollBar:vertical {width:8px;background:#1b1d21;}
-QScrollBar::handle:vertical {background:#464d57;min-height:30px;border-radius:4px;}
-QCheckBox {spacing:8px;} QSlider::groove:horizontal {height:4px;background:#414853;}
-QSlider::handle:horizontal {width:14px;background:#73c4d2;margin:-5px 0;border-radius:6px;}
+QMainWindow,QWidget {background:#000000;color:#e4e4e7;font-family:'Geist','Segoe UI';font-size:13px;}
+QWidget#Sidebar {background:#0a0a0a;border-right:1px solid rgba(255,255,255,13);} QLabel {background:transparent;}
+QLabel#Title {font-size:23px;font-weight:500;color:#f4f4f5;letter-spacing:0.5px;} QLabel#Muted {color:#9a9aa0;}
+QListWidget {background:#0a0a0a;border:0;border-radius:12px;padding:6px;outline:0;}
+QListWidget::item {padding:11px 12px;border-radius:10px;color:#9a9aa0;}
+QListWidget::item:hover {background:rgba(255,255,255,13);color:#e4e4e7;}
+QListWidget::item:selected {background:rgba(255,255,255,20);color:#ffffff;}
+QPushButton {background:#141414;border:1px solid rgba(255,255,255,26);border-radius:12px;padding:9px 16px;color:#e4e4e7;}
+QPushButton:hover {background:#1c1c1c;border-color:rgba(255,255,255,64);}
+QPushButton#Primary {background:#ffffff;border-color:#ffffff;color:#000000;font-weight:500;}
+QPushButton#Primary:hover {background:#d4d4d8;border-color:#d4d4d8;}
+QPushButton:disabled {color:#71717a;background:#0a0a0a;border-color:rgba(255,255,255,13);}
+QPlainTextEdit,QLineEdit,QComboBox,QSpinBox {background:#141415;border:1px solid rgba(255,255,255,26);
+border-radius:16px;padding:10px 14px;color:#f4f4f5;selection-background-color:rgba(255,255,255,64);}
+QPlainTextEdit:focus,QLineEdit:focus {border-color:rgba(255,255,255,64);}
+QComboBox QAbstractItemView {background:#0a0a0a;border:1px solid rgba(255,255,255,26);selection-background-color:rgba(255,255,255,20);}
+QScrollArea {border:0;} QSplitter::handle {background:rgba(255,255,255,13);width:1px;}
+QScrollBar:vertical {width:8px;background:transparent;}
+QScrollBar::handle:vertical {background:rgba(255,255,255,40);min-height:30px;border-radius:4px;}
+QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}
+QCheckBox {spacing:8px;} QSlider::groove:horizontal {height:4px;background:rgba(255,255,255,26);border-radius:2px;}
+QSlider::handle:horizontal {width:14px;background:#ffffff;margin:-5px 0;border-radius:7px;}
 """
 
 STATE_TEXT = {"queued": "Sırada", "planning": "Hazırlanıyor", "running": "Çalışıyor",
