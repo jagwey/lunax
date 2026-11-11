@@ -9,15 +9,17 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap, QIcon, 
 from PySide6.QtWidgets import QWidget, QFrame, QVBoxLayout, QLabel, QProgressBar, QHBoxLayout, QToolButton
 from core.resource_manager import ResourceManager
 
-# Shared HUD design tokens: one palette, a 4px spacing scale and fixed type sizes.
+# Shared design tokens: Grok-style monochrome (pure black, white accent, 10% white borders).
 TOKENS = {
-    'bg': '#030b12', 'surface': 'rgba(3,20,32,224)', 'surface_alt': 'rgba(2,16,27,210)',
-    'line': '#245a6e', 'line_strong': '#3f9cb8', 'accent': '#55d9f3', 'accent_soft': '#2f8fac',
-    'text': '#e2f6fb', 'text_body': '#c9e9f1', 'text_muted': '#93bfcf', 'text_dim': '#6f9db0',
-    'ok': '#62e0c8', 'danger_bg': 'rgba(70,26,46,210)', 'danger_line': '#a65d78', 'danger_text': '#ffdbe7',
+    'bg': '#000000', 'surface': '#0a0a0a', 'surface_alt': '#141414', 'input_bg': '#141415',
+    'line': 'rgba(255,255,255,26)', 'line_subtle': 'rgba(255,255,255,13)', 'line_strong': 'rgba(255,255,255,64)',
+    'accent': '#ffffff', 'accent_soft': '#d4d4d8', 'accent_subtle': 'rgba(255,255,255,20)',
+    'text': '#f4f4f5', 'text_body': '#e4e4e7', 'text_muted': '#9a9aa0', 'text_dim': '#71717a',
+    'ok': '#86efac', 'danger_bg': 'rgba(239,68,68,26)', 'danger_line': 'rgba(239,68,68,90)', 'danger_text': '#fca5a5',
     'space_xs': 4, 'space_sm': 8, 'space_md': 12, 'space_lg': 16, 'space_xl': 24,
-    'radius': 4, 'font': 'Segoe UI', 'font_display': 'Bahnschrift',
-    'size_caption': 11, 'size_body': 12, 'size_display': 42,
+    'radius': 12, 'radius_lg': 16, 'radius_pill': 28, 'chat_max_width': 760,
+    'font': 'Geist', 'font_fallback': 'Segoe UI', 'font_display': 'Geist',
+    'size_caption': 11, 'size_body': 13, 'size_display': 30,
 }
 CYAN = TOKENS['accent']
 
@@ -35,26 +37,7 @@ class HudBackdrop(QWidget):
 
     def paintEvent(self, event):
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), QColor('#030b12'))
-        if not self.scaled_background.isNull():
-            image = self.scaled_background
-            p.drawPixmap((self.width()-image.width())//2, (self.height()-image.height())//2, image)
-        gradient = QLinearGradient(0, 0, self.width(), 0)
-        for position, alpha in ((0, 190),(.25, 80),(.5, 30),(.75, 80),(1, 190)):
-            gradient.setColorAt(position, QColor(1, 10, 20, alpha))
-        p.fillRect(self.rect(), gradient)
-        p.fillRect(self.rect(), QColor(0, 8, 15, 42))
-        w,h=self.width(),self.height()
-        p.setPen(QPen(QColor(47,170,207,110),1))
-        for direction in (1,-1):
-            x = 12 if direction==1 else w-12
-            path=QPainterPath(QPointF(x+direction*55,8))
-            path.lineTo(x+direction*14,8); path.lineTo(x,26); path.lineTo(x,h-72)
-            path.lineTo(x+direction*26,h-18); path.lineTo(x+direction*90,h-18)
-            p.drawPath(path)
-        p.setPen(QPen(QColor(CYAN),2))
-        p.drawLine(w//2-45,h-7,w//2+45,h-7)
+        p.fillRect(self.rect(), QColor(TOKENS['bg']))
 
 
 class HudCard(QFrame):
@@ -70,27 +53,15 @@ class HudCard(QFrame):
         heading.setObjectName('HudHeading')
         row.addWidget(heading)
         row.addStretch()
-        corner=QLabel('+')
-        corner.setStyleSheet(f"color:{TOKENS['accent_soft']};font-size:15px")
-        row.addWidget(corner)
         self.content.addLayout(row)
 
     def paintEvent(self, event):
         p=QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        w,h=self.width()-1,self.height()-1
-        path=QPainterPath(QPointF(0,12))
-        for x,y in ((12,0),(w-15,0),(w,15),(w,h-12),(w-12,h),(0,h),(0,12)):
-            path.lineTo(x,y)
-        fill=QLinearGradient(0,0,0,h)
-        fill.setColorAt(0,QColor(4,26,40,228));fill.setColorAt(1,QColor(2,15,25,222))
-        p.fillPath(path,fill)
-        p.setPen(QPen(QColor(48,137,170,140),1))
-        p.drawPath(path)
-        p.setPen(QPen(QColor(85,217,243,230),2))
-        p.drawLine(12,1,min(w-20,88),1)
-        p.setPen(QPen(QColor(85,217,243,120),2))
-        p.drawLine(w-1,h-32,w-1,h-15)
+        rect=QRectF(.5,.5,self.width()-1,self.height()-1)
+        p.setBrush(QColor(TOKENS['surface']))
+        p.setPen(QPen(QColor(255,255,255,26),1))
+        p.drawRoundedRect(rect,TOKENS['radius_lg'],TOKENS['radius_lg'])
 
 
 class HudReactor(QWidget):
@@ -115,47 +86,36 @@ class HudReactor(QWidget):
         ring_height=max(1,self.height()-caption_height)
         center=QPointF(self.width()/2,ring_height/2)
         radius=min(self.width(),ring_height)*.43
-        p.setBrush(QColor(0,21,34,80))
-        p.setPen(QPen(QColor(69,169,200,75),1))
+        p.setBrush(QColor(10,10,10))
+        p.setPen(QPen(QColor(255,255,255,26),1))
         p.drawEllipse(center,radius,radius)
         p.setBrush(Qt.NoBrush)
-        for ratio,width,alpha,span in ((1,1,130,310),(.88,2,220,235),(.72,1,170,280),(.52,2,240,110)):
+        for ratio,width,alpha,span in ((.86,1.5,200,250),(.68,1,90,300),(.52,1.5,160,110)):
             r=radius*ratio
-            p.setPen(QPen(QColor(69,204,238,alpha),width))
+            p.setPen(QPen(QColor(255,255,255,alpha),width,Qt.SolidLine,Qt.RoundCap))
             start=self.phase*(1 if ratio>.75 else -1)+ratio*130
             p.drawArc(QRectF(center.x()-r,center.y()-r,r*2,r*2),int(start*16),span*16)
-        for degrees in range(0,360,6):
-            angle=math.radians(degrees)
-            long=degrees%30==0
-            p.setPen(QPen(QColor(88,211,239,200 if long else 90),1))
-            outer,inner=radius*(1.06 if long else 1.035),radius*.98
-            p.drawLine(QPointF(center.x()+math.cos(angle)*inner,center.y()+math.sin(angle)*inner),
-                       QPointF(center.x()+math.cos(angle)*outer,center.y()+math.sin(angle)*outer))
-        p.setPen(QPen(QColor(75,202,238,100),1))
-        for dx,dy in ((-1,0),(1,0),(0,-1),(0,1)):
-            p.drawLine(QPointF(center.x()+dx*radius*.56,center.y()+dy*radius*.56),
-                       QPointF(center.x()+dx*radius*.66,center.y()+dy*radius*.66))
         inner=radius*.46
-        p.setPen(QColor('#d4f6ff'))
-        title=QFont(TOKENS['font'],max(10,round(radius*.2)),QFont.Bold)
+        p.setPen(QColor(TOKENS['text']))
+        title=QFont(TOKENS['font'],max(9,round(radius*.18)),QFont.DemiBold)
         title.setLetterSpacing(QFont.AbsoluteSpacing,max(2,radius*.04))
         p.setFont(title)
         p.drawText(QRectF(center.x()-inner,center.y()-inner,inner*2,inner*2),Qt.AlignCenter,'REI')
         width=self.width()-8
         label='GÖREV ETKİN' if self.active else 'KOMUT BEKLENİYOR'
-        caption=QFont(TOKENS['font'],9,QFont.DemiBold)
+        caption=QFont(TOKENS['font'],8,QFont.Medium)
         caption.setLetterSpacing(QFont.AbsoluteSpacing,1)
         while caption.pointSize()>6 and QFontMetrics(caption).horizontalAdvance(label)>width:
             caption.setPointSize(caption.pointSize()-1)
         p.setFont(caption)
-        p.setPen(QColor(TOKENS['ok'] if self.active else '#7fd3e6'))
+        p.setPen(QColor(TOKENS['ok'] if self.active else TOKENS['text_muted']))
         text=QFontMetrics(caption).elidedText(label,Qt.ElideRight,int(width))
         p.drawText(QRectF(4,self.height()-caption_height,width,caption_height),Qt.AlignCenter,text)
 
 
 class SystemTelemetry(HudCard):
     def __init__(self):
-        super().__init__('SİSTEM DURUMU')
+        super().__init__('Sistem')
         self.bars={}
         for key,label in (('cpu','İşlemci'),('ram','Bellek'),('disk','Disk')):
             row=QHBoxLayout()
@@ -185,11 +145,11 @@ class SystemTelemetry(HudCard):
                 elapsed=max(.1,now-self.previous_time)
                 down=max(0,current.bytes_recv-self.previous_net.bytes_recv)/elapsed/1024
                 up=max(0,current.bytes_sent-self.previous_net.bytes_sent)/elapsed/1024
-                self.network.setText(f'AĞ   ↓ {down:.1f} KB/sn   ↑ {up:.1f} KB/sn')
+                self.network.setText(f'Ağ  ↓ {down:.1f} KB/sn   ↑ {up:.1f} KB/sn')
             self.previous_net,self.previous_time=current,now
             battery=psutil.sensors_battery()
-            self.power.setText(f'PİL   %{battery.percent:.0f} · '+('Şarjda' if battery.power_plugged else 'Pil kullanılıyor')
-                               if battery else 'GÜÇ   Pil bilgisi bulunmuyor')
+            self.power.setText(f'Pil  %{battery.percent:.0f} · '+('Şarjda' if battery.power_plugged else 'Pil kullanılıyor')
+                               if battery else 'Pil bilgisi yok')
         except (OSError,RuntimeError,AttributeError):
             self.network.setText('Sistem ölçümü şu anda kullanılamıyor')
 
@@ -197,7 +157,7 @@ class SystemTelemetry(HudCard):
 def hud_icon(kind):
     image=QPixmap(34,34);image.fill(Qt.transparent)
     p=QPainter(image);p.setRenderHint(QPainter.Antialiasing)
-    p.setPen(QPen(QColor(CYAN),1.6));p.setBrush(Qt.NoBrush)
+    p.setPen(QPen(QColor(TOKENS['text_muted']),1.6));p.setBrush(Qt.NoBrush)
     if kind=='files':
         path=QPainterPath(QPointF(4,11));path.lineTo(4,7);path.lineTo(14,7);path.lineTo(18,11)
         path.lineTo(30,11);path.lineTo(27,27);path.lineTo(5,27);path.closeSubpath();p.drawPath(path)
@@ -225,9 +185,9 @@ def hud_icon(kind):
 
 def quick_action(label,kind,callback):
     button=QToolButton()
-    button.setObjectName('HudQuickAction')
-    button.setText(label);button.setIcon(hud_icon(kind));button.setIconSize(QSize(30,30))
-    button.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+    button.setObjectName('SideNavItem')
+    button.setText(label);button.setIcon(hud_icon(kind));button.setIconSize(QSize(18,18))
+    button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
     button.setCursor(Qt.PointingHandCursor)
     button.clicked.connect(callback)
     return button

@@ -382,3 +382,4 @@ kendiliğinden hareketi durdurur. Henüz yeni EXE yayımlanmadı.
 - Doğrulama: 90 test OK, `scripts/desktop_ui_smoke.py` OK (PySide6 6.6.1 geçici venv).
 Yayın 1.1.13: build run `41804338285`, publish run `41805697419`, commit `70fa89a`,
 https://github.com/jagwey/rei/releases/tag/v1.1.13
+- 2026-11-11: Masaüstü UI Grok diline geçti (desktop/ui/hud_components.py, hud_layout.py): siyah #000 zemin, #0a0a0a/#141414 yüzey, %10 beyaz kenarlık, beyaz vurgu, 760px ortalanmış sohbet sütunu, 28px hap komut kutusu, sade yan menü; el kontrolü paneli durum→kamera→kalibrasyon→jestler→okunur hareket tablosu. 170 test OK, desktop_ui_smoke OK (offscreen), compileall OK. Gerçek ekranda/DPI ölçeğinde denenmedi.
