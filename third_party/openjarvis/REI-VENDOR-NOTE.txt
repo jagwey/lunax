@@ -1,0 +1,3 @@
+Vendored from https://github.com/open-jarvis/OpenJarvis
+commit 6201505cd3425079459589f54764667b4758ce48 (Apache-2.0, see LICENSE).
+Removed: desktop/ (Tauri shell, large binaries), demo reel. Modified: frontend/src/index.css (Grok-style theme).

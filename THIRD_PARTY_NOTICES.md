@@ -42,3 +42,7 @@ ayrı bir sohbet veya büyük ses modeli indirilmez. OpenCV görüntü yakalama,
 PyAutoGUI yerel fare girdisi için kullanılır. Build, bağımlılıkların lisans
 dosyalarını `_internal/licenses` içine toplar. MediaPipe Legacy Hands API'si
 sabit sürüme pinlenmiştir; yeni Tasks API'sine geçiş ayrı uyumluluk işi olacaktır.
+
+`third_party/openjarvis/` altındaki kaynaklar **open-jarvis/OpenJarvis** projesinden,
+`6201505cd3425079459589f54764667b4758ce48` commit'inden alınmıştır (Apache-2.0,
+lisans `third_party/openjarvis/LICENSE`). Değişiklikler: `REI-VENDOR-NOTE.txt`.
