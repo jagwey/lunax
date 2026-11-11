@@ -78,13 +78,21 @@ class CoworkThread(QThread):
         try:
             from agent.cowork_tools import build_tools
             from rei.cowork import CoworkAgent, gemini_llm
+            from rei import openjarvis
             key = str(ConfigManager.get("gemini_api_key", "") or "")
-            if not key:
-                self.done.emit("Cowork için Ayarlar'dan Gemini API anahtarını gir.")
+            url = str(ConfigManager.get("openjarvis_url", "") or openjarvis.DEFAULT_URL)
+            # "openjarvis" forces the local model; otherwise Gemini, falling back to local when there is no key.
+            local = ConfigManager.get("cowork_provider", "") == "openjarvis" or not key
+            if local and openjarvis.is_up(url):
+                llm = openjarvis.openjarvis_llm(url, str(ConfigManager.get("openjarvis_model", "") or openjarvis.DEFAULT_MODEL))
+            elif key and ConfigManager.get("cowork_provider", "") != "openjarvis":
+                llm = gemini_llm(key, gemini_model())
+            else:
+                self.done.emit("Cowork için Gemini API anahtarını gir veya OpenJarvis'i başlat (jarvis gui).")
                 return
             tools = build_tools(_live_dispatch(), app_registry())
             agent = CoworkAgent(
-                llm=gemini_llm(key, gemini_model()), tools=tools,
+                llm=llm, tools=tools,
                 on_step=lambda s: self.step.emit(f"[{s.index}] {STEP_LABELS.get(s.kind, s.kind)}"
                                                  + (f" · {s.tool}" if s.tool else "") + ": " + s.text),
                 cancelled=self.cancel_event.is_set)
