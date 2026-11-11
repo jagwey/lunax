@@ -19,6 +19,7 @@ class HandCamera(QThread):
     status = Signal(str)
     tracking = Signal(str)
     window_outline = Signal(object)
+    presence = Signal(object)
 
     def __init__(self, camera_index=0):
         super().__init__()
@@ -35,6 +36,12 @@ class HandCamera(QThread):
         self.calibration_requested = threading.Event()
         self.calibration_until = 0
         self.calibration_points = deque(maxlen=600)
+        # Face/eye and body (arms, torso) reading plus focus mode; each runs only while switched on.
+        self.face_enabled = False
+        self.body_enabled = False
+        self.focus_enabled = False
+        from rei.presence import FocusTracker
+        self.focus = FocusTracker()
         from core.config_manager import ConfigManager
         from rei.hand_calibration import validate_bounds
         bounds = validate_bounds(ConfigManager.get("hand_calibration_bounds", None))
@@ -91,6 +98,9 @@ class HandCamera(QThread):
             self._publish_status("Kamera açık • görüntü yalnızca bu bilgisayarda işleniyor")
             with mp.solutions.hands.Hands(max_num_hands=2, model_complexity=1,
                     min_detection_confidence=.65, min_tracking_confidence=.65) as hands:
+                face_mesh = pose = None
+                presence_at = 0.0
+                presence_text = None
                 while not self.stop_event.is_set():
                     started = time.monotonic()
                     if sys.platform == "win32":
@@ -107,6 +117,8 @@ class HandCamera(QThread):
                     landmarks = result.multi_hand_landmarks or []
                     for hand in landmarks:
                         mp.solutions.drawing_utils.draw_landmarks(frame, hand, mp.solutions.hands.HAND_CONNECTIONS)
+                    face_mesh, pose, presence_at, presence_text = self._read_presence(
+                        mp, rgb, frame, face_mesh, pose, presence_at, presence_text)
                     # MediaPipe labels assume a mirrored selfie frame; after cv2.flip they name the physical hand.
                     tracked = {h.classification[0].label: [(p.x, p.y, p.z) for p in lm.landmark]
                                for lm, h in zip(landmarks, result.multi_handedness or [])}
@@ -194,6 +206,13 @@ class HandCamera(QThread):
         except Exception as error:
             self._publish_status(str(error) or "Kamera/el kontrolü başlatılamadı")
         finally:
+            for model in (getattr(self, "_face_mesh", None), getattr(self, "_pose", None)):
+                if model is not None:
+                    try:
+                        model.close()
+                    except Exception:
+                        pass
+            self._face_mesh = self._pose = None
             if window_drag:
                 try:
                     window_drag.finish()
@@ -216,6 +235,76 @@ class HandCamera(QThread):
                     capture.release()
                 except Exception:
                     pass
+
+    _FACE_MODELS = ("modules/face_detection/face_detection_short_range.tflite",
+                    "modules/face_landmark/face_landmark_with_attention.tflite")
+    _POSE_MODELS = ("modules/pose_detection/pose_detection.tflite",
+                    "modules/pose_landmark/pose_landmark_full.tflite")
+
+    def _read_presence(self, mp, rgb, frame, face_mesh, pose, presence_at, presence_text):
+        """Run face/pose models only while enabled; draw them and publish a throttled summary."""
+        from rei.presence import read_face, read_body, describe, STATE_TEXT
+        want_face = self.face_enabled or self.focus_enabled
+        want_body = self.body_enabled or self.focus_enabled
+        root = Path(mp.__file__).parent
+        if want_face and face_mesh is None:
+            if all((root / r).is_file() for r in self._FACE_MODELS):
+                face_mesh = self._face_mesh = mp.solutions.face_mesh.FaceMesh(
+                    max_num_faces=1, refine_landmarks=True, min_detection_confidence=.6, min_tracking_confidence=.6)
+            else:
+                self._publish_status("Yüz takip modeli pakette eksik; yüz/göz takibi açılamadı.")
+                self.face_enabled = self.focus_enabled = False
+        elif not want_face and face_mesh is not None:
+            face_mesh.close(); face_mesh = self._face_mesh = None
+        if want_body and pose is None:
+            if all((root / r).is_file() for r in self._POSE_MODELS):
+                pose = self._pose = mp.solutions.pose.Pose(model_complexity=1, min_detection_confidence=.6,
+                                                           min_tracking_confidence=.6)
+            else:
+                self._publish_status("Vücut takip modeli pakette eksik; kol/gövde takibi açılamadı.")
+                self.body_enabled = False
+        elif not want_body and pose is not None:
+            pose.close(); pose = self._pose = None
+        face = body = None
+        draw = mp.solutions.drawing_utils
+        thin = draw.DrawingSpec(color=(220, 220, 220), thickness=1, circle_radius=1)
+        if face_mesh is not None:
+            found = face_mesh.process(rgb).multi_face_landmarks or []
+            if found:
+                points = [(p.x, p.y, p.z) for p in found[0].landmark]
+                face = read_face(points)
+                if self.face_enabled:
+                    draw.draw_landmarks(frame, found[0], mp.solutions.face_mesh.FACEMESH_CONTOURS, None, thin)
+                    draw.draw_landmarks(frame, found[0], mp.solutions.face_mesh.FACEMESH_IRISES, None, thin)
+        if pose is not None:
+            found = pose.process(rgb).pose_landmarks
+            if found:
+                body = read_body([(p.x, p.y, p.z) for p in found.landmark], [p.visibility for p in found.landmark])
+                if self.body_enabled:
+                    draw.draw_landmarks(frame, found, mp.solutions.pose.POSE_CONNECTIONS, thin, thin)
+        now = time.monotonic()
+        alert = None
+        if self.focus_enabled:
+            state, alert = self.focus.update(face, body, now)
+        elif self.focus.started is not None:
+            self.focus.reset()
+        if not (want_face or want_body):
+            if presence_text is not None:
+                self.presence.emit(None)
+            return face_mesh, pose, presence_at, None
+        lines = describe(face if want_face else None, body)
+        if not want_face:
+            lines = lines[1:] or ["Gövde: görünmüyor"]
+        elif want_body and body is None:
+            lines.append("Gövde: görünmüyor")
+        text = chr(10).join(lines)
+        if alert or text != presence_text or now - presence_at >= 1:
+            payload = {"lines": lines, "alert": alert}
+            if self.focus_enabled:
+                payload["focus"] = dict(self.focus.summary(), label=STATE_TEXT[self.focus.state])
+            self.presence.emit(payload)
+            presence_at = now
+        return face_mesh, pose, presence_at, text
 
     def begin(self):
         _LIVE_CAMERAS.add(self)

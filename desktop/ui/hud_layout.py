@@ -221,6 +221,20 @@ def build_hud(window):
     camera.content.addWidget(calibrate)
     camera.content.addWidget(muted('Sağ işaret parmağını rahatça eriştiğin dört köşeye götür. Kalibrasyonda fare kontrolü kapanır.','Subtle'))
 
+    camera.content.addWidget(section('Yüz ve vücut'))
+    w.presence_toggles={}
+    for key,label,tip in (('face','Yüz ve göz takibi','Yüzü, gözlerin açık olup olmadığını ve nereye baktığını algılar.'),
+                          ('body','Kol ve gövde takibi','Omuz, kol ve gövde duruşunu algılar.'),
+                          ('focus','Odak modu','Ekrana bakma süreni sayar; dikkat dağılınca, uyuklayınca veya kamburlaşınca uyarır.')):
+        box=w.presence_toggles[key]=QCheckBox(label);box.setToolTip(tip)
+        box.setChecked(ConfigManager.get(f'presence_{key}', False) is True)
+        box.toggled.connect(lambda checked,key=key:(ConfigManager.set_value(f'presence_{key}', checked),w.apply_presence_toggles()))
+        camera.content.addWidget(box)
+    w.presence_status=muted('Kamera açıkken seçtiğin takip burada görünür.','Subtle');w.presence_status.setWordWrap(True)
+    camera.content.addWidget(w.presence_status)
+    w.focus_status=muted('Odak modu: kamera bekleniyor','StatusPill');w.focus_status.setVisible(w.presence_toggles['focus'].isChecked())
+    camera.content.addWidget(w.focus_status)
+
     camera.content.addWidget(section('Jestler'))
     gestures=QGridLayout();gestures.setHorizontalSpacing(T['space_md']);gestures.setVerticalSpacing(6);gestures.setColumnStretch(1,1)
     w.gesture_toggles={}

@@ -252,6 +252,8 @@ class JarvisWindow(QMainWindow):
         self.camera.control_enabled = self.gesture_enabled.isChecked()
         self.camera.controller.smoothing = self.smoothing.value() / 100
         self.apply_gesture_toggles()
+        self.apply_presence_toggles()
+        self.camera.presence.connect(self.show_presence)
         self.camera.frame_ready.connect(self.show_camera_frame)
         self.camera.status.connect(self.camera_status.setText)
         self.camera.tracking.connect(self.hand_status.setText)
@@ -278,6 +280,32 @@ class JarvisWindow(QMainWindow):
         if self.camera:
             self.camera.controller.enabled_gestures = {key for key, box in self.gesture_toggles.items() if box.isChecked()}
 
+    def apply_presence_toggles(self):
+        toggles = getattr(self, "presence_toggles", {})
+        if not toggles:
+            return
+        focus = toggles["focus"].isChecked()
+        self.focus_status.setVisible(focus)
+        if not focus:
+            self.focus_status.setText("Odak modu kapalı")
+        if getattr(self, "camera", None):
+            self.camera.face_enabled = toggles["face"].isChecked()
+            self.camera.body_enabled = toggles["body"].isChecked()
+            self.camera.focus_enabled = focus
+
+    def show_presence(self, info):
+        if not info:
+            self.presence_status.setText("Yüz/vücut takibi kapalı.")
+            return
+        self.presence_status.setText(chr(10).join(info.get("lines", [])))
+        focus = info.get("focus")
+        if focus:
+            minutes, seconds = divmod(focus["focused_seconds"], 60)
+            self.focus_status.setText(f"{focus['label']} • {minutes:02d}:{seconds:02d} odak • %{focus['score']} • "
+                                      f"{focus['distractions']} dağılma")
+        if info.get("alert"):
+            self.progress.setText(info["alert"])
+
     def set_smoothing(self, value):
         if self.camera:
             self.camera.controller.smoothing = value / 100
@@ -294,6 +322,8 @@ class JarvisWindow(QMainWindow):
         self.camera_button.setText("Kamerayı aç")
         self.gesture_enabled.setChecked(False)
         self.hand_status.setText("El kontrolü kapalı")
+        if hasattr(self, "presence_status"):
+            self.presence_status.setText("Kamera açıkken seçtiğin takip burada görünür.")
 
     def handle_local_intent(self, intent):
         actions = {"camera_open": lambda: self.handle_camera_command("open"),
