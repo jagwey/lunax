@@ -49,6 +49,12 @@ def main():
     if not report.is_file():
         parser.error("verification.txt is required")
     files.append(report)
+    # Optional Android companion: only a signed, versioned APK name is allowed.
+    apks = sorted(p for p in args.files_dir.glob("REI-Android-*.apk")
+                  if re.fullmatch(r"REI-Android-\d+\.\d+\.\d+\.apk", p.name))
+    if len(apks) > 1:
+        parser.error("Only one Android APK may be attached")
+    files.extend(apks)
     if args.plan:
         print(json.dumps({"repository": REPOSITORY, "tag": args.tag,
                           "files": [p.name for p in files] + ["SHA256SUMS.txt"]}, indent=2))
