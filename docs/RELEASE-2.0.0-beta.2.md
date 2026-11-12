@@ -1,12 +1,13 @@
-# REI 2.0.0-alpha.3 — Windows + Android deneme paketi
+# REI 2.0.0-beta.2 — Windows + Android deneme paketi
 
 Geliştirme ön sürümüdür; kararlı/latest sürümü değiştirmez. Windows dosya
-sürümü 2.0.0, dağıtım kanalı alpha'dır.
+sürümü 2.0.0.
 
 ## Yenilikler
 
 - Masaüstü arayüzü sade siyah-beyaz tasarıma geçti: ortalanmış sohbet sütunu,
   hap şeklinde komut kutusu, sadeleştirilmiş yan menü.
+- Çalışma alanı penceresi ve robot yüzü de aynı siyah-beyaz tasarıma geçti.
 - Kamera panelinde yüz/göz, kol/gövde takibi ve odak modu: dağılma, uyuklama,
   masadan kalkma, kamburluk ve 25 dakikalık mola uyarıları.
 - Cowork paneli, Gemini anahtarı yoksa yerel OpenJarvis modelini kullanabilir.
@@ -23,5 +24,5 @@ Windows yayıncıyı doğrulayamaz.
 `REI-Android-1.2.0.apk` önceki eşlikçi sürümün üzerine güncelleme olarak
 kurulur; eşleşme korunur.
 
-Kamera takibi ve odak modu gerçek kamerayla sınırlı denenmiştir. Kesin kontrol
-sonuçları `verification.txt`, dosya özetleri `SHA256SUMS.txt` içindedir.
+Kamera takibi ve odak modu gerçek kamerayla sınırlı denenmiştir. Bu paket yerelde derlendi; neyin denendiği ve
+neyin denenmediği `verification.txt`, dosya özetleri `SHA256SUMS.txt` içindedir.
