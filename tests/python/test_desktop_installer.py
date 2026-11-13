@@ -280,7 +280,7 @@ check("the publish step knows whether the build was signed, and that 'Run workfl
 iss_sources = set(re.findall(r'^Source: "([^"]+)"', iss, re.M))
 info_pages = set(re.findall(r'InfoBeforeFile: "([^"]+)"', iss))
 check("the fingerprint covers every file the installer packs",
-      iss_sources == {"bootstrap.ps1", "..\\assets\\rei.ico"}
+      iss_sources == {"bootstrap.ps1", "..\\assets\\rei.ico", "app\\*"}
       and info_pages == {"before-install.en.txt", "before-install.vi.txt"}
       and all(f"packaging/windows/{n}" in publish for n in ("rei-setup.iss", "bootstrap.ps1", *sorted(info_pages)))
       and '"${inputs[@]}" packaging/assets' in publish,

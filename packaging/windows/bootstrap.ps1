@@ -160,12 +160,29 @@ if (Test-Path (Join-Path $Dir ".git")) {
   # Re-running the setup (repair, or after a failed step) must not touch an existing clone:
   # it holds the user's brain, and updates go through the Update button.
   Ok "Da co ban Rei o $Dir, giu nguyen (cap nhat bang nut Cap nhat trong app)"
+} elseif (Test-Path (Join-Path $Dir "server\main.py")) {
+  Ok "Da co Rei dosyalari: $Dir"
 } else {
-  if ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1)) {
+  $bundled = Join-Path $PSScriptRoot "app"
+  $haveBundle = Test-Path (Join-Path $bundled "server\main.py")
+  if ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1) -and -not $haveBundle) {
     Err "Thu muc $Dir da co file nhung khong phai ban Rei tai bang git."
     Line "    Doi ten hoac chuyen thu muc do di cho khac, roi chay lai Rei-Setup.exe."
     Finish 1
   }
+  if ($haveBundle -and -not ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1))) {
+    New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+    Copy-Item -Path (Join-Path $bundled "*") -Destination $Dir -Recurse -Force
+    Ok "Kurulum paketindeki Rei kopyalandi: $Dir"
+    if (Get-Command uv -ErrorAction SilentlyContinue) {
+      Line "    uv ile sanal ortam ve kutuphaneler kuruluyor..."
+      Push-Location $Dir
+      & uv venv .venv
+      & uv pip install -r requirements.txt
+      Pop-Location
+      Ok "uv bootstrap bitti"
+    }
+  } else {
   # blob:none = every commit, file contents fetched only when needed. The updater merges and
   # rolls back on this history, which a --depth clone can refuse to do.
   Line "    Dang tai ma nguon Rei (1-2 phut)..."
@@ -175,6 +192,7 @@ if (Test-Path (Join-Path $Dir ".git")) {
     Finish 1
   }
   Ok "Da tai ve $Dir"
+  }
 }
 
 # ---------------------------------------------------------------- [C] cai dat

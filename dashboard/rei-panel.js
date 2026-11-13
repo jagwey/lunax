@@ -137,6 +137,24 @@
     host.className = "rei-input";
     body.appendChild(host);
     row(body, "adb connect", function () { run("connect", { host: host.value }); });
+    var qr = document.createElement("div");
+    qr.className = "rei-qr";
+    body.appendChild(qr);
+    get("/rei/pair").then(function (res) {
+      if (!res || !res.payload) return;
+      qr.textContent = "";
+      var title = document.createElement("p");
+      title.textContent = label("rei.pair", "Scan this QR in the Rei phone app", "Rei telefon uygulamasinda bu QR kodu okut");
+      qr.appendChild(title);
+      if (res.svg) {
+        var holder = document.createElement("div");
+        holder.innerHTML = res.svg;
+        qr.appendChild(holder);
+      }
+      var line = document.createElement("p");
+      line.textContent = res.host + ":" + res.port;
+      qr.appendChild(line);
+    });
   }
 
   function boot() {

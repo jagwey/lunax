@@ -124,6 +124,8 @@ Name: "brains"; Description: "{cm:BrainsTask}"
 [Files]
 Source: "bootstrap.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\rei.ico"; DestDir: "{app}"; Flags: ignoreversion
+; Full app staged by the release workflow into packaging\windows\app before ISCC.
+Source: "app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Icons]
 ; wscript + open-rei.vbs: no console window, and a second click only reopens the window

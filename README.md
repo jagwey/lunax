@@ -1,8 +1,8 @@
 <div align="center">
 
-Rei 3.0.0 is Jagwey's personal assistant. Status and the next steps are in [PROGRESS.md](PROGRESS.md). After adding a CLI, restart Rei.
+Rei 3.0.1 is Jagwey's personal assistant. Status and the next steps are in [PROGRESS.md](PROGRESS.md). After adding a CLI, restart Rei.
 
-Rei 3.0.0, Jagwey'in kisisel asistanidir. Durum ve siradaki is [PROGRESS.md](PROGRESS.md) dosyasindadir.
+Rei 3.0.1, Jagwey'in kisisel asistanidir. Durum ve siradaki is [PROGRESS.md](PROGRESS.md) dosyasindadir.
 
 
 <a href="https://rei.local"><img src="docs/assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI. Open source, self-hosted, rei.local"></a>

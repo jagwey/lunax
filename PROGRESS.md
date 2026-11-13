@@ -1,4 +1,4 @@
-# Rei 3.0.0 durum
+# Rei 3.0.1 durum
 
 Kişisel asistan. Ayrıntılı sürüm notu [CHANGELOG.md](CHANGELOG.md) içindedir. Kaldırılan kurulum yolları [docs/REMOVED.md](docs/REMOVED.md) dosyasındadır.
 
@@ -17,7 +17,7 @@ Kişisel asistan. Ayrıntılı sürüm notu [CHANGELOG.md](CHANGELOG.md) içinde
 
 ## Şu anki durum
 
-Kaynak dalı `main`e alınmaya hazırlanıyor. Sürüm numarası 3.0.0. Desteklenen açılış Windows'ta `REI.bat`, geliştirmede `server` içinde `python main.py`.
+Sürüm numarası 3.0.1. Desteklenen açılış Windows'ta `REI.bat`, geliştirmede `server` içinde `python main.py`. Telefon uygulaması `com.jagwey.rei.companion`, eşleştirme panodaki QR ile yapılır.
 
 ## Sıradaki iş
 
@@ -34,4 +34,4 @@ Kaynak dalı `main`e alınmaya hazırlanıyor. Sürüm numarası 3.0.0. Destekle
 - Bu CI makinesinde CUDA yok. Whisper kodu CUDA int8 dener, düşerse CPU.
 - Yüz kaydı yaklaşık 20 kare ve bir göz kırpma ister. Düz fotoğraf kabul edilmez.
 - `owner_only_mode` açık ve kayıt varsa, sahip görünmeden kabuk, telefon ve donanım kapalıdır. Kayıt yokken kilit yok.
-- Inno kurulum sihirbazı ince bir bootstrap'tir. İlk çalıştırmada kaynakları kurar. Taşınabilir zip başlatıcıları içerir.
+- 3.0.1 kurulum EXE ve tasinabilir zip sunucu, pano, baslaticilar ve requirements tasir. EXE ayrica uv varsa onu calistirir. Android APK `com.jagwey.rei.companion` 3.0.1, imzasiz yayinlanir.

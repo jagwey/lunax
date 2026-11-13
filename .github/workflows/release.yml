@@ -148,11 +148,26 @@ jobs:
         run: choco install innosetup -y --no-progress
       - name: Build Rei-Setup.exe
         run: |
+          $payload = "packaging\windows\app"
+          if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $payload | Out-Null
+          $items = @(
+            "server","dashboard","rei","devices","requirements.txt","VERSION","README.md","PROGRESS.md",
+            "REI.bat","install-rei.ps1","install.ps1","start-rei.bat","start-rei.vbs",
+            "stop-rei.bat","stop-rei.ps1","open-rei.vbs","rei-autostart.bat"
+          )
+          foreach ($item in $items) {
+            if (Test-Path $item) { Copy-Item $item -Destination $payload -Recurse -Force }
+          }
+          Get-ChildItem $payload -Recurse -Directory -Filter __pycache__ -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.ver }}" packaging\windows\rei-setup.iss
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item dist\Rei-Setup.exe "dist\Rei-Setup-${{ steps.ver.outputs.ver }}.exe"
           $stamp = "${{ steps.ver.outputs.ver }}"
-          Compress-Archive -Path REI.bat,install-rei.ps1,start-rei.bat,start-rei.vbs,stop-rei.bat,stop-rei.ps1,open-rei.vbs,README.md,VERSION -DestinationPath "dist\Rei-$stamp-portable.zip" -Force
+          if (Test-Path "dist\Rei-$stamp-portable.zip") { Remove-Item "dist\Rei-$stamp-portable.zip" -Force }
+          tar -a -cf "dist\Rei-$stamp-portable.zip" -C $payload .
+          Get-ChildItem $payload -Name | Select-Object -First 40
+          Remove-Item $payload -Recurse -Force
       - name: Upload to the GitHub release
         shell: bash
         env:
@@ -188,7 +203,7 @@ jobs:
           gradle-version: "8.10.2"
       - name: Assemble release APK
         working-directory: android
-        run: gradle assembleRelease -PreiVersion="${{ steps.ver.outputs.ver }}" -PreiCode=30000
+        run: gradle assembleRelease -PreiVersion="${{ steps.ver.outputs.ver }}" -PreiCode=30001
       - name: Name and maybe sign
         id: apk
         env:
@@ -198,23 +213,34 @@ jobs:
           REI_KEY_ALIAS: ${{ secrets.REI_KEY_ALIAS }}
         run: |
           ver="${{ steps.ver.outputs.ver }}"
-          unsigned=$(find android/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          buildtools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort | tail -n 1)
+          uni=$(find android/app/build/outputs/apk/release -name '*universal*unsigned*.apk' | head -n 1)
+          arm=$(find android/app/build/outputs/apk/release -name '*arm64-v8a*unsigned*.apk' | head -n 1)
+          if [ -z "$uni" ]; then echo "universal APK missing"; find android/app/build/outputs -name '*.apk'; exit 1; fi
+          "$buildtools/zipalign" -c -p 4 "$uni"
+          dump=$("$buildtools/aapt" dump badging "$uni" 2>/dev/null || "$buildtools/aapt2" dump badging "$uni")
+          echo "$dump" | head -n 40
+          echo "$dump" | grep -q "package: name='com.jagwey.rei.companion'"
+          echo "$dump" | grep -q "launchable-activity"
+          size=$(stat -c%s "$uni")
+          echo "universal bytes $size"
+          test "$size" -gt 2000000
           mkdir -p dist
           if [ -n "$REI_KEYSTORE_B64" ] && [ -n "$REI_KEYSTORE_PASS" ] && [ -n "$REI_KEY_ALIAS" ]; then
             echo "$REI_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rei.jks"
-            buildtools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort | tail -n 1)
             "$buildtools/apksigner" sign --ks "$RUNNER_TEMP/rei.jks" \
               --ks-pass "pass:$REI_KEYSTORE_PASS" --ks-key-alias "$REI_KEY_ALIAS" \
-              --out "dist/Rei-${ver}-android.apk" "$unsigned"
+              --out "dist/Rei-${ver}-android.apk" "$uni"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            cp "$unsigned" "dist/Rei-${ver}-android.apk"
+            cp "$uni" "dist/Rei-${ver}-android-unsigned.apk"
+            if [ -n "$arm" ]; then cp "$arm" "dist/Rei-${ver}-android-arm64-unsigned.apk"; fi
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "No keystore secrets. Uploading an UNSIGNED apk."
           fi
           tag="v${ver}"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Rei ${tag}" --notes "Rei ${tag}. Windows installer, portable zip, and Android companion."
-          gh release upload "$tag" "dist/Rei-${ver}-android.apk" --clobber
+          gh release upload "$tag" dist/Rei-${ver}-android*.apk --clobber
 
   rei-upload:
     needs: [rei-windows, rei-android]
