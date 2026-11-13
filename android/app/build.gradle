@@ -10,8 +10,8 @@ android {
         applicationId "com.jagwey.rei"
         minSdk 26
         targetSdk 34
-        versionCode (findProperty("reiCode") ?: "30000").toInteger()
-        versionName findProperty("reiVersion") ?: "3.0.0"
+        versionCode providers.gradleProperty("reiCode").getOrElse("30000").toInteger()
+        versionName providers.gradleProperty("reiVersion").getOrElse("3.0.0")
     }
 
     compileOptions {
