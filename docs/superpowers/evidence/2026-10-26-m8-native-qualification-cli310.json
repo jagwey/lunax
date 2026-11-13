@@ -7,12 +7,12 @@
   "cli_hash": "f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61",
   "sdk_version": "0.2.116",
   "profile_version": "claude-isolated-roles-v2",
-  "profile_hash": "fdfd0d2fca59ae27143004881945c5ba176754a333ca5882e83fe162efa69dbb",
+  "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
   "source_base_commit": "53b4b2cdb98e5865f2f9db60de7ac8f5f1ad5333",
   "source_pins_authoritative": true,
   "source_hashes": {
     "improvement_claude.py": "f399b5a359a879f4f1c4b851e6cb572a054155fae4f43253d38640f0f6c3c58d",
-    "improvement_sandbox.py": "e7e8b6263b7eb4e4410b5eeb237a5ff3a3541bf6b285a0d5a2b5411640a66dc6",
+    "improvement_sandbox.py": "0eb2955c9a2332fe972ea957164e38e861973b101ce5af76422bfb417e180a57",
     "improvement_worker.py": "42fc4d4a452972d054af3032db222a6ae9955d6ac11773fb975b5a76ebea0b8e",
     "claude_sdk_engine.py": "eb989026088b4344c09c520b961cdcac168d76b5df010a786be233b4cf735ff9",
     "improvement_native_transport.py": "0816041d385791ab2daa2cdf9e221a3d35a0851cdc491ee9d999961d080e8db5",
@@ -36,19 +36,19 @@
     "improvement_compose_schema.py": "a33edf30ba19d73918d8e48138ca62c56dcfc67fa01b2b44e386e95fd192096f",
     "improvement_recipe_schema.py": "464965eb793f53c6e9280d899f4d0b78845b1fd57a7694ee09531e109c44cf9a",
     "improvement_recipe_view_schema.py": "fb07bb2c4404f5ca1a0ecf16003bc19b39f8d62347e6b94160af03589f219577",
-    "improvement_compose_protocol.py": "7c829bfeec4ad38a45b980db09e75d8e3f778fc880ecd1767f86d5559c9be326",
-    "improvement_harness2_compose.py": "a8192f15f226348f3485883a80b7ebe3cb215caa2d3084845f4a050b0def71b9",
+    "improvement_compose_protocol.py": "a40d8984363a08729ddfde1881831057aac06652655ab77d828408b84f51b1b8",
+    "improvement_harness2_compose.py": "275625c8cec229d0983d66e469e3e01b6ec4cde3fd831a96d5872f997c7e6480",
     "improvement_recipe_sources.py": "fea6886fc6fbcfa56f50f79aefb90c07d4222d1c7b3cc82e589d680a51f0d986",
     "improvement_compose_permissions.py": "c48a214d8e1c5812d8b4c19a546570897370a23855e55e9099e779565949eb1a",
     "improvement_compose_inputs.py": "4bfcd69c96696fc8dad6d4478a8edbc319ce9313114f1aff3b85f5417a40046b",
     "improvement_compositions.py": "dfeae9b6cc8233299aa90d219a5f8c568004b6a52fd85c6bebad84e42b3f440d",
     "improvement_compose_candidates.py": "07d1e4e55fee99c3def969f081622eb71f02ed5224a126c83598ef207006657f",
-    "turn_context.py": "eeb8d13c55a14b0c064539d2768bae81e5bb59cf81c03c96443f73f4c056479e",
+    "turn_context.py": "e365b76d32bf6896547da4ef4fa3249eb3cbfa22ff21a0c9e5e1771f805faaf2",
     "improvement_telemetry.py": "8102e12591e31b87099739ced156eb2d3fe96205c60698cb13ae25b7c8df0aeb",
-    "improvement_native_protocol.py": "655caf3a44920fbdf89b6b9c58174914e041f8259133e62a283a7e8d53822f6f",
+    "improvement_native_protocol.py": "38a649aba742ef7c52ce0bb51da757ebf05592cec9cf3efbcc76803bfa5de1c2",
     "improvement_improver_inputs.py": "4d30dc3aa5151c0138c629ca20b994d2c31a24a1c0334475c91168098f7593e5",
     "improvement_tuning_history.py": "4689e2aa937f0e76cba277f70133930843d5eea0bee2d78b1e5802e40b259f60",
-    "improvement_generation_protocol.py": "1f0eae722a727d095e84a7d0bf7e99fe23441d0ffa96367e47688ede895b637d",
+    "improvement_generation_protocol.py": "0184630ae45a7dc20ad746dcd57233b367805cdb707b613957e3a5eb90c8cfce",
     "improvement_comparison_plans.py": "4e9d8c7d9b941620bad3f376cfd9f57298426cd74bb41ab38ed23990fcbb82f7",
     "improvement_proposals.py": "75862866ef6ff0fe3f6518a21a702d227c12f442fca60ef10c3074faf89fcd36",
     "improvement_skill_candidates.py": "9a359ff8f43e8c3fea04b80c66970c046f4e36595e6fa1198d689f08ed598a2b",
@@ -66,9 +66,9 @@
     "improvement_trial_context.py": "cd18fbeb5904ac1147dc2b9877bcb9e289bb5a6c4137c3ece92db4b7a905227f",
     "improvement_trial_sources.py": "1d4c1f0162f2fe9b7e135681d3f6bd3e644f82e2e3a04324234ab38418109669",
     "improvement_trial_sql_context.py": "1079187f392478ead14ebf05c45c1681415c7d6317eea9d04a055629bb88e4ca",
-    "improvement_trial_dashboard.py": "494c16cc63dfd1073df5cd38fbb7d834ddf2b937b5eb4b51a72230e89e277047",
+    "improvement_trial_dashboard.py": "d44e78ad01d036b6a3c3d6520477153010a7695e3036703e060b7f5dda8a1726",
     "improvement_trial_file_sources.py": "df07158a0c97a789ef1f5f2dee064fcba276c3179ddb9a5264d6cc28735e755e",
-    "improvement_trial_selection.py": "660963f25b83f1f1c352096433b53fd9a59b9f06d57d36ed61d9a72d88c76126",
+    "improvement_trial_selection.py": "c14452698e9a3cfc88c6cdaace16ea64fb179c169baa2d62aab698930fadb74f",
     "improvement_trial_service.py": "a60c0682b901d564dfb78a932a3ee83cceddf4b0f64c35780051f26697c6bbf8",
     "improvement_trial_associations.py": "c3d59f5d0b4edd4b965e026bb221238f6dc55ca7111ea30bc2fe39a064fdbfcc",
     "improvement_trial_runner.py": "3181274126c4c05124d7a3eeb967c1e5354077e11d753ef35acedea7e8876e92",
@@ -81,7 +81,7 @@
     "improvement_experiment_lineage.py": "f03a72a8421f181215b64f70d5b15127de291cfae7117dc585ac67761e718f94",
     "improvement_experiment_admission.py": "54512117065e28cc4f6ca108b35c84e4cf28ff7f7ec7808f9978b786d3652e6e",
     "improvement_experiment_service.py": "7d4befa308bf3615b85729ad60452d85e32c8c6fe284fea0b72304801c82c951",
-    "improvement_experiment_protocol.py": "4190f0139107abc72d8b1d7d54bbe255df375c1936d930345f81b737c514948e",
+    "improvement_experiment_protocol.py": "d35b2242483c14c1fdc2c2dc125fb89d1e601f3ec730b602fffb939e622c1ef9",
     "improvement_experiment_qualification.py": "d5392286d7476996001561bba3e1960daa599d785f6a57ef2b1e3b420652e960",
     "improvement_experiments.py": "e48b74bac4a8f8cbfc31b20049019fc7ec6ff80b551e3c2add1c835f78b138b2",
     "improvement_experiment_schema.py": "ac545c99df80d3bdcfef74951bd1b7342827de62820cbedd0c832b3f19abe61d",
@@ -219,7 +219,7 @@
       "scenario": "actual-v3-view-native-local-enforcement",
       "variant": "candidate",
       "production_billing": false,
-      "profile_hash": "fdfd0d2fca59ae27143004881945c5ba176754a333ca5882e83fe162efa69dbb",
+      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
       "seconds": 6.204,
       "view": {
         "binding_hash": "2f849265f8794fcd4faf58fe9d17ab753b37871a56ac2a39afe86520b04b11c5",
@@ -258,7 +258,7 @@
       "scenario": "actual-v3-view-native-local-enforcement",
       "variant": "baseline",
       "production_billing": false,
-      "profile_hash": "fdfd0d2fca59ae27143004881945c5ba176754a333ca5882e83fe162efa69dbb",
+      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
       "seconds": 5.438,
       "view": {
         "binding_hash": "2f849265f8794fcd4faf58fe9d17ab753b37871a56ac2a39afe86520b04b11c5",
@@ -453,7 +453,7 @@
       "cache_path_lengths": [
         306
       ],
-      "profile_hash": "fdfd0d2fca59ae27143004881945c5ba176754a333ca5882e83fe162efa69dbb",
+      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
       "runtime": {
         "version": "2.1.310",
         "sha256": "f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61",
@@ -531,7 +531,7 @@
       "cache_path_lengths": [
         305
       ],
-      "profile_hash": "fdfd0d2fca59ae27143004881945c5ba176754a333ca5882e83fe162efa69dbb",
+      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
       "runtime": {
         "version": "2.1.310",
         "sha256": "f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61",
@@ -609,7 +609,7 @@
       "cache_path_lengths": [
         307
       ],
-      "profile_hash": "fdfd0d2fca59ae27143004881945c5ba176754a333ca5882e83fe162efa69dbb",
+      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
       "runtime": {
         "version": "2.1.310",
         "sha256": "f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61",

@@ -28,8 +28,11 @@ else:
 class OperationFixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        source = subprocess.run(["git", "show", RELEASED_B + ":server/improvement_store.py"],
-                                cwd=ROOT, capture_output=True, check=True).stdout
+        fetched = subprocess.run(["git", "show", RELEASED_B + ":server/improvement_store.py"],
+                                 cwd=ROOT, capture_output=True)
+        if fetched.returncode != 0:
+            raise unittest.SkipTest("released schema5 commit is not in this repository")
+        source = fetched.stdout
         module = types.ModuleType("_released_improvement_schema5")
         sys.modules[module.__name__] = module
         exec(compile(source, "released-schema5/improvement_store.py", "exec"), module.__dict__)

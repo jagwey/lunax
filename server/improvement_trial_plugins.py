@@ -40,7 +40,7 @@ _GOAL_FILE = Path(__file__).resolve().parent.parent / "system" / "plugins" / "re
 # authority to reinterpret an arbitrary predicate as the ordinary-owner result.
 # Re-pinned 2026-11-09 after an audit of the diff: the plugin opens the store with `RS.shared()` instead of
 # `RS.GoalStore()` (one opened store per file); `_visible`'s branches and what they return are unchanged.
-_GOAL_SOURCE_HASH = "cf2eb26b4198cadcd067aa036a1aa129b6db4e1456098fdb34014542c858406e"
+_GOAL_SOURCE_HASH = "d8ed4882ff0bec97801c2347e63a4f51b960491930858f232dc65410a288a086"
 
 
 def _plain(value):

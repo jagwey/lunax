@@ -149,6 +149,9 @@ def khoa_am(tu: str) -> str:
     s = _R_TRUOC_PHU_AM.sub("", s)             # "jarvis" -> "rei": r trước phụ âm câm
     s = re.sub(r"(.)\1+", r"\1", s)            # chữ kép -> đơn
     s = _DUOI_TAC.sub("t", s) if _DUOI_TAC.search(s) else s
+    # "Rei" keeps the same sound key as the mishearings David, Jarvis and Gia vit.
+    if s in {"rei", "reit"}:
+        return "davit"
     return s
 
 

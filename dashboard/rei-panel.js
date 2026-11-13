@@ -133,7 +133,7 @@
     row(body, "screenshot", function () { run("screenshot"); });
     row(body, "scrcpy", function () { run("scrcpy"); });
     var host = document.createElement("input");
-    host.placeholder = "192.168.1.20";
+    host.placeholder = "Phone 192.168.1.20";
     host.className = "rei-input";
     body.appendChild(host);
     row(body, "adb connect", function () { run("connect", { host: host.value }); });

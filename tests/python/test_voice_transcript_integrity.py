@@ -25,7 +25,7 @@ class LocalCorrections(unittest.TestCase):
 
     def test_ui_context_is_not_speech(self):
         context = '[NGỮ CẢNH GIAO DIỆN: chọn="David ơi"; kênh=giọng]\n\n'
-        self.assertEqual(nghe_sua.sua(context + "David ơi", ["Rei"]), context + "Rei ơi")
+        self.assertEqual(nghe_sua.sua(context + "Jarvis ơi", ["Rei"]), context + "Rei ơi")
 
 
 class ModelCorrections(unittest.TestCase):
@@ -87,7 +87,7 @@ class ModelCorrections(unittest.TestCase):
                 self.assertEqual((head, speech), (prefix, "nghe anh nói chưa"))
                 self.assertEqual(voice_brain.safe_transcript_rewrite(original, "Nghe anh nói chưa?"),
                                  prefix + "Nghe anh nói chưa?")
-                self.assertEqual(nghe_sua.sua(prefix + "David ơi", ["Rei"]), prefix + "Rei ơi")
+                self.assertEqual(nghe_sua.sua(prefix + "Jarvis ơi", ["Rei"]), prefix + "Rei ơi")
 
     def test_model_cannot_rewrite_literal_identifiers(self):
         for original, proposed in [

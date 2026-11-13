@@ -6,8 +6,6 @@ import os
 import time
 from pathlib import Path
 
-from cryptography.fernet import Fernet
-
 from rei.face_match import command_allowed, identify, liveness_ok, normalize
 
 _PRESENCE = {
@@ -36,7 +34,9 @@ def _data_path() -> Path:
     return faces_dir() / "owner.json"
 
 
-def _fernet() -> Fernet:
+def _fernet():
+    from cryptography.fernet import Fernet
+
     path = _key_path()
     if path.is_file():
         raw = path.read_bytes().strip()

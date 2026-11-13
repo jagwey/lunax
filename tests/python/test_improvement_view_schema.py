@@ -30,8 +30,11 @@ _READER = None
 def released_reader():
     global _READER
     if _READER is None:
-        raw = subprocess.run(['git', 'show', RELEASED_C + ':server/improvement_store.py'],
-            cwd=ROOT, capture_output=True, check=True).stdout
+        fetched = subprocess.run(['git', 'show', RELEASED_C + ':server/improvement_store.py'],
+            cwd=ROOT, capture_output=True)
+        if fetched.returncode != 0:
+            raise unittest.SkipTest("released schema6 commit is not in this repository")
+        raw = fetched.stdout
         reader = types.ModuleType('_published_improvement_schema6')
         sys.modules[reader.__name__] = reader
         exec(compile(raw, 'published-schema6/improvement_store.py', 'exec'), reader.__dict__)

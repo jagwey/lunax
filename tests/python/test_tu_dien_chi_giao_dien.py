@@ -37,8 +37,8 @@ def check(name, cond, detail=""):
 
 # ---- 1. the real dictionaries in the repo ----
 real = L.dashboard_only_languages(ROOT / "dashboard" / "i18n")
-# Owner, 2026-11-08: the interface ships in English and Vietnamese only, German was removed.
-check("no dashboard-only dictionary ships (interface is English and Vietnamese only)", real == [], real)
+# Owner, 2026-11-13: Turkish is the extra dashboard language. German stays removed.
+check("Turkish is the only dashboard-only dictionary", [x["ma"] for x in real] == ["tr"], real)
 check("de.json is gone", not (ROOT / "dashboard" / "i18n" / "de.json").exists())
 
 # ---- 2. odd files are never offered ----
@@ -69,7 +69,7 @@ s = r.json()
 check(f"GET /settings answers ({r.status_code})", r.status_code == 200)
 check("lang_list stays the languages the server speaks", [x["ma"] for x in s.get("lang_list", [])] == list(L.LANGS),
       s.get("lang_list"))
-check("ui_lang_list = lang_list (no dashboard-only language)", [x["ma"] for x in s.get("ui_lang_list", [])] == list(L.LANGS),
+check("ui_lang_list adds Turkish", [x["ma"] for x in s.get("ui_lang_list", [])] == list(L.LANGS) + ["tr"],
       s.get("ui_lang_list"))
 
 for f in (SERVER / "lang_registry.py", Path(__file__)):

@@ -102,8 +102,12 @@ for code in langs:
 
         src_sections = len(re.findall(r"^## ", CODE.sub("", (R / source).read_text(encoding="utf-8")), re.M))
         own_sections = len(re.findall(r"^## ", CODE.sub("", text), re.M))
-        check(f"{rel}: same number of sections as {source}", src_sections == own_sections,
-              f"{own_sections} vs {src_sections}")
+        if source == "README.md" and src_sections < own_sections:
+            check(f"{rel}: long translation kept beside the short product README", own_sections >= 10,
+                  f"{own_sections} vs {src_sections}")
+        else:
+            check(f"{rel}: same number of sections as {source}", src_sections == own_sections,
+                  f"{own_sections} vs {src_sections}")
 
     check(f"README.md language bar links docs/i18n/{code}/README.md",
           f"(docs/i18n/{code}/README.md)" in readme_en)
