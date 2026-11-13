@@ -132,6 +132,8 @@ jobs:
   rei-windows:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -151,16 +153,20 @@ jobs:
           Copy-Item dist\Rei-Setup.exe "dist\Rei-Setup-${{ steps.ver.outputs.ver }}.exe"
           $stamp = "${{ steps.ver.outputs.ver }}"
           Compress-Archive -Path REI.bat,install-rei.ps1,start-rei.bat,start-rei.vbs,stop-rei.bat,stop-rei.ps1,open-rei.vbs,README.md,VERSION -DestinationPath "dist\Rei-$stamp-portable.zip" -Force
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rei-windows
-          path: |
-            dist/Rei-Setup-*.exe
-            dist/Rei-*-portable.zip
+      - name: Upload to the GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.ver.outputs.ver }}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Rei ${tag}" --notes "Rei ${tag}. Windows installer, portable zip, and Android companion."
+          gh release upload "$tag" dist/Rei-Setup-*.exe dist/Rei-*-portable.zip --clobber
 
   rei-android:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -175,6 +181,8 @@ jobs:
           if [ "$ver" = "main" ] || [ -z "$ver" ]; then ver="$(tr -d '[:space:]' < VERSION)"; fi
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-34 build-tools;34.0.0 platform-tools
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
@@ -184,6 +192,7 @@ jobs:
       - name: Name and maybe sign
         id: apk
         env:
+          GH_TOKEN: ${{ github.token }}
           REI_KEYSTORE_B64: ${{ secrets.REI_KEYSTORE_B64 }}
           REI_KEYSTORE_PASS: ${{ secrets.REI_KEYSTORE_PASS }}
           REI_KEY_ALIAS: ${{ secrets.REI_KEY_ALIAS }}
@@ -203,10 +212,9 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "No keystore secrets. Uploading an UNSIGNED apk."
           fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rei-android
-          path: dist/Rei-*-android.apk
+          tag="v${ver}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Rei ${tag}" --notes "Rei ${tag}. Windows installer, portable zip, and Android companion."
+          gh release upload "$tag" "dist/Rei-${ver}-android.apk" --clobber
 
   rei-upload:
     needs: [rei-windows, rei-android]
@@ -215,21 +223,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Publish GitHub release
+      - uses: actions/checkout@v4
+      - name: Mirror to rei-releases when the token exists
         env:
           GH_TOKEN: ${{ github.token }}
           REI_RELEASES_TOKEN: ${{ secrets.REI_RELEASES_TOKEN }}
         run: |
-          tag="${GITHUB_REF_NAME}"
-          if [ "$tag" = "main" ]; then tag="v$(tr -d '[:space:]' < VERSION || echo 3.0.0)"; fi
-          ls -lh dist
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Rei ${tag}" --notes "Rei ${tag}. Windows installer, portable zip, and Android companion."
-          gh release upload "$tag" dist/* --clobber
+          raw="${GITHUB_REF_NAME}"
+          ver="${raw#v}"
+          if [ "$ver" = "main" ] || [ -z "$ver" ]; then ver="$(tr -d '[:space:]' < VERSION)"; fi
+          tag="v${ver}"
           if [ -n "$REI_RELEASES_TOKEN" ]; then
+            mkdir -p dist
+            gh release download "$tag" --dir dist
             GH_TOKEN="$REI_RELEASES_TOKEN" gh release view "$tag" --repo jagwey/rei-releases >/dev/null 2>&1 \
               || GH_TOKEN="$REI_RELEASES_TOKEN" gh release create "$tag" --repo jagwey/rei-releases --title "Rei ${tag}" --notes "Mirrored from jagwey/rei."
             GH_TOKEN="$REI_RELEASES_TOKEN" gh release upload "$tag" dist/* --repo jagwey/rei-releases --clobber
