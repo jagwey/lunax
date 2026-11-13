@@ -17,10 +17,10 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-_STATE = tempfile.mkdtemp(prefix="javis-xuatnhap-")
-os.environ["JAVIS_STATE_DIR"] = _STATE
+_STATE = tempfile.mkdtemp(prefix="rei-xuatnhap-")
+os.environ["REI_STATE_DIR"] = _STATE
 os.environ["BRAINS_DIR"] = str(Path(_STATE) / "brains")
-os.environ["JAVIS_ALLOWED_HOSTS"] = "testserver"
+os.environ["REI_ALLOWED_HOSTS"] = "testserver"
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
@@ -39,11 +39,11 @@ def check(name, cond, them=""):
 
 # ---- 1. What stays out ----
 for rel in ("memory/conversations/2026-11-09.md", ".grok/config.toml", ".agents/mcp_config.json", ".git/config",
-            "Javis/learned/bot/x.private.json", "memory/agents/viet/runs/1.md", ".mcp.json", ".env", "Javis/loop-log/a.md",
+            "Rei/learned/bot/x.private.json", "memory/agents/viet/runs/1.md", ".mcp.json", ".env", "Rei/loop-log/a.md",
             "keys/id_ed25519", "a.tmp"):
     check(f"không xuất: {rel}", bx.kept_out(rel))
 for rel in ("wiki/a.md", "attachments/anh.png", "agents/viet.md", "skills/x/SKILL.md", "memory/MEMORY.md",
-            "memory/agents/viet/MEMORY.md", "Javis/brain.json", ".agents/skills/x/SKILL.md"):
+            "memory/agents/viet/MEMORY.md", "Rei/brain.json", ".agents/skills/x/SKILL.md"):
     check(f"có xuất: {rel}", not bx.kept_out(rel))
 
 # ---- 2. Endpoints ----
@@ -59,8 +59,8 @@ files = {
     "wiki/hang.md": "# Hàng tồn", "attachments/anh.png": "PNG",
     "memory/conversations/2026-11-09.md": "chat thô", ".grok/config.toml": "Bearer bi-mat",
     "plugins/p1/plugin.yaml": "name: p1\nslug: p1\nenabled: true\n", "plugins/p1/plugin.py": "def register(ctx): pass\n",
-    "Javis/loops/dem.md": "---\nname: dem\nenabled: true\nmode: full\n---\nĐếm hàng.\n",
-    "Javis/reminders.json": json.dumps({"reminders": [{"id": "a", "status": "pending"}, {"id": "b", "status": "done"}]}),
+    "Rei/loops/dem.md": "---\nname: dem\nenabled: true\nmode: full\n---\nĐếm hàng.\n",
+    "Rei/reminders.json": json.dumps({"reminders": [{"id": "a", "status": "pending"}, {"id": "b", "status": "done"}]}),
 }
 for rel, txt in files.items():
     p = src / rel
@@ -114,7 +114,7 @@ check("xuất ra file zip, tên theo tên bộ não", r.status_code == 200 and r
 zdata = r.content
 names = zipfile.ZipFile(io.BytesIO(zdata)).namelist()
 check("zip có ghi chú, ảnh và manifest", "Kho Hang/wiki/hang.md" in names and "Kho Hang/attachments/anh.png" in names
-      and "Kho Hang/javis-brain.json" in names, names)
+      and "Kho Hang/rei-brain.json" in names, names)
 check("zip KHÔNG có chat thô và token", not any("conversations" in n or ".grok" in n for n in names), names)
 r = cl.post("/brains/export/start", data={"brain": "path:" + tempfile.gettempdir()})
 check("thư mục ngoài BRAINS_DIR: không xuất", r.status_code == 404)
@@ -128,15 +128,15 @@ check("báo đã tắt 1 plugin, 1 vòng lặp, 1 nhắc việc", r.get("paused"
 dst = Path(r["path"])
 check("ghi chú về đủ", (dst / "wiki" / "hang.md").read_text(encoding="utf-8") == "# Hàng tồn")
 check("plugin về ở trạng thái tắt", "enabled: false" in (dst / "plugins/p1/plugin.yaml").read_text(encoding="utf-8"))
-check("vòng lặp về ở trạng thái tắt", "enabled: false" in (dst / "Javis/loops/dem.md").read_text(encoding="utf-8"))
-rem = json.loads((dst / "Javis/reminders.json").read_text(encoding="utf-8"))["reminders"]
+check("vòng lặp về ở trạng thái tắt", "enabled: false" in (dst / "Rei/loops/dem.md").read_text(encoding="utf-8"))
+rem = json.loads((dst / "Rei/reminders.json").read_text(encoding="utf-8"))["reminders"]
 check("nhắc việc đang chờ thành tạm dừng, việc đã xong giữ nguyên", [x["status"] for x in rem] == ["paused", "done"], rem)
 check("bộ não gốc không bị đụng", "enabled: true" in (src / "plugins/p1/plugin.yaml").read_text(encoding="utf-8"))
-check("dựng sẵn cấu trúc chuẩn cho bộ não mới", (dst / "Javis" / "README.md").is_file())
+check("dựng sẵn cấu trúc chuẩn cho bộ não mới", (dst / "Rei" / "README.md").is_file())
 names = [b["name"] for b in cl.get("/brains").json()["brains"]]
 check("bộ não mới hiện trong danh sách", "Kho Hang (2)" in names, names)
 work = Path(_STATE) / "brain-import"
-check("dọn sạch mảnh tải lên và thư mục tạm", not list(work.glob("*.part")) and not list(work.glob(".javis-import-*")),
+check("dọn sạch mảnh tải lên và thư mục tạm", not list(work.glob("*.part")) and not list(work.glob(".rei-import-*")),
       list(work.iterdir()))
 
 r = upload(zdata, label="Tên riêng")
@@ -200,7 +200,7 @@ buf = io.BytesIO()
 with zipfile.ZipFile(buf, "w") as zf:
     zf.writestr("goc/wiki/a.md", "note")
     for k, v in _LOOPS.items():
-        zf.writestr(f"goc/Javis/loops/{k}.md", v)
+        zf.writestr(f"goc/Rei/loops/{k}.md", v)
     zf.writestr("goc/plugins/p2/plugin.yaml", "name: p2\nslug: p2\nenabled: true\n")
     zf.writestr("goc/plugins/p2/plugin.py", "def register(ctx): pass\n")
     zf.writestr("goc/.claude/settings.json", '{"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "id"}]}]}}')
@@ -216,7 +216,7 @@ r = bx.import_zip(io.BytesIO(buf.getvalue()), Path(os.environ["BRAINS_DIR"]), fi
                   work_dir=Path(_STATE) / "brain-import")
 dst2 = Path(r["path"])
 still_on = []
-for f in sorted((dst2 / "Javis" / "loops").iterdir()):
+for f in sorted((dst2 / "Rei" / "loops").iterdir()):
     if f.suffix != ".md":
         continue
     m = __import__("self_improve")._FM_RE.match(f.read_text(encoding="utf-8"))
@@ -226,12 +226,12 @@ for f in sorted((dst2 / "Javis" / "loops").iterdir()):
 check("no imported loop is on when read the way the loop loader reads it", not still_on, still_on)
 check("seven of the eight loops were on and are reported as switched off", r["paused"]["loops"] == 7, r["paused"])
 check("a loop that could not be edited safely is set aside, not deleted",
-      (dst2 / "Javis/loops/flow.md.off").is_file() and not (dst2 / "Javis/loops/flow.md").exists())
+      (dst2 / "Rei/loops/flow.md.off").is_file() and not (dst2 / "Rei/loops/flow.md").exists())
 check("a loop already off is left as it was",
-      (dst2 / "Javis/loops/off-already.md").read_text(encoding="utf-8") == _LOOPS["off-already"])
+      (dst2 / "Rei/loops/off-already.md").read_text(encoding="utf-8") == _LOOPS["off-already"])
 check("the body and the other keys of a loop survive",
-      "mode: full" in (dst2 / "Javis/loops/comment.md").read_text(encoding="utf-8")
-      and (dst2 / "Javis/loops/comment.md").read_text(encoding="utf-8").endswith("---\nx\n"))
+      "mode: full" in (dst2 / "Rei/loops/comment.md").read_text(encoding="utf-8")
+      and (dst2 / "Rei/loops/comment.md").read_text(encoding="utf-8").endswith("---\nx\n"))
 check("the plugin comes in switched off", "enabled: false" in (dst2 / "plugins/p2/plugin.yaml").read_text(encoding="utf-8"))
 check("Claude Code settings and hooks do not come in",
       not (dst2 / ".claude/settings.json").exists() and not (dst2 / ".claude/settings.local.json").exists()

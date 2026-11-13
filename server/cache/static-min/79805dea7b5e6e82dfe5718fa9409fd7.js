@@ -75,11 +75,11 @@ return total;
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function ic(n){return typeof window.ic==="function"?window.ic(n):"";}
-function infoBtn(){return window.JavisInfo?window.JavisInfo.btn(tw("info.more")):"";}
-function infoBody(html){return window.JavisInfo?window.JavisInfo.body(html):'<div class="info-body">' + html + "</div>";}
-function chatBrain(){try{return(window.JavisSessions&&window.JavisSessions.brain())||"brain";}catch(e){return "brain";}}
+function infoBtn(){return window.ReiInfo?window.ReiInfo.btn(tw("info.more")):"";}
+function infoBody(html){return window.ReiInfo?window.ReiInfo.body(html):'<div class="info-body">' + html + "</div>";}
+function chatBrain(){try{return(window.ReiSessions&&window.ReiSessions.brain())||"brain";}catch(e){return "brain";}}
 function pageBrain(){try{return(window.currentBrainPath&&window.currentBrainPath())||chatBrain();}catch(e){return chatBrain();}}
-function sid(){try{return(window.JavisSessions&&window.JavisSessions.current())||"";}catch(e){return "";}}
+function sid(){try{return(window.ReiSessions&&window.ReiSessions.current())||"";}catch(e){return "";}}
 function narrow(){return !!(window.matchMedia&&window.matchMedia("(max-width: 860px)").matches);}
 function api(url,body){
 var opt={credentials:"same-origin"};
@@ -163,7 +163,7 @@ loadCard();
 var more=cardHost.querySelector("[data-gh-repos]");
 if(more)more.onclick=function(){openRepos(local);};
 var gitBtn=cardHost.querySelector("[data-gh-git]");
-if(gitBtn)gitBtn.onclick=function(){setupGit(function(){window.JavisConnModal&&window.JavisConnModal.close();});};
+if(gitBtn)gitBtn.onclick=function(){setupGit(function(){window.ReiConnModal&&window.ReiConnModal.close();});};
 }
 
 
@@ -203,7 +203,7 @@ return{el:host,close:close};
 }
 
 function openRepos(local){
-var M=window.JavisConnModal;
+var M=window.ReiConnModal;
 if(!M)return;
 var back=function(){openRepos(local);};
 var m=M.open(M.head(esc(tw("gh.local_head",{n:local.length}))+ infoBtn())+ '<div class="conn-form gh-local">' +
@@ -267,7 +267,7 @@ return '<option value="' + esc(x.provider)+ '"' +(x.provider===selected?" select
 }
 
 async function openReview(name,rec,back){
-var M=window.JavisConnModal;
+var M=window.ReiConnModal;
 if(!M)return;
 var cur=rec.review||{on:false,provider:""};
 var html=M.head(esc(tw("gh.review_head",{name:name})))+ '<div class="conn-form gh-form">' +
@@ -293,7 +293,7 @@ if(back)back(r.review||{on:on,provider:sel.value});else M.close();
 }
 
 async function openChecks(name,back){
-var M=window.JavisConnModal;
+var M=window.ReiConnModal;
 if(!M)return;
 var d=await api("/github/local/checks?brain=" + encodeURIComponent(pageBrain())+ "&full_name=" + encodeURIComponent(name));
 if(!d||d.ok===false){window.alert((d&&d.error)||tw("gh.err_net"));return;}
@@ -321,7 +321,7 @@ form.querySelector('[data-f="cancel"]').onclick=function(){if(back)back();else M
 }
 
 async function openMetrics(name,back){
-var M=window.JavisConnModal;
+var M=window.ReiConnModal;
 if(!M)return;
 var d=await api("/github/local/metrics?full_name=" + encodeURIComponent(name));
 var rows=(d&&d.rows)||[];
@@ -348,7 +348,7 @@ connectForm(st);
 
 
 async function setupGit(then){
-var M=window.JavisConnModal;
+var M=window.ReiConnModal;
 if(!M)return;
 var m=M.open(M.head(esc(tw("gh.git_head")))+ '<div class="conn-form gh-form gh-git"><div class="pg-loading" role="status">' +
 esc(tw("gh.git_checking"))+ "</div></div>",560);
@@ -383,7 +383,7 @@ form.querySelector('[data-f="skip"]').onclick=function(){then(null);};
 
 
 function connectForm(st,git){
-var M=window.JavisConnModal;
+var M=window.ReiConnModal;
 if(!M)return;
 var gitOk=git&&git.install==="ok"&&git.has_git
 ?'<div class="lv-meta gh-git-ok">' + CHECK + "<span>" + esc(tw("gh.git_ok",{v:git.version?" " + git.version:""}))+ "</span></div>":"";
@@ -420,7 +420,7 @@ form.querySelector('[data-f="cancel"]').onclick=function(){M.close();};
 
 
 async function signIn(){
-var M=window.JavisConnModal;
+var M=window.ReiConnModal;
 if(!M)return;
 var m=M.open(M.head(esc(tw("gh.dialog_head")))+ '<div class="conn-form gh-form"><div class="lv-meta">' +
 esc(tw("gh.loading"))+ "</div></div>",560);
@@ -475,7 +475,7 @@ return;
 }
 
 function pickRepos(st){
-var M=window.JavisConnModal;
+var M=window.ReiConnModal;
 if(!M)return;
 var m=M.open(M.head(esc(tw("gh.signed_in",{login:st.login||"?"})))+ '<div class="conn-form gh-form">' +
 '<div class="lv-meta">' + esc(tw("gh.pick_repos_how"))+ "</div>" +
@@ -491,7 +491,7 @@ function mount(el){cardHost=el||null;if(cardHost)loadCard();}
 var attached=[],held=null,heldBrain="",heldBase={},seq=0;
 function names(){return attached.map(function(r){return r.full_name;});}
 function announce(){
-try{window.dispatchEvent(new CustomEvent("javis:github-repos-changed",{detail:{sid:sid(),repos:attached}}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:github-repos-changed",{detail:{sid:sid(),repos:attached}}));}catch(e){}
 }
 function renderChip(){
 var host=document.getElementById("cpChips");
@@ -502,7 +502,7 @@ if(!list.length){if(chip)chip.remove();return;}
 if(!chip){
 chip=document.createElement("button");
 chip.type="button";chip.id="ghChip";chip.className="cp-pin gh-chip";
-chip.addEventListener("click",function(e){e.stopPropagation();if(window.JavisComposerMenu)window.JavisComposerMenu.openItem("github");});
+chip.addEventListener("click",function(e){e.stopPropagation();if(window.ReiComposerMenu)window.ReiComposerMenu.openItem("github");});
 }
 var after=document.getElementById("pinChip")||document.getElementById("limitBtn");
 if(chip.parentElement !==host||chip.previousElementSibling !==after)host.insertBefore(chip,after?after.nextSibling:null);
@@ -571,7 +571,7 @@ return api("/github/session/" + encodeURIComponent(newSid)+ "/base",{brain:chatB
 },Promise.resolve(d)).then(apply);
 }
 apply(null);
-if(window.JavisAttach)window.JavisAttach.note((d&&d.error)||tw("gh.err_net"));
+if(window.ReiAttach)window.ReiAttach.note((d&&d.error)||tw("gh.err_net"));
 });
 }
 
@@ -965,14 +965,14 @@ load();
 }
 
 function init(){
-if(window.JavisComposerMenu){
-window.JavisComposerMenu.register({id:"github",order:25,icon:LOGO,label:"gh.menu",
+if(window.ReiComposerMenu){
+window.ReiComposerMenu.register({id:"github",order:25,icon:LOGO,label:"gh.menu",
 hint:function(){return chipText(held||names(),18);},panel:panel});
 }
-window.addEventListener("javis:sessions-changed",refresh);
+window.addEventListener("rei:sessions-changed",refresh);
 window.addEventListener("resize",renderChip);
-window.addEventListener("javis:i18n",renderChip);
-window.addEventListener("javis:pinned-folder-changed",renderChip);
+window.addEventListener("rei:i18n",renderChip);
+window.addEventListener("rei:pinned-folder-changed",renderChip);
 refresh();
 
 setInterval(function(){
@@ -984,6 +984,6 @@ if(sid())refresh();
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 
 
-window.JavisGithubRepos={mount:mount,claimPending:claimPending,refresh:refresh,decorate:decorate,openDetail:openDetail,
+window.ReiGithubRepos={mount:mount,claimPending:claimPending,refresh:refresh,decorate:decorate,openDetail:openDetail,
 current:function(){return attached.slice();},logo:LOGO};
 })();

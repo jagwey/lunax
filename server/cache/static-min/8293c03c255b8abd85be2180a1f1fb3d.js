@@ -1,8 +1,8 @@
 
 (function(root){
 'use strict';
-root.JavisAdaptiveUI=function(d){
-const controller=new root.JavisVoiceAdaptive.Controller();
+root.ReiAdaptiveUI=function(d){
+const controller=new root.ReiVoiceAdaptive.Controller();
 
 
 let mode='off',prefix='',lastState='',active=false;
@@ -41,7 +41,7 @@ function input(text){
 if(!configured())return false;
 if(!text)return running();
 if(controller.state==='SAVED_DRAFT')return running();
-const full=prefix?root.JavisVoice.ghepDuoiTam(prefix,text):text;
+const full=prefix?root.ReiVoice.ghepDuoiTam(prefix,text):text;
 if(running()&&full!==controller.text)d.interrupt();
 actions(controller.update(full,{learn:!document.hidden&&d.connected()&&!d.speaking()}));
 return running();
@@ -82,8 +82,8 @@ manual:text=>{
 if(mode==='observe'){controller.reset();return false;}
 if(!running())return false;
 if(controller.state==='SAVED_DRAFT'){
-if(/^(?:javis|jarvis)(?:\s|[,!?]|$)/i.test(text.trim())){
-const addition=text.trim().replace(/^(?:javis|jarvis)(?:\s+ơi)?[\s,!?]*/i,'');
+if(/^(?:rei|jarvis)(?:\s|[,!?]|$)/i.test(text.trim())){
+const addition=text.trim().replace(/^(?:rei|jarvis)(?:\s+ơi)?[\s,!?]*/i,'');
 resume();
 if(addition)input(addition);
 }

@@ -9,7 +9,7 @@ _ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from rei import android, pc  # noqa: E402
+from rei import android, face_store, pc  # noqa: E402
 from devices import registry  # noqa: E402
 from devices.state_bus import BUS  # noqa: E402
 
@@ -17,6 +17,9 @@ from devices.state_bus import BUS  # noqa: E402
 def _handle(args, _ctx) -> str:
     args = args or {}
     op = str(args.get("op") or "").strip()
+    blocked = None if op == "estop" else face_store.gate("phone" if op == "phone" else op)
+    if blocked:
+        return json.dumps(blocked, ensure_ascii=False)
     if op == "phone":
         result = android.dispatch(args.get("phone") or args)
     elif op == "estop":

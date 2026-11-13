@@ -275,7 +275,7 @@ if(c.mode()==="wys")exec(c,"createLink",u);else wrapTa(c,"[","](" + u + ")",dich
 
 {id:"image",label:"ecmd.image",kw:"chen anh hinh image picture photo",btn:{icon:"image"},
 run:function(c){
-var NI=(typeof window !=="undefined")&&window.JavisNoteImages;
+var NI=(typeof window !=="undefined")&&window.ReiNoteImages;
 if(NI&&NI.pickFiles)NI.pickFiles(c);
 }},
 
@@ -737,7 +737,7 @@ if(ol&&ol.tagName==="OL")ol.setAttribute("start",String(mk.start));
 markEdited(ctx.wys);
 });
 
-window.JavisEditorCmds=api;
+window.ReiEditorCmds=api;
 }
 
 if(typeof module !=="undefined"&&module.exports)module.exports=api;

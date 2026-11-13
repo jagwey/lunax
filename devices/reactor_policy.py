@@ -7,6 +7,7 @@ If the link goes quiet, the firmware returns to idle.
 from __future__ import annotations
 
 PRIVACY_COLOR = "#ff2a2a"
+UNKNOWN_COLOR = "#e0a106"
 DISCONNECT_S = 3.0
 
 MODES = {
@@ -36,7 +37,9 @@ def frame(snap: dict) -> dict:
     state = str(snap.get("state") or "idle")
     if state not in MODES:
         state = "idle"
-    if live:
+    if privacy.get("identity") == "unknown":
+        color, brightness, reason = UNKNOWN_COLOR, 0.85, "unknown"
+    elif live:
         color, brightness, reason = PRIVACY_COLOR, 0.9, "privacy"
     elif focus.get("active"):
         color = focus_color(float(focus.get("remaining_s") or 0), float(focus.get("total_s") or 1))

@@ -22,7 +22,7 @@ function antoan(){return window.isSecureContext===true;}
 
 
 
-var KHOA_TAT="javis.push.off";
+var KHOA_TAT="rei.push.off";
 function daTat(){try{return localStorage.getItem(KHOA_TAT)==="1";}catch(e){return false;}}
 function nhoTat(tat){
 try{if(tat)localStorage.setItem(KHOA_TAT,"1");else localStorage.removeItem(KHOA_TAT);}catch(e){}
@@ -138,8 +138,8 @@ catch(e){return[];}
 if("serviceWorker" in navigator){
 navigator.serviceWorker.addEventListener("message",function(ev){
 var d=ev.data||{};
-if(d.type !=="javis-open-inbox")return;
-try{if(window.JavisInbox)window.JavisInbox.moTu(d.url||"");}catch(e){}
+if(d.type !=="rei-open-inbox")return;
+try{if(window.ReiInbox)window.ReiInbox.moTu(d.url||"");}catch(e){}
 });
 }
 
@@ -153,7 +153,7 @@ setTimeout(function(){bat();},2500);
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tuNoiLai);
 else tuNoiLai();
 
-window.JavisPush={batDuoc:function(){return coHoTro()&&antoan();},
+window.ReiPush={batDuoc:function(){return coHoTro()&&antoan();},
 lyDo:vichLyDo,dangBat:dangBat,bat:bat,tat:tat,thu:thu,
 thietBi:thietBi};
 })();

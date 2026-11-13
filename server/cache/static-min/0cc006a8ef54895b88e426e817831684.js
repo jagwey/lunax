@@ -31,9 +31,9 @@ return String(t==null?"":t)
 .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(tw("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(tw("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 
@@ -111,7 +111,7 @@ var LEVELS=[{n:1,key:"teams.level_1",desc:"teams.level_1_desc"},
 {n:3,key:"teams.level_3",desc:"teams.level_3_desc"}];
 
 
-var JR=(typeof window !=="undefined"&&window.JavisReactions)||require("./reactions.js");
+var JR=(typeof window !=="undefined"&&window.ReiReactions)||require("./reactions.js");
 var REACTIONS=JR.EMOJI;
 var COMMENT_MAX=JR.COMMENT_MAX;
 var INPUT_MAX_PX=132;
@@ -134,7 +134,7 @@ return JR.cornerHtml(m.id,m.reaction,{prefix:"tm",last:last,icon:ic("thumbs-up")
 
 
 function actsApi(){
-if(typeof window !=="undefined"&&window.JavisActs)return window.JavisActs;
+if(typeof window !=="undefined"&&window.ReiActs)return window.ReiActs;
 try{return require("./chat-acts.js");}catch(e){return null;}
 }
 
@@ -175,7 +175,7 @@ btn('data-react-close="' + id + '"',"x","teams.close")+ "</div></div>";
 
 
 function quoteApi(){
-if(typeof window !=="undefined"&&window.JavisQuote)return window.JavisQuote;
+if(typeof window !=="undefined"&&window.ReiQuote)return window.ReiQuote;
 try{return require("./chat-quote.js");}catch(e){return null;}
 }
 
@@ -253,7 +253,7 @@ if(md){
 
 
 try{
-return '<div class="tm-text msg-javis tm-mdwrap"><div class="bubble">' + md(text,brain(),m.ts?{anhV:String(m.ts)}:undefined)+
+return '<div class="tm-text msg-rei tm-mdwrap"><div class="bubble">' + md(text,brain(),m.ts?{anhV:String(m.ts)}:undefined)+
 "</div></div>";
 }
 catch(e){}
@@ -342,7 +342,7 @@ return '<span class="' + avaClass(name)+ '" aria-hidden="true">' + esc(initial(n
 
 function agentAva(m,size){
 m=m||{};
-var A=typeof window !=="undefined"&&window.JavisAvatar;
+var A=typeof window !=="undefined"&&window.ReiAvatar;
 
 
 if(A&&A.html&&m.slug){
@@ -490,12 +490,12 @@ return tagOrder(out);
 }
 
 function tagOrder(list){
-var R=typeof window !=="undefined"&&window.JavisReorder;
+var R=typeof window !=="undefined"&&window.ReiReorder;
 return R?R.sortTags(list,"tags_teams",function(g){return g.key;},function(g){return g.ten;})
 :list.sort(function(a,b){return a.ten.localeCompare(b.ten,"vi");});
 }
 function reorderTags(tags){
-var R=window.JavisReorder;
+var R=window.ReiReorder;
 R.open({title:tw("reorder.title_tags"),items:tags.map(function(g){return{id:g.key,label:g.ten,icon:"tag"};}),
 save:function(keys){return R.saveTags("tags_teams",keys);}});
 }
@@ -537,7 +537,7 @@ if(tags.length)rows.push({sep:true});
 tags.forEach(function(g){
 rows.push({label:g.ten,icon:"tag",right:String(g.n),on:key===g.key,run:function(){pick(g.key);}});
 });
-if(tags.length > 1&&typeof window !=="undefined"&&window.JavisReorder){
+if(tags.length > 1&&typeof window !=="undefined"&&window.ReiReorder){
 rows.push({sep:true});
 rows.push({label:tw("reorder.menu_tags"),icon:"arrow-up-down",run:function(){reorderTags(tags);}});
 }
@@ -555,7 +555,7 @@ return tagOrder(out);
 }
 
 function tagPicker(){
-if(typeof window !=="undefined"&&window.JavisTagPicker)return window.JavisTagPicker;
+if(typeof window !=="undefined"&&window.ReiTagPicker)return window.ReiTagPicker;
 try{return require("./tag-picker.js");}catch(e){return null;}
 }
 
@@ -1094,7 +1094,7 @@ who[st.agent_key].push(st);
 });
 var md=typeof window !=="undefined"&&window.mdToHtml;
 var res=String(j.result||"").trim();
-var resHtml=res?(md?(function(){try{return '<div class="msg-javis tm-mdwrap"><div class="bubble">' + md(res,brain())+ "</div></div>";}
+var resHtml=res?(md?(function(){try{return '<div class="msg-rei tm-mdwrap"><div class="bubble">' + md(res,brain())+ "</div></div>";}
 catch(e){return esc(res);}})():esc(res).replace(/\n/g,"<br>")):'<p class="tm-sub">' + esc(tw("teams.fin_no_result"))+ "</p>";
 var when=j.updated_at?new Date(Number(j.updated_at)*1000).toLocaleString():"";
 return '<div class="tm-report">' +
@@ -1417,7 +1417,7 @@ return '<label class="tm-radio"><input type="radio" name="tm-status" value="' + 
 "><span>" + esc(tw(TEAM_STATUS_KEY[s]))+ "</span></label>";
 }).join("");
 
-var A=typeof window !=="undefined"&&window.JavisAvatar;
+var A=typeof window !=="undefined"&&window.ReiAvatar;
 var ava=A&&A.uploadRowHtml?'<div class="tm-field tm-ava-set"><span>' + esc(tw("teams.avatar"))+ '</span><div class="tm-ava-row">' +
 teamAvatarHtml(team,56)+ '<div class="tm-ava-acts">' + A.uploadRowHtml(!!team.avatar_image,tw("teams.avatar_use_faces"))+
 "</div></div></div>":"";
@@ -1894,7 +1894,7 @@ return '<button type="button" class="tm-jobs-chip' +(c.warn?" tm-jobs-chip-warn"
 
 function brain(){
 try{
-if(window.JavisSessions&&window.JavisSessions.brain)return window.JavisSessions.brain();
+if(window.ReiSessions&&window.ReiSessions.brain)return window.ReiSessions.brain();
 return(window.currentBrainPath&&window.currentBrainPath())||"brain";
 }catch(e){return "brain";}
 }
@@ -2370,7 +2370,7 @@ return h;
 
 
 function ghLogo(){
-var G=typeof window !=="undefined"&&window.JavisGithubRepos;
+var G=typeof window !=="undefined"&&window.ReiGithubRepos;
 return G&&G.logo?G.logo:ic("git-branch");
 }
 
@@ -2405,13 +2405,13 @@ if(first)first.focus();
 
 
 function dictContext(){
-var D=typeof window !=="undefined"&&window.JavisDictate;
+var D=typeof window !=="undefined"&&window.ReiDictate;
 var box=S.el&&S.el.querySelector(".tm-msgs");
 return D&&D.recentMessages?D.recentMessages(box,".tm-msg .tm-text",4):[];
 }
 
 function toggleMic(){
-var D=typeof window !=="undefined"&&window.JavisDictate;
+var D=typeof window !=="undefined"&&window.ReiDictate;
 if(!D){setNote(tw("teams.mic_unsupported"));return;}
 if(S.dict&&S.dict.active()){S.dict.stop();return;}
 if(S.dictState==="transcribing")return;
@@ -2538,7 +2538,7 @@ var Q=quoteApi();
 var sk=skillSplit(text);
 return Q?Q.tach(sk.rest).rest:sk.rest;
 }
-var vm=typeof window !=="undefined"&&window.JavisVisibleMarkdown;
+var vm=typeof window !=="undefined"&&window.ReiVisibleMarkdown;
 return vm?vm(text):text;
 }
 
@@ -2609,12 +2609,12 @@ loadTeams(false);
 function openAgentSettings(slug){
 if(!slug)return;
 S.picker=null;
-var St=typeof window !=="undefined"&&window.JavisStudio;
+var St=typeof window !=="undefined"&&window.ReiStudio;
 if(St&&St.editAgent){
 St.editAgent({slug:slug},{chatButton:true,onSaved:function(){loadTeam();loadMsgs(false);}});
 return;
 }
-if(window.JavisWorkspace&&window.JavisWorkspace.openCommand)window.JavisWorkspace.openCommand("agent",slug);
+if(window.ReiWorkspace&&window.ReiWorkspace.openCommand)window.ReiWorkspace.openCommand("agent",slug);
 }
 
 
@@ -2837,15 +2837,15 @@ esc(tw(TAB_KEY[S.tab]))+ '">' + body + "</div>";
 var nb=side.querySelector(".tm-side-body");
 if(nb&&keep)nb.scrollTop=top;
 attachSideResize(side);
-if(window.JavisPulse){
+if(window.ReiPulse){
 Array.prototype.forEach.call(side.querySelectorAll(".tm-pulse[data-pulse-slug]"),function(el){
 var names={};
 names[S.team.team_id]=S.team.name||"";
-window.JavisPulse.mount(el,{slug:el.getAttribute("data-pulse-slug"),brain:brain(),
+window.ReiPulse.mount(el,{slug:el.getAttribute("data-pulse-slug"),brain:brain(),
 only:el.getAttribute("data-pulse-ctx"),teamNames:names});
 });
 }
-if(window.JavisAgentJudge&&window.JavisAgentJudge.hydrate)window.JavisAgentJudge.hydrate(side);
+if(window.ReiAgentJudge&&window.ReiAgentJudge.hydrate)window.ReiAgentJudge.hydrate(side);
 }
 
 function drawAll(stick){
@@ -2870,12 +2870,12 @@ if(first)first.focus();
 
 function replyAct(kind,slug,btn){
 if(kind==="models"){
-if(typeof window !=="undefined"&&window.JavisNav&&window.JavisNav.go)window.JavisNav.go("models");
+if(typeof window !=="undefined"&&window.ReiNav&&window.ReiNav.go)window.ReiNav.go("models");
 return;
 }
 if(kind==="agent"){
-if(typeof window !=="undefined"&&window.JavisWorkspace&&window.JavisWorkspace.openCommand){
-window.JavisWorkspace.openCommand("agent",slug);
+if(typeof window !=="undefined"&&window.ReiWorkspace&&window.ReiWorkspace.openCommand){
+window.ReiWorkspace.openCommand("agent",slug);
 }
 return;
 }
@@ -2945,7 +2945,7 @@ pendingOpen=null;pendingTask="";
 openTeam(teamId,taskId);
 return;
 }
-if(typeof window !=="undefined"&&window.JavisNav&&window.JavisNav.go)window.JavisNav.go("teams");
+if(typeof window !=="undefined"&&window.ReiNav&&window.ReiNav.go)window.ReiNav.go("teams");
 }
 
 function loadAgents(){
@@ -3095,7 +3095,7 @@ markOpened(id);
 }
 
 
-var SIDE_CLOSED_KEY="javis.teams.sideClosed";
+var SIDE_CLOSED_KEY="rei.teams.sideClosed";
 function sideByDefault(){
 var wide=typeof window !=="undefined"&&window.matchMedia&&window.matchMedia("(min-width: 1061px)").matches;
 if(!wide)return false;
@@ -3139,7 +3139,7 @@ call("POST","/teams/" + q(id)+ "/opened",{}).then(function(){},function(){});
 }
 
 
-var TAG_FILTER_KEY="javis.teams.tagFilter";
+var TAG_FILTER_KEY="rei.teams.tagFilter";
 function readTagFilter(){
 try{return(typeof localStorage !=="undefined"&&localStorage.getItem(TAG_FILTER_KEY))||"";}catch(e){return "";}
 }
@@ -3187,7 +3187,7 @@ drawList();
 
 
 function upload(file,a){
-var U=typeof window !=="undefined"&&window.JavisUpload;
+var U=typeof window !=="undefined"&&window.ReiUpload;
 if(!U){
 var fd0=new FormData();
 fd0.append("file",file);
@@ -3305,7 +3305,7 @@ return;
 
 var input=e.target;
 if(!(input&&input.classList&&input.classList.contains("tm-input")))return;
-var paste=typeof window !=="undefined"?window.JavisPaste:null;
+var paste=typeof window !=="undefined"?window.ReiPaste:null;
 var txt=(cd&&cd.getData("text/plain"))||"";
 if(!paste||!paste.isLong(txt))return;
 e.preventDefault();e.stopPropagation();
@@ -3348,7 +3348,7 @@ esc(tw("cp.pin_unpin"))+ '">' + ic("x")+ "</button></span>";
 }
 if(S.repos.length){
 
-var G=window.JavisTeamGithub,names=S.repos.map(function(r){return r.full_name;});
+var G=window.ReiTeamGithub,names=S.repos.map(function(r){return r.full_name;});
 var stKey=S.ghIcon&&S.ghIcon.state?"gh.st_" + S.ghIcon.state:"";
 h +='<span class="tm-chip tm-chip-gh" title="' + esc(tw("gh.chip_label",{names:names.join(", ")}))+ '">' + ghLogo()+
 '<button type="button" class="tm-chip-name" data-gh-open="1">' + esc(G?G.chipText(names,18):names[0])+ "</button>" +
@@ -3385,7 +3385,7 @@ if(S.side&&S.tab==="info")drawSide(true);
 
 
 function loadRepos(){
-var sid=sessionId(),G=window.JavisTeamGithub;
+var sid=sessionId(),G=window.ReiTeamGithub;
 if(!sid||!G)return Promise.resolve();
 return G.load(sid,brain()).then(function(d){
 if(!d||sessionId()!==sid)return;
@@ -3408,7 +3408,7 @@ document.removeEventListener("keydown",githubEsc,true);
 function githubOutside(e){if(!(e.target.closest&&e.target.closest(".tm-gh-pop, .info-pop, .info-pop-bg")))closeGithubPanel();}
 function githubEsc(e){if(e.key==="Escape")closeGithubPanel();}
 function openGithubPanel(){
-var G=window.JavisTeamGithub;
+var G=window.ReiTeamGithub;
 var comp=S.el.querySelector(".tm-composer");
 if(!G||!comp||!S.team||!sessionId())return;
 closeGithubPanel();
@@ -3457,7 +3457,7 @@ document.removeEventListener("keydown",folderEsc,true);
 function folderOutside(e){if(!(e.target.closest&&e.target.closest(".tm-folder-pop")))closeFolderPanel();}
 function folderEsc(e){if(e.key==="Escape")closeFolderPanel();}
 function openFolderPanel(){
-var P=window.JavisPinnedFolder&&window.JavisPinnedFolder.panelFor;
+var P=window.ReiPinnedFolder&&window.ReiPinnedFolder.panelFor;
 var comp=S.el.querySelector(".tm-composer");
 if(!P||!comp||!S.team)return;
 closeFolderPanel();
@@ -3694,7 +3694,7 @@ var mentions=scan.keys;
 
 var Q=quoteApi();
 
-var X=window.JavisSlash;
+var X=window.ReiSlash;
 var call=X&&X.buildSkillInvocation?skillCall(typed,(S.skills||[]).map(function(k){return k.slug;})):null;
 var words=call?call.rest:typed;
 var text=S.replyTo&&Q?Q.ghep(S.replyTo.quote,words):words;
@@ -3835,7 +3835,7 @@ hideSug();
 loadSkills().then(function(){if(S&&S.el&&S.el.isConnected&&S.skills)suggest();});
 return;
 }
-var X=window.JavisSlash;
+var X=window.ReiSlash;
 var items=S.skills.filter(function(k){return k&&k.slug;}).map(function(k){
 return{kind:"skill",cmd:k.slug,name:k.name||k.slug,group:k.group||"",desc:k.description||""};
 });
@@ -3873,7 +3873,7 @@ function suggest(){
 var input=S.el.querySelector(".tm-input");
 var box=S.el.querySelector(".tm-sug");
 if(!input||!box||!S.team)return;
-var X=window.JavisSlash;
+var X=window.ReiSlash;
 var tok=X&&X.tokenAtCaret?X.tokenAtCaret(input.value,input.selectionStart||0):null;
 if(tok)return skillSuggest(input,box,tok);
 var query=suggestQuery(input);
@@ -4116,7 +4116,7 @@ reload:function(){loadTeams(false);}});
 
 
 
-function TP(){return(typeof window !=="undefined"&&window.JavisTeamPicker)||null;}
+function TP(){return(typeof window !=="undefined"&&window.ReiTeamPicker)||null;}
 
 
 function loadRoster(){
@@ -4371,7 +4371,7 @@ return openRowMenu(d.rowMenu);
 if(d.renameTeam){S.rowMenu=null;S.renaming=d.renameTeam;drawList();return;}
 if(d.tagTeam){S.tagMenu=d.tagTeam;S.tagFocus=null;drawList();return;}
 if(t.classList&&t.classList.contains("cs-proj-cur")&&t.closest(".tm-tagbar")){
-var cs=typeof window !=="undefined"&&window.JavisChatSide;
+var cs=typeof window !=="undefined"&&window.ReiChatSide;
 if(cs&&cs.menu)cs.menu(t,tagMenuRows(S.teams,S.tagFilter,function(k){setTagFilter(k);drawList();}));
 return;
 }
@@ -4390,7 +4390,7 @@ return markJobs(all,"deleted");
 }
 if(d.agentEdit)return openAgentSettings(d.agentEdit);
 
-if(d.agentChat){if(window.JavisWorkspace&&window.JavisWorkspace.openCommand)window.JavisWorkspace.openCommand("agent",d.agentChat);return;}
+if(d.agentChat){if(window.ReiWorkspace&&window.ReiWorkspace.openCommand)window.ReiWorkspace.openCommand("agent",d.agentChat);return;}
 if(d.rxToggle){
 var rm=msgById(Number(d.rxToggle));
 return sendReaction(Number(d.rxToggle),JR.cornerToggle(rm&&rm.reaction));
@@ -4413,7 +4413,7 @@ if(d.plusAttach){setPlus(false);return pickFiles(attachFiles);}
 if(d.plusFolder||d.folderOpen){setPlus(false);return openFolderPanel();}
 if(d.folderUnpin)return pinTeamFolder("");
 if(d.plusGithub||d.ghOpen){setPlus(false);return openGithubPanel();}
-if(d.ghStatus){var gs=sessionId();if(gs&&window.JavisTeamGithub)window.JavisTeamGithub.openStatus(gs);return;}
+if(d.ghStatus){var gs=sessionId();if(gs&&window.ReiTeamGithub)window.ReiTeamGithub.openStatus(gs);return;}
 if(d.attX !==undefined){forgetAtts(S.atts.splice(+d.attX,1));drawComposer();return;}
 if(d.outRetry){
 var oe=S.outbox.filter(function(p){return p.cid===d.outRetry;})[0];
@@ -4440,7 +4440,7 @@ return;
 }
 if(d.infoAddFile)return pickFiles(addTeamFiles);
 if(d.infoPick !==undefined)return infoPick(Number(d.infoPick));
-if(d.infoOpenDir){if(typeof window.JavisOpenFiles==="function")window.JavisOpenFiles(d.infoOpenDir);return;}
+if(d.infoOpenDir){if(typeof window.ReiOpenFiles==="function")window.ReiOpenFiles(d.infoOpenDir);return;}
 if(d.infoDelFile)return assetPost("/files/" + q(d.infoDelFile)+ "/delete");
 if(d.infoDelLink)return assetPost("/links/" + q(d.infoDelLink)+ "/delete");
 if(d.infoDesc)return describeDoc(d.infoDesc,d.ref||"",d.desc||"");
@@ -4874,10 +4874,10 @@ var box=inp.closest(".tm-ava-set");
 var msg=box&&box.querySelector(".aa-upload-msg");
 var btn=box&&box.querySelector("[data-aa-upload]");
 inp.value="";
-if(!f||!window.JavisAvatar)return;
+if(!f||!window.ReiAvatar)return;
 if(btn)btn.disabled=true;
 if(msg){msg.textContent=tw("ws.avatar_uploading");msg.classList.remove("loi");}
-window.JavisAvatar.uploadImage(f).then(function(name){
+window.ReiAvatar.uploadImage(f).then(function(name){
 return call("PATCH",teamUrl(),{avatar_image:name}).then(function(r){act(r,drawAll);});
 }).catch(function(err){
 if(btn)btn.disabled=false;
@@ -4936,7 +4936,7 @@ var box=e.target;
 var on=box.checked;
 box.checked=!on;
 box.disabled=true;
-var RA=window.JavisResonanceAgent;
+var RA=window.ReiResonanceAgent;
 var p=RA&&RA.toggleAgent?RA.toggleAgent(box.getAttribute("data-slug"),on)
 :call("POST","/resonance/agents/toggle",{slug:box.getAttribute("data-slug"),enabled:on}).then(function(r){
 return{ok:r.code===200,error:r.j&&r.j.error};
@@ -4954,8 +4954,8 @@ loadTeam();
 
 var teamSuggest=null,sugTimer=null,sugFor=0;
 function nextSug(){
-if(!teamSuggest&&typeof window !=="undefined"&&window.JavisSuggest){
-teamSuggest=window.JavisSuggest.attach({
+if(!teamSuggest&&typeof window !=="undefined"&&window.ReiSuggest){
+teamSuggest=window.ReiSuggest.attach({
 input:function(){return S&&S.el?S.el.querySelector(".tm-input"):null;},
 composing:function(){return !!(S&&S.composing&&S.composing());},
 maxHeight:function(){return INPUT_MAX_PX;},
@@ -5132,12 +5132,12 @@ if(S.uncard){S.uncard();S.uncard=null;}}
 
 var LIST_MINI_W=72;
 
-function colResize(){return typeof window !=="undefined"?window.JavisColResize:null;}
+function colResize(){return typeof window !=="undefined"?window.ReiColResize:null;}
 
 function listResizeOpts(page){
 var CR=colResize();
 var side=function(){var x=page.querySelector(".tm-side");return x&&!x.hidden?x.getBoundingClientRect().width:0;};
-return{host:page,varName:"--tm-list-w",key:"javis_tm_list_w",min:220,max:480,edge:"right",
+return{host:page,varName:"--tm-list-w",key:"rei_tm_list_w",min:220,max:480,edge:"right",
 label:"teams.resize_list",keep:420,total:function(){return page.clientWidth;},other:side,
 snap:{below:CR.FOLD_AT(220),to:LIST_MINI_W,onSnap:function(on){
 page.classList.toggle("tm-mini",!!on);
@@ -5148,7 +5148,7 @@ if(!on)CR.miniTip.hide();
 function sideResizeOpts(page){
 var CR=colResize();
 var list=function(){var x=page.querySelector(".tm-list");return x?x.getBoundingClientRect().width:0;};
-return{host:page,varName:"--tm-side-w",key:"javis_tm_side_w",min:300,max:640,edge:"left",
+return{host:page,varName:"--tm-side-w",key:"rei_tm_side_w",min:300,max:640,edge:"left",
 label:"teams.resize_side",keep:420,total:function(){return page.clientWidth;},other:list,
 collapse:{below:CR.FOLD_AT(300),run:function(){closeSide();}}};
 }
@@ -5191,7 +5191,7 @@ function render(el){
 if(S&&S.scroll)S.scroll.detach();
 S=fresh(el);
 shell();
-var CS=typeof window !=="undefined"&&window.JavisChatScroll;
+var CS=typeof window !=="undefined"&&window.ReiChatScroll;
 var msgsBox=el.querySelector(".tm-msgs");
 S.scroll=CS&&msgsBox?CS.attach(msgsBox,{buttonClass:"jv-new-msg tm-new-msg",msg:".tm-msg",
 hold:".tm-hacts:hover, .tm-rx:hover",key:"data-mid",followLoads:true}):null;
@@ -5263,9 +5263,9 @@ el.addEventListener("pointerup",stopHold);
 
 
 
-var JC=typeof window !=="undefined"&&window.JavisCard;
+var JC=typeof window !=="undefined"&&window.ReiCard;
 if(JC&&JC.onSend)S.uncard=JC.onSend(el,function(text,btn){sendCardReply(btn,text);});
-var SW=typeof window !=="undefined"&&window.JavisMsgSwipe;
+var SW=typeof window !=="undefined"&&window.ReiMsgSwipe;
 if(SW){
 S.unswipe=SW.bind(el,{
 selector:".tm-msg",
@@ -5276,7 +5276,7 @@ run:function(m){startReply(m.getAttribute("data-mid"));}
 }
 
 
-var MP=typeof window !=="undefined"&&window.JavisMsgPress;
+var MP=typeof window !=="undefined"&&window.ReiMsgPress;
 if(MP){
 S.unpress=MP.bind(el,{
 selector:".tm-msg",
@@ -5316,15 +5316,15 @@ loadTeams(false);
 }
 
 if(typeof window !=="undefined"&&window.addEventListener){
-window.addEventListener("javis:team-event",onTeamEvent);
+window.addEventListener("rei:team-event",onTeamEvent);
 
 if(typeof document !=="undefined"&&document.addEventListener)document.addEventListener("visibilitychange",onVisible);
 
 
-window.addEventListener("javis:order-changed",function(){
+window.addEventListener("rei:order-changed",function(){
 if(S&&S.el&&S.el.isConnected)drawList();
 });
-window.addEventListener("javis:resonance-agents-changed",function(){
+window.addEventListener("rei:resonance-agents-changed",function(){
 if(!S||!S.el||!S.el.isConnected||!S.activeId)return;
 loadTeam();
 if(S.side&&S.tab==="team")loadAgents().then(function(){if(S.side&&S.tab==="team")drawSide();});
@@ -5350,6 +5350,6 @@ searchResultsHtml:searchResultsHtml,replyStatusHtml:replyStatusHtml,headLine:hea
 typingHtml:typingHtml,pinsHtml:pinsHtml,markMentions:markMentions,replyRefHtml:replyRefHtml,
 allTags:allTags,filterTeams:filterTeams,tagBarHtml:tagBarHtml,tagMenuRows:tagMenuRows,tagPickRows:tagPickRows,
 lastWorkedTeam:lastWorkedTeam,TAG_NONE:TAG_NONE,unreadHtml:unreadHtml};
-if(typeof window !=="undefined")window.JavisTeams=api;
+if(typeof window !=="undefined")window.ReiTeams=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

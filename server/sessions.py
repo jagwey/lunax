@@ -1,5 +1,5 @@
 """
-Conversation-session persistence cho Javis OS.
+Conversation-session persistence cho Rei.
 
 Lưu hội thoại web-chat (lượt user/assistant của MỌI engine: cli / codex /
 openrouter / openai / anthropic-api) vào 1 file SQLite để dashboard có thể
@@ -39,10 +39,10 @@ import team_migration
 import subscription_context_store
 import sqlite_tune
 
-# DB nằm cùng nơi settings.json/.sessions.json (JAVIS_STATE_DIR, mặc định server/).
-_STATE_DIR = Path(os.getenv("JAVIS_STATE_DIR", str(Path(__file__).parent)))
+# DB nằm cùng nơi settings.json/.sessions.json (REI_STATE_DIR, mặc định server/).
+_STATE_DIR = Path(os.getenv("REI_STATE_DIR", str(Path(__file__).parent)))
 _DEFAULT_DB = _STATE_DIR / "conversations.db"
-DB_PATH = Path(os.getenv("JAVIS_SESSIONS_DB", str(_DEFAULT_DB)))
+DB_PATH = Path(os.getenv("REI_SESSIONS_DB", str(_DEFAULT_DB)))
 
 # Kênh của phiên "cộng sự": chat với MỘT trợ lý hoặc MỘT quy trình (trang Cộng sự, 0.59), và
 # từ 0.63.0 thêm phiên của trang Coding (`coding:<id repo>`).
@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS project_order (
 );
 """
 
-# 2026-11-13: what Javis learnt about ONE project while working in it, and a one-line description of each attached
+# 2026-11-13: what Rei learnt about ONE project while working in it, and a one-line description of each attached
 # file and link ("which document holds what"). The owner asked for a project that fills in its own context instead of
 # a box they have to write by hand. Tables of their own for the same reason as pin_order above: the columns of
 # `projects`, `project_files` and `project_links` are exact lists the qualified native trial context reads.
@@ -204,7 +204,7 @@ def loc_brain(brain, cot: str = "s.brain"):
     gửi tên gọi tắt "brain" cho brain mặc định, còn Telegram (`/brain`) và loop lưu ĐƯỜNG DẪN
     TUYỆT ĐỐI của đúng brain đó. So bằng một chuỗi duy nhất thì hai bên không bao giờ gặp
     nhau - hội thoại Telegram vẫn lưu đủ nhưng biến mất khỏi thanh bên lẫn ô tìm kiếm, và
-    người dùng thấy đúng như "Javis không lưu phiên chat từ Telegram" (báo 23/08).
+    người dùng thấy đúng như "Rei không lưu phiên chat từ Telegram" (báo 23/08).
     Bên gọi dựng danh sách bí danh (main.py::_brain_keys); ở đây chỉ lo phần SQL.
     """
     if not brain:
@@ -320,7 +320,7 @@ CREATE TABLE IF NOT EXISTS project_links (
 -- Tài liệu và link người dùng TỰ GẮN vào một CUỘC TRÒ CHUYỆN.
 --
 -- Khác hẳn danh sách "file & link trong cuộc này" đang có: danh sách đó SUY RA từ tin nhắn
--- (xem `main.sessions_assets`) nên nó chỉ thấy thứ Javis có nhắc tên, và không ai thêm bớt
+-- (xem `main.sessions_assets`) nên nó chỉ thấy thứ Rei có nhắc tên, và không ai thêm bớt
 -- được. Hai bảng dưới là phần NGƯỜI DÙNG chủ động gắn vào - đúng cái quyền họ đã có ở khung
 -- Project. Hai nguồn được trộn lúc đọc chứ không ghi đè nhau: máy đoán vẫn đoán, người vẫn
 -- thêm được thứ máy không đoán ra (file ghi lặng lẽ giữa lượt, link chưa dán vào chat).
@@ -390,18 +390,18 @@ _KHOI_DINH_KEM = re.compile(r"^\s*\[File đính kèm[^\]]*\]\s*")
 # Khối "file đang ghim trong trình sửa" (app.js chèn khi user mở một file .md rồi chat). Cùng
 # LOẠI với khối đính kèm ở trên, nhưng là một CỬA KHÁC: nó ra đời sau bản vá 2026-07-31 nên
 # lọt qua, và hậu quả giống hệt - mọi hội thoại mở lúc đang ghim file đều mang đúng một cái
-# tên "[FILE ĐANG MỞ trong trình sửa của Javis: /home/…". Ghim còn được gửi lại MỖI LƯỢT nên
+# tên "[FILE ĐANG MỞ trong trình sửa của Rei: /home/…". Ghim còn được gửi lại MỖI LƯỢT nên
 # nó phổ biến hơn khối đính kèm nhiều.
 _KHOI_GHIM = re.compile(r"^\s*\[FILE ĐANG MỞ[^\]]*\]\s*")
 # Khối ngữ cảnh giao diện (Voice V1, dashboard/ui-context.js): trang đang mở, đoạn đang bôi
-# đen, câu Javis bị ngắt lời. Cùng loại với hai khối trên và cũng đi TRƯỚC câu của user.
+# đen, câu Rei bị ngắt lời. Cùng loại với hai khối trên và cũng đi TRƯỚC câu của user.
 _KHOI_NGU_CANH_UI = re.compile(r"^\s*\[NGỮ CẢNH GIAO DIỆN:[^\]]*\]\s*")
 # Khối chỉ dẫn của lệnh `/plan` và `/goal` (lenh_he_thong.py): cùng loại, cũng đi TRƯỚC câu của user.
 # Hội thoại mở đầu bằng `/plan dọn kho` phải mang tên "dọn kho", không phải "[CHẾ ĐỘ KẾ HOẠCH: chỉ
 # đọc và đề xuất. Lượt này CHƯA được làm gì...". Neo đúng hai cụm này, đừng bóc mọi khối [..].
 _KHOI_LENH_HE_THONG = re.compile(r"^\s*\[(?:CHẾ ĐỘ KẾ HOẠCH|MỤC TIÊU):[^\]]*\]\s*")
-# Khối nguồn của tin do AI bên ngoài gửi qua Javis Gate (chat_bridge.py, 0.440.0): cùng loại.
-_KHOI_GATE = re.compile(r"^\s*\[GỬI QUA JAVIS GATE:[^\]]*\]\s*")
+# Khối nguồn của tin do AI bên ngoài gửi qua Rei Gate (chat_bridge.py, 0.440.0): cùng loại.
+_KHOI_GATE = re.compile(r"^\s*\[GỬI QUA REI GATE:[^\]]*\]\s*")
 # Câu dashboard tự điền khi user đính kèm file mà KHÔNG gõ gì - không mang thông tin gì.
 _CAU_TU_DIEN = "Hãy đọc (các) file trên và phản hồi / tóm tắt nội dung chính."
 # File đính kèm được app.js liệt kê mỗi dòng một cái, dạng "- <đường dẫn>". Neo vào ĐÚNG dạng
@@ -487,12 +487,12 @@ def title_from_message(msg: str, gioi_han: int = TITLE_MAX) -> str:
 # không âm thầm nuốt ngân sách token của mọi câu hỏi trong đó.
 PROJECT_INSTRUCTIONS_MAX = 4000
 
-# What Javis learnt about a project (2026-11-13). A note is ONE short line, never a document: the block built from
+# What Rei learnt about a project (2026-11-13). A note is ONE short line, never a document: the block built from
 # these rows rides on every chat turn of the project, so the caps below are the price list of that block.
 PROJECT_NOTE_KINDS = ("fact", "decision", "term")
-PROJECT_NOTE_SOURCES = ("javis", "owner")
+PROJECT_NOTE_SOURCES = ("rei", "owner")
 PROJECT_NOTE_MAX = 300          # characters of one note
-PROJECT_NOTES_CAP = 60          # notes kept per project; past it the oldest note Javis wrote itself makes room
+PROJECT_NOTES_CAP = 60          # notes kept per project; past it the oldest note Rei wrote itself makes room
 PROJECT_ASSET_NOTE_MAX = 200    # characters of the description of one file or link
 
 
@@ -600,7 +600,7 @@ class SessionStore:
                               ("compact_count", "INTEGER NOT NULL DEFAULT 0"),
                               ("channel", "TEXT NOT NULL DEFAULT 'web'"),
                               # Token VÀO của lượt gần nhất. Engine gói thuê bao (Claude Code,
-                              # Codex) tự quản mạch hội thoại của chúng, nên Javis không nhìn
+                              # Codex) tự quản mạch hội thoại của chúng, nên Rei không nhìn
                               # thấy thread phình tới đâu - trừ chính con số này. Nó là dấu
                               # hiệu DUY NHẤT để biết khi nào phải bắt đầu mạch mới.
                               ("last_input_tokens", "INTEGER NOT NULL DEFAULT 0"),
@@ -608,7 +608,7 @@ class SessionStore:
                               # TỤC: token vào của engine thuê bao phần lớn đến từ vòng lặp
                               # agentic bên trong nó, không phải từ độ dài mạch. Nếu một lượt
                               # nặng sinh ra bởi vòng lặp chứ không bởi mạch dài, xoay xong
-                              # lượt sau vẫn nặng, và không có mốc này thì Javis xoay mãi -
+                              # lượt sau vẫn nặng, và không có mốc này thì Rei xoay mãi -
                               # phá mạch hội thoại mỗi lượt mà chẳng tiết kiệm được gì.
                               ("thread_rotated_msg", "INTEGER NOT NULL DEFAULT 0"),
                               # Ghim hội thoại lên đầu danh sách. Cuộc dùng đi dùng lại không
@@ -824,7 +824,7 @@ class SessionStore:
                 (session_id, role, stored, now, tc_json, client_msg_id or None),
             )
             # 2026-11-09: a new message from a person brings an archived chat back to the list (like a mail reply).
-            # Javis's own replies and background reports do not: a report into an archived chat stays out of sight.
+            # Rei's own replies and background reports do not: a report into an archived chat stays out of sight.
             conn.execute(
                 "UPDATE sessions SET msg_count = msg_count + 1, updated_at = ?, "
                 "archived = CASE WHEN ? THEN 0 ELSE archived END WHERE id = ?",
@@ -1075,8 +1075,8 @@ class SessionStore:
         """Thay NỘI DUNG tin cuối của phiên nếu nó đúng vai. Trả True khi có thay.
 
         Dùng cho lượt nói: tin người dùng được lưu NGAY khi tới (chữ thô của máy nghe), rồi bộ
-        não giọng diễn giải lại câu đó (JAVIS_NGHE). Bản lưu phải là câu đã diễn giải, vì đó
-        là câu Javis thực sự trả lời, là câu người dùng thấy trong khung chat sau F5, và là câu
+        não giọng diễn giải lại câu đó (REI_NGHE). Bản lưu phải là câu đã diễn giải, vì đó
+        là câu Rei thực sự trả lời, là câu người dùng thấy trong khung chat sau F5, và là câu
         đi vào vòng tự học. Trigger messages_fts_upd cập nhật chỉ mục tìm kiếm theo."""
         def _do(conn):
             row = conn.execute(
@@ -1582,7 +1582,7 @@ class SessionStore:
     def brain_gan_nhat(self) -> str:
         """Brain của cuộc trò chuyện được cập nhật GẦN NHẤT, tức "brain đang mở".
 
-        MCP Hub dùng hàm này khi một client gọi tool mà không mang header `X-Javis-Vault`
+        MCP Hub dùng hàm này khi một client gọi tool mà không mang header `X-Rei-Vault`
         (mọi phiên Codex người dùng tự mở đều như vậy - xem `mcp_hub.resolve_vault`). Đọc từ
         đây thay vì nuôi thêm một file trạng thái riêng: cột `brain` đã được MỌI kênh ghi sẵn
         ở mỗi lượt chat, nên nó luôn đúng mà không ai phải nhớ cập nhật.
@@ -1780,7 +1780,7 @@ class SessionStore:
         p["links"] = [dict(r) for r in self._read(
             "SELECT id, url, label, pinned, added_at FROM project_links "
             "WHERE project_id = ? ORDER BY pinned DESC, added_at DESC, rowid DESC", (project_id,))]
-        # 2026-11-13: what Javis learnt about the project, and the one-line description of each file and link.
+        # 2026-11-13: what Rei learnt about the project, and the one-line description of each file and link.
         described = self.project_asset_notes(project_id)
         for kind, rows, key in (("file", p["files"], "path"), ("link", p["links"], "url")):
             for row in rows:
@@ -1803,7 +1803,7 @@ class SessionStore:
             params.append(_sach_icon(icon))
         if instructions is not None:
             # Cắt NGAY LÚC LƯU, không chỉ lúc dựng prompt. Trần ở tầng prompt một mình thì kho
-            # vẫn phình theo mỗi lần gõ, và người dùng thấy chữ mình lưu được nhưng Javis lặng
+            # vẫn phình theo mỗi lần gõ, và người dùng thấy chữ mình lưu được nhưng Rei lặng
             # lẽ chỉ đọc một phần - kiểu hỏng không ai truy ra.
             sets.append("instructions = ?")
             params.append((instructions or "").strip()[:PROJECT_INSTRUCTIONS_MAX])
@@ -1916,11 +1916,11 @@ class SessionStore:
             "UPDATE project_links SET pinned = ? WHERE id = ? AND project_id = ?",
             (1 if pinned else 0, link_id, project_id))).rowcount)
 
-    # ── what Javis learnt about a project (2026-11-13) ──
+    # ── what Rei learnt about a project (2026-11-13) ──
     #
     # Two kinds of row. A NOTE is one durable line about the project (a fact, a settled decision, a term). An ASSET
     # NOTE says in one line what an attached file or link holds, so the model picks the right document without
-    # opening each one. Both are written by Javis while it works (tool `javis_project`) or by the owner in the
+    # opening each one. Both are written by Rei while it works (tool `rei_project`) or by the owner in the
     # project drawer; the owner's rows are never dropped to make room.
 
     def list_project_notes(self, project_id: str) -> List[Dict[str, Any]]:
@@ -1928,7 +1928,7 @@ class SessionStore:
             "SELECT id, kind, text, source, created_at, updated_at FROM project_notes "
             "WHERE project_id = ? ORDER BY created_at DESC, rowid DESC", (project_id,))]
 
-    def add_project_note(self, project_id: str, text: str, *, kind: str = "fact", source: str = "javis",
+    def add_project_note(self, project_id: str, text: str, *, kind: str = "fact", source: str = "rei",
                          session_id: str = "") -> Dict[str, Any]:
         """Save one note. Returns {"id", "created", "dropped"}; id is "" when nothing could be saved (empty text, or
         the project is full of the owner's own notes). The same note in other words of case or accents is one note:
@@ -1938,7 +1938,7 @@ class SessionStore:
         if not line or not norm:
             return {"id": "", "created": False, "dropped": ""}
         kind = kind if kind in PROJECT_NOTE_KINDS else "fact"
-        source = source if source in PROJECT_NOTE_SOURCES else "javis"
+        source = source if source in PROJECT_NOTE_SOURCES else "rei"
 
         def _do(c):
             old = c.execute("SELECT id FROM project_notes WHERE project_id = ? AND text_norm = ?",
@@ -1949,7 +1949,7 @@ class SessionStore:
             count = c.execute("SELECT COUNT(*) FROM project_notes WHERE project_id = ?", (project_id,)).fetchone()[0]
             if count >= PROJECT_NOTES_CAP:
                 oldest = c.execute(
-                    "SELECT id, text FROM project_notes WHERE project_id = ? AND source = 'javis' "
+                    "SELECT id, text FROM project_notes WHERE project_id = ? AND source = 'rei' "
                     "ORDER BY created_at ASC, rowid ASC LIMIT 1", (project_id,)).fetchone()
                 if not oldest:
                     return {"id": "", "created": False, "dropped": ""}
@@ -1997,7 +1997,7 @@ class SessionStore:
                                     "WHERE project_id = ?", (project_id,))}
 
     def set_project_asset_note(self, project_id: str, kind: str, ref: str, description: str,
-                               source: str = "javis") -> bool:
+                               source: str = "rei") -> bool:
         """Describe one attached file or link in one line; an empty description removes it. False when the project
         has no such file or link: a description of something that is not attached would never be shown."""
         if kind not in ("file", "link"):
@@ -2008,7 +2008,7 @@ class SessionStore:
                                      (project_id, ref)):
             return False
         line = _one_line(description, PROJECT_ASSET_NOTE_MAX)
-        source = source if source in PROJECT_NOTE_SOURCES else "javis"
+        source = source if source in PROJECT_NOTE_SOURCES else "rei"
         if not line:
             self._write(lambda c: c.execute(
                 "DELETE FROM project_asset_notes WHERE project_id = ? AND kind = ? AND ref = ?",
@@ -2106,7 +2106,7 @@ class SessionStore:
                                     "WHERE session_id = ?", (session_id,))}
 
     def set_session_asset_note(self, session_id: str, kind: str, ref: str, description: str,
-                               source: str = "javis") -> bool:
+                               source: str = "rei") -> bool:
         """Twin of `set_project_asset_note` for a chat's attached documents (a team's documents live there)."""
         if kind not in ("file", "link"):
             return False
@@ -2116,7 +2116,7 @@ class SessionStore:
                                      (session_id, ref)):
             return False
         line = _one_line(description, PROJECT_ASSET_NOTE_MAX)
-        source = source if source in PROJECT_NOTE_SOURCES else "javis"
+        source = source if source in PROJECT_NOTE_SOURCES else "rei"
         if not line:
             self._write(lambda c: c.execute(
                 "DELETE FROM session_asset_notes WHERE session_id = ? AND kind = ? AND ref = ?",
@@ -2363,7 +2363,7 @@ class SessionStore:
 
     def name_group_session(self, session_id: str, group_name: str) -> bool:
         """Phiên của bot trong NHÓM mang tên NHÓM (chủ dự án 2026-09-30): cả nhóm dùng chung một mạch, nên tên theo
-        tin đầu ("[Minh Quý] @Javis Vũ hầy") chỉ nói người nhắn đầu tiên và các phiên trong lịch sử Agent nhìn giống
+        tin đầu ("[Minh Quý] @Rei Vũ hầy") chỉ nói người nhắn đầu tiên và các phiên trong lịch sử Agent nhìn giống
         hệt nhau. Chỉ đặt khi phiên chưa có tên (không ghi đè tên chủ tự đặt) và tên nhóm đã biết: nhóm mới có lúc chưa
         có tiêu đề, lượt sau gọi lại là đặt kịp. Trả True nếu vừa đặt."""
         name = " ".join(str(group_name or "").split())[:80]

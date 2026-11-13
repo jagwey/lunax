@@ -72,3 +72,16 @@
 }
 .rei-input { width: 100%; margin: 6px 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--hairline, #ccc); }
 html.rei-focus .notification-badge { display: none !important; }
+.rei-face-hud {
+  position: fixed;
+  left: 14px;
+  bottom: 48px;
+  z-index: 80;
+  font: 12px/1.2 sans-serif;
+  color: #f4f7fb;
+  background: rgba(12, 16, 22, 0.88);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.rei-face-hud.owner { color: #8ee0b0; }
+.rei-face-hud.unknown { color: #e0a106; }

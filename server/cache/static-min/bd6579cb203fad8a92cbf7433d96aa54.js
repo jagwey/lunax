@@ -119,12 +119,12 @@ if(typeof document==="undefined")return;
 function el(){return document.getElementById("bgStrip");}
 
 function sid(){
-try{return(window.JavisSessions&&window.JavisSessions.current())||"";}
+try{return(window.ReiSessions&&window.ReiSessions.current())||"";}
 catch(e){return "";}
 }
 
 function brain(){
-try{return(window.JavisSessions&&window.JavisSessions.brain())||"brain";}
+try{return(window.ReiSessions&&window.ReiSessions.brain())||"brain";}
 catch(e){return "brain";}
 }
 
@@ -179,10 +179,10 @@ var e=el();
 if(!e)return;
 lastData=d;
 
-try{if(window.JavisOrb)window.JavisOrb.setBackground((d&&d.running_count)||0);}catch(err){}
+try{if(window.ReiOrb)window.ReiOrb.setBackground((d&&d.running_count)||0);}catch(err){}
 
 
-try{if(window.JavisOrb&&window.JavisOrb.setVoiceJobs)window.JavisOrb.setVoiceJobs((d&&d.voice_count)||0);}catch(err){}
+try{if(window.ReiOrb&&window.ReiOrb.setVoiceJobs)window.ReiOrb.setVoiceJobs((d&&d.voice_count)||0);}catch(err){}
 var q=quyetDinh(d);
 if(!q.hien){hide();return;}
 
@@ -280,11 +280,11 @@ else start();
 
 
 
-window.addEventListener("javis:i18n",function(){if(lastData)render(lastData);});
+window.addEventListener("rei:i18n",function(){if(lastData)render(lastData);});
 
 
 
-window.JavisBackground={
+window.ReiBackground={
 refresh:refresh,
 reset:function(){hide();refresh();},
 start:start,

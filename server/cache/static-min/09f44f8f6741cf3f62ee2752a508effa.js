@@ -177,7 +177,7 @@ return out;
 
 function hlChung(code,lang){
 var f=null;
-if(typeof window !=="undefined"&&typeof window.JavisHighlight==="function")f=window.JavisHighlight;
+if(typeof window !=="undefined"&&typeof window.ReiHighlight==="function")f=window.ReiHighlight;
 if(!f)return esc(code);
 try{return f(code,lang);}catch(e){return esc(code);}
 }
@@ -260,7 +260,7 @@ return api;
 }
 
 if(typeof window !=="undefined"){
-window.JavisCodeHL={attach:attach,langFromPath:langFromPath,highlight:highlight};
+window.ReiCodeHL={attach:attach,langFromPath:langFromPath,highlight:highlight};
 }
 if(typeof module !=="undefined"&&module.exports){
 module.exports={langFromPath:langFromPath,highlight:highlight};

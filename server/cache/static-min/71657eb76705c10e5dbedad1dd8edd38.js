@@ -27,7 +27,7 @@ return(bien&&bien[ten]!=null)?String(bien[ten]):m;
 }catch(e){return khoa;}
 }
 
-var ASK_RE= /<!--\s*JAVIS_ASK:\s*([\s\S]*?)\s*-->/;
+var ASK_RE= /<!--\s*REI_ASK:\s*([\s\S]*?)\s*-->/;
 var MAX_OPTS=4;
 var MAX_LABEL=40;
 
@@ -128,12 +128,12 @@ var ask=box._ask;
 var opt=ask&&ask.options[+chip.dataset.i];
 if(!opt)return;
 chip.classList.add("jv-ask-picked");
-if(typeof window.JavisSend==="function")window.JavisSend(opt.label);
+if(typeof window.ReiSend==="function")window.ReiSend(opt.label);
 });
 }
 
 if(typeof window !=="undefined"){
-window.JavisAsk={extract:extract,render:render,freezeAll:freezeAll};
+window.ReiAsk={extract:extract,render:render,freezeAll:freezeAll};
 }
 if(typeof module !=="undefined"&&module.exports){
 module.exports={extract:extract,render:render};

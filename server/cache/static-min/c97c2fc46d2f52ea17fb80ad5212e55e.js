@@ -262,7 +262,7 @@ esc(st.linkDraft||"")+ '" placeholder="' + esc(tw("teams.pick.link_ph"))+ '" ari
 }
 
 function face(a,size){
-var A=typeof window !=="undefined"&&window.JavisAvatar;
+var A=typeof window !=="undefined"&&window.ReiAvatar;
 if(A&&A.html&&a&&a.slug){
 return '<span class="tmp-face" aria-hidden="true">' + A.html({slug:a.slug,avatar:a.avatar||undefined},size)+ "</span>";
 }
@@ -401,6 +401,6 @@ DOCS_MAX:DOCS_MAX,docsBusy:docsBusy,hasDoc:hasDoc,addDoc:addDoc,removeDoc:remove
 addLink:addLink,removeLink:removeLink,docPayload:docPayload,docsCount:docsCount,docsHtml:docsHtml,
 docChipsHtml:docChipsHtml,docResultsHtml:docResultsHtml,docsSummaryHtml:docsSummaryHtml,searchRows:searchRows,
 setStrings:function(o){FALLBACK=o||{};}};
-if(typeof window !=="undefined")window.JavisTeamPicker=api;
+if(typeof window !=="undefined")window.ReiTeamPicker=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

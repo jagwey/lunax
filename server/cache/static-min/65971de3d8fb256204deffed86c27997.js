@@ -131,7 +131,7 @@ try{return(window.currentBrainPath&&window.currentBrainPath())||"brain";}
 catch(e){return "brain";}
 }
 function contextFor(target){
-var EC=window.JavisEditorCmds;
+var EC=window.ReiEditorCmds;
 return(EC&&EC.contextFor)?EC.contextFor(target):null;
 }
 
@@ -484,7 +484,7 @@ window.addEventListener("resize",function(){if(hoverImg)hideGrip();});
 
 api.pickFiles=pickFiles;
 api.handleFiles=handleFiles;
-window.JavisNoteImages=api;
+window.ReiNoteImages=api;
 }
 
 if(typeof module !=="undefined"&&module.exports)module.exports=api;

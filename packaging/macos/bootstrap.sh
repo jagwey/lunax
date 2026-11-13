@@ -1,24 +1,24 @@
 #!/bin/bash
 # ============================================================
-# JAVIS OS - first install on a Mac (JAVIS OS.app opens Terminal on this file).
+# REI - first install on a Mac (REI.app opens Terminal on this file).
 #
-#   bash bootstrap.sh            # installs into ~/JavisOS (JAVIS_HOME to change it)
+#   bash bootstrap.sh            # installs into ~/Rei (REI_HOME to change it)
 #
 # Checks and installs what the Mac lacks, WITHOUT Homebrew (most Macs do not have it):
 #   1. Git: Apple's Command Line Tools. macOS shows its own "Install" dialog for them.
 #   2. Python >= 3.10: macOS only ships 3.9, so if none is found, uv (astral.sh) downloads a
 #      standalone Python 3.12 into the home folder. No admin rights, nothing system wide.
-#   3. Clones Javis into ~/JavisOS. A clone, not a copy, because the Update button in the app
+#   3. Clones Rei into ~/Rei. A clone, not a copy, because the Update button in the app
 #      updates with git (server/updater.py).
 #   4. install.sh does the rest: Node (nodejs.org build when there is no brew), the four CLI
-#      brains, the venv, .env, the admin account, the login auto-start, then opens Javis.
+#      brains, the venv, .env, the admin account, the login auto-start, then opens Rei.
 # Running it again is safe: every step that is already done is skipped.
 # ============================================================
 set -u
 
-JAVIS_HOME="${JAVIS_HOME:-$HOME/JavisOS}"
-REPO="${JAVIS_REPO:-https://github.com/blogminhquy/javis-os.git}"
-BRANCH="${JAVIS_BRANCH:-main}"
+REI_HOME="${REI_HOME:-$HOME/Rei}"
+REPO="${REI_REPO:-https://github.com/blogminhquy/rei-os.git}"
+BRANCH="${REI_BRANCH:-main}"
 
 CYAN='\033[0;36m'; GREEN='\033[0;32m'; YELLOW='\033[0;33m'; RED='\033[0;31m'; NC='\033[0m'
 step() { echo ""; echo -e "${CYAN}[$1]${NC} $2"; }
@@ -27,17 +27,17 @@ warn() { echo -e "    ${YELLOW}[!]${NC} $*"; }
 fail() {
   echo -e "    ${RED}[LOI]${NC} $*"
   echo ""
-  echo "Cai dat chua xong. Sua xong thi mo lai JAVIS OS, cac buoc da xong se duoc bo qua."
-  echo "Setup did not finish. Fix the line above, then open JAVIS OS again."
+  echo "Cai dat chua xong. Sua xong thi mo lai REI, cac buoc da xong se duoc bo qua."
+  echo "Setup did not finish. Fix the line above, then open REI again."
   exit 1
 }
 
-export PATH="$HOME/.local/bin:$HOME/.javis/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.rei/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 echo ""
 echo " =========================================="
-echo "  JAVIS OS - kiem tra va cai nhung gi may con thieu"
-echo "  Thu muc cai: $JAVIS_HOME"
+echo "  REI - kiem tra va cai nhung gi may con thieu"
+echo "  Thu muc cai: $REI_HOME"
 echo " =========================================="
 
 # ---------------------------------------------------------------- [A] git
@@ -52,7 +52,7 @@ if ! xcode-select -p >/dev/null 2>&1 || ! git --version >/dev/null 2>&1; then
     sleep 5
   done
 fi
-git --version >/dev/null 2>&1 || fail "Chua co Git. Chay: xcode-select --install, cai xong roi mo lai JAVIS OS."
+git --version >/dev/null 2>&1 || fail "Chua co Git. Chay: xcode-select --install, cai xong roi mo lai REI."
 ok "$(git --version)"
 
 # ---------------------------------------------------------------- [B] python
@@ -66,7 +66,7 @@ have_py() {
   return 1
 }
 if ! have_py; then
-  warn "Chua co Python 3.10+ (macOS chi kem 3.9). Dang tai Python 3.12 rieng cho Javis (uv)..."
+  warn "Chua co Python 3.10+ (macOS chi kem 3.9). Dang tai Python 3.12 rieng cho Rei (uv)..."
   if ! command -v uv >/dev/null 2>&1; then
     curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh >/dev/null 2>&1 || true
   fi
@@ -79,30 +79,30 @@ if ! have_py; then
     fi
   fi
 fi
-have_py || fail "Chua cai duoc Python 3.12. Tai o https://www.python.org/downloads/macos/ roi mo lai JAVIS OS."
+have_py || fail "Chua cai duoc Python 3.12. Tai o https://www.python.org/downloads/macos/ roi mo lai REI."
 for c in python3.12 python3.11 python3.13 python3.10 python3; do
   if command -v "$c" >/dev/null 2>&1 && py_ok "$c"; then ok "$("$c" --version) ($(command -v "$c"))"; break; fi
 done
 
 # ---------------------------------------------------------------- [C] source
-step C "Tai Javis ve may"
-if [ -d "$JAVIS_HOME/.git" ]; then
-  ok "Da co ban Javis o $JAVIS_HOME, giu nguyen (cap nhat bang nut Cap nhat trong app)"
+step C "Tai Rei ve may"
+if [ -d "$REI_HOME/.git" ]; then
+  ok "Da co ban Rei o $REI_HOME, giu nguyen (cap nhat bang nut Cap nhat trong app)"
 else
-  if [ -e "$JAVIS_HOME" ] && [ -n "$(ls -A "$JAVIS_HOME" 2>/dev/null)" ]; then
-    fail "Thu muc $JAVIS_HOME da co file nhung khong phai ban Javis tai bang git. Doi ten no roi mo lai JAVIS OS."
+  if [ -e "$REI_HOME" ] && [ -n "$(ls -A "$REI_HOME" 2>/dev/null)" ]; then
+    fail "Thu muc $REI_HOME da co file nhung khong phai ban Rei tai bang git. Doi ten no roi mo lai REI."
   fi
   # blob:none keeps every commit (the updater merges and rolls back on them) and downloads
   # file contents only when needed.
-  git clone --filter=blob:none --branch "$BRANCH" "$REPO" "$JAVIS_HOME" || fail "Khong tai duoc Javis (kiem tra mang Internet)."
-  ok "Da tai ve $JAVIS_HOME"
+  git clone --filter=blob:none --branch "$BRANCH" "$REPO" "$REI_HOME" || fail "Khong tai duoc Rei (kiem tra mang Internet)."
+  ok "Da tai ve $REI_HOME"
 fi
 
 # ---------------------------------------------------------------- [D] install.sh
 step D "Cai Node, cac bo nao AI, thu vien va tu khoi dong (vai phut)"
-cd "$JAVIS_HOME" || fail "Khong vao duoc $JAVIS_HOME"
+cd "$REI_HOME" || fail "Khong vao duoc $REI_HOME"
 bash ./install.sh || fail "install.sh bao loi, doc cac dong phia tren."
 
 echo ""
-ok "Xong. Lan sau mo Javis bang JAVIS OS trong Launchpad hoac thu muc Applications."
-echo "    Done. Next time, open JAVIS OS from Launchpad or Applications. You can close this window."
+ok "Xong. Lan sau mo Rei bang REI trong Launchpad hoac thu muc Applications."
+echo "    Done. Next time, open REI from Launchpad or Applications. You can close this window."

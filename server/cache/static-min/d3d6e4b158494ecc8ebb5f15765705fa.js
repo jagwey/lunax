@@ -107,19 +107,19 @@ return tot;
 
 async function execute(v){
 if(v.action==="open_page"){
-if(window.JavisNav&&typeof window.JavisNav.go==="function"){window.JavisNav.go(v.target);return{ok:true,detail:""};}
+if(window.ReiNav&&typeof window.ReiNav.go==="function"){window.ReiNav.go(v.target);return{ok:true,detail:""};}
 return{ok:false,detail:tw("ui.err_nav_not_ready")};
 }
 if(v.action==="open_file"){
-if(typeof window.JavisOpenVaultPath==="function"){window.JavisOpenVaultPath(v.target);return{ok:true,detail:""};}
-if(typeof window.JavisEditFile==="function"){window.JavisEditFile(v.target);return{ok:true,detail:""};}
+if(typeof window.ReiOpenVaultPath==="function"){window.ReiOpenVaultPath(v.target);return{ok:true,detail:""};}
+if(typeof window.ReiEditFile==="function"){window.ReiEditFile(v.target);return{ok:true,detail:""};}
 return{ok:false,detail:tw("ui.err_opener_not_ready")};
 }
 if(v.action==="open_task"){
-if(window.JavisNav&&typeof window.JavisNav.go==="function")window.JavisNav.go("tasks");
+if(window.ReiNav&&typeof window.ReiNav.go==="function")window.ReiNav.go("tasks");
 
 for(var i=0;i < 30;i++){
-var nv=window.JavisTasks;
+var nv=window.ReiTasks;
 if(nv&&typeof nv.ready==="function"&&nv.ready()){
 var shown=false;
 try{shown=await nv.show(v.target);}catch(e){}
@@ -130,15 +130,15 @@ await sleep(100);
 return{ok:false,detail:tw("ui.err_kanban_slow")};
 }
 if(v.action==="open_group"){
-if(window.JavisNav&&typeof window.JavisNav.openGroup==="function"){
-return window.JavisNav.openGroup(v.target)
+if(window.ReiNav&&typeof window.ReiNav.openGroup==="function"){
+return window.ReiNav.openGroup(v.target)
 ?{ok:true,detail:""}:{ok:false,detail:tw("ui.err_group_missing")};
 }
 return{ok:false,detail:tw("ui.err_nav_not_ready")};
 }
 if(v.action==="sidebar"){
-if(window.JavisNav&&typeof window.JavisNav.setCollapsed==="function"){
-window.JavisNav.setCollapsed(v.target==="close");
+if(window.ReiNav&&typeof window.ReiNav.setCollapsed==="function"){
+window.ReiNav.setCollapsed(v.target==="close");
 return{ok:true,detail:""};
 }
 return{ok:false,detail:tw("ui.err_nav_not_ready")};
@@ -173,11 +173,11 @@ return{ok:false,detail:tw("ui.err_unsupported")};
 }
 
 function send(obj){
-try{if(typeof window.JavisWsSend==="function")window.JavisWsSend(obj);}catch(e){}
+try{if(typeof window.ReiWsSend==="function")window.ReiWsSend(obj);}catch(e){}
 }
 
 function currentSid(){
-try{return(window.JavisSessions&&window.JavisSessions.current())||"";}catch(e){return "";}
+try{return(window.ReiSessions&&window.ReiSessions.current())||"";}catch(e){return "";}
 }
 
 async function handle(frame){
@@ -191,8 +191,8 @@ if(!v.ok){send({action:"ui_result",id:id,ok:false,detail:v.error});return;}
 var r;
 try{r=await execute(v);}catch(e){r={ok:false,detail:String(e&&e.message||e)};}
 send({action:"ui_result",id:id,ok:!!r.ok,detail:r.detail||""});
-try{if(window.JavisUiActions&&typeof window.JavisUiActions.onDone==="function")window.JavisUiActions.onDone(v,r);}catch(e){}
+try{if(window.ReiUiActions&&typeof window.ReiUiActions.onDone==="function")window.ReiUiActions.onDone(v,r);}catch(e){}
 }
 
-window.JavisUiActions={validate:validate,handle:handle,PAGES:PAGES,GROUPS:GROUPS,onDone:null};
+window.ReiUiActions={validate:validate,handle:handle,PAGES:PAGES,GROUPS:GROUPS,onDone:null};
 })();

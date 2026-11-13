@@ -110,7 +110,7 @@ var cur=active?active.getAttribute("data-page"):ids[0];
 var i=ids.indexOf(cur);
 if(i < 0)i=0;
 var next=ids[(i + dir + ids.length)%ids.length];
-if(window.JavisNav&&window.JavisNav.go)window.JavisNav.go(next);
+if(window.ReiNav&&window.ReiNav.go)window.ReiNav.go(next);
 else{
 var btn=buttons.filter(function(b){return b.getAttribute("data-page")===next;})[0];
 if(btn)btn.click();

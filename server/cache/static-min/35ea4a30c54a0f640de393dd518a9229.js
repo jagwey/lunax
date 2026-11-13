@@ -7,22 +7,22 @@ let cancelledTurn=false;
 
 
 const turns={};
-if(!window.JavisRunning)window.JavisRunning=new Set();
+if(!window.ReiRunning)window.ReiRunning=new Set();
 function newSid(){try{return crypto.randomUUID().replace(/-/g,"");}catch(e){return Date.now().toString(36)+ Math.random().toString(36).slice(2,10);}}
 function setSessionRunning(sid,on){
 if(!sid)return;
-if(on)window.JavisRunning.add(sid);else window.JavisRunning.delete(sid);
-try{if(window.JavisChatSide&&window.JavisChatSide.refresh)window.JavisChatSide.refresh();}catch(e){}
+if(on)window.ReiRunning.add(sid);else window.ReiRunning.delete(sid);
+try{if(window.ReiChatSide&&window.ReiChatSide.refresh)window.ReiChatSide.refresh();}catch(e){}
 emitTurnProgress(sid);
 }
 
 
 
 function emitTurnProgress(sid){
-try{window.dispatchEvent(new CustomEvent("javis:chat-turn",{detail:{sid:sid}}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:chat-turn",{detail:{sid:sid}}));}catch(e){}
 }
 
-window.JavisChatLive={
+window.ReiChatLive={
 turn:function(sid){
 const id=sid||savedSessionId;
 const t=id?turns[id]:null;
@@ -32,12 +32,12 @@ return{sid:id,running:!!t.running,steps:(t.buoc&&t.buoc.so)||0,buoc:t.buoc||null
 };
 
 
-const SESSION_KEY="javis.session.v1";
+const SESSION_KEY="rei.session.v1";
 let convo=[];
 let savedSessionId=null;
 
 
-const UNACKED_KEY="javis.unacked.v1";
+const UNACKED_KEY="rei.unacked.v1";
 let _unacked=[];
 try{const a=JSON.parse(localStorage.getItem(UNACKED_KEY)||"[]");if(Array.isArray(a))_unacked=a;}catch(e){}
 const stopBtn=document.getElementById("stopBtn");
@@ -83,7 +83,7 @@ function stopCurrent(){
 try{ketThucTheoLoi(false);}catch(e){}
 voice.stopSpeaking();
 const sid=savedSessionId;
-try{if(window.JavisLenh)window.JavisLenh.tamDungVi(sid);}catch(e){}
+try{if(window.ReiLenh)window.ReiLenh.tamDungVi(sid);}catch(e){}
 if(sid&&adaptiveCurrent.has(sid))adaptiveCancelled.add(adaptiveCurrent.get(sid));
 
 if(sid&&ws&&ws.readyState===WebSocket.OPEN){
@@ -176,7 +176,7 @@ const orbState=document.getElementById("orbState");
 
 fetch("/config").then(r=> r.json()).then(cfg=>{
 const wn=document.getElementById("workspaceName");
-if(wn)wn.textContent=cfg.workspace_name||"Javis OS";
+if(wn)wn.textContent=cfg.workspace_name||"Rei";
 }).catch(()=>{});
 
 
@@ -187,21 +187,21 @@ orbState.className="orb-state " + state;
 orbState.textContent=label;
 const thinking=state==="thinking";
 _thinkingActive=thinking;
-if(javisGraph)javisGraph.setThinking(thinking);
+if(reiGraph)reiGraph.setThinking(thinking);
 
 
 
 
 
-try{if(window.JavisPet)window.JavisPet.setState(petState||state||"idle");}catch(e){}
-try{if(window.JavisWorkspace)window.JavisWorkspace.onChatState(state||"idle");}catch(e){}
+try{if(window.ReiPet)window.ReiPet.setState(petState||state||"idle");}catch(e){}
+try{if(window.ReiWorkspace)window.ReiWorkspace.onChatState(state||"idle");}catch(e){}
 }
 
 
 
 
-const attention=new window.JavisVoiceAttention.Attention();
-const voice=new JavisVoice({
+const attention=new window.ReiVoiceAttention.Attention();
+const voice=new ReiVoice({
 lang:"vi-VN",
 
 
@@ -273,13 +273,13 @@ onSlow:(cham)=> runActions(turn.setSlow(cham)),
 
 
 
-const turn=new window.JavisVoiceTurn.VoiceTurn({
-minDelay:parseInt(localStorage.getItem("javis.endpoint")||"1200",10)||1200,
+const turn=new window.ReiVoiceTurn.VoiceTurn({
+minDelay:parseInt(localStorage.getItem("rei.endpoint")||"1200",10)||1200,
 });
 let adaptiveCapable=false;
 const adaptiveOutbox=new Map(),adaptiveCurrent=new Map(),adaptiveCancelled=new Set();
 let adaptiveContinuation='';
-const adaptive=window.JavisAdaptiveUI({
+const adaptive=window.ReiAdaptiveUI({
 browserMode:()=>voiceMode!=="live",capable:()=>adaptiveCapable,
 handsFree:()=>handsFree,connected:()=>!!ws&&ws.readyState===WebSocket.OPEN,
 speaking:()=>voice.isSpeaking(),managed:on=>{voice.managedEndpoint=on&&!attention.waiting()&&!adaptive.blocked();},
@@ -323,7 +323,7 @@ const pending=adaptiveOutbox.get(data.utterance_id);
 if(pending){adaptiveOutbox.delete(data.utterance_id);if(pending.retryButton)pending.retryButton.remove();}
 if(data.session_id!==savedSessionId)return;
 if(adaptiveCancelled.has(data.utterance_id)||(adaptiveCurrent.has(data.session_id)&&adaptiveCurrent.get(data.session_id)!==data.utterance_id))return;
-if(data.type==='voice_commit_error'){appendJavisError(data.content);runActions(turn.turnDone());return;}
+if(data.type==='voice_commit_error'){appendReiError(data.content);runActions(turn.turnDone());return;}
 if(data.response_policy==='ack_only'&&!data.answer_requested){
 const el=pending&&pending.element;
 renderVoiceReceipt(el,data);
@@ -341,7 +341,7 @@ let _ngatLoiTai="";
 
 
 
-const cum=new window.JavisVoiceChunker.Chunker();
+const cum=new window.ReiVoiceChunker.Chunker();
 let _cumTimer=null;
 function docCum(chunks,t){
 if(t&&t.imLoa)return;
@@ -389,11 +389,11 @@ veTheoLoi();
 function _chuTheoLoi(s){return s.live?s.text:voice._cleanForTTS(s.text);}
 function veTheoLoi(){
 const s=_theoLoi;if(!s)return;
-const C=window.JavisVoiceChunker;
+const C=window.ReiVoiceChunker;
 const full=_chuTheoLoi(s),tong=C.countWords(full);
 let n;
 if(s.live){
-const p=window.JavisVoiceLive?window.JavisVoiceLive.progress():null;
+const p=window.ReiVoiceLive?window.ReiVoiceLive.progress():null;
 n=(p&&p.total > 0)?Math.round(tong*Math.min(1,p.played / p.total)):Math.max(0,s.shown);
 }else n=voice.visibleWords();
 n=Math.max(s.shown,Math.min(n,tong));
@@ -407,14 +407,14 @@ function ketThucTheoLoi(biNgat){
 const s=_theoLoi;if(!s)return;
 _theoLoi=null;
 const host=s.el.querySelector(".bubble");
-const full=_chuTheoLoi(s),tong=window.JavisVoiceChunker.countWords(full);
+const full=_chuTheoLoi(s),tong=window.ReiVoiceChunker.countWords(full);
 if(biNgat&&s.shown > 0&&s.shown < tong){
-host.innerHTML=escapeHtml(window.JavisVoiceChunker.takeWords(full,s.shown))+ " …";
+host.innerHTML=escapeHtml(window.ReiVoiceChunker.takeWords(full,s.shown))+ " …";
 }else{
 host.innerHTML=markdownToHtml(s.text,undefined,s.el.dataset.anhV);
 }
-if(s.ask)window.JavisAsk.render(s.el,s.ask,true);
-if(s.live&&window.JavisVoiceLive)window.JavisVoiceLive.resetProgress();
+if(s.ask)window.ReiAsk.render(s.el,s.ask,true);
+if(s.live&&window.ReiVoiceLive)window.ReiVoiceLive.resetProgress();
 }
 
 function nhipTheoLoi(){
@@ -423,7 +423,7 @@ veTheoLoi();
 let dangChay,loaIm;
 if(s.live){
 dangChay=s.chuaXong;
-loaIm=!(window.JavisVoiceLive&&window.JavisVoiceLive.isSpeaking());
+loaIm=!(window.ReiVoiceLive&&window.ReiVoiceLive.isSpeaking());
 }else{
 const t=savedSessionId?turns[savedSessionId]:null;
 dangChay=!!(t&&t.running);
@@ -467,7 +467,7 @@ setOrbState(cls,label,cls==="listening"&&turn.state==="user_speaking"?"hearing":
 if(typeof capNhatThanhGoi==="function")capNhatThanhGoi();
 }
 
-function petReact(ten){try{if(window.JavisPet&&window.JavisPet.react)window.JavisPet.react(ten);}catch(e){}}
+function petReact(ten){try{if(window.ReiPet&&window.ReiPet.react)window.ReiPet.react(ten);}catch(e){}}
 
 function runActions(acts){
 (acts||[]).forEach((a)=>{
@@ -550,7 +550,7 @@ _cauChoLuot=[];_cauChoOpts=null;
 clearTimeout(_tinDutMangTimer);_tinDutMangTimer=null;_tinDutMang=[];
 if(voiceMode !=="live")voice.cancelListening();
 }
-var callBar=window.JavisCallBar?window.JavisCallBar.create({
+var callBar=window.ReiCallBar?window.ReiCallBar.create({
 el:document.getElementById("callBar"),
 t:(k,p)=> window.t(k,p),
 onMute:(want)=> datTatMic(want),
@@ -564,7 +564,7 @@ return window.t("call.engine_api",{provider:_TEN_LIVE_API[_callInfo.live_provide
 }
 function capNhatThanhGoi(){
 if(!callBar||!handsFree)return;
-const live=window.JavisVoiceLive;
+const live=window.ReiVoiceLive;
 let st="listening",info="";
 if(_liveSom)st="reconnecting";
 else if(_liveWaitingWake||attention.waiting())st="waiting_wake";
@@ -574,7 +574,7 @@ else if(turn.state==="speaking"||(voiceMode==="live"&&live&&live.isSpeaking()))s
 else if(turn.state==="processing"||_liveToolCount > 0){
 st="working";
 
-if(turn.tool&&turn.tool !=="ask_javis")info=compactToolLabel(turn.tool).label;
+if(turn.tool&&turn.tool !=="ask_rei")info=compactToolLabel(turn.tool).label;
 }
 callBar.setState(st,info);
 }
@@ -584,13 +584,13 @@ function datTatMic(muted){
 _callMuted=!!muted;
 
 voice.muted=_callMuted&&voiceMode !=="live";
-if(voiceMode==="live"){try{window.JavisVoiceLive.setMuted(_callMuted);}catch(e){}}
+if(voiceMode==="live"){try{window.ReiVoiceLive.setMuted(_callMuted);}catch(e){}}
 else if(_callMuted)voice.cancelListening();
 if(callBar)callBar.setMuted(_callMuted);
 }
 function cupMay(){
 tatRanhTay();
-try{if(window.JavisTts)window.JavisTts.set(false);}catch(e){}
+try{if(window.ReiTts)window.ReiTts.set(false);}catch(e){}
 }
 
 
@@ -660,11 +660,11 @@ voice.sttUpload=upload;
 
 voice.sttSession=()=> savedSessionId||"";
 napCaiDatGiong();
-window.JavisVoiceMode={refresh:napCaiDatGiong,get:()=> voiceMode};
+window.ReiVoiceMode={refresh:napCaiDatGiong,get:()=> voiceMode};
 
 
 
-let _liveUserBubble=null,_liveJavisText="",_liveJavisBubble=null,_liveCtxTimer=null;
+let _liveUserBubble=null,_liveReiText="",_liveReiBubble=null,_liveCtxTimer=null;
 let _liveStartSeq=0;
 let _liveWaitingWake=false,_liveBusyUntil=0;
 
@@ -683,7 +683,7 @@ let _liveToolCount=0;
 
 
 
-const liveWake=new JavisVoice({
+const liveWake=new ReiVoice({
 lang:"vi-VN",
 inputOnly:true,
 endpointDelay:text=> doTreChotCauCho(text),
@@ -694,7 +694,7 @@ if(voiceMode==="live"&&attention.wakes(text))noiSom();
 },
 onTranscript:text=>{
 const ok=_liveWaitingWake&&handsFree&&voiceMode==="live"&&attention.wakes(text);
-try{console.debug("[javis] heard while waiting:",JSON.stringify(text),ok?"-> resume":"-> ignore");}catch(e){}
+try{console.debug("[rei] heard while waiting:",JSON.stringify(text),ok?"-> resume":"-> ignore");}catch(e){}
 nhapGiong("");
 if(ok)resumeVoiceFocus(text);
 else huyNoiSom();
@@ -727,7 +727,7 @@ capNhatThanhGoi();
 return false;
 }
 function noiSom(){
-if(_liveSom||!_liveWaitingWake||!handsFree||voiceMode !=="live"||!window.JavisVoiceLive)return;
+if(_liveSom||!_liveWaitingWake||!handsFree||voiceMode !=="live"||!window.ReiVoiceLive)return;
 batLive("",{som:true});
 }
 function huyNoiSom(){
@@ -744,7 +744,7 @@ _liveSom=null;
 clearTimeout(phien.henHuy);
 const released=await liveWake.waitForCaptureEnd();
 if(phien.ticket !==_liveStartSeq||!handsFree)return false;
-if(!released){tatRanhTay();appendJavisError(window.t("app.voice_focus_mic_busy"));return false;}
+if(!released){tatRanhTay();appendReiError(window.t("app.voice_focus_mic_busy"));return false;}
 phien.pendingWake=wakeText;
 const ok=await phien.promise;
 if(phien.ticket !==_liveStartSeq)return false;
@@ -752,7 +752,7 @@ if(!ok){
 if(handsFree)return _cuocGoiDaNoi?noiLaiHong(wakeText,0):chuyenSangCoBan();
 return false;
 }
-if(!(await window.JavisVoiceLive.attachMic()))return false;
+if(!(await window.ReiVoiceLive.attachMic()))return false;
 phien.guiCauDanhThuc();
 return true;
 }
@@ -770,14 +770,14 @@ const ctx=new(window.AudioContext||window.webkitAudioContext)();
 const an=ctx.createAnalyser();
 an.fftSize=1024;
 ctx.createMediaStreamSource(stream).connect(an);
-const buf=new Float32Array(an.fftSize),det=new window.JavisVoiceAttention.SpeechLevel();
+const buf=new Float32Array(an.fftSize),det=new window.ReiVoiceAttention.SpeechLevel();
 const thoiNghe=()=>{clearInterval(timer);stream.getTracks().forEach(t=> t.stop());try{ctx.close();}catch(e){}};
 const timer=setInterval(()=>{
 an.getFloatTimeDomainData(buf);
 let sum=0;
 for(let i=0;i < buf.length;i++)sum +=buf[i]*buf[i];
 if(det.feed(Math.sqrt(sum / buf.length))){
-try{console.debug("[javis] heard while waiting: speech detected (volume meter) -> resume");}catch(e){}
+try{console.debug("[rei] heard while waiting: speech detected (volume meter) -> resume");}catch(e){}
 tatNgheAmLuong();
 resumeVoiceFocus("");
 }
@@ -826,7 +826,7 @@ if(!handsFree)return;
 
 
 const busy=voiceMode==="live"
-?!_liveWaitingWake&&(Date.now()< _liveBusyUntil||_liveToolCount > 0||(window.JavisVoiceLive&&window.JavisVoiceLive.isSpeaking()))
+?!_liveWaitingWake&&(Date.now()< _liveBusyUntil||_liveToolCount > 0||(window.ReiVoiceLive&&window.ReiVoiceLive.isSpeaking()))
 :isProcessing||voice.isSpeaking()||voice.isTranscribing;
 if(busy)attention.keepActive();
 if(attention.waiting()&&voiceMode==="live"&&!_liveWaitingWake){
@@ -845,13 +845,13 @@ updateVoiceFocus();capNhatOrb();
 
 function guiNguCanhLive(){
 try{
-if(!window.JavisVoiceLive||!window.JavisVoiceLive.isOn())return;
-const ctx=window.JavisUiContext?window.JavisUiContext.build({page:nguCanhTrang(),selection:nguCanhChon()}):"";
-window.JavisVoiceLive.sendContext(ctx);
+if(!window.ReiVoiceLive||!window.ReiVoiceLive.isOn())return;
+const ctx=window.ReiUiContext?window.ReiUiContext.build({page:nguCanhTrang(),selection:nguCanhChon()}):"";
+window.ReiVoiceLive.sendContext(ctx);
 }catch(e){}
 }
 async function batLive(wakeText="",{som=false,lanThu=0}={}){
-if(!window.JavisVoiceLive){alert(window.t("app.live_missing"));return false;}
+if(!window.ReiVoiceLive){alert(window.t("app.live_missing"));return false;}
 if(!som&&_liveSom)return noiTiepPhienSom(_liveSom,wakeText);
 const ticket=++_liveStartSeq;
 
@@ -859,7 +859,7 @@ const ticket=++_liveStartSeq;
 if(!som){
 const released=await liveWake.waitForCaptureEnd();
 if(ticket !==_liveStartSeq||!handsFree)return false;
-if(!released){tatRanhTay();appendJavisError(window.t("app.voice_focus_mic_busy"));return false;}
+if(!released){tatRanhTay();appendReiError(window.t("app.voice_focus_mic_busy"));return false;}
 }
 const phien={ticket,pendingWake:wakeText,readySeen:false,promise:null,henHuy:0,doiDuong:false};
 let readySeen=false;
@@ -867,7 +867,7 @@ let readySeen=false;
 phien.guiCauDanhThuc=()=>{
 if(!phien.pendingWake||!phien.readySeen||ticket !==_liveStartSeq)return;
 const text=phien.pendingWake;phien.pendingWake="";
-window.JavisVoiceLive.sendText(text);
+window.ReiVoiceLive.sendText(text);
 if(cuocGoiTrenManHinh()){appendUserMessage(text,[]);recordTurn("user",text,[]);}
 _liveBusyUntil=Date.now()+ 120000;
 };
@@ -878,8 +878,8 @@ capNhatThanhGoi();
 }
 _liveToolCount=0;
 _liveBusyUntil=Date.now()+ 120000;
-_liveJavisText="";_liveJavisBubble=null;
-const startP=window.JavisVoiceLive.start({
+_liveReiText="";_liveReiBubble=null;
+const startP=window.ReiVoiceLive.start({
 deferMic:som,
 sessionId:()=> _callSid||savedSessionId,
 brain:()=> currentBrainPath(),
@@ -890,9 +890,9 @@ clearInterval(_liveCtxTimer);_liveCtxTimer=setInterval(guiNguCanhLive,1500);guiN
 },
 onStopped:()=>{
 clearInterval(_liveCtxTimer);_liveCtxTimer=null;nhapGiong("");
-if(_liveJavisText.trim()&&cuocGoiTrenManHinh())recordTurn("javis",_liveJavisText.trim(),null,null);
+if(_liveReiText.trim()&&cuocGoiTrenManHinh())recordTurn("rei",_liveReiText.trim(),null,null);
 if(_theoLoi&&_theoLoi.live)ketThucTheoLoi(true);
-_liveJavisText="";_liveJavisBubble=null;
+_liveReiText="";_liveReiBubble=null;
 voiceBtn.classList.remove("recording");runActions(turn.micOff());
 },
 onReady:(d)=>{
@@ -905,13 +905,13 @@ if(_liveSom !==phien)phien.guiCauDanhThuc();
 },
 onSpeakStart:()=> runActions(turn.ttsStart()),
 onSpeakEnd:()=>{_liveBusyUntil=0;attention.keepActive();runActions(turn.ttsEnd());},
-onInterrupted:()=>{ketThucTheoLoi(true);attention.keepActive();_liveBusyUntil=Date.now()+ 120000;_liveJavisText="";_liveJavisBubble=null;},
+onInterrupted:()=>{ketThucTheoLoi(true);attention.keepActive();_liveBusyUntil=Date.now()+ 120000;_liveReiText="";_liveReiBubble=null;},
 
 
 onToolResult:(name,text)=>{
 if(!String(text||"").trim()||!cuocGoiTrenManHinh())return;
-appendJavisMessage(text,Date.now(),currentBrainPath());
-recordTurn("javis",text,null,null);
+appendReiMessage(text,Date.now(),currentBrainPath());
+recordTurn("rei",text,null,null);
 },
 onTool:(name,status)=>{
 
@@ -929,18 +929,18 @@ if(final&&text.trim()){nhapGiong("");appendUserMessage(text.trim(),[]);recordTur
 else nhapGiong(text);
 return;
 }
-_liveJavisText +=text;
+_liveReiText +=text;
 if(!trenManHinh)return;
-if(!_liveJavisBubble)_liveJavisBubble=createStreamingBubble();
-_liveJavisBubble.dataset.md=_liveJavisText;
-if(dangTheoLoi())batTheoLoi(_liveJavisBubble,_liveJavisText,null,true);
-else{_liveJavisBubble.querySelector(".bubble").innerHTML=markdownToHtml(_liveJavisText,undefined,_liveJavisBubble.dataset.anhV);scrollBottom();}
+if(!_liveReiBubble)_liveReiBubble=createStreamingBubble();
+_liveReiBubble.dataset.md=_liveReiText;
+if(dangTheoLoi())batTheoLoi(_liveReiBubble,_liveReiText,null,true);
+else{_liveReiBubble.querySelector(".bubble").innerHTML=markdownToHtml(_liveReiText,undefined,_liveReiBubble.dataset.anhV);scrollBottom();}
 },
 onTurnDone:()=>{
 _liveBusyUntil=0;attention.keepActive();
-if(_liveJavisText.trim()&&cuocGoiTrenManHinh())recordTurn("javis",_liveJavisText.trim(),null,null);
-if(_theoLoi&&_theoLoi.live&&_theoLoi.el===_liveJavisBubble)_theoLoi.chuaXong=false;
-_liveJavisText="";_liveJavisBubble=null;
+if(_liveReiText.trim()&&cuocGoiTrenManHinh())recordTurn("rei",_liveReiText.trim(),null,null);
+if(_theoLoi&&_theoLoi.live&&_theoLoi.el===_liveReiBubble)_theoLoi.chuaXong=false;
+_liveReiText="";_liveReiBubble=null;
 runActions(turn.turnDone());
 },
 onError:(msg,code)=>{
@@ -956,7 +956,7 @@ if(readySeen&&ticket===_liveStartSeq&&handsFree){tatLive();doiDuongGoi("");}
 return;
 }
 if(_liveSom===phien)return;
-appendJavisError(String(msg||"").startsWith("mic:")?window.t("app.mic_denied"):(window.t("app.live_error")+ " " + msg));
+appendReiError(String(msg||"").startsWith("mic:")?window.t("app.mic_denied"):(window.t("app.live_error")+ " " + msg));
 runActions(turn.turnDone());
 },
 
@@ -990,10 +990,10 @@ tatRanhTay();
 }
 return ok;
 }
-function tatLive(){_liveStartSeq++;try{if(window.JavisVoiceLive)window.JavisVoiceLive.stop();}catch(e){}}
+function tatLive(){_liveStartSeq++;try{if(window.ReiVoiceLive)window.ReiVoiceLive.stop();}catch(e){}}
 
 
-window.JavisOrb={
+window.ReiOrb={
 setBackground:(n)=> runActions(turn.setBackground(n)),
 setVoiceJobs:(n)=> datSoViecGiong(n),
 };
@@ -1114,7 +1114,7 @@ if(err&&authOverlay&&authOverlay.classList.contains("open"))err.textContent=wind
 }
 
 
-window.addEventListener("javis:unauthorized",()=>{_checkLoginAfterRefusal();});
+window.addEventListener("rei:unauthorized",()=>{_checkLoginAfterRefusal();});
 function _baoDutVeMayChu(){
 if(!_wsDut.length)return;
 const body={ua:navigator.userAgent,down_s:_wsDutTu?(Date.now()- _wsDutTu) / 1000:0,drops:_wsDut};
@@ -1209,7 +1209,7 @@ if(sid !==savedSessionId||!s||s.error||(turns[sid]&&turns[sid].running))return;
 const m=(s.messages||[]).slice(-1)[0];
 if(!m)return;
 const c=convo.length?convo[convo.length - 1]:null;
-const cungVai=!!c&&((m.role==="assistant")===(c.role==="javis"));
+const cungVai=!!c&&((m.role==="assistant")===(c.role==="rei"));
 const chuSv=m.role==="user"?chuNguoiGo(m.content||""):(m.content||"");
 if(!cungVai||_chuanTinSo(chuSv)!==_chuanTinSo(c.text))openStoredSession(sid);
 }catch(e){}
@@ -1225,13 +1225,13 @@ if(_daChao)setTimeout(_dongBoNeuLech,300);
 _baoDutVeMayChu();
 
 
-if(_daChao){try{window.dispatchEvent(new CustomEvent("javis:team-event",{detail:{type:"team_resync"}}));}catch(e){}}
+if(_daChao){try{window.dispatchEvent(new CustomEvent("rei:team-event",{detail:{type:"team_resync"}}));}catch(e){}}
 
-if(_daChao){try{if(window.JavisChatReactions&&savedSessionId)window.JavisChatReactions.refresh(savedSessionId);}catch(e){}}
+if(_daChao){try{if(window.ReiChatReactions&&savedSessionId)window.ReiChatReactions.refresh(savedSessionId);}catch(e){}}
 _daChao=true;
 adaptiveCapable=(data.capabilities||[]).includes("adaptive_voice_v1");
 stopTag=data.stop_tag||null;
-if(window.JavisRunning)window.JavisRunning.clear();
+if(window.ReiRunning)window.ReiRunning.clear();
 Object.keys(turns).forEach(sid=>{if(turns[sid])turns[sid].running=false;});
 _luotDaDung={};
 
@@ -1255,7 +1255,7 @@ if(savedSessionId&&!(turns[savedSessionId]&&turns[savedSessionId].running))hideA
 syncActiveUI();
 notifySessions();
 
-try{if(window.JavisResume)window.JavisResume.fromHello(data.resumes||[],savedSessionId);}catch(e){}
+try{if(window.ReiResume)window.ReiResume.fromHello(data.resumes||[],savedSessionId);}catch(e){}
 runActions(turn.wsUp());
 baoDutMang(false);
 redrawRunningTurn();
@@ -1286,7 +1286,7 @@ if(data.type==="chat_ack"){_onChatAck(data);return;}
 if(data.type==="ui_action"){
 
 
-try{if(window.JavisUiActions)window.JavisUiActions.handle(data);}catch(e){}
+try{if(window.ReiUiActions)window.ReiUiActions.handle(data);}catch(e){}
 return;
 }
 
@@ -1315,7 +1315,7 @@ if(data.type==="turn_saved"||data.type==="chat_reaction"){
 
 
 
-try{if(window.JavisChatReactions)window.JavisChatReactions.onFrame(data,{bubble:t&&t.bubble});}catch(e){}
+try{if(window.ReiChatReactions)window.ReiChatReactions.onFrame(data,{bubble:t&&t.bubble});}catch(e){}
 
 
 try{
@@ -1328,7 +1328,7 @@ if(data.type==="route"){
 
 
 let _dong="";
-try{if(window.JavisModelBar&&window.JavisModelBar.noteRoute)_dong=window.JavisModelBar.noteRoute(sid,data);}catch(e){}
+try{if(window.ReiModelBar&&window.ReiModelBar.noteRoute)_dong=window.ReiModelBar.noteRoute(sid,data);}catch(e){}
 if(isActive&&_dong)ghiDoiDuong(_dong);
 return;
 }
@@ -1351,26 +1351,26 @@ if(data.type==="push"){
 
 const daGoi=goiDenTheoLich(data.content||"");
 if(isActive){
-const el=appendJavisMessage(data.content||"");
-recordTurn("javis",data.content||"",null,null);
+const el=appendReiMessage(data.content||"");
+recordTurn("rei",data.content||"",null,null);
 
 
 if(!daGoi)ringReminder(el,data.content||"");
 
 if(el&&el.classList.contains("msg-nho")){scrollBottom();notifySessions();return;}
 
-if(el&&data.message_id !=null&&window.JavisChatReactions&&window.JavisChatReactions.attach){
-window.JavisChatReactions.attach(el,{sid:data.session_id,mid:data.message_id,sha:data.content_sha||"",
+if(el&&data.message_id !=null&&window.ReiChatReactions&&window.ReiChatReactions.attach){
+window.ReiChatReactions.attach(el,{sid:data.session_id,mid:data.message_id,sha:data.content_sha||"",
 reaction:null,entry:null});
 }
 scrollBottom();
 
 
 
-if(window.JavisResonance)data.content=window.JavisResonance.tach(data.content||"").clean;
+if(window.ReiResonance)data.content=window.ReiResonance.tach(data.content||"").clean;
 if(voice.ttsEnabled){
 
-const _doc=window.JavisViec?window.JavisViec.tach(data.content||"").clean:(data.content||"");
+const _doc=window.ReiViec?window.ReiViec.tach(data.content||"").clean:(data.content||"");
 if(turn.canSpeakNow())voice.enqueueSpeak(_doc,{uncounted:true});
 else turn.defer(_doc);
 }
@@ -1382,7 +1382,7 @@ try{if(el)el.scrollIntoView({block:"nearest"});}catch(e){}
 notifySessions();
 
 
-try{if(window.JavisBackground)window.JavisBackground.refresh();}catch(e){}
+try{if(window.ReiBackground)window.ReiBackground.refresh();}catch(e){}
 return;
 }
 if(data.type==="steer_ack"||data.type==="steer_read"||data.type==="steer_turn"){
@@ -1394,24 +1394,24 @@ return;
 }
 if(data.type==="session_read"){
 
-try{window.dispatchEvent(new CustomEvent("javis:session-read",{detail:data}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:session-read",{detail:data}));}catch(e){}
 return;
 }
 if(data.type==="agent_read"){
 
-try{window.dispatchEvent(new CustomEvent("javis:agent-read",{detail:data}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:agent-read",{detail:data}));}catch(e){}
 return;
 }
 if(data.type==="team_message"||data.type==="team_state"||data.type==="team_replies"||data.type==="team_typing"||
 data.type==="team_read"){
 
 
-try{window.dispatchEvent(new CustomEvent("javis:team-event",{detail:data}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:team-event",{detail:data}));}catch(e){}
 return;
 }
 if(data.type==="resonance_agents"){
 
-try{window.dispatchEvent(new CustomEvent("javis:resonance-agents-changed"));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:resonance-agents-changed"));}catch(e){}
 return;
 }
 if(data.type==="brain_follow"){
@@ -1424,12 +1424,12 @@ if(data.type==="inbox"){
 
 
 try{
-if(window.JavisInbox){
-if(sid&&sid===savedSessionId)window.JavisInbox.docPhien(sid);
-else window.JavisInbox.refresh();
+if(window.ReiInbox){
+if(sid&&sid===savedSessionId)window.ReiInbox.docPhien(sid);
+else window.ReiInbox.refresh();
 }
 }catch(e){}
-try{if(window.JavisStar)window.JavisStar.moment("work");}catch(e){}
+try{if(window.ReiStar)window.ReiStar.moment("work");}catch(e){}
 return;
 }
 if(data.type==="status"){
@@ -1437,20 +1437,20 @@ if(t)t.running=true;
 setSessionRunning(sid,true);
 if(isActive){runActions(turn.turnStart());showActivity(escapeHtml(data.content||""));syncActiveUI();}
 }else if(data.type==="tool_call"){
-if(t&&window.JavisSteps)t.buoc=window.JavisSteps.nhan(t.buoc,data);
+if(t&&window.ReiSteps)t.buoc=window.ReiSteps.nhan(t.buoc,data);
 emitTurnProgress(sid);
 if(isActive){
 runActions(turn.toolCall(data.tool||""));
 veKhoiBuoc(t,true);
 
 
-const _nhan=window.JavisSteps?window.JavisSteps.nhanDong(data):(data.content||"");
+const _nhan=window.ReiSteps?window.ReiSteps.nhanDong(data):(data.content||"");
 
-const _plan=(data.plan&&window.JavisSteps&&window.JavisSteps.planLine)?window.JavisSteps.planLine(t&&t.buoc):"";
+const _plan=(data.plan&&window.ReiSteps&&window.ReiSteps.planLine)?window.ReiSteps.planLine(t&&t.buoc):"";
 showActivity(escapeHtml(_plan||_nhan));
 }
 }else if(data.type==="tool_result"){
-if(t&&window.JavisSteps)t.buoc=window.JavisSteps.nhan(t.buoc,data);
+if(t&&window.ReiSteps)t.buoc=window.ReiSteps.nhan(t.buoc,data);
 emitTurnProgress(sid);
 if(isActive){veKhoiBuoc(t,true);showActivity(Icons.msg("check",window.t("app.act_analyzing"),{cls:"ic-ok"}));}
 }else if(data.type==="stream"){
@@ -1485,12 +1485,12 @@ return;
 }
 
 
-const _gl=window.JavisLenh?window.JavisLenh.tachMucTieu(data.content||""):{clean:data.content||"",goal:null};
-const{clean:askClean,ask}=window.JavisAsk.extract(_gl.clean);
+const _gl=window.ReiLenh?window.ReiLenh.tachMucTieu(data.content||""):{clean:data.content||"",goal:null};
+const{clean:askClean,ask}=window.ReiAsk.extract(_gl.clean);
 try{
-if(window.JavisLenh){
-const _mk=_gl.goal||window.JavisLenh.tachMucTieu((t&&t.text)||"").goal;
-window.JavisLenh.ghiNhan(sid,_mk,!!ask);
+if(window.ReiLenh){
+const _mk=_gl.goal||window.ReiLenh.tachMucTieu((t&&t.text)||"").goal;
+window.ReiLenh.ghiNhan(sid,_mk,!!ask);
 }
 }catch(e){}
 huyVeStream(t);
@@ -1501,13 +1501,13 @@ if(isActive){
 hideActivity();
 veKhoiBuoc(t,false);
 let msgEl=t&&t.bubble;
-if(!msgEl)msgEl=appendJavisMessage(shownText);
+if(!msgEl)msgEl=appendReiMessage(shownText);
 if(t&&t.bubble)msgEl.dataset.md=shownText;
 if(dangTheoLoi()&&t&&finalText&&!t.imLoa){
 batTheoLoi(msgEl,shownText,ask,false);
 }else{
 if(t&&t.bubble)msgEl.querySelector(".bubble").innerHTML=markdownToHtml(shownText,undefined,msgEl.dataset.anhV);
-if(ask)window.JavisAsk.render(msgEl,ask,true);
+if(ask)window.ReiAsk.render(msgEl,ask,true);
 }
 _renderCtxLine(msgEl,data);
 
@@ -1517,22 +1517,22 @@ _renderCtxLine(msgEl,data);
 let _ghi=finalText;
 if(data.background){
 const _v={kind:"voice",status:"giao",title:String(data.background).slice(0,160)};
-if(window.JavisViec)window.JavisViec.ve(msgEl,_v);
-_ghi=finalText + "\n\n<!-- JAVIS_VIEC: " + JSON.stringify(_v)+ " -->";
+if(window.ReiViec)window.ReiViec.ve(msgEl,_v);
+_ghi=finalText + "\n\n<!-- REI_VIEC: " + JSON.stringify(_v)+ " -->";
 }
-if(finalText.trim())recordTurn("javis",_ghi,null,ask,t&&t.buoc);
+if(finalText.trim())recordTurn("rei",_ghi,null,ask,t&&t.buoc);
 
 try{
-if(window.JavisChatReactions)window.JavisChatReactions.expect(sid,msgEl,finalText.trim()?convo[convo.length - 1]:null);
+if(window.ReiChatReactions)window.ReiChatReactions.expect(sid,msgEl,finalText.trim()?convo[convo.length - 1]:null);
 }catch(e){}
 
 
 if(finalText.trim())petReact("xong");
 
 
-try{if(finalText.trim()&&t&&((t.buoc&&t.buoc.so)||0)>=3&&window.JavisStar)window.JavisStar.moment("work");}catch(e){}
+try{if(finalText.trim()&&t&&((t.buoc&&t.buoc.so)||0)>=3&&window.ReiStar)window.ReiStar.moment("work");}catch(e){}
 
-try{if(window.JavisPlanLimit)window.JavisPlanLimit.refresh();}catch(e){}
+try{if(window.ReiPlanLimit)window.ReiPlanLimit.refresh();}catch(e){}
 
 
 if(voice.ttsEnabled&&t&&data.tts !==false){
@@ -1548,30 +1548,30 @@ refreshUsage();
 }else if(data.type==="error"){
 if(t&&data.limit)t.limit=data.limit;
 if(t)t.errored=true;
-try{if(window.JavisLenh)window.JavisLenh.baoLoi(sid);}catch(e){}
+try{if(window.ReiLenh)window.ReiLenh.baoLoi(sid);}catch(e){}
 if(isActive){
 hideActivity();
 veKhoiBuoc(t,false);
-const errEl=appendJavisError(data.content);
+const errEl=appendReiError(data.content);
 runActions(turn.turnDone());
 if(data.limit){
 
 
-recordTurn("javis",data.content||"",null,null);
-try{if(window.JavisResume)window.JavisResume.attach(errEl,sid,data.limit);}catch(e){}
+recordTurn("rei",data.content||"",null,null);
+try{if(window.ReiResume)window.ReiResume.attach(errEl,sid,data.limit);}catch(e){}
 }
 }
 }else if(data.type==="resume"){
 
 
 try{
-if(window.JavisResume&&data.reason==="partial"&&isActive){
-const _dos=chatArea.querySelectorAll(".msg-javis");
+if(window.ReiResume&&data.reason==="partial"&&isActive){
+const _dos=chatArea.querySelectorAll(".msg-rei");
 const _cuoi=(t&&t.bubble)||_dos[_dos.length - 1];
-if(_cuoi)window.JavisResume.attach(_cuoi,sid,{engine:data.engine||""});
+if(_cuoi)window.ReiResume.attach(_cuoi,sid,{engine:data.engine||""});
 }
 }catch(e){}
-try{if(window.JavisResume)window.JavisResume.onFrame(data);}catch(e){}
+try{if(window.ReiResume)window.ReiResume.onFrame(data);}catch(e){}
 }else if(data.type==="reroute"){
 
 
@@ -1587,7 +1587,7 @@ showActivity(escapeHtml(data.content||""));
 }else if(data.type==="wf_event"){
 
 
-try{if(window.JavisWorkspace)window.JavisWorkspace.onWfEvent(data);}catch(e){}
+try{if(window.ReiWorkspace)window.ReiWorkspace.onWfEvent(data);}catch(e){}
 }else if(data.type==="user_text"){
 if(data.voice_turn_id&&(!t||String(t.id)!==String(data.voice_turn_id)))return;
 
@@ -1603,7 +1603,7 @@ if(data.bo_qua){
 if(isActive&&goTinNguoiDungCuoi(data.raw||""))ghiChuThoang(window.t("app.tap_am_bo_qua"));
 }else if(isActive)capNhatTinNguoiDung(data.text||"",data.raw||"");
 }else if(data.type==="system"){
-if(isActive)appendJavisMessage(data.content);
+if(isActive)appendReiMessage(data.content);
 }else if(data.type==="turn_done"){
 
 
@@ -1613,10 +1613,10 @@ if(_idDung !=null){
 delete _luotDaDung[sid];
 if(t&&t.id&&t.id !==_idDung)return;
 }
-try{if(window.JavisResume)window.JavisResume.turnDone(sid);}catch(e){}
+try{if(window.ReiResume)window.ReiResume.turnDone(sid);}catch(e){}
 
 
-try{if(window.JavisWorkspace)window.JavisWorkspace.onTurnDone(sid);}catch(e){}
+try{if(window.ReiWorkspace)window.ReiWorkspace.onTurnDone(sid);}catch(e){}
 if(t)t.running=false;
 setSessionRunning(sid,false);
 
@@ -1625,23 +1625,23 @@ setSessionRunning(sid,false);
 
 if(isActive){hideActivity();veKhoiBuoc(t,false);syncActiveUI();runActions(turn.turnDone());cum.reset();}
 
-try{if(window.JavisChatReactions)window.JavisChatReactions.turnDone(sid);}catch(e){}
+try{if(window.ReiChatReactions)window.ReiChatReactions.turnDone(sid);}catch(e){}
 if(sid)delete turns[sid];
 if(isActive&&_tinChoLuot)guiTinCho();
 if(isActive)guiCauChoLuot();
 
 
-try{if(window.JavisFetchGop&&window.JavisFetchGop.forget)window.JavisFetchGop.forget();}catch(e){}
+try{if(window.ReiFetchGop&&window.ReiFetchGop.forget)window.ReiFetchGop.forget();}catch(e){}
 notifySessions();
 
 
-try{if(window.JavisBackground)window.JavisBackground.refresh();}catch(e){}
+try{if(window.ReiBackground)window.ReiBackground.refresh();}catch(e){}
 
 
-try{if(window.JavisLenh)window.JavisLenh.hetLuot(sid);}catch(e){}
+try{if(window.ReiLenh)window.ReiLenh.hetLuot(sid);}catch(e){}
 
 try{
-if(isActive&&chatSuggest&&!handsFreeActive()&&convo.length&&convo[convo.length - 1].role==="javis"){
+if(isActive&&chatSuggest&&!handsFreeActive()&&convo.length&&convo[convo.length - 1].role==="rei"){
 const _want=sid;
 chatSuggest.request(convo.slice(-6).map(m=>({role:m.role==="user"?"user":"assistant",text:m.text})))
 .then(()=>{if(savedSessionId !==_want)dropSuggest();});
@@ -1891,7 +1891,7 @@ const _gocCongSu={};
 
 
 function sendMessage(text,opts){
-if(window.JavisWorkspace&&!window.JavisWorkspace.canSend())return;
+if(window.ReiWorkspace&&!window.ReiWorkspace.canSend())return;
 try{dropSuggest();}catch(e){}
 let msg=(text||chatInput.value).trim();
 
@@ -1899,22 +1899,22 @@ let msg=(text||chatInput.value).trim();
 
 
 const _slash=(opts&&opts.prefix)?{type:"prefix",prefix:opts.prefix,message:msg}
-:(window.JavisSlash&&msg)?window.JavisSlash.route(msg):{type:"passthrough"};
+:(window.ReiSlash&&msg)?window.ReiSlash.route(msg):{type:"passthrough"};
 if(_slash.type==="system"){
 
 
 chatInput.value="";chatInput.style.height="auto";
-if(window.JavisLenh)window.JavisLenh.chay(_slash.cmd,_slash.arg);
+if(window.ReiLenh)window.ReiLenh.chay(_slash.cmd,_slash.arg);
 return;
 }
 if(_slash.type==="agent"||_slash.type==="workflow"){
-if(!window.JavisWorkspace)return;
+if(!window.ReiWorkspace)return;
 
 
 
 
 const goc=savedSessionId;
-window.JavisWorkspace.openCommand(_slash.type,_slash.slug).then(function(opened){
+window.ReiWorkspace.openCommand(_slash.type,_slash.slug).then(function(opened){
 if(!opened)return;
 if(goc&&savedSessionId&&savedSessionId !==goc)_gocCongSu[savedSessionId]=goc;
 chatInput.value=_slash.message||"";
@@ -1961,8 +1961,8 @@ const atts=pendingAttachments.filter(a=> a.path);
 if(!msg&&atts.length===0)return;
 
 
-if(_quote&&window.JavisQuote&&_slash.type==="passthrough"&&!(opts&&opts.adaptive)){
-msg=window.JavisQuote.ghep(_quote.text,msg);
+if(_quote&&window.ReiQuote&&_slash.type==="passthrough"&&!(opts&&opts.adaptive)){
+msg=window.ReiQuote.ghep(_quote.text,msg);
 _quote=null;
 renderChips();
 }
@@ -1970,17 +1970,17 @@ if(!savedSessionId){
 savedSessionId=newSid();
 
 
-try{if(window.JavisProjects)window.JavisProjects.claim(savedSessionId);}catch(e){}
+try{if(window.ReiProjects)window.ReiProjects.claim(savedSessionId);}catch(e){}
 
-try{if(window.JavisModelBar)window.JavisModelBar.claimPending(savedSessionId);}catch(e){}
+try{if(window.ReiModelBar)window.ReiModelBar.claimPending(savedSessionId);}catch(e){}
 
-try{if(window.JavisPinnedFolder)_pinWait=window.JavisPinnedFolder.claimPending(savedSessionId);}catch(e){}
+try{if(window.ReiPinnedFolder)_pinWait=window.ReiPinnedFolder.claimPending(savedSessionId);}catch(e){}
 
 
 try{
-if(window.JavisGithubRepos){
+if(window.ReiGithubRepos){
 const _sidNew=savedSessionId;
-_pinWait=(_pinWait||Promise.resolve()).then(()=> window.JavisGithubRepos.claimPending(_sidNew),()=> window.JavisGithubRepos.claimPending(_sidNew));
+_pinWait=(_pinWait||Promise.resolve()).then(()=> window.ReiGithubRepos.claimPending(_sidNew),()=> window.ReiGithubRepos.claimPending(_sidNew));
 }
 }catch(e){}
 }
@@ -1994,7 +1994,7 @@ if((turns[sid]&&turns[sid].running)||(opts&&opts.adaptive&&_luotDaDung[sid]!=nul
 
 
 
-if(window.JavisLenh&&window.JavisLenh.dangCoMucTieu()&&!(_tuGiong||handsFree)){
+if(window.ReiLenh&&window.ReiLenh.dangCoMucTieu()&&!(_tuGiong||handsFree)){
 chatInput.value="";chatInput.style.height="auto";
 stopCurrent();
 datTinCho(msg,opts);
@@ -2024,11 +2024,11 @@ voice.resetSpokenWords();
 nhapGiong("");
 
 
-if(voiceMode==="live"&&!atts.length&&window.JavisVoiceLive&&window.JavisVoiceLive.isOn()){
+if(voiceMode==="live"&&!atts.length&&window.ReiVoiceLive&&window.ReiVoiceLive.isOn()){
 chatInput.value="";chatInput.style.height="auto";
 appendUserMessage(msg,[]);
 recordTurn("user",msg,[]);
-window.JavisVoiceLive.sendText(msg);
+window.ReiVoiceLive.sendText(msg);
 return;
 }
 
@@ -2036,9 +2036,9 @@ return;
 
 
 if(voiceMode==="live"&&atts.length&&_slash.type==="passthrough"
-&&window.JavisVoiceLive&&window.JavisVoiceLive.isOn()&&window.JavisVoiceLive.ask){
+&&window.ReiVoiceLive&&window.ReiVoiceLive.isOn()&&window.ReiVoiceLive.ask){
 const liveMsg=boiNguCanh(tinDocFile(atts,msg),true);
-if(window.JavisVoiceLive.ask(liveMsg,msg,atts.map(a=> a.name))){
+if(window.ReiVoiceLive.ask(liveMsg,msg,atts.map(a=> a.name))){
 chatInput.value="";chatInput.style.height="auto";
 appendUserMessage(msg,atts);
 recordTurn("user",msg,atts.map(a=>({name:a.name,kind:a.kind,url:a.url||""})));
@@ -2046,17 +2046,17 @@ clearAttachments();
 return;
 }
 }
-window.JavisAsk.freezeAll();
+window.ReiAsk.freezeAll();
 
-const _goalRound=(_slash.type==="prefix"&&window.JavisLenh&&window.JavisLenh.docVong)
-?window.JavisLenh.docVong(_slash.prefix):null;
+const _goalRound=(_slash.type==="prefix"&&window.ReiLenh&&window.ReiLenh.docVong)
+?window.ReiLenh.docVong(_slash.prefix):null;
 const userElement=_goalRound?appendGoalRound(_goalRound,true):appendUserMessage(msg,atts);
 
 
 try{
-if(window.JavisLenh){
-if(_slash.type==="prefix")window.JavisLenh.daGui(sid,opts);
-else window.JavisLenh.chenNgang(sid);
+if(window.ReiLenh){
+if(_slash.type==="prefix")window.ReiLenh.daGui(sid,opts);
+else window.ReiLenh.chenNgang(sid);
 }
 }catch(e){}
 
@@ -2099,7 +2099,7 @@ runActions(turn.turnStart());
 showActivity(window.t("app.act_thinking"));
 syncActiveUI();
 
-try{if(window.JavisModelBar)window.JavisModelBar.noteStamped(sid);}catch(e){}
+try{if(window.ReiModelBar)window.ReiModelBar.noteStamped(sid);}catch(e){}
 
 
 
@@ -2158,14 +2158,14 @@ return than
 
 function boiNguCanh(outMsg,voice){
 try{
-const ctxUi=window.JavisUiContext?window.JavisUiContext.build({
+const ctxUi=window.ReiUiContext?window.ReiUiContext.build({
 page:nguCanhTrang(),selection:nguCanhChon(),interruptedAt:_ngatLoiTai,voice:voice,
 }):"";
 if(ctxUi)outMsg=`${ctxUi}\n\n${outMsg}`;
 }catch(e){}
 _ngatLoiTai="";
 if(pinnedNote){
-outMsg=`[FILE ĐANG MỞ trong trình sửa của Javis: ${pinnedNote.abs}\n`
+outMsg=`[FILE ĐANG MỞ trong trình sửa của Rei: ${pinnedNote.abs}\n`
 + `Đây là file người dùng ĐANG LÀM VIỆC TRÊN ĐÓ - coi như đầu vào của cuộc trò chuyện này. `
 + `Đọc nó trước khi trả lời. Khi được yêu cầu sửa/viết thêm/dọn lại mà không nói rõ file nào `
 + `thì ghi thẳng vào chính file này.]\n\n${outMsg}`;
@@ -2187,11 +2187,11 @@ return String(sel.toString()||"").trim();
 }catch(e){return "";}
 }
 
-window.JavisSend=sendMessage;
+window.ReiSend=sendMessage;
 
 
 
-window.JavisChatApi={
+window.ReiChatApi={
 note:appendLenhReply,
 sid:()=> savedSessionId,
 brain:()=> currentBrainPath(),
@@ -2201,7 +2201,7 @@ dangChay:(sid)=> !!(sid&&turns[sid]&&turns[sid].running),
 sach:chuNguoiGo,
 };
 
-window.JavisWsSend=function(obj){
+window.ReiWsSend=function(obj){
 if(!ws||ws.readyState !==WebSocket.OPEN)return false;
 try{ws.send(JSON.stringify(obj));return true;}catch(e){return false;}
 };
@@ -2287,7 +2287,7 @@ function recordTurn(role,text,atts,ask,buoc){
 convo.push({role,text:text||"",atts:atts||[],ask:ask||null,ts:Date.now(),
 
 
-buoc:(buoc&&window.JavisSteps&&window.JavisSteps.tomTat(buoc).hien)
+buoc:(buoc&&window.ReiSteps&&window.ReiSteps.tomTat(buoc).hien)
 ?buoc:undefined});
 if(convo.length > 200)convo=convo.slice(-200);
 persistSession();
@@ -2309,33 +2309,33 @@ _dangDungLoat=true;
 try{convo.forEach((t,i)=>{
 
 if(t.role==="user"){
-if(t.goalRound&&window.JavisLenh&&window.JavisLenh.vongHtml){appendGoalRound(t.goalRound,false);return;}
+if(t.goalRound&&window.ReiLenh&&window.ReiLenh.vongHtml){appendGoalRound(t.goalRound,false);return;}
 appendUserMessage(t.text,t.atts||[],t.ts||0);return;
 }
 
 
-if(t.buoc&&window.JavisSteps&&window.JavisSteps.tomTat(t.buoc).hien)
-chatAppend(window.JavisSteps.ve(null,t.buoc,false));
-const el=appendJavisMessage(t.text,t.ts||0,t.brain||s.brain);
+if(t.buoc&&window.ReiSteps&&window.ReiSteps.tomTat(t.buoc).hien)
+chatAppend(window.ReiSteps.ve(null,t.buoc,false));
+const el=appendReiMessage(t.text,t.ts||0,t.brain||s.brain);
 _traLoi.push({el,entry:t});
 
 try{
-if(t.mid !=null&&window.JavisChatReactions&&!el.classList.contains("msg-nho"))window.JavisChatReactions.attach(el,{sid:savedSessionId,mid:t.mid,
+if(t.mid !=null&&window.ReiChatReactions&&!el.classList.contains("msg-nho"))window.ReiChatReactions.attach(el,{sid:savedSessionId,mid:t.mid,
 sha:t.sha||"",brain:t.brain||s.brain,reaction:t.reaction||null,entry:t});
 }catch(e){}
 if(t.pinned&&t.mid !=null)datGhim(el,true);
 
-if(t.ask)window.JavisAsk.render(el,t.ask,i===convo.length - 1);
+if(t.ask)window.ReiAsk.render(el,t.ask,i===convo.length - 1);
 });}finally{_dangDungLoat=false;}
 
-try{if(window.JavisChatReactions&&savedSessionId)window.JavisChatReactions.refresh(savedSessionId,_traLoi);}catch(e){}
+try{if(window.ReiChatReactions&&savedSessionId)window.ReiChatReactions.refresh(savedSessionId,_traLoi);}catch(e){}
 if(convo.length){scrollBottom(true);ghimDay(sessionOpenSeq);}
 
 
 _tinCu=(s.tinCu&&savedSessionId)?{...s.tinCu,sid:savedSessionId,dangTai:false}:null;
 datMoiTinCu();
 
-try{if(window.JavisResume&&savedSessionId)window.JavisResume.renderFor(savedSessionId);}catch(e){}
+try{if(window.ReiResume&&savedSessionId)window.ReiResume.renderFor(savedSessionId);}catch(e){}
 notifySessions();
 syncActiveUI();
 }
@@ -2361,7 +2361,7 @@ if(m.role==="user"){
 
 
 const _sach=chuNguoiGo(m.content||"");
-const _vongCu=window.JavisLenh&&window.JavisLenh.docVong?window.JavisLenh.docVong(m.content||""):null;
+const _vongCu=window.ReiLenh&&window.ReiLenh.docVong?window.ReiLenh.docVong(m.content||""):null;
 if(_vongCu){appendGoalRound(_vongCu,false);return{role:"user",text:_sach,atts:[],ts,goalRound:_vongCu};}
 const _atts=docDinhKem(m.content||"");
 
@@ -2373,13 +2373,13 @@ return{role:"user",text:_sach,atts:_atts,ts,voice_metadata:m.voice_metadata};
 
 
 if(m.role==="assistant"){
-const el=appendJavisMessage(m.content||"",ts,brainCua);
+const el=appendReiMessage(m.content||"",ts,brainCua);
 
-const entry={role:"javis",text:m.content||"",atts:[],ts,brain:brainCua,
+const entry={role:"rei",text:m.content||"",atts:[],ts,brain:brainCua,
 mid:m.id,sha:m.content_sha||"",reaction:m.reaction||null};
 entry.pinned=!!m.pinned;
 try{
-if(window.JavisChatReactions&&!el.classList.contains("msg-nho"))window.JavisChatReactions.attach(el,{sid:sidCua,mid:m.id,sha:m.content_sha||"",
+if(window.ReiChatReactions&&!el.classList.contains("msg-nho"))window.ReiChatReactions.attach(el,{sid:sidCua,mid:m.id,sha:m.content_sha||"",
 brain:brainCua,reaction:m.reaction||null,entry});
 }catch(e){}
 if(m.pinned)datGhim(el,true);
@@ -2508,7 +2508,7 @@ let _phienMoLuc=null;
 
 let _keptChatsLoading=null;
 try{
-if(window.JavisChatCache)_keptChatsLoading=window.JavisChatCache.all().then((ds)=>{
+if(window.ReiChatCache)_keptChatsLoading=window.ReiChatCache.all().then((ds)=>{
 for(let i=Math.min(ds.length,_PHIEN_CACHE_MAX)- 1;i >=0;i--){
 if(!_phienCache.has(ds[i].id))_phienCache.set(ds[i].id,{sess:ds[i].sess,at:ds[i].at});
 }
@@ -2523,7 +2523,7 @@ const at=Date.now();
 _phienCache.delete(id);
 _phienCache.set(id,{sess,at});
 while(_phienCache.size > _PHIEN_CACHE_MAX)_phienCache.delete(_phienCache.keys().next().value);
-try{if(window.JavisChatCache)window.JavisChatCache.put(id,sess,at);}catch(e){}
+try{if(window.ReiChatCache)window.ReiChatCache.put(id,sess,at);}catch(e){}
 }
 function _docCachePhien(id){
 const e=_phienCache.get(id);
@@ -2606,7 +2606,7 @@ return;
 }
 
 
-try{if(window.JavisFetchGop&&window.JavisFetchGop.visit)window.JavisFetchGop.visit("chat",{sid:id});}catch(e){}
+try{if(window.ReiFetchGop&&window.ReiFetchGop.visit)window.ReiFetchGop.visit("chat",{sid:id});}catch(e){}
 
 let daCo=_docCachePhien(id);
 const fresh=_taiPhien(id);
@@ -2653,7 +2653,7 @@ datMoiTinCu();
 
 if(sess.brain_ui&&sess.brain_ui !==graphSource.value)veNhanBrain(sess.brain_name||"",sess.brain_ui);
 savedSessionId=id;
-try{if(window.JavisInbox)window.JavisInbox.docPhien(id);}catch(e){}
+try{if(window.ReiInbox)window.ReiInbox.docPhien(id);}catch(e){}
 
 const t=turns[id];
 if(t&&t.running){
@@ -2673,7 +2673,7 @@ runActions(turn.turnStart());
 runActions(turn.turnDone());
 }
 
-try{if(window.JavisResume)window.JavisResume.renderFor(id);}catch(e){}
+try{if(window.ReiResume)window.ReiResume.renderFor(id);}catch(e){}
 persistSession();
 _phienMoLuc={id,len:convo.length};
 scrollBottom(true);
@@ -2683,7 +2683,7 @@ if(capNhat)return;
 notifySessions("open");
 
 
-try{if(window.JavisBackground)window.JavisBackground.reset();}catch(e){}
+try{if(window.ReiBackground)window.ReiBackground.reset();}catch(e){}
 }catch(e){}
 }
 
@@ -2702,7 +2702,7 @@ savedSessionId=null;
 persistSession();
 notifySessions();
 syncActiveUI();
-try{if(window.JavisBackground)window.JavisBackground.reset();}catch(e){}
+try{if(window.ReiBackground)window.ReiBackground.reset();}catch(e){}
 }
 
 
@@ -2726,7 +2726,7 @@ sessionOpenSeq++;
 resetChatView();
 try{chatInput.focus();}catch(e){}
 }
-window.JavisSessions={open:openStoredSession,new:newChat,blank:blankChat,brain:()=> currentBrainPath(),
+window.ReiSessions={open:openStoredSession,new:newChat,blank:blankChat,brain:()=> currentBrainPath(),
 current:()=> savedSessionId,prefetch:prefetchSession,prefetchMany:prefetchMany};
 
 
@@ -2734,8 +2734,8 @@ current:()=> savedSessionId,prefetch:prefetchSession,prefetchMany:prefetchMany};
 function notifySessions(reason){
 try{
 const ev=typeof CustomEvent==="function"
-?new CustomEvent("javis:sessions-changed",{detail:{reason:reason||""}})
-:new Event("javis:sessions-changed");
+?new CustomEvent("rei:sessions-changed",{detail:{reason:reason||""}})
+:new Event("rei:sessions-changed");
 window.dispatchEvent(ev);
 }catch(e){}
 }
@@ -2743,7 +2743,7 @@ window.dispatchEvent(ev);
 
 
 function actsHtml(role,ts,canResend){
-return window.JavisActs?window.JavisActs.actsHtml(role,ts,canResend):"";
+return window.ReiActs?window.ReiActs.actsHtml(role,ts,canResend):"";
 }
 
 
@@ -2760,7 +2760,7 @@ return el?(el.dataset.text||""):"";
 
 
 
-const _KHOI_NGU_CANH=["[FILE ĐANG MỞ trong trình sửa của Javis:","[File đính kèm","[NGỮ CẢNH GIAO DIỆN:","[SKILL: ","[CHẾ ĐỘ KẾ HOẠCH:","[MỤC TIÊU:","[GỬI QUA JAVIS GATE:"];
+const _KHOI_NGU_CANH=["[FILE ĐANG MỞ trong trình sửa của Rei:","[File đính kèm","[NGỮ CẢNH GIAO DIỆN:","[SKILL: ","[CHẾ ĐỘ KẾ HOẠCH:","[MỤC TIÊU:","[GỬI QUA REI GATE:"];
 
 
 
@@ -2828,7 +2828,7 @@ s=t.slice(i + 3);
 }
 return out;
 }
-window.JavisChuNguoiGo=chuNguoiGo;
+window.ReiChuNguoiGo=chuNguoiGo;
 
 
 
@@ -2890,10 +2890,10 @@ div.className="msg msg-user";
 div.dataset.text=text||"";
 const attHtml=attachHtml(attachments);
 
-const isLong=window.JavisActs.isLongText(text);
+const isLong=window.ReiActs.isLongText(text);
 const textHtml=text
-?`<div class="utext${isLong?" clamped":""}">${window.JavisQuote?window.JavisQuote.utextHtml(text,escapeHtml):escapeHtml(text)}</div>` +
-(isLong?window.JavisActs.clampButtonHtml(false):"")
+?`<div class="utext${isLong?" clamped":""}">${window.ReiQuote?window.ReiQuote.utextHtml(text,escapeHtml):escapeHtml(text)}</div>` +
+(isLong?window.ReiActs.clampButtonHtml(false):"")
 :"";
 const nhanNguon=nguon?`<div class="msg-via">${escapeHtml(window.t("chat.via_gate",{src:nguon}))}</div>`:"";
 div.innerHTML=`${nhanNguon}<div class="bubble">${textHtml}${attHtml}</div>` +
@@ -2954,10 +2954,10 @@ scrollBottom();
 function appendGoalRound(round,live){
 const div=document.createElement("div");
 div.className="msg msg-goal-round";
-const active=!!(live&&window.JavisLenh&&window.JavisLenh.dangCoMucTieu());
-div.innerHTML=window.JavisLenh.vongHtml(round,active);
+const active=!!(live&&window.ReiLenh&&window.ReiLenh.dangCoMucTieu());
+div.innerHTML=window.ReiLenh.vongHtml(round,active);
 const btn=div.querySelector(".goal-round-stop");
-if(btn)btn.addEventListener("click",()=>{if(window.JavisLenh)window.JavisLenh.dungMucTieu();});
+if(btn)btn.addEventListener("click",()=>{if(window.ReiLenh)window.ReiLenh.dungMucTieu();});
 chatAppend(div);scrollBottom(true);
 return div;
 }
@@ -2967,7 +2967,7 @@ return div;
 
 
 function ringReminder(el,raw){
-if(!el||!/JAVIS_VIEC:[^>]*"kind":\s*"reminder"/.test(raw))return;
+if(!el||!/REI_VIEC:[^>]*"kind":\s*"reminder"/.test(raw))return;
 const a=el.querySelector("audio.jv-audio");
 if(!a)return;
 try{const p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
@@ -2977,7 +2977,7 @@ try{const p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
 let _goiDenMoDau="";
 function layMoDauGoiDen(){const s=_goiDenMoDau;_goiDenMoDau="";return s;}
 function goiDenTheoLich(raw){
-const IC=window.JavisIncomingCall;
+const IC=window.ReiIncomingCall;
 const c=IC?IC.parse(raw):null;
 if(!c||handsFree)return false;
 IC.show({title:c.title,t:window.t,onAnswer:()=>{
@@ -2988,30 +2988,30 @@ else{voiceBtn.click();if(handsFree)sendMessage(moDau);}
 }});
 return true;
 }
-function appendJavisMessage(text,ts,brain){
+function appendReiMessage(text,ts,brain){
 
 
-const tv=window.JavisViec?window.JavisViec.tach(text):{clean:text,viec:null};
+const tv=window.ReiViec?window.ReiViec.tach(text):{clean:text,viec:null};
 
-const tr=window.JavisResonance?window.JavisResonance.tach(tv.clean):{clean:tv.clean,cards:[]};
+const tr=window.ReiResonance?window.ReiResonance.tach(tv.clean):{clean:tv.clean,cards:[]};
 tv.clean=tr.clean;
 
-const tn=window.JavisNho?window.JavisNho.tach(tv.clean):{clean:tv.clean,nho:null};
+const tn=window.ReiNho?window.ReiNho.tach(tv.clean):{clean:tv.clean,nho:null};
 tv.clean=tn.clean;
 
-const td=window.JavisDoi?window.JavisDoi.tach(tv.clean):{clean:tv.clean,doi:null};
+const td=window.ReiDoi?window.ReiDoi.tach(tv.clean):{clean:tv.clean,doi:null};
 tv.clean=td.clean;
 const div=document.createElement("div");
-div.className="msg msg-javis";
+div.className="msg msg-rei";
 
 
 div.dataset.anhV=String(ts===undefined?Date.now():(ts||""));
 div.innerHTML=`<div class="bubble">${markdownToHtml(tv.clean,brain,div.dataset.anhV)}</div>` +
-actsHtml("javis",ts===undefined?Date.now():ts,!!lastUserText().trim());
-if(tv.viec)window.JavisViec.ve(div,tv.viec);
-for(const c of tr.cards)window.JavisResonance.ve(div,c);
-if(tn.nho)window.JavisNho.ve(div,tn.nho);
-if(td.doi)window.JavisDoi.ve(div,td.doi);
+actsHtml("rei",ts===undefined?Date.now():ts,!!lastUserText().trim());
+if(tv.viec)window.ReiViec.ve(div,tv.viec);
+for(const c of tr.cards)window.ReiResonance.ve(div,c);
+if(tn.nho)window.ReiNho.ve(div,tn.nho);
+if(td.doi)window.ReiDoi.ve(div,td.doi);
 div.dataset.md=tv.clean||"";
 chatAppend(div);scrollBottom();
 return div;
@@ -3021,8 +3021,8 @@ return div;
 
 
 
-function appendJavisError(text){
-const div=appendJavisMessage(text);
+function appendReiError(text){
+const div=appendReiMessage(text);
 const bubble=div.querySelector(".bubble");
 if(bubble)bubble.insertAdjacentHTML("afterbegin",ic("triangle-alert",{cls:"ic-warn"})+ " ");
 return div;
@@ -3032,7 +3032,7 @@ return div;
 
 function appendLenhReply(md){
 const div=document.createElement("div");
-div.className="msg msg-javis msg-lenh";
+div.className="msg msg-rei msg-lenh";
 div.innerHTML=`<div class="bubble">${markdownToHtml(String(md||""))}</div>`;
 div.dataset.md=String(md||"");
 chatAppend(div);scrollBottom(true);
@@ -3040,10 +3040,10 @@ return div;
 }
 function createStreamingBubble(){
 const div=document.createElement("div");
-div.className="msg msg-javis";
+div.className="msg msg-rei";
 div.dataset.anhV=String(Date.now());
 div.innerHTML=`<div class="bubble"></div>` +
-actsHtml("javis",Date.now(),!!lastUserText().trim());
+actsHtml("rei",Date.now(),!!lastUserText().trim());
 chatAppend(div);scrollBottom();
 return div;
 }
@@ -3139,9 +3139,9 @@ scrollBottom();
 
 
 function veKhoiBuoc(t,dangChay){
-if(!t||!window.JavisSteps||!window.JavisSteps.tomTat(t.buoc).hien)return null;
+if(!t||!window.ReiSteps||!window.ReiSteps.tomTat(t.buoc).hien)return null;
 const moi=!t.buocEl;
-t.buocEl=window.JavisSteps.ve(t.buocEl,t.buoc,dangChay);
+t.buocEl=window.ReiSteps.ve(t.buocEl,t.buoc,dangChay);
 if(moi){chatAppend(t.buocEl);scrollBottom();}
 return t.buocEl;
 }
@@ -3168,9 +3168,9 @@ scrollBottom();
 }
 function setProcessing(s){isProcessing=s;sendBtn.disabled=s||sendBtn.dataset.wsLock==="1";}
 
-window.JavisSyncActiveUI=syncActiveUI;
+window.ReiSyncActiveUI=syncActiveUI;
 
-window.JavisNoteFlash=ghiChuThoang;
+window.ReiNoteFlash=ghiChuThoang;
 
 
 (function(){
@@ -3227,7 +3227,7 @@ function ngoaiAlpine(fn){
 const A=window.Alpine;
 return A&&typeof A.mutateDom==="function"?A.mutateDom(fn):fn();
 }
-const chatScroll=window.JavisChatScroll.attach(chatArea,{
+const chatScroll=window.ReiChatScroll.attach(chatArea,{
 button:newMsgBtn,msg:".msg",hold:".msg-acts:hover, .jr-chat:hover",near:90,
 suspended:()=> _dangChenCu||_dangDungLoat,
 });
@@ -3254,7 +3254,7 @@ if(!t.bubble)return;
 const b=t.bubble.querySelector(".bubble");
 if(!b)return;
 const text=t.text||"",anhV=t.bubble.dataset.anhV;
-const cutOf=typeof window !=="undefined"?window.JavisStreamCut:null;
+const cutOf=typeof window !=="undefined"?window.ReiStreamCut:null;
 if(typeof cutOf !=="function"){
 b.innerHTML=markdownToHtml(text,undefined,anhV);
 if(t.bubble.isConnected)scrollBottom();
@@ -3292,7 +3292,7 @@ function huyVeStream(t){if(t&&t._veHen){clearTimeout(t._veHen);t._veHen=0;}}
 
 
 
-function copyText(s){return window.JavisActs.copy(s);}
+function copyText(s){return window.ReiActs.copy(s);}
 function flashCopied(btn,label){
 const old=btn.textContent;
 btn.innerHTML=ic("check",{cls:"ic-ok"})+ " " + window.t("app.copied");
@@ -3307,11 +3307,11 @@ const act=btn.dataset.act;
 if(act==="quote"){
 
 
-const chon=window.JavisActs.selectedIn(msgEl);
+const chon=window.ReiActs.selectedIn(msgEl);
 const b=msgEl.querySelector(".bubble");
-const ca=msgEl.classList.contains("msg-javis")
-?window.JavisVisibleMarkdown(msgEl.dataset.md||(b?b.innerText:""))
-:(window.JavisQuote?window.JavisQuote.tach(msgEl.dataset.text||(b?b.innerText:"")).rest
+const ca=msgEl.classList.contains("msg-rei")
+?window.ReiVisibleMarkdown(msgEl.dataset.md||(b?b.innerText:""))
+:(window.ReiQuote?window.ReiQuote.tach(msgEl.dataset.text||(b?b.innerText:"")).rest
 :(msgEl.dataset.text||""));
 const text=(chon||ca||"").trim();
 if(!text)return;
@@ -3326,8 +3326,8 @@ const b=msgEl.querySelector(".bubble");
 
 
 if(b){
-const value=msgEl.classList.contains("msg-javis")
-?window.JavisVisibleMarkdown(msgEl.dataset.md||b.innerText)
+const value=msgEl.classList.contains("msg-rei")
+?window.ReiVisibleMarkdown(msgEl.dataset.md||b.innerText)
 :(msgEl.dataset.text||b.innerText);
 copyText(value).then(()=> flashCopied(btn,"⧉"));
 }
@@ -3370,7 +3370,7 @@ ok=r.ok&&d.ok;loi=d.error||"";
 }catch(e){loi=String(e);}
 btn.disabled=false;
 if(!ok){datGhim(msgEl,!on);alert(loi||window.t("cact.pin_failed"));return;}
-const entry=(msgEl._jr&&msgEl._jr.entry)||convo.find(x=> x&&x.role==="javis"&&String(x.mid)===String(mid));
+const entry=(msgEl._jr&&msgEl._jr.entry)||convo.find(x=> x&&x.role==="rei"&&String(x.mid)===String(mid));
 if(entry){entry.pinned=on;persistSession();}
 }
 
@@ -3383,7 +3383,7 @@ voice.stopSpeaking();
 if(_docTin){clearInterval(_docTin.hen);veNutDoc(_docTin.btn,false);_docTin=null;}
 if(dangDocTinNay)return;
 const b=msgEl.querySelector(".bubble");
-const text=window.JavisVisibleMarkdown(msgEl.dataset.md||(b?b.innerText:"")).trim();
+const text=window.ReiVisibleMarkdown(msgEl.dataset.md||(b?b.innerText:"")).trim();
 if(!text)return;
 voice.speak(text,{force:true});
 veNutDoc(btn,true);
@@ -3459,7 +3459,7 @@ if(msgEl)msgEl.classList.toggle("acts-on");
 
 
 try{
-if(window.JavisChatReactions)window.JavisChatReactions.init({root:chatArea,brain:currentBrainPath,onChange:persistSession});
+if(window.ReiChatReactions)window.ReiChatReactions.init({root:chatArea,brain:currentBrainPath,onChange:persistSession});
 }catch(e){}
 function compactToolLabel(toolName){
 const raw=String(toolName||"").trim();
@@ -3499,11 +3499,11 @@ function veGraphStats(n,l){
 _graphStatsCuoi={n:n,l:l};
 graphStats.textContent=window.t("app.graph_stats",{n:n,l:l});
 }
-window.addEventListener("javis:i18n",()=>{
+window.addEventListener("rei:i18n",()=>{
 if(_graphStatsCuoi)graphStats.textContent=window.t("app.graph_stats",_graphStatsCuoi);
 });
 const graphSource=document.getElementById("graphSource");
-let javisGraph=null;
+let reiGraph=null;
 
 let _lib2dPromise=null;
 function _ensure2DLib(){
@@ -3525,11 +3525,11 @@ const c2d=document.getElementById("graph2d");
 if(c2d)c2d.style.display="block";
 await _ensure2DLib();
 if(!window.ForceGraph){graphStats.innerHTML=ic("triangle-alert",{cls:"ic-warn"})+ " " + window.t("app.graph_lib_err");return;}
-javisGraph=new JavisGraph(c2d);
+reiGraph=new ReiGraph(c2d);
 await reloadGraph();
 
 
-try{if(window.JavisRecomputeGraph)window.JavisRecomputeGraph();}catch(e){}
+try{if(window.ReiRecomputeGraph)window.ReiRecomputeGraph();}catch(e){}
 }
 
 
@@ -3549,7 +3549,7 @@ function ensureGraphIfHome(){if(!_graphBuilding&&_oManChinh())ensureGraph();}
 window.onGraphNodeClick=(node)=>{
 if(!node||!node.path)return;
 const brainRel=(node.path||"").split("/").slice(1).join("/")||node.path;
-if(typeof window.JavisOpenNote==="function")window.JavisOpenNote(brainRel);
+if(typeof window.ReiOpenNote==="function")window.ReiOpenNote(brainRel);
 else openNodePopup(node);
 };
 
@@ -3633,14 +3633,14 @@ setTimeout(()=>{saveBtn.innerHTML=ic("save")+ " " + window.t("common.save");},16
 setTimeout(()=>{try{body.querySelector("#nodeText").focus();}catch(e){}},30);
 }
 async function reloadGraph(){
-if(!javisGraph)return;
+if(!reiGraph)return;
 graphStats.textContent=window.t("common.loading");
 const val=graphSource.value;
 const query=val.startsWith("path:")
 ?`path=${encodeURIComponent(val.slice(5))}`
 :`source=${val}`;
 try{
-const data=await javisGraph.load(query);
+const data=await reiGraph.load(query);
 const stats=data.stats||{};
 veGraphStats(stats.total_notes,stats.total_links);
 renderConceptLabels(data.categories||[],stats.total_notes||0);
@@ -3658,7 +3658,7 @@ let _cockpitCho=false;
 function _oManChinh(){
 
 
-try{return !(window.JavisNav&&window.JavisNav.active)||window.JavisNav.active()==="home";}
+try{return !(window.ReiNav&&window.ReiNav.active)||window.ReiNav.active()==="home";}
 catch(e){return true;}
 }
 function capNhatManChinh(){
@@ -3677,7 +3677,7 @@ loadBrainStats();
 checkVault();
 }
 
-window.JavisCockpit={veManChinh(){ensureGraph();if(_cockpitCho)capNhatManChinh();},
+window.ReiCockpit={veManChinh(){ensureGraph();if(_cockpitCho)capNhatManChinh();},
 dangCho:()=> _cockpitCho,
 
 firstPage(id){if(id==="home")ensureGraph();}};
@@ -3685,7 +3685,7 @@ firstPage(id){if(id==="home")ensureGraph();}};
 
 
 function _trangGiuKhungChat(){
-try{return !!(window.JavisNav&&window.JavisNav.giuKhungChat&&window.JavisNav.giuKhungChat());}
+try{return !!(window.ReiNav&&window.ReiNav.giuKhungChat&&window.ReiNav.giuKhungChat());}
 catch(e){return false;}
 }
 
@@ -3695,7 +3695,7 @@ catch(e){return false;}
 let _lastBrain=currentBrainPath();
 const _viewByBrain={};
 graphSource.addEventListener("change",()=>{
-localStorage.setItem("javis.graphSource",graphSource.value);
+localStorage.setItem("rei.graphSource",graphSource.value);
 const nb=currentBrainPath();
 if(nb !==_lastBrain){
 
@@ -3728,10 +3728,10 @@ const q=val.startsWith("path:")
 graphWs=new WebSocket(`${WS_ORIGIN}/ws/graph?${q}`);
 graphWs.onmessage=(e)=>{
 let m;try{m=JSON.parse(e.data);}catch(_){return;}
-if(m.type !=="graph_add"||!javisGraph)return;
-const r=javisGraph.addOrUpdate(m.node,m.linkTargets,m.isNew);
+if(m.type !=="graph_add"||!reiGraph)return;
+const r=reiGraph.addOrUpdate(m.node,m.linkTargets,m.isNew);
 if(r&&r.created){
-const s=javisGraph.nodeStats();
+const s=reiGraph.nodeStats();
 veGraphStats(s.nodes,s.links);
 
 graphStats.classList.add("pulse");
@@ -3789,8 +3789,8 @@ document.getElementById("vbClose").addEventListener("click",()=> vaultBanner.cla
 
 
 
-window.addEventListener("javis-catcolors-change",function repaintConceptLabels(){
-const map=window.__javisCatMap||{};
+window.addEventListener("rei-catcolors-change",function repaintConceptLabels(){
+const map=window.__reiCatMap||{};
 document.querySelectorAll("#conceptLabels .concept-label").forEach(div=>{
 const fire=div.querySelector(".cl-fire");
 const col=map[div.dataset.cat||""];
@@ -3842,7 +3842,7 @@ div.style.top=y + "%";
 
 
 const catKey=c.name.replace(/^\d+\s*[-_.]\s*/,"").trim().toLowerCase();
-const catCol=(window.__javisCatMap||{})[catKey];
+const catCol=(window.__reiCatMap||{})[catKey];
 div.dataset.cat=catKey;
 div.innerHTML=`<div class="cl-name">${escapeHtml(c.name.toUpperCase())}</div>` +
 `<div class="cl-meta">${c.count} note · <span class="cl-fire"${catCol?` style="color:${catCol}"`:""}>${share}% Vault</span></div>`;
@@ -3850,7 +3850,7 @@ div.innerHTML=`<div class="cl-name">${escapeHtml(c.name.toUpperCase())}</div>` +
 div.style.cursor="pointer";
 div.title=window.t("app.spotlight_cluster",{ten:c.name});
 div.onclick=()=>{
-const g=window.__javisGraph;
+const g=window.__reiGraph;
 if(!g||typeof g.spotlightCategory !=="function")return;
 const key=c.name.replace(/^\d+\s*[-_.]\s*/,"").trim().toLowerCase();
 const on=g._catFilter===key;
@@ -3880,7 +3880,7 @@ if(_catsCache)renderConceptLabels(_catsCache.categories,_catsCache.total);
 
 
 function loadCustomBrains(){
-const brains=JSON.parse(localStorage.getItem("javis.brains")||"[]");
+const brains=JSON.parse(localStorage.getItem("rei.brains")||"[]");
 
 const oldGrp=graphSource.querySelector('optgroup[data-custom-group]');
 if(oldGrp)oldGrp.remove();
@@ -3899,17 +3899,17 @@ grp.appendChild(opt);
 graphSource.appendChild(grp);
 }
 function addCustomBrain(path){
-const brains=JSON.parse(localStorage.getItem("javis.brains")||"[]");
+const brains=JSON.parse(localStorage.getItem("rei.brains")||"[]");
 if(brains.some(b=> b.path===path))return;
 const name=path.replace(/[\\/]+$/,"").split(/[\\/]/).pop()||path;
 brains.push({name,path});
-localStorage.setItem("javis.brains",JSON.stringify(brains));
+localStorage.setItem("rei.brains",JSON.stringify(brains));
 loadCustomBrains();
 }
 loadCustomBrains();
 
 (function restoreGraphSource(){
-const saved=localStorage.getItem("javis.graphSource");
+const saved=localStorage.getItem("rei.graphSource");
 if(saved&&[...graphSource.options].some(o=> o.value===saved)){
 graphSource.value=saved;
 }else if(saved&&saved.startsWith("path:")&&saved.length > 5){
@@ -3988,7 +3988,7 @@ document.getElementById("fmUse").addEventListener("click",()=>{
 if(!fmCurrent)return;
 addCustomBrain(fmCurrent);
 graphSource.value="path:" + fmCurrent;
-localStorage.setItem("javis.graphSource",graphSource.value);
+localStorage.setItem("rei.graphSource",graphSource.value);
 folderModal.classList.remove("open");
 
 
@@ -3996,7 +3996,7 @@ folderModal.classList.remove("open");
 
 graphSource.dispatchEvent(new Event("change"));
 });
-window.addEventListener("resize",()=>{if(javisGraph)javisGraph.resize();});
+window.addEventListener("resize",()=>{if(reiGraph)reiGraph.resize();});
 
 let _stopBtnTick=0;
 
@@ -4010,7 +4010,7 @@ let live=false;
 
 const _lvl=voice.getLevel();
 if(_lvl > 0)live=true;
-if(javisGraph&&(_lvl > 0||(javisGraph.level||0)> 0.001)){javisGraph.setLevel(_lvl);live=true;}
+if(reiGraph&&(_lvl > 0||(reiGraph.level||0)> 0.001)){reiGraph.setLevel(_lvl);live=true;}
 if(_theoLoi)live=true;
 if(_theoLoi&&(_stopBtnTick%3)===0)nhipTheoLoi();
 
@@ -4112,7 +4112,7 @@ try{new ResizeObserver(()=>{sizeDirty=true;}).observe(cv.parentElement);watching
 
 
 function syncSky(light){sky=light?SKY_LIGHT:SKY_DARK;paintStars();}
-window.addEventListener("javis-theme-change",e=> syncSky(!!(e&&e.detail&&e.detail.light)));
+window.addEventListener("rei-theme-change",e=> syncSky(!!(e&&e.detail&&e.detail.light)));
 syncSky(document.documentElement.getAttribute("data-theme")==="light");
 
 
@@ -4233,12 +4233,12 @@ let turnsSinceReflect=0;
 const AUTO_LEARN_EVERY=6;
 
 
-let autoLearn=localStorage.getItem("javis.autoLearn")!=="off";
+let autoLearn=localStorage.getItem("rei.autoLearn")!=="off";
 if(autoLearnToggle){
 autoLearnToggle.checked=autoLearn;
 autoLearnToggle.addEventListener("change",()=>{
 autoLearn=autoLearnToggle.checked;
-localStorage.setItem("javis.autoLearn",autoLearn?"on":"off");
+localStorage.setItem("rei.autoLearn",autoLearn?"on":"off");
 });
 }
 
@@ -4335,7 +4335,7 @@ const dropOverlay=document.getElementById("dropOverlay");
 
 
 let pinnedNote=null;
-const PIN_KEY="javis.pinnedNote";
+const PIN_KEY="rei.pinnedNote";
 
 function _pinSave(){
 try{
@@ -4359,12 +4359,12 @@ function renderChips(){
 try{updateStopBtn();}catch(e){}
 attachBar.classList.toggle("has-items",pendingAttachments.length > 0||!!pinnedNote||!!attachNote||!!_quote);
 attachBar.innerHTML="";
-if(_quote&&window.JavisQuote){
+if(_quote&&window.ReiQuote){
 const chip=document.createElement("div");
 chip.className="attach-chip quote-chip";
 chip.title=_quote.text.slice(0,600);
 chip.innerHTML=`<div class="chip-ico">${ic("quote")}</div>`
-+ `<div class="chip-info"><span class="chip-name">${escapeHtml(window.JavisQuote.xemTruoc(_quote.text))}</span>`
++ `<div class="chip-info"><span class="chip-name">${escapeHtml(window.ReiQuote.xemTruoc(_quote.text))}</span>`
 + `<span class="chip-meta">${escapeHtml(window.t("app.quote_meta"))}</span></div>`
 + `<button class="chip-x" data-unquote="1" title="${escapeHtml(window.t("app.quote_remove"))}"`
 + ` aria-label="${escapeHtml(window.t("app.quote_remove"))}">${ic("x")}</button>`;
@@ -4428,7 +4428,7 @@ b.addEventListener("click",()=> taiLaiDinhKem(+b.dataset.i)));
 attachBar.querySelectorAll(".chip-x").forEach(b=>
 b.addEventListener("click",()=>{
 if(b.dataset.unquote){_quote=null;renderChips();}
-else if(b.dataset.unpin)JavisPin.clear();
+else if(b.dataset.unpin)ReiPin.clear();
 else removeAttachment(+b.dataset.i);
 }));
 }
@@ -4445,14 +4445,14 @@ function reopenPinnedNote(){
 if(!pinnedNote||!pinnedNote.rel)return;
 const rel=pinnedNote.rel;
 try{
-if(typeof window.JavisOpenNoteAt==="function"&&window.JavisOpenNoteAt(rel,pinnedNote.name))return;
+if(typeof window.ReiOpenNoteAt==="function"&&window.ReiOpenNoteAt(rel,pinnedNote.name))return;
 }catch(e){}
-if(typeof window.JavisEditFile==="function"){window.JavisEditFile(rel);return;}
-if(typeof window.JavisOpenFiles==="function")window.JavisOpenFiles(rel);
+if(typeof window.ReiEditFile==="function"){window.ReiEditFile(rel);return;}
+if(typeof window.ReiOpenFiles==="function")window.ReiOpenFiles(rel);
 }
 
 
-const JavisPin={
+const ReiPin={
 get(){return pinnedNote;},
 set(note){
 if(!note||!note.abs)return;
@@ -4462,7 +4462,7 @@ _pinSave();renderChips();
 },
 clear(){pinnedNote=null;_pinSave();renderChips();},
 };
-window.JavisPin=JavisPin;
+window.ReiPin=ReiPin;
 function fmtSize(b){
 if(b < 1024)return b + " B";
 if(b < 1048576)return(b / 1024).toFixed(0)+ " KB";
@@ -4494,8 +4494,8 @@ renderChips();
 
 
 
-const TAI_THU_LAI=window.JavisUpload.RETRIES;
-function guiUpload(fd,onTien,opt){return window.JavisUpload.send(fd,onTien,opt);}
+const TAI_THU_LAI=window.ReiUpload.RETRIES;
+function guiUpload(fd,onTien,opt){return window.ReiUpload.send(fd,onTien,opt);}
 
 async function uploadFile(file,att){
 const isImg=file.type.startsWith("image/");
@@ -4611,7 +4611,7 @@ fileInput.value="";
 });
 
 
-window.JavisAttach={
+window.ReiAttach={
 pick:()=> fileInput.click(),
 upload:(f)=> uploadFile(f),
 addBrainFile:(it)=>{
@@ -4628,7 +4628,7 @@ note:(s)=>{attachNote=String(s||"");renderChips();},
 
 
 function pasteAsTxt(text){
-uploadFile(window.JavisPaste.textFile(text));
+uploadFile(window.ReiPaste.textFile(text));
 }
 document.addEventListener("paste",(e)=>{
 const items=e.clipboardData?.items;
@@ -4641,7 +4641,7 @@ if(f){chupFile(f).then(uploadFile);e.preventDefault();}
 }
 
 if(e.defaultPrevented||e.target !==chatInput)return;
-const paste=window.JavisPaste;
+const paste=window.ReiPaste;
 const txt=e.clipboardData.getData("text/plain")||"";
 if(!paste||!paste.isLong(txt))return;
 e.preventDefault();
@@ -4721,11 +4721,11 @@ try{ws.send(JSON.stringify({action:"typing",session_id:sid}));}catch(e){}
 }
 
 
-const chatInputComposing=window.JavisActs.trackComposition(chatInput);
+const chatInputComposing=window.ReiActs.trackComposition(chatInput);
 
 
 
-const chatSuggest=window.JavisSuggest?window.JavisSuggest.attach({
+const chatSuggest=window.ReiSuggest?window.ReiSuggest.attach({
 input:()=> chatInput,
 composing:()=> chatInputComposing(),
 maxHeight:()=> chatInputCap(),
@@ -4735,7 +4735,7 @@ quiet:()=> handsFreeActive()||!!document.querySelector("#hudVoice.dictating"),
 function dropSuggest(){try{if(chatSuggest)chatSuggest.clear();}catch(e){}}
 chatInput.addEventListener("keydown",(e)=>{
 if(chatSuggest&&chatSuggest.onKeydown(e))return;
-if(window.JavisActs.enterSends(e,chatInputComposing())){e.preventDefault();sendMessage();}
+if(window.ReiActs.enterSends(e,chatInputComposing())){e.preventDefault();sendMessage();}
 });
 sendBtn.addEventListener("click",()=> sendMessage());
 
@@ -4772,7 +4772,7 @@ voiceBtn.setAttribute("aria-label",window.t("bar.mic"));
 if(_callInfo&&_callInfo.voice_mode)datCheDoGiong(_callInfo.voice_mode);
 
 tatNgheAmLuong();
-if(window.JavisScreenAwake)window.JavisScreenAwake.release();
+if(window.ReiScreenAwake)window.ReiScreenAwake.release();
 if(_liveSom){clearTimeout(_liveSom.henHuy);_liveSom=null;}
 _cuocGoiDaNoi=false;
 }catch(e){}
@@ -4780,10 +4780,10 @@ voice.cancelListening();
 voice.stopSpeaking();
 tatLive();
 
-try{if(window.JavisVoiceLive&&window.JavisVoiceLive.release)window.JavisVoiceLive.release();}catch(e){}
+try{if(window.ReiVoiceLive&&window.ReiVoiceLive.release)window.ReiVoiceLive.release();}catch(e){}
 runActions(turn.micOff());
 updateVoiceFocus();
-try{if(window.JavisTts)window.JavisTts.set(false);}catch(e){}
+try{if(window.ReiTts)window.ReiTts.set(false);}catch(e){}
 try{updateStopBtn();}catch(e){}
 }
 
@@ -4829,18 +4829,18 @@ voiceBtn.title=window.t("call.hangup");
 voiceBtn.setAttribute("aria-label",window.t("call.hangup"));
 if(callBar){callBar.show(tenDuongGoi());capNhatThanhGoi();}
 
-try{if(window.JavisScreenAwake)window.JavisScreenAwake.hold();}catch(e){}
+try{if(window.ReiScreenAwake)window.ReiScreenAwake.hold();}catch(e){}
 }
 voice.handsFree=handsFree&&voiceMode !=="live";
 
 
 
-try{if(window.JavisTts)window.JavisTts.set(handsFree);}catch(e){}
+try{if(window.ReiTts)window.ReiTts.set(handsFree);}catch(e){}
 
 if(voiceMode==="live"){
 
 
-if(handsFree){try{if(window.JavisVoiceLive&&window.JavisVoiceLive.unlock)window.JavisVoiceLive.unlock();}catch(e){}}
+if(handsFree){try{if(window.ReiVoiceLive&&window.ReiVoiceLive.unlock)window.ReiVoiceLive.unlock();}catch(e){}}
 
 if(handsFree)batLive(layMoDauGoiDen());
 else tatRanhTay();
@@ -4860,7 +4860,7 @@ tatRanhTay();
 
 
 (function(){
-const ep=parseInt(localStorage.getItem("javis.endpoint")||"1200",10);
+const ep=parseInt(localStorage.getItem("rei.endpoint")||"1200",10);
 turn.opts.minDelay=[500,800,1200].includes(ep)?ep:1200;
 voice.bargeEnabled=true;
 })();
@@ -4890,7 +4890,7 @@ voice.startListening(true,!!voice._awaitingFirstAudio);
 
 document.getElementById("voiceFocusResume").addEventListener("click",()=>{
 
-try{if(voiceMode==="live"&&window.JavisVoiceLive&&window.JavisVoiceLive.unlock)window.JavisVoiceLive.unlock();}catch(e){}
+try{if(voiceMode==="live"&&window.ReiVoiceLive&&window.ReiVoiceLive.unlock)window.ReiVoiceLive.unlock();}catch(e){}
 resumeVoiceFocus();
 });
 
@@ -4901,7 +4901,7 @@ if(e.code==="Escape"){
 
 
 tatRanhTay();
-try{if(window.JavisTts)window.JavisTts.set(false);}catch(e2){}
+try{if(window.ReiTts)window.ReiTts.set(false);}catch(e2){}
 if(typeof closeNodePopup==="function")closeNodePopup();
 }
 });
@@ -4921,8 +4921,8 @@ persistSession();
 
 const voiceSel=document.getElementById("voiceSel");
 const rateSel=document.getElementById("rateSel");
-const savedVoice=localStorage.getItem("javis.voice")||"en-US-EmmaMultilingualNeural";
-const savedRate=parseFloat(localStorage.getItem("javis.rate")||"1.10");
+const savedVoice=localStorage.getItem("rei.voice")||"en-US-EmmaMultilingualNeural";
+const savedRate=parseFloat(localStorage.getItem("rei.rate")||"1.10");
 
 
 function recLangTheoGiaoDien(){
@@ -4932,7 +4932,7 @@ var forced=localStorage.getItem("rei.stt_lang");
 if(forced==="en-US"||forced==="tr-TR"||forced==="vi-VN")return forced;
 }catch(e){}
 try{
-var l=window.JavisI18n&&window.JavisI18n.lang();
+var l=window.ReiI18n&&window.ReiI18n.lang();
 if(l==="en")return "en-US";
 if(l==="tr")return "tr-TR";
 }catch(e){}
@@ -4962,13 +4962,13 @@ if(gan !==null){rateNow=gan;rateSel.value=gan.toFixed(2);}
 }
 voice.setVoice(voiceNow);voice.setRate(rateToPct(rateNow));voice.setRecognitionLang(recNow);
 if(voiceSel)voiceSel.addEventListener("change",()=>{
-voice.setVoice(voiceSel.value);localStorage.setItem("javis.voice",voiceSel.value);
+voice.setVoice(voiceSel.value);localStorage.setItem("rei.voice",voiceSel.value);
 });
 if(rateSel)rateSel.addEventListener("change",()=>{
 const r=parseFloat(rateSel.value);
-voice.setRate(rateToPct(r));localStorage.setItem("javis.rate",r.toString());
+voice.setRate(rateToPct(r));localStorage.setItem("rei.rate",r.toString());
 });
-window.addEventListener("javis:i18n",()=>{
+window.addEventListener("rei:i18n",()=>{
 const lang=recLangTheoGiaoDien();
 if(lang===voice.lang&&!voice.langAuto)return;
 tatRanhTay();
@@ -4976,7 +4976,7 @@ voice.setRecognitionLang(lang);
 });
 
 
-window.JavisVoiceSample=()=> voice.speak(window.t("app.voice_sample"),{force:true});
+window.ReiVoiceSample=()=> voice.speak(window.t("app.voice_sample"),{force:true});
 
 
 
@@ -5155,11 +5155,11 @@ try{window.Alpine.store("nav").go(hit.dataset.usageGoto);}catch(err){}
 const box=document.getElementById("usageFloat"),btn=document.getElementById("usageToggle");
 if(!box||!btn)return;
 const apply=(col)=>{box.classList.toggle("collapsed",col);btn.textContent=col?"▸":"▾";};
-apply(localStorage.getItem("javis.usageCollapsed")==="1");
+apply(localStorage.getItem("rei.usageCollapsed")==="1");
 btn.onclick=()=>{
 const col=!box.classList.contains("collapsed");
 apply(col);
-try{localStorage.setItem("javis.usageCollapsed",col?"1":"0");}catch(e){}
+try{localStorage.setItem("rei.usageCollapsed",col?"1":"0");}catch(e){}
 };
 })();
 
@@ -5359,7 +5359,7 @@ const off=document.getElementById("disableAuthBtn");
 if(off)off.hidden=!co||!!a.require_login;
 return co;
 }
-window.__javisRefreshAuthRow=refreshAuthRow;
+window.__reiRefreshAuthRow=refreshAuthRow;
 
 
 
@@ -5383,7 +5383,7 @@ r=await send(code);
 return r.ok?{ok:true}:{ok:false,error:r.error||window.t("app.err_low")};
 }catch(e){return{ok:false,error:window.t("app.err_net_low")};}
 }
-window.__javisDisableLogin=disableLogin;
+window.__reiDisableLogin=disableLogin;
 function _saveSetting(section,dataObj,btn){
 const fd=new FormData();
 fd.append("section",section);
@@ -5402,7 +5402,7 @@ settingsOverlay.addEventListener("click",(e)=>{if(e.target===settingsOverlay)set
 
 document.getElementById("saveGeneral").addEventListener("click",(e)=>{
 _saveSetting("general",{workspace_name:document.getElementById("setWsName").value.trim()},e.target)
-.then(()=>{const wn=document.getElementById("workspaceName");if(wn)wn.textContent=document.getElementById("setWsName").value.trim()||"Javis OS";});
+.then(()=>{const wn=document.getElementById("workspaceName");if(wn)wn.textContent=document.getElementById("setWsName").value.trim()||"Rei";});
 });
 document.getElementById("saveModel").addEventListener("click",(e)=>{
 const sel=document.getElementById("setOrModelSel");
@@ -5613,14 +5613,14 @@ location.reload();
 
 (function(){
 const sel=document.getElementById("wzTz");
-if(!sel||!window.JavisTz)return;
+if(!sel||!window.ReiTz)return;
 const now=document.getElementById("wzTzNow");
 function showNow(){
-if(now)now.textContent=sel.value?window.t("tz.now_there").replace("{time}",JavisTz.nowIn(sel.value)):"";
+if(now)now.textContent=sel.value?window.t("tz.now_there").replace("{time}",ReiTz.nowIn(sel.value)):"";
 }
 function fill(){
-const keep=sel.value||JavisTz.detect()||"Asia/Ho_Chi_Minh";
-sel.innerHTML=JavisTz.options(keep);
+const keep=sel.value||ReiTz.detect()||"Asia/Ho_Chi_Minh";
+sel.innerHTML=ReiTz.options(keep);
 sel.value=keep;
 showNow();
 }
@@ -5636,7 +5636,7 @@ fillIfShown();
 if(wz&&typeof MutationObserver==="function"){
 new MutationObserver(()=>{if(!filled)fillIfShown();}).observe(wz,{attributes:true,attributeFilter:["class"]});
 }
-window.addEventListener("javis:i18n",()=>{if(filled)fill();});
+window.addEventListener("rei:i18n",()=>{if(filled)fill();});
 })();
 
 
@@ -5658,7 +5658,7 @@ if(hint)hint.innerHTML=HINTS[prov]?HINTS[prov]():"";
 }
 cards.forEach(c=> c.addEventListener("click",()=> pick(c.dataset.prov)));
 pick("anthropic-cli");
-window.addEventListener("javis:i18n",()=>{
+window.addEventListener("rei:i18n",()=>{
 const da=document.querySelector('input[name="wzprov"]:checked');
 pick((da&&da.value)||"anthropic-cli");
 });
@@ -5721,7 +5721,7 @@ window.addEventListener("appinstalled",()=>{deferredPrompt=null;btn.hidden=true;
 
 
 
-window.JavisInstall={
+window.ReiInstall={
 daLaApp:daLaApp,
 coHopCai:()=> !!deferredPrompt,
 moHopCai:async()=>{

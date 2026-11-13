@@ -149,6 +149,9 @@ jobs:
       # cắt) lại là test cuối cùng - luôn xanh. Vụ 03/09: một test chập chờn làm đỏ CI, và
       # không cách nào biết là test nào nếu không tải nguyên log về. Gom tên lại rồi in ở
       # CUỐI, và đẩy luôn lên phần tóm tắt của GitHub để thấy ngay trên trang Actions.
+      - name: Eski ürün adı kalmasın
+        run: python tests/python/test_rei_no_legacy_name.py
+
       - name: Chạy test JS dashboard
         run: |
           status=0
@@ -223,9 +226,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build ảnh (không đẩy) và đọc kích thước từng lớp
         run: |
-          docker build -t javis-do:pr . 2>&1 | tail -5
-          tong=$(docker image inspect javis-do:pr --format '{{.Size}}')
-          lop=$(docker history javis-do:pr --no-trunc --format '{{.Size}}|{{.CreatedBy}}' \
+          docker build -t rei-do:pr . 2>&1 | tail -5
+          tong=$(docker image inspect rei-do:pr --format '{{.Size}}')
+          lop=$(docker history rei-do:pr --no-trunc --format '{{.Size}}|{{.CreatedBy}}' \
                  | grep -i "playwright.*install-deps" | head -1 | cut -d'|' -f1)
           mb() { awk -v b="$1" 'BEGIN{printf "%.0f MB", b/1024/1024}'; }
           echo "Tổng ảnh: $(mb "$tong")"

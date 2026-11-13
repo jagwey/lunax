@@ -16,7 +16,7 @@
 (function(){
 "use strict";
 
-var RE= /<!--\s*JAVIS_CARD:\s*([\s\S]*?)\s*-->/g;
+var RE= /<!--\s*REI_CARD:\s*([\s\S]*?)\s*-->/g;
 var MAX_POINTS=24,MAX_SERIES=3,MAX_TILES=6,MAX_BUTTONS=4,MAX_TEXT=80;
 var SECRET= /\b(?:(?:sk|gsk|rk|xai)[_-][A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{8,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|\d{8,}:[-A-Za-z0-9_]{30,})/g;
 
@@ -160,11 +160,11 @@ Array.prototype.forEach.call(row.querySelectorAll(".jv-card-btn"),function(x){x.
 b.classList.add("jv-ask-picked");
 var own=senderFor(b);
 if(own){own(b.getAttribute("data-reply"),b);return;}
-if(typeof window.JavisSend==="function")window.JavisSend(b.getAttribute("data-reply"));
+if(typeof window.ReiSend==="function")window.ReiSend(b.getAttribute("data-reply"));
 });
 }
 
 var API={parse:parse,html:html,replaceIn:replaceIn,onSend:onSend,senderFor:senderFor};
-if(typeof window !=="undefined")window.JavisCard=API;
+if(typeof window !=="undefined")window.ReiCard=API;
 if(typeof module !=="undefined"&&module.exports)module.exports=API;
 })();

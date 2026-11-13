@@ -73,7 +73,7 @@ check("the sheet block is found", !!blk);
 check("the sheet is for the same width as the rest of the phone layout (860px)", blk.includes('window.matchMedia("(max-width: 860px)")'));
 check("opening: the sheet moves to <body>, then all three panels are drawn",
   /document\.body\.appendChild\(s\);\s*s\.classList\.add\("is-open"\);/.test(blk) && /pop\.hidden = false;/.test(blk)
-  && /effMount\(\);/.test(blk) && /JavisPlanLimit\.showInSheet\(\)/.test(blk));
+  && /effMount\(\);/.test(blk) && /ReiPlanLimit\.showInSheet\(\)/.test(blk));
 check("closing: every panel is hidden and the sheet goes back into the card",
   /s\.classList\.remove\("is-open"\);\s*if \(pop\) pop\.hidden = true;\s*effUnmount\(\);\s*closeLimit\(\);/.test(blk)
   && /sheetHome\.parent\.insertBefore\(s, next\);/.test(blk));

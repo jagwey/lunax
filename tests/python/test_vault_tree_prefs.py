@@ -10,10 +10,10 @@ from pathlib import Path
 import _paths  # noqa: F401  (puts server/ on sys.path)
 
 # The routes write settings.json: point the whole process at a throwaway state folder before config is imported.
-_state = tempfile.mkdtemp(prefix="javis-tree-prefs-")
-os.environ["JAVIS_STATE_DIR"] = _state
+_state = tempfile.mkdtemp(prefix="rei-tree-prefs-")
+os.environ["REI_STATE_DIR"] = _state
 os.environ["BRAINS_DIR"] = os.path.join(_state, "brains")
-os.environ["JAVIS_SESSIONS_DB"] = os.path.join(_state, "sessions.db")
+os.environ["REI_SESSIONS_DB"] = os.path.join(_state, "sessions.db")
 
 import vault_tree_prefs as vt  # noqa: E402
 
@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("read survives a missing or broken store",
           vt.read({}, brain) == {"pinned": [], "open": []} and vt.read({vt.SETTINGS_KEY: "x"}, brain) == {"pinned": [], "open": []})
 
-    # A rename or a delete through Javis takes the saved entries along.
+    # A rename or a delete through Rei takes the saved entries along.
     saved = vt.patch(brain, {"pinned": ["projects", "03 - Wiki"], "open": ["projects/shop", "projects-old"]})
     got = vt.moved(saved, brain, brain / "projects", brain / "work")
     check("a renamed folder keeps its entries, and so do the folders inside it",

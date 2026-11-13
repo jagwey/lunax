@@ -95,7 +95,7 @@ return tw("noti.ago_day",{count:Math.floor(s / 86400)});
 function reasonText(r){
 r=String(r||"");
 if(!/^[a-z][a-z0-9_]*$/.test(r))return r;
-var RS=typeof window !=="undefined"?window.JavisResonance:null;
+var RS=typeof window !=="undefined"?window.ReiResonance:null;
 var k=RS&&RS.stateKey?RS.stateKey({status:"active",block_reason:r}):"";
 if(k&&k !=="resonance.st_working"&&k !=="resonance.st_blocked"&&k !=="resonance.st_running")return tw(k);
 return tw("ajobs.reason.code_generic");
@@ -325,7 +325,7 @@ esc(tw(ui.sending?"ajobs.sending":"ajobs.confirm"))+ "</button></div></div>";
 
 function liveHtml(live){
 if(!live||!live.running)return "";
-var S=typeof window !=="undefined"?window.JavisSteps:null;
+var S=typeof window !=="undefined"?window.ReiSteps:null;
 var plan=live.buoc&&Array.isArray(live.buoc.plan)&&live.buoc.plan.length?live.buoc.plan:null;
 var line=live.steps?tw("ajobs.live_steps",{n:live.steps}):tw("ajobs.live_thinking");
 return '<section class="aj-sec aj-live"><h4 class="aj-sec-h">' + esc(tw("ajobs.live_title"))+ "</h4>" +
@@ -407,7 +407,7 @@ return "n" + Date.now().toString(36)+ Math.random().toString(36).slice(2,10);
 }
 
 function changed(){
-try{window.dispatchEvent(new CustomEvent("javis:agent-jobs-changed"));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:agent-jobs-changed"));}catch(e){}
 }
 
 
@@ -661,7 +661,7 @@ host.addEventListener("compositionend",function(){host._ajComposing=false;});
 }
 var mine=host._ajActive;
 
-var EVENTS=["javis:team-event","javis:resonance-agents-changed","javis:sessions-changed","javis:agent-jobs-changed"];
+var EVENTS=["rei:team-event","rei:resonance-agents-changed","rei:sessions-changed","rei:agent-jobs-changed"];
 var hasWin=typeof window !=="undefined"&&window.addEventListener;
 
 var onEvent=function(e){if(e&&e.detail&&e.detail.reason==="open")return;schedule();};
@@ -676,7 +676,7 @@ if(now||wasLive)draw();
 if(wasLive&&!now)schedule();
 wasLive=now;
 };
-if(hasWin)window.addEventListener("javis:chat-turn",onTurn);
+if(hasWin)window.addEventListener("rei:chat-turn",onTurn);
 if(typeof setInterval==="function"){
 poll=setInterval(function(){
 if(typeof document !=="undefined"&&document.hidden)return;
@@ -694,7 +694,7 @@ if(timer){clearTimeout(timer);timer=null;}
 if(poll){clearInterval(poll);poll=null;}
 if(hasWin&&window.removeEventListener){
 EVENTS.forEach(function(ev){window.removeEventListener(ev,onEvent);});
-window.removeEventListener("javis:chat-turn",onTurn);
+window.removeEventListener("rei:chat-turn",onTurn);
 }
 }};
 }
@@ -708,6 +708,6 @@ return fetch("/agents/jobs/counts?brain=" + encodeURIComponent(brain)).then(func
 var api={html:html,liveHtml:liveHtml,jobHtml:jobHtml,toolbarHtml:toolbarHtml,assignHtml:assignHtml,
 confirmHtml:confirmHtml,badgeHtml:badgeHtml,archiveHtml:archiveHtml,statusOf:statusOf,statusText:statusText,nextText:nextText,reasonText:reasonText,relTime:relTime,mount:mount,loadCounts:loadCounts,
 RELOAD_MS:RELOAD_MS,setStrings:function(o){STR=o||{};}};
-if(typeof window !=="undefined")window.JavisAgentJobs=api;
+if(typeof window !=="undefined")window.ReiAgentJobs=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

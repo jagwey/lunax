@@ -27,8 +27,8 @@
 
 (function(){
 "use strict";
-var KEY_LUC="javis.install.nhac_luc";
-var KEY_TAT="javis.install.tat_nhac";
+var KEY_LUC="rei.install.nhac_luc";
+var KEY_TAT="rei.install.tat_nhac";
 var MOT_NGAY=24*60*60*1000;
 var CHO_TRUOC_KHI_HIEN=12000;
 
@@ -65,7 +65,7 @@ function dong(el){if(el&&el.parentNode)el.parentNode.removeChild(el);}
 
 function ve(tuMenu){
 var ios=laIOS();
-var coNutCai=!!(window.JavisInstall&&window.JavisInstall.coHopCai());
+var coNutCai=!!(window.ReiInstall&&window.ReiInstall.coHopCai());
 var than=ios
 ?'<ol class="inud-buoc">'
 + '<li>' + window.t("instl.ios1_a")+ ' <b>' + window.t("instl.ios1_b")+ '</b> ' + window.t("instl.ios1_c")+ '</li>'
@@ -114,7 +114,7 @@ if(sau)sau.onclick=function(){dong(el);};
 if(tat)tat.onclick=function(){ghi(KEY_TAT,"1");dong(el);};
 if(cai)cai.onclick=async function(){
 cai.disabled=true;
-var xong=await window.JavisInstall.moHopCai();
+var xong=await window.ReiInstall.moHopCai();
 dong(el);
 
 if(xong){ghi(KEY_TAT,"1");goNutMenu();}
@@ -171,7 +171,7 @@ function goNutMenu(){dong(document.querySelector(".rail-foot .rf-install"));}
 
 
 window.addEventListener("appinstalled",function(){ghi(KEY_TAT,"1");goNutMenu();});
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 var b=document.querySelector(".rail-foot .rf-install");
 if(b)veNutMenu(b);
 });
@@ -180,5 +180,5 @@ function batDau(){ganNutMenu();setTimeout(thu,CHO_TRUOC_KHI_HIEN);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",batDau);
 else batDau();
 
-window.JavisInstallNudge={thu:thu,moHuongDan:moHuongDan,denHen:denHen,laIOS:laIOS,laDienThoai:laDienThoai};
+window.ReiInstallNudge={thu:thu,moHuongDan:moHuongDan,denHen:denHen,laIOS:laIOS,laDienThoai:laDienThoai};
 })();

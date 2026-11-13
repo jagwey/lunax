@@ -5,7 +5,7 @@
    Owner: "tối ưu tốc độ tải và tốc độ khởi động ... để không gặp tình trạng giựt lag đơ". Measured with 2,600 notes on a
    simulated phone: opening the home screen blocked the page for 1.1 s in one go (the library's 24 warm-up steps over
    every dot) and then stuttered through five seconds of physics, 3.3 s blocked in all, on EVERY opening and again each
-   time Javis wrote a note. Now where the dots came to rest is kept in the browser (numbers only: a hash of the note id
+   time Rei wrote a note. Now where the dots came to rest is kept in the browser (numbers only: a hash of the note id
    and two coordinates) and the next opening starts from that picture: no warm-up, a short settle for new notes, and no
    physics at all once the layout is settled or the machine proved too slow to animate it. Same measurement: 0.5 s. */
 const path = require("path");
@@ -28,8 +28,8 @@ global.window.dispatchEvent = () => {};
 global.window.addEventListener = () => {};
 
 require(path.join(root, "dashboard", "graph.js"));
-const JavisGraph = window.JavisGraph;
-const M = JavisGraph._layoutMemory;
+const ReiGraph = window.ReiGraph;
+const M = ReiGraph._layoutMemory;
 
 // A stand-in for the force-graph library: records what the graph asks of it.
 function fakeLib() {
@@ -61,7 +61,7 @@ function edges(list) { return list.slice(1).map((n, i) => ({ source: list[i].id,
 async function open(nodeList, lib) {
   global.window.ForceGraph = () => () => lib.api;
   global.fetch = async () => ({ ok: true, json: async () => ({ nodes: nodeList.map((n) => ({ ...n })), edges: edges(nodeList) }) });
-  const g = new JavisGraph({ clientWidth: 800, clientHeight: 600, style: {}, addEventListener() {} });
+  const g = new ReiGraph({ clientWidth: 800, clientHeight: 600, style: {}, addEventListener() {} });
   await g.load("source=brain");
   return g;
 }
@@ -81,7 +81,7 @@ function run(g, lib, ticks, ms) {
   check("nothing remembered: a small graph keeps its 24 warm-up steps and five seconds of physics",
     lib.last("warmupTicks") === 24 && lib.last("cooldownTime") === 5000);
   check("the warm-up shrinks as the graph grows (it runs in one go before the first frame)",
-    JavisGraph.warmupFor(40, "") === 24 && JavisGraph.warmupFor(900, "") === 12 && JavisGraph.warmupFor(2600, "") === 6);
+    ReiGraph.warmupFor(40, "") === 24 && ReiGraph.warmupFor(900, "") === 12 && ReiGraph.warmupFor(2600, "") === 6);
   check("nothing is kept before the physics has stopped", !store[M.KEY + "source=brain"]);
   run(g, lib, 191, 5000);   // a fast machine: 38 steps a second
   const rec = JSON.parse(store[M.KEY + "source=brain"] || "null");
@@ -133,7 +133,7 @@ function run(g, lib, ticks, ms) {
   g = await open(list, lib);
   run(g, lib, 36, 5000);   // a phone: 7 steps a second, each one a visible stutter
   check("a machine too slow to animate the settling is remembered as such", JSON.parse(store[M.KEY + "source=brain"]).s === 1
-    && JavisGraph.slowRun(36, 5000) && !JavisGraph.slowRun(191, 5000));
+    && ReiGraph.slowRun(36, 5000) && !ReiGraph.slowRun(191, 5000));
   lib = fakeLib();
   g = await open(list, lib);
   check("it keeps the layout it ended on: no physics on the next opening", lib.last("cooldownTime") === 0);
@@ -143,7 +143,7 @@ function run(g, lib, ticks, ms) {
   lib.handlers.onEngineStop();
   check("a run that was paused does not change the verdict", JSON.parse(store[M.KEY + "source=brain"]).s === 1);
 
-  // ───────── a note Javis writes while the graph is open ─────────
+  // ───────── a note Rei writes while the graph is open ─────────
   lib = fakeLib();
   g = await open(list, lib);
   lib.calls.length = 0;
@@ -169,7 +169,7 @@ function run(g, lib, ticks, ms) {
     g.setThinking(true);
     check("thinking wakes it", lib.running === true);
     g.setThinking(false);
-    pass(JavisGraph.AN_HAN_MS + 100);
+    pass(ReiGraph.AN_HAN_MS + 100);
     check("and it sleeps again once the grace period is over", lib.running === false);
     g.resize();
     check("a new size wakes it for the redraw", lib.running === true);

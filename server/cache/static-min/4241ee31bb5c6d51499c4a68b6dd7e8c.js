@@ -10,7 +10,7 @@
 (function(){
 "use strict";
 
-var KEY="javis.inbox.filters";
+var KEY="rei.inbox.filters";
 
 
 
@@ -110,7 +110,7 @@ if(s.accs.length)q +="&account_ids=" + encodeURIComponent(s.accs.join(","));
 if(s.tagsAny.length)q +="&tags_any=" + s.tagsAny.join(",");
 if(s.tagsNone.length)q +="&tags_none=" + s.tagsNone.join(",");
 
-var DR=window.JavisDateRange,d=s.when&&(DR?DR.dates(s.when):s.when.from?s.when:null);
+var DR=window.ReiDateRange,d=s.when&&(DR?DR.dates(s.when):s.when.from?s.when:null);
 if(d&&d.from&&d.to)q +="&from=" + d.from + "&to=" + d.to;
 if(s.lastBy)q +="&last_by=" + s.lastBy;
 if(s.pinned)q +="&pinned=1";
@@ -228,7 +228,7 @@ return '<button type="button" class="ht-rm-it ht-rm-back" role="menuitem" data-a
 '<span class="ht-rm-t"><span>' + esc(tt("ht.rm_tag_new"))+ '</span></span></button>';
 }
 
-window.JavisConvFilters={
+window.ReiConvFilters={
 emptyState:emptyState,sanitize:sanitize,load:load,save:save,activeCount:activeCount,query:query,
 tagChips:tagChips,tagChip:tagChip,tagColor:tagColor,
 TAG_COLORS:TAG_COLORS,rowMenuItems:rowMenuItems,rowMenuHtml:rowMenuHtml,chatKind:chatKind,platformActs:platformActs,tagMenuHtml:tagMenuHtml,WHOS:WHOS,

@@ -12,7 +12,7 @@ import asyncio
 import os
 import tempfile
 
-os.environ.setdefault("JAVIS_STATE_DIR", tempfile.mkdtemp(prefix="javis-exitreason-"))
+os.environ.setdefault("REI_STATE_DIR", tempfile.mkdtemp(prefix="rei-exitreason-"))
 
 import claude_agent_sdk  # noqa: E402
 import claude_exit_reason as xr  # noqa: E402
@@ -58,7 +58,7 @@ check("an exit code that already carries its reason (SDK 0.2.17x ResultError) is
                  "session ID (exit code: 1)", ["x"]) is None)
 
 vi, en = both([ROOT_LINE])
-check("root: says Javis runs as root, first thing", vi.startswith("Claude Code từ chối chạy vì Javis đang chạy bằng "
+check("root: says Rei runs as root, first thing", vi.startswith("Claude Code từ chối chạy vì Rei đang chạy bằng "
                                                                    "tài khoản root") and "runs as root" in en[:70])
 check("root: names both ways out", "IS_SANDBOX=1" in vi and "tài khoản thường" in vi
       and "IS_SANDBOX=1" in en and "regular user" in en)
@@ -140,8 +140,8 @@ ClaudeSDK.is_available = lambda self: True
 claude_agent_sdk.ClaudeSDKClient = raising_client(EXC)
 try:
     eng = with_stderr(claude_engine(system_prompt="x", cwd=".", tag="exit-test"), [ROOT_LINE])
-    check("claude_engine installs the wrapper, once", getattr(ClaudeSDK.query, "_javis_exit_reason", False)
-          and xr.install() and not getattr(ClaudeSDK.query.__wrapped__, "_javis_exit_reason", False))
+    check("claude_engine installs the wrapper, once", getattr(ClaudeSDK.query, "_rei_exit_reason", False)
+          and xr.install() and not getattr(ClaudeSDK.query.__wrapped__, "_rei_exit_reason", False))
     evs = asyncio.run(events(eng.query("hi")))
     errs = [e["content"] for e in evs if e["type"] == "error"]
     check("ClaudeSDK.query: exit 1 as root names root, not the SDK placeholder",

@@ -196,7 +196,7 @@ try{
 if(hien){
 if(!dai){
 dai=document.createElement("div");
-dai.id="javisKetNoiLai";
+dai.id="reiKetNoiLai";
 dai.setAttribute("role","status");
 dai.style.cssText="position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);"
 + "z-index:99998;padding:8px 16px;border-radius:999px;font-size:15px;line-height:1.4;"
@@ -215,7 +215,7 @@ dai.remove();
 
 function reportSessionLost(input,r){
 if(!r||!isSessionLost(r.status,input,location.origin))return;
-try{window.dispatchEvent(new Event("javis:unauthorized"));}catch(e){}
+try{window.dispatchEvent(new Event("rei:unauthorized"));}catch(e){}
 }
 
 function ngu(ms){return new Promise(function(xong){setTimeout(xong,ms);});}
@@ -264,7 +264,7 @@ var PENDING_MS=8000;
 var pending={};
 var recs=[];
 
-function manifestKey(kind){return "javis.batch." + kind;}
+function manifestKey(kind){return "rei.batch." + kind;}
 function readManifest(kind){
 try{var a=JSON.parse(localStorage.getItem(manifestKey(kind))||"[]");return Array.isArray(a)?a:[];}
 catch(e){return[];}
@@ -396,7 +396,7 @@ return r.clone().text().then(function(text){
 var c0=copies[key];
 copies[key]={at:Date.now(),text:text,status:r.status,ct:r.headers.get("Content-Type")||"application/json"};
 if(c0&&c0.text !==text&&page&&readThisVisit[key]){
-try{window.dispatchEvent(new CustomEvent("javis:page-data",{detail:{page:page,key:key}}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:page-data",{detail:{page:page,key:key}}));}catch(e){}
 }
 return r;
 },function(){return r;});
@@ -455,7 +455,7 @@ function(){if(nho[khoa]===e)delete nho[khoa];});
 }
 return e.p.then(function(r){return r.clone();});
 };
-window.JavisFetchGop=api;
+window.ReiFetchGop=api;
 
 api.visit("boot");
 })();

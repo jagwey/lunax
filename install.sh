@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Javis OS - Linux/macOS native installer (no Docker)
+# Rei - Linux/macOS native installer (no Docker)
 #   ./install.sh
 # Installs python3 + node + Claude Code CLI, creates a venv, installs deps,
 # seeds .env, and registers a systemd service (or falls back to nohup).
 #
 # NHIEU BAN TREN CUNG MOT MAY: clone vao THU MUC KHAC roi dat hai bien truoc khi chay.
-#   JAVIS_NAME=javis-shop JAVIS_PORT=7778 ./install.sh
-# JAVIS_NAME dat ten dich vu systemd (javis-shop.service); JAVIS_PORT la cong nghe.
-# Bo trong ca hai = javis.service + cong 7777, y het truoc day.
+#   REI_NAME=rei-shop REI_PORT=7778 ./install.sh
+# REI_NAME dat ten dich vu systemd (rei-shop.service); REI_PORT la cong nghe.
+# Bo trong ca hai = rei.service + cong 7777, y het truoc day.
 # ============================================================================
 set -euo pipefail
 
@@ -22,18 +22,18 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$APP_DIR"
 
 # Ten dich vu + cong cua BAN NAY. Truoc day ca hai deu dong cung, nen cai ban thu hai la ghi de
-# /etc/systemd/system/javis.service cua ban thu nhat va hai ban tranh nhau cong 7777.
-SVC="${JAVIS_NAME:-javis}"
-PORT="${JAVIS_PORT:-7777}"
+# /etc/systemd/system/rei.service cua ban thu nhat va hai ban tranh nhau cong 7777.
+SVC="${REI_NAME:-rei}"
+PORT="${REI_PORT:-7777}"
 case "$SVC" in
-  *[!A-Za-z0-9._-]*) err "JAVIS_NAME may only contain letters, digits, '.', '_' and '-' (got: $SVC)"; exit 1;;
+  *[!A-Za-z0-9._-]*) err "REI_NAME may only contain letters, digits, '.', '_' and '-' (got: $SVC)"; exit 1;;
 esac
 
 SUDO=""; [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1 && SUDO="sudo"
 
-# --- 0. Which account runs Javis ---
+# --- 0. Which account runs Rei ---
 #
-# A FRESH install started by root on Linux no longer runs Javis as root (owner, 2026-11-12). At Full access Javis
+# A FRESH install started by root on Linux no longer runs Rei as root (owner, 2026-11-12). At Full access Rei
 # lets Claude Code run any command without asking, and Claude Code refuses that mode under root: every turn died with
 # "SDK engine: ProcessError: Command failed with exit code 1" (customer report, 2026-11-12). Its way around, the
 # IS_SANDBOX=1 flag, would hand a model that reads Zalo, mail and web pages the whole machine. So root only does what
@@ -42,9 +42,9 @@ SUDO=""; [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1 && SUDO="sudo"
 # An install that ALREADY exists is never moved to another account: its Claude sign-in, brains and state live under
 # the account it has run as. The unit's User= (or, with no unit, the owner of .env) decides, so a second run of this
 # script keeps whatever the first one chose.
-#   JAVIS_USER=name        the account to create or use (default: javis)
-#   JAVIS_INSTALL_DIR=/x   where to move a clone the account cannot reach, e.g. one under /root (default: /opt/<folder>)
-#   JAVIS_RUN_AS_ROOT=1    keep the old behaviour and run as root
+#   REI_USER=name        the account to create or use (default: rei)
+#   REI_INSTALL_DIR=/x   where to move a clone the account cannot reach, e.g. one under /root (default: /opt/<folder>)
+#   REI_RUN_AS_ROOT=1    keep the old behaviour and run as root
 RUN_AS=""                               # set = root installs on behalf of this regular account
 RUN_USER="$(whoami)"; RUN_HOME="$HOME"  # the account the service runs as, and its home
 UNIT_FILE="${UNIT_FILE:-/etc/systemd/system/$SVC.service}"
@@ -60,43 +60,43 @@ own() { [ -z "$RUN_AS" ] || chown -R "$RUN_AS": "$@"; }
 pick_run_user() {
   local want fresh=0 dest
   [ "$(id -u)" -eq 0 ] && [ "$(uname -s)" = "Linux" ] || return 0
-  if [ "${JAVIS_RUN_AS_ROOT:-0}" = "1" ]; then want=root
+  if [ "${REI_RUN_AS_ROOT:-0}" = "1" ]; then want=root
   elif [ -f "$UNIT_FILE" ]; then want="$(sed -n 's/^User=//p' "$UNIT_FILE" | head -1)"; want="${want:-root}"
   elif [ -f .env ]; then want="$(stat -c %U .env 2>/dev/null || echo root)"
   else
-    want="${JAVIS_USER:-javis}"; fresh=1
+    want="${REI_USER:-rei}"; fresh=1
     case "$want" in
-      *[!a-z0-9_-]*|[!a-z_]*|"") err "JAVIS_USER must be a plain account name such as 'javis' (got: $want)"; exit 1;;
+      *[!a-z0-9_-]*|[!a-z_]*|"") err "REI_USER must be a plain account name such as 'rei' (got: $want)"; exit 1;;
     esac
   fi
   if [ "$want" != root ] && ! command -v runuser >/dev/null 2>&1; then
-    warn "'runuser' is missing, so this install cannot hand Javis to a regular account."; want=root
+    warn "'runuser' is missing, so this install cannot hand Rei to a regular account."; want=root
   fi
   if [ "$want" != root ] && ! id -u "$want" >/dev/null 2>&1; then
     if command -v useradd >/dev/null 2>&1; then
-      log "Creating the account '$want' to run Javis (not root)..."
+      log "Creating the account '$want' to run Rei (not root)..."
       useradd --create-home --shell /bin/bash "$want"
     else
       warn "'useradd' is missing, so the account '$want' cannot be created."; want=root
     fi
   fi
   if [ "$want" = root ]; then
-    warn "Javis will run as root. Claude Code refuses Full access under root, so Claude chats fail unless"
-    warn "IS_SANDBOX=1 is in .env. Only add it on a machine dedicated to Javis: it gives the AI the whole machine."
+    warn "Rei will run as root. Claude Code refuses Full access under root, so Claude chats fail unless"
+    warn "IS_SANDBOX=1 is in .env. Only add it on a machine dedicated to Rei: it gives the AI the whole machine."
     return 0
   fi
   RUN_AS="$want"; RUN_USER="$want"; RUN_HOME="$(getent passwd "$want" | cut -d: -f6)"
   [ -n "$RUN_HOME" ] || { err "The account '$want' has no home folder."; exit 1; }
   # A clone under /root (mode 700) cannot be entered by any other account. A fresh clone holds no data yet, so move it.
   if ! as_user test -x "$(dirname "$APP_DIR")"; then
-    dest="${JAVIS_INSTALL_DIR:-/opt/$(basename "$APP_DIR")}"
+    dest="${REI_INSTALL_DIR:-/opt/$(basename "$APP_DIR")}"
     if [ "$fresh" != 1 ]; then
       err "The account '$RUN_AS' cannot reach $APP_DIR. Move the folder somewhere it can (for example /opt) and re-run."
       exit 1
     fi
     if [ -e "$dest" ]; then
       err "The account '$RUN_AS' cannot reach $APP_DIR, and $dest already exists."
-      err "Set JAVIS_INSTALL_DIR=<another folder> and re-run, or JAVIS_RUN_AS_ROOT=1 to run as root."
+      err "Set REI_INSTALL_DIR=<another folder> and re-run, or REI_RUN_AS_ROOT=1 to run as root."
       exit 1
     fi
     mkdir -p "$(dirname "$dest")"
@@ -108,13 +108,13 @@ pick_run_user() {
     exec bash "$dest/install.sh" "$@"
   fi
   own "$APP_DIR"
-  ok "Javis will run as the regular account '$RUN_AS' (home $RUN_HOME), not as root"
+  ok "Rei will run as the regular account '$RUN_AS' (home $RUN_HOME), not as root"
 }
 pick_run_user "$@"
 
 # A Node.js tarball and the links to it go where the service account can reach them.
-if [ -n "$RUN_AS" ]; then NODE_DIR=/opt/javis-node; LINK_DIR=/usr/local/bin; TAR_OWNER="--no-same-owner"
-else NODE_DIR="$HOME/.javis/node"; LINK_DIR="$HOME/.local/bin"; TAR_OWNER=""; fi
+if [ -n "$RUN_AS" ]; then NODE_DIR=/opt/rei-node; LINK_DIR=/usr/local/bin; TAR_OWNER="--no-same-owner"
+else NODE_DIR="$HOME/.rei/node"; LINK_DIR="$HOME/.local/bin"; TAR_OWNER=""; fi
 
 # --- 1. python3 >= 3.10 + venv + pip ---
 # HARD FLOOR 3.10: uvicorn pinned in requirements.txt needs >=3.10 (every release from
@@ -238,7 +238,7 @@ ok "Claude CLI $(claude --version 2>/dev/null || echo installed)"
 
 # --- 4b. Codex CLI (gói ChatGPT) ---
 #
-# BEST-EFFORT, cố ý khác Claude ở trên: thiếu Claude thì Javis không còn bộ não mặc định nào
+# BEST-EFFORT, cố ý khác Claude ở trên: thiếu Claude thì Rei không còn bộ não mặc định nào
 # để chạy, còn thiếu cái này chỉ mất đúng một engine. Nên lỗi ở đây chỉ cảnh báo chứ không cho
 # `set -e` giết cả lần cài.
 #
@@ -268,13 +268,13 @@ fi
 # --- 4c. agy (Antigravity CLI, đường Google) + grok (Grok Build, đường xAI) ---
 #
 # Hai engine này KHÔNG cài bằng npm: mỗi nhà một script tải về chạy thẳng. Trước 0.59.13 cài
-# xong Javis là người dùng còn phải tự mở terminal gõ hai dòng của hai nhà khác nhau, và chủ
+# xong Rei là người dùng còn phải tự mở terminal gõ hai dòng của hai nhà khác nhau, và chủ
 # dự án báo đúng chỗ đó làm người không quen kỹ thuật tắc ở màn Models với hai thẻ "CLI chưa
 # cài" (16/09). Nay cài luôn một lượt.
 #
 # BEST-EFFORT tuyệt đối: chạy script của nhà thứ ba nên hỏng là chuyện bình thường (mạng, máy
 # lạ, nhà cung cấp đổi URL) - hỏng thì nói một dòng rồi đi tiếp, không được giết lần cài.
-# ĐĂNG NHẬP thì vẫn là việc của người dùng, làm ở trang Models sau khi Javis chạy.
+# ĐĂNG NHẬP thì vẫn là việc của người dùng, làm ở trang Models sau khi Rei chạy.
 # These installers write into the HOME of whoever runs them, so they run as the service account, and "is it there"
 # is asked as that account too: a binary in /root/.local/bin is out of its reach.
 user_has() { as_user env PATH="$RUN_HOME/.local/bin:$PATH" bash -c 'command -v "$1" >/dev/null 2>&1' _ "$1"; }
@@ -319,16 +319,16 @@ if [ -t 0 ]; then
   if [ -n "${VP:-}" ]; then
     if grep -q '^OBSIDIAN_VAULT_PATH=' .env; then sed -i.bak "s|^OBSIDIAN_VAULT_PATH=.*|OBSIDIAN_VAULT_PATH=$VP|" .env && rm -f .env.bak; else echo "OBSIDIAN_VAULT_PATH=$VP" >> .env; fi
     if [ -n "$RUN_AS" ] && [ -e "$VP" ] && ! as_user test -w "$VP"; then
-      warn "The account '$RUN_AS' cannot write to $VP. Give it access (chown -R $RUN_AS: \"$VP\") or Javis cannot use that vault."
+      warn "The account '$RUN_AS' cannot write to $VP. Give it access (chown -R $RUN_AS: \"$VP\") or Rei cannot use that vault."
     fi
   fi
 fi
-grep -q '^JAVIS_HOST=' .env || echo "JAVIS_HOST=127.0.0.1" >> .env
+grep -q '^REI_HOST=' .env || echo "REI_HOST=127.0.0.1" >> .env
 own .env
 
 # --- 7b. Tài khoản quản trị: ĐẶT SẴN ngay lúc cài ---
 #
-# Trước đây bước này không tồn tại, nên ai mở Javis ra công khai đều đụng "MÃ THIẾT LẬP":
+# Trước đây bước này không tồn tại, nên ai mở Rei ra công khai đều đụng "MÃ THIẾT LẬP":
 # server in một chuỗi ngẫu nhiên vào log lúc khởi động, và người dùng phải SSH vào VPS đọc log
 # rồi dán vào trình duyệt mới tạo được tài khoản. Cái mã đó có lý do tồn tại - nó chặn người
 # lạ chỉ-có-URL chiếm quyền admin lần đầu - nhưng bắt người ta đi đọc log là một trải nghiệm
@@ -370,14 +370,14 @@ PY
 _env_has() { grep -qE "^[[:space:]]*$1=[\"']?[^\"'[:space:]]" .env 2>/dev/null; }
 
 ADMIN_PW_SINH=""      # chỉ có giá trị khi script TỰ SINH - để in ra đúng một lần ở cuối
-if _env_has JAVIS_ADMIN_PASSWORD; then
+if _env_has REI_ADMIN_PASSWORD; then
   ok "Admin account already set in .env - keeping it"
 else
   ADMIN_USER="admin"
   ADMIN_PW=""
   if [ -t 0 ]; then
     echo ""
-    log "Javis admin account (required: the AI brain runs with full rights on this machine):"
+    log "Rei admin account (required: the AI brain runs with full rights on this machine):"
     read -rp "  Username [admin]: " AU || true
     [ -n "${AU:-}" ] && ADMIN_USER="$AU"
     while :; do
@@ -395,8 +395,8 @@ else
     # bỏ trống là đẩy người dùng về đúng cái màn đọc-log mà bước này sinh ra để xoá đi.
     ADMIN_PW="$(_gen_pw)"; ADMIN_PW_SINH="$ADMIN_PW"
   fi
-  _env_set JAVIS_ADMIN_USER "$ADMIN_USER"
-  _env_set JAVIS_ADMIN_PASSWORD "$ADMIN_PW"
+  _env_set REI_ADMIN_USER "$ADMIN_USER"
+  _env_set REI_ADMIN_PASSWORD "$ADMIN_PW"
   chmod 600 .env
   ok "Admin account saved in .env"
 fi
@@ -411,11 +411,11 @@ fi
 # khoản. Cờ này KHÔNG phải rào bảo mật và không tự bật gì cả: 2FA chỉ thật sự bật sau khi
 # người dùng quét QR và nhập đúng một mã, vì bật trước lúc họ chứng minh app sinh đúng mã là
 # tự khoá họ ra ngoài chính máy vừa cài.
-if ! _env_has JAVIS_SETUP_2FA && [ -t 0 ]; then
+if ! _env_has REI_SETUP_2FA && [ -t 0 ]; then
   read -rp "  Turn on two-factor sign-in (Google Authenticator)? [y/N]: " TFA || true
   case "${TFA:-}" in
     [yY]*)
-      _env_set JAVIS_SETUP_2FA 1
+      _env_set REI_SETUP_2FA 1
       ok "Noted - the first time you open the dashboard, the Account page will show the QR code to scan"
       ;;
     *) log "Skipped - you can turn it on any time under Dashboard → Account" ;;
@@ -425,7 +425,7 @@ fi
 own .env
 
 # --- 8. one-time Claude auth reminder ---
-# The sign-in belongs to the account that runs Javis: one made as root would sit in /root, out of its reach.
+# The sign-in belongs to the account that runs Rei: one made as root would sit in /root, out of its reach.
 if ! as_user claude auth status >/dev/null 2>&1; then
   if [ -n "$RUN_AS" ]; then
     warn "Claude is not signed in for the account '$RUN_AS'. Sign in on the Models page of the dashboard, or run ONCE:"
@@ -436,24 +436,24 @@ if ! as_user claude auth status >/dev/null 2>&1; then
   fi
 fi
 
-# Everything root wrote into this folder above (venv, .env) now belongs to the account that runs Javis.
+# Everything root wrote into this folder above (venv, .env) now belongs to the account that runs Rei.
 own "$APP_DIR"
 
 # --- 9. service: systemd if available, else nohup ---
 PY="$APP_DIR/.venv/bin/python"
-# 0.306.0, chủ repo 24/10/2026: "mặc định cài javis trên win hoặc trên mac os thì cài khởi động cùng trình duyệt".
-# macOS: dùng LaunchAgent (bin/javis-autostart.sh) thay cho nohup: đăng nhập máy là server tự chạy, rồi dashboard tự
-# mở trên trình duyệt; cài xong cũng mở luôn. Không muốn: JAVIS_NO_AUTOSTART=1 (chạy nohup như cũ, không mở gì).
-# Bản thứ hai (JAVIS_NAME) vẫn đi nohup: LaunchAgent dùng một nhãn chung com.javis.os, hai bản sẽ đè nhau.
-if [ "$(uname -s)" = "Darwin" ] && [ "${JAVIS_NO_AUTOSTART:-0}" != "1" ] && [ -z "${JAVIS_NAME:-}" ] && [ -f "$APP_DIR/bin/javis-autostart.sh" ]; then
+# 0.306.0, chủ repo 24/10/2026: "mặc định cài rei trên win hoặc trên mac os thì cài khởi động cùng trình duyệt".
+# macOS: dùng LaunchAgent (bin/rei-autostart.sh) thay cho nohup: đăng nhập máy là server tự chạy, rồi dashboard tự
+# mở trên trình duyệt; cài xong cũng mở luôn. Không muốn: REI_NO_AUTOSTART=1 (chạy nohup như cũ, không mở gì).
+# Bản thứ hai (REI_NAME) vẫn đi nohup: LaunchAgent dùng một nhãn chung com.rei.os, hai bản sẽ đè nhau.
+if [ "$(uname -s)" = "Darwin" ] && [ "${REI_NO_AUTOSTART:-0}" != "1" ] && [ -z "${REI_NAME:-}" ] && [ -f "$APP_DIR/bin/rei-autostart.sh" ]; then
   log "Installing login auto-start (LaunchAgent, port $PORT)..."
-  JAVIS_PORT="$PORT" bash "$APP_DIR/bin/javis-autostart.sh" install
-  ok "Starts at login and opens the dashboard. Turn off: ./bin/javis-autostart.sh uninstall"
+  REI_PORT="$PORT" bash "$APP_DIR/bin/rei-autostart.sh" install
+  ok "Starts at login and opens the dashboard. Turn off: ./bin/rei-autostart.sh uninstall"
 elif command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   log "Installing systemd service ($SVC.service, port $PORT)..."
   $SUDO tee "/etc/systemd/system/$SVC.service" >/dev/null <<UNIT
 [Unit]
-Description=Javis OS ($SVC)
+Description=Rei ($SVC)
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0
@@ -462,9 +462,9 @@ StartLimitIntervalSec=0
 Type=simple
 User=$RUN_USER
 WorkingDirectory=$APP_DIR/server
-Environment="JAVIS_HOST=127.0.0.1"
-Environment="JAVIS_PORT=$PORT"
-Environment="JAVIS_STATE_DIR=$APP_DIR/server"
+Environment="REI_HOST=127.0.0.1"
+Environment="REI_PORT=$PORT"
+Environment="REI_STATE_DIR=$APP_DIR/server"
 Environment="PATH=$APP_DIR/.venv/bin:/usr/local/bin:/usr/bin:/bin"
 ExecStart=$PY -m uvicorn main:app --host 127.0.0.1 --port $PORT
 Restart=always
@@ -478,7 +478,7 @@ WantedBy=multi-user.target
 UNIT
   $SUDO systemctl daemon-reload
   $SUDO systemctl enable --now "$SVC.service"
-  # The Update button of a service that is not root restarts Javis through the account's own systemd manager
+  # The Update button of a service that is not root restarts Rei through the account's own systemd manager
   # (server/updater.py), which only exists while nobody is logged in if the account lingers.
   if [ -n "$RUN_AS" ]; then loginctl enable-linger "$RUN_AS" >/dev/null 2>&1 || warn "Could not enable linger for '$RUN_AS': the Update button may ask for a manual restart."; fi
   ok "Service installed. Logs: journalctl -u $SVC -f"
@@ -486,22 +486,22 @@ else
   warn "systemd not available - starting under nohup..."
   if [ -n "$RUN_AS" ]; then
     # runuser stays behind as the parent of the server. setsid takes it out of this terminal's session, so closing
-    # the SSH window does not hang it up and take Javis with it. The subshell hands its place to it (exec) with its
+    # the SSH window does not hang it up and take Rei with it. The subshell hands its place to it (exec) with its
     # own output going nowhere, so `./install.sh | tee` still ends. The log redirect sits inside the account's own
-    # shell: javis.log is not left owned by root.
+    # shell: rei.log is not left owned by root.
     DETACH=""; command -v setsid >/dev/null 2>&1 && DETACH="setsid"
-    ( cd "$APP_DIR/server" && export JAVIS_STATE_DIR="$APP_DIR/server" JAVIS_PORT="$PORT" && \
+    ( cd "$APP_DIR/server" && export REI_STATE_DIR="$APP_DIR/server" REI_PORT="$PORT" && \
       exec $DETACH runuser -u "$RUN_AS" -- env HOME="$RUN_HOME" USER="$RUN_AS" LOGNAME="$RUN_AS" \
         bash -c 'exec nohup "$0" -m uvicorn main:app --host 127.0.0.1 --port "$1" > "$2" 2>&1' \
-        "$PY" "$PORT" "$APP_DIR/server/javis.log" ) </dev/null >/dev/null 2>&1 &
+        "$PY" "$PORT" "$APP_DIR/server/rei.log" ) </dev/null >/dev/null 2>&1 &
   else
-    ( cd "$APP_DIR/server" && JAVIS_STATE_DIR="$APP_DIR/server" JAVIS_PORT="$PORT" nohup "$PY" -m uvicorn main:app --host 127.0.0.1 --port "$PORT" > "$APP_DIR/server/javis.log" 2>&1 & )
+    ( cd "$APP_DIR/server" && REI_STATE_DIR="$APP_DIR/server" REI_PORT="$PORT" nohup "$PY" -m uvicorn main:app --host 127.0.0.1 --port "$PORT" > "$APP_DIR/server/rei.log" 2>&1 & )
   fi
-  ok "Started. Logs: $APP_DIR/server/javis.log"
+  ok "Started. Logs: $APP_DIR/server/rei.log"
 fi
 
 echo ""
-ok "Javis OS is up at: http://127.0.0.1:$PORT"
+ok "Rei is up at: http://127.0.0.1:$PORT"
 if [ -n "$RUN_AS" ]; then log "Installed in $APP_DIR, running as the regular account '$RUN_AS' (not root). Update later with: $APP_DIR/update.sh"; fi
 log "Remote access (SSH tunnel): ssh -L $PORT:localhost:$PORT $(whoami)@<vps-ip>"
 

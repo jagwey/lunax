@@ -203,6 +203,6 @@ return{fit:fit,zoomBy:zoomBy,destroy:destroy,state:function(){return state;}};
 }
 
 var api={attach:attach,svgSize:svgSize,fitState:fitState,zoomAt:zoomAt,pinchStep:pinchStep,clampState:clampState};
-if(typeof window !=="undefined")window.JavisPanZoom=api;
+if(typeof window !=="undefined")window.ReiPanZoom=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

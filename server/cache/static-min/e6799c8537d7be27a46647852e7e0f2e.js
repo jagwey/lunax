@@ -45,12 +45,12 @@ var v=getVoice();if(v)v.ttsEnabled=on;
 
 var qs=$("qsTts");if(qs)qs.addEventListener("change",function(){applyState(qs.checked&&micDangBat());});
 
-if(window.addEventListener)window.addEventListener("javis:i18n",function(){reflect(enabled);});
+if(window.addEventListener)window.addEventListener("rei:i18n",function(){reflect(enabled);});
 }
 
 
 
-window.JavisTts={set:applyState,isOn:function(){return !isOff();}};
+window.ReiTts={set:applyState,isOn:function(){return !isOff();}};
 
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);
 else bind();

@@ -1554,8 +1554,8 @@
  {
   "order": 155,
   "type": "APIRoute",
-  "path": "/javis-core/session",
-  "name": "javis_core_session",
+  "path": "/rei-core/session",
+  "name": "rei_core_session",
   "methods": [
    "POST"
   ],
@@ -1564,8 +1564,8 @@
  {
   "order": 156,
   "type": "APIRoute",
-  "path": "/javis-core/model",
-  "name": "javis_core_model_get",
+  "path": "/rei-core/model",
+  "name": "rei_core_model_get",
   "methods": [
    "GET"
   ],
@@ -1574,8 +1574,8 @@
  {
   "order": 157,
   "type": "APIRoute",
-  "path": "/javis-core/model",
-  "name": "javis_core_model_set",
+  "path": "/rei-core/model",
+  "name": "rei_core_model_set",
   "methods": [
    "POST"
   ],
@@ -3442,8 +3442,8 @@
  {
   "order": 345,
   "type": "APIRoute",
-  "path": "/javis/index",
-  "name": "javis_index",
+  "path": "/rei/index",
+  "name": "rei_index",
   "methods": [
    "GET"
   ],
@@ -3622,8 +3622,8 @@
  {
   "order": 363,
   "type": "APIRoute",
-  "path": "/javis-core/cite",
-  "name": "javis_core_cite",
+  "path": "/rei-core/cite",
+  "name": "rei_core_cite",
   "methods": [
    "POST"
   ],

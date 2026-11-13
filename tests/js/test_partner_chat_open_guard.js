@@ -10,9 +10,9 @@
    - workspace.js: an open that hangs shows the error and its Retry after OPEN_WAIT_MS, and the box still unlocks (and
      the error goes) if the open finishes after all;
    - #1213 (the error showed on opens that were only slow): it waits while fetch-gop.js is retrying reads (its reconnect
-     band is on screen), the Javis Core POST is cut after CORE_SESSION_WAIT_MS instead of hanging for good, and app.js
+     band is on screen), the Rei Core POST is cut after CORE_SESSION_WAIT_MS instead of hanging for good, and app.js
      does not hand a load stuck in flight to the Retry that follows;
-   - freshness.js: the first page opened on a new version drops the batch lists ("javis.batch.*") the previous
+   - freshness.js: the first page opened on a new version drops the batch lists ("rei.batch.*") the previous
      version recorded, which Ctrl+Shift+R does not clear, and nothing else. */
 const fs = require("fs");
 const path = require("path");
@@ -52,7 +52,7 @@ async function openGuard() {
       coTinChuaDoc: () => false, daDoc() {}, ganCongHuong() {}, t: (k) => k, fd: (o) => o,
       api: async (u) => (u.indexOf("/sessions?") === 0 ? { sessions: [{ id: "s1" }] } : {}),
       veLoi(msg) { const tag = "<err:" + msg + ">"; ident.innerHTML += tag; errEls.push(tag); },
-      window: { JavisSessions: { _cur: null, open: openSession, current() { return this._cur; }, new() {} } },
+      window: { ReiSessions: { _cur: null, open: openSession, current() { return this._cur; }, new() {} } },
     };
     Object.assign(ctx, (extra && extra.ctx) || {});
     Object.assign(ctx.window, (extra && extra.window) || {});
@@ -87,7 +87,7 @@ async function openGuard() {
 
   // #1213: no error while reads are being retried; it shows once the retries are over.
   let retrying = true;
-  t = run(() => new Promise(() => {}), { window: { JavisFetchGop: { retrying: () => retrying } } });
+  t = run(() => new Promise(() => {}), { window: { ReiFetchGop: { retrying: () => retrying } } });
   t.ctx.moPhien({ slug: "viet-email" }, false);
   await wait(150);
   check("#1213: while fetch-gop.js retries, the slow-open error waits", !t.ident.innerHTML.includes("ws.err_session_slow"),
@@ -97,20 +97,20 @@ async function openGuard() {
   check("#1213: once the retries end, the error and its Retry show", t.ident.innerHTML.includes("ws.err_session_slow"),
     t.ident.innerHTML);
 
-  // #1213: the Javis Core POST that never answers is cut, and the open ends with the error instead of hanging.
+  // #1213: the Rei Core POST that never answers is cut, and the open ends with the error instead of hanging.
   let sawSignal = false;
   t = run(() => new Promise(() => {}), { ctx: {
     AbortController,
     api: (u, opt) => {
-      if (u !== "/javis-core/session") return Promise.resolve({});
+      if (u !== "/rei-core/session") return Promise.resolve({});
       sawSignal = !!(opt && opt.signal);
       return new Promise((ok, no) => { if (opt && opt.signal) opt.signal.addEventListener("abort", () => no(new Error("aborted"))); });
     },
   } });
-  const ended = t.ctx.moPhien({ slug: "javis-core", system: true }, false);
+  const ended = t.ctx.moPhien({ slug: "rei-core", system: true }, false);
   const res = await Promise.race([ended, wait(400).then(() => "hung")]);
-  check("#1213: the Javis Core POST carries a time limit", sawSignal);
-  check("#1213: a Javis Core POST that hangs ends the open with the error", res === false
+  check("#1213: the Rei Core POST carries a time limit", sawSignal);
+  check("#1213: a Rei Core POST that hangs ends the open with the error", res === false
     && t.ident.innerHTML.includes("ws.err_session") && t.ctx.ready === false, { res, html: t.ident.innerHTML });
 
   for (const f of ["dashboard/i18n/vi.json", "dashboard/i18n/en.json"]) {
@@ -151,7 +151,7 @@ function freshPage(version, store) {
   };
   const doc = {
     readyState: "loading", hidden: false,
-    getElementById: (id) => (id === "javis-fresh" ? { textContent: JSON.stringify({ version, assets: {} }) } : null),
+    getElementById: (id) => (id === "rei-fresh" ? { textContent: JSON.stringify({ version, assets: {} }) } : null),
     addEventListener() {},
   };
   const win = {
@@ -166,17 +166,17 @@ function freshPage(version, store) {
 }
 
 function versionCaches() {
-  const store = { "javis.batch.chat": "[\"/x\"]", "javis.batch.boot": "[]", "javis_last_page": "workspace", "javis.theme": "dark" };
+  const store = { "rei.batch.chat": "[\"/x\"]", "rei.batch.boot": "[]", "rei_last_page": "workspace", "rei.theme": "dark" };
   freshPage("0.507.2", store);
   check("first ever page: nothing is dropped, the version is noted",
-    store["javis.batch.chat"] && store["javis-fresh-version"] === "0.507.2", store);
+    store["rei.batch.chat"] && store["rei-fresh-version"] === "0.507.2", store);
   freshPage("0.507.2", store);
-  check("same version again: the batch lists stay", !!store["javis.batch.chat"] && !!store["javis.batch.boot"]);
+  check("same version again: the batch lists stay", !!store["rei.batch.chat"] && !!store["rei.batch.boot"]);
   freshPage("0.508.1", store);
   check("a new version drops every batch list of the old one",
-    !("javis.batch.chat" in store) && !("javis.batch.boot" in store) && store["javis-fresh-version"] === "0.508.1", store);
+    !("rei.batch.chat" in store) && !("rei.batch.boot" in store) && store["rei-fresh-version"] === "0.508.1", store);
   check("and nothing else: the owner's own choices stay",
-    store["javis_last_page"] === "workspace" && store["javis.theme"] === "dark");
+    store["rei_last_page"] === "workspace" && store["rei.theme"] === "dark");
 
   const idx = read("dashboard/index.html");
   check("freshness.js runs before fetch-gop.js reads the lists",

@@ -3,10 +3,10 @@
 "use strict";
 function brand(s){
 return String(s||"")
-.replace(/JAVIS OS/g,"REI")
-.replace(/Javis OS/g,"Rei")
-.replace(/\bJAVIS\b/g,"REI")
-.replace(/\bJavis\b/g,"Rei");
+.replace(/REI/g,"REI")
+.replace(/Rei/g,"Rei")
+.replace(/\bREI\b/g,"REI")
+.replace(/\bRei\b/g,"Rei");
 }
 function apply(root){
 document.title="Rei";
@@ -22,7 +22,7 @@ var top=document.querySelector(".brand-text");
 if(top)top.textContent="REI";
 }
 function boot(){apply(document);}
-window.addEventListener("javis:i18n",boot);
+window.addEventListener("rei:i18n",boot);
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);
 else boot();
 })();

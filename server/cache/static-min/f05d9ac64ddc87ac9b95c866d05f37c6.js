@@ -24,7 +24,7 @@
 var DELAY_MS=1200;
 var DRAFT_DELAY_MS=500;
 var RETRY_MS=5000;
-var DRAFT_PREFIX="javis.draft.";
+var DRAFT_PREFIX="rei.draft.";
 var DRAFT_MAX_AGE_MS=7*24*3600*1000;
 var KEEPALIVE_MAX_BYTES=60000;
 
@@ -227,6 +227,6 @@ if(pending){e.preventDefault();e.returnValue="";}
 }
 
 var api={attach:attach,hash:hash,pickDraft:pickDraft,DELAY_MS:DELAY_MS,DRAFT_PREFIX:DRAFT_PREFIX};
-if(typeof window !=="undefined")window.JavisAutosave=api;
+if(typeof window !=="undefined")window.ReiAutosave=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

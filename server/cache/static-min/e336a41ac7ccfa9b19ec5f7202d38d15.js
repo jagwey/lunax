@@ -177,5 +177,5 @@ el.innerHTML="";
 };
 }
 api.mount=mount;
-window.JavisEffortSlider=api;
+window.ReiEffortSlider=api;
 })();

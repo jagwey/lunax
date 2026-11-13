@@ -13,7 +13,7 @@
 (function(){
 "use strict";
 
-var RE= /<!--\s*JAVIS_VIEC:\s*(\{[\s\S]*?\})\s*-->/;
+var RE= /<!--\s*REI_VIEC:\s*(\{[\s\S]*?\})\s*-->/;
 var RING_MS=45000,TEXT_MAX=1500;
 
 function tr(t,key,vars){
@@ -106,6 +106,6 @@ return current;
 }
 
 var API={parse:parse,script:script,show:show,RING_MS:RING_MS};
-if(typeof window !=="undefined")window.JavisIncomingCall=API;
+if(typeof window !=="undefined")window.ReiIncomingCall=API;
 if(typeof module !=="undefined"&&module.exports)module.exports=API;
 })();

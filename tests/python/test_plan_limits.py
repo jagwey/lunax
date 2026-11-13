@@ -2,7 +2,7 @@
 
     python tests/run.py plan_limits
 
-Chủ repo 25/10 gửi ảnh "Plan usage limits" của Claude (phiên 9%, tuần 24%) và hỏi Javis có lấy
+Chủ repo 25/10 gửi ảnh "Plan usage limits" của Claude (phiên 9%, tuần 24%) và hỏi Rei có lấy
 được không. Claude Code tự phát `rate_limit_event` trong luồng, Codex phát
 `account/rateLimits/updated` và ghi `rate_limits` vào file rollout. Test này giữ ba đường đó.
 """
@@ -11,9 +11,9 @@ import json
 import os
 import tempfile
 
-_TMP = tempfile.mkdtemp(prefix="javis-pl-")
-os.environ["JAVIS_STATE_DIR"] = _TMP
-os.environ["JAVIS_CODEX_SESSIONS_DIR"] = os.path.join(_TMP, "codex")
+_TMP = tempfile.mkdtemp(prefix="rei-pl-")
+os.environ["REI_STATE_DIR"] = _TMP
+os.environ["REI_CODEX_SESSIONS_DIR"] = os.path.join(_TMP, "codex")
 
 import plan_limits as pl  # noqa: E402
 
@@ -83,7 +83,7 @@ x = pl.doc(now=NOW)["codex"]
 check("Codex: 5 giờ 41%", x["five_hour"]["pct"] == 41, x)
 check("Codex: tuần 12%", x["seven_day"]["pct"] == 12, x)
 
-# 6. Codex rollout: snake_case, dòng token_count cuối cùng thắng; dùng Codex ngoài Javis cũng thấy.
+# 6. Codex rollout: snake_case, dòng token_count cuối cùng thắng; dùng Codex ngoài Rei cũng thấy.
 day = os.path.join(_TMP, "codex", "2026", "10", "25")
 os.makedirs(day)
 f = os.path.join(day, "rollout-2026-10-25T10-00-00-abc.jsonl")
@@ -135,7 +135,7 @@ check("engine lạ không ghi gì", "gemini-cli" not in json.load(open(os.path.j
 
 # 8b. Issue 1334: a report measured AFTER the refusal that shows the plan usable again lifts the refusal. Before,
 #     nothing ever cleared `het`: the owner reset the plan on the provider's site, later reports said "allowed"
-#     with a low number, and the ring still stayed red at 100% (and Javis's own work paused) until the old reset.
+#     with a low number, and the ring still stayed red at 100% (and Rei's own work paused) until the old reset.
 pl.ghi_het("claude-code", NOW + 9000, now=NOW + 100)
 pl.ghi_claude(RAW, now=NOW + 50)
 check("a report measured before the refusal keeps the ring red", "het" in pl.doc(now=NOW + 200)["claude"])
@@ -144,12 +144,12 @@ check("a report in the same second as the refusal keeps it red too", "het" in pl
 pl.ghi_claude(dict(RAW, status="rejected"), now=NOW + 150)
 c = pl.doc(now=NOW + 200)["claude"]
 check("a later report that still says rejected keeps it red", "het" in c and c["muc"] == "bad" and c["max"] == 100, c)
-check("Javis's own work waits while the plan refuses", pl.side_pause("anthropic-cli", now=NOW + 200)["paused"] is True)
+check("Rei's own work waits while the plan refuses", pl.side_pause("anthropic-cli", now=NOW + 200)["paused"] is True)
 pl.ghi_claude(RAW, now=NOW + 300)
 c = pl.doc(now=NOW + 400)["claude"]
 check("a later allowed report lifts the refusal: the ring follows the meter again",
       "het" not in c and c["muc"] == "ok" and c["max"] == 23, c)
-check("and Javis's own work runs again",
+check("and Rei's own work runs again",
       pl.side_pause("anthropic-cli", now=NOW + 400) == {"paused": False, "pct": 9, "resets_at": NOW + 11000},
       pl.side_pause("anthropic-cli", now=NOW + 400))
 pl.ghi_het("claude-code", NOW + 9000, now=NOW + 500)

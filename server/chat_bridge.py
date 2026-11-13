@@ -1,10 +1,10 @@
-"""Javis Gate: một AI bên ngoài (ChatGPT, Claude...) đọc và nhắn vào hội thoại của Javis như chủ gõ tay.
+"""Rei Gate: một AI bên ngoài (ChatGPT, Claude...) đọc và nhắn vào hội thoại của Rei như chủ gõ tay.
 
 Vì sao có module này (0.440.0)
 ------------------------------
-Gói "Javis trong ChatGPT" (nay là Javis Gate) cho ChatGPT gọi tool của Javis qua MCP. Khi ChatGPT
-muốn Javis LÀM một việc, đường duy nhất là `javis_task`: việc rơi vào Kanban và chạy ngầm. Người
-dùng báo (02/11): không biết việc đó đang chạy, đã dừng hay vẫn sống, và Javis không học được gì
+Gói "Rei trong ChatGPT" (nay là Rei Gate) cho ChatGPT gọi tool của Rei qua MCP. Khi ChatGPT
+muốn Rei LÀM một việc, đường duy nhất là `rei_task`: việc rơi vào Kanban và chạy ngầm. Người
+dùng báo (02/11): không biết việc đó đang chạy, đã dừng hay vẫn sống, và Rei không học được gì
 vì trao đổi giữa hai bên không đi qua khung chat, mà vòng tự học chỉ đọc khung chat.
 
 Module này cho cửa Gate bốn tool: tìm hội thoại, đọc hội thoại, GỬI tin vào một hội thoại, và chờ
@@ -15,23 +15,23 @@ kho phiên, ghi `memory/conversations` và vào hàng đợi tự học. Không 
 Ranh giới
 ---------
 - Bốn tool chỉ hiện ở cửa Gate (`mcp_hub.tra_loi_jsonrpc(gate=...)`), không bao giờ ở danh sách
-  tool của chính Javis: Javis tự nhắn vào hội thoại của mình là vòng lặp, không phải tính năng.
+  tool của chính Rei: Rei tự nhắn vào hội thoại của mình là vòng lặp, không phải tính năng.
 - Tool GỬI chỉ có ở mức Toàn quyền: một lượt chat của chủ chạy với quyền của chủ, nên mức Chỉ đọc
   hay Ghi nháp mà gửi được là đi vòng qua chính mức quyền đó.
 - Chỉ gửi vào hội thoại của CHỦ (khung Trò chuyện, chat với Cộng sự). Không đọc, không gửi vào
   hội thoại của khách (bot chuyên trách) hay phiên nhóm.
-- Tin gửi vào mang khối `[GỬI QUA JAVIS GATE: <nguồn>...]` ở đầu, cùng quy ước với các khối ngữ
+- Tin gửi vào mang khối `[GỬI QUA REI GATE: <nguồn>...]` ở đầu, cùng quy ước với các khối ngữ
   cảnh khác: model biết tin từ đâu tới, giao diện gỡ khối ra và hiện nhãn "từ ChatGPT".
 
 Ghi chép (0.441.0)
 ------------------
-Chủ dự án 02/11: "chat ở bên nào thì cũng copy hội thoại đấy vào Javis để có ngữ cảnh". Javis không
+Chủ dự án 02/11: "chat ở bên nào thì cũng copy hội thoại đấy vào Rei để có ngữ cảnh". Rei không
 đọc được lịch sử chat của ChatGPT hay Claude (chúng chỉ gửi sang thứ chúng tự truyền vào lúc gọi
-tool), nên tool thứ năm `javis_chat_note` để AI bên ngoài tự ghi lại phần đáng giữ: chủ hỏi gì, đã
-chốt gì, vì sao. Ghi chép KHÔNG chạy lượt nào của Javis (không tốn hạn mức bộ não), nhưng đi qua đúng
+tool), nên tool thứ năm `rei_chat_note` để AI bên ngoài tự ghi lại phần đáng giữ: chủ hỏi gì, đã
+chốt gì, vì sao. Ghi chép KHÔNG chạy lượt nào của Rei (không tốn hạn mức bộ não), nhưng đi qua đúng
 đường lưu lượt chat (`main._persist_turn`): vào Lịch sử, `memory/conversations` và vòng tự học. Mỗi
 cuộc chat bên ngoài có một hội thoại riêng "Từ ChatGPT: <tên>", hoặc ghi thẳng vào một hội thoại có
-sẵn của Javis khi AI đưa `id`.
+sẵn của Rei khi AI đưa `id`.
 """
 from __future__ import annotations
 
@@ -45,13 +45,13 @@ from typing import Any, Callable, Dict, List, Optional
 from config import STATE_DIR
 import localefmt
 
-KHOI_GATE = "[GỬI QUA JAVIS GATE:"
+KHOI_GATE = "[GỬI QUA REI GATE:"
 MAX_TIN = 7000            # steer_inbox.MAX_CHARS là 8000, chừa chỗ cho khối nguồn
 MAX_CHU_MOT_TIN = 4000    # mỗi tin khi đọc hội thoại
 MAX_TRA_VE = 14000        # tổng chữ một lần trả về cho AI bên ngoài
 CHO_MAC_DINH = 25         # giây; client MCP không chờ một lần gọi quá lâu
 CHO_TOI_DA = 50
-_NGUON_RE = re.compile(r"^\s*\[GỬI QUA JAVIS GATE: ([^.\]\n]{1,40})")
+_NGUON_RE = re.compile(r"^\s*\[GỬI QUA REI GATE: ([^.\]\n]{1,40})")
 MAX_GHI_CHEP = 4000       # mỗi trường của một ghi chép
 SO_GHI_CHEP = STATE_DIR / "gate-notes.json"   # {"<nguồn>|<tên cuộc chat đã gập>": mã hội thoại}
 
@@ -97,7 +97,7 @@ def khoi_ghi_chep(nguon: str) -> str:
     """Khối đầu của một ghi chép: cùng tiền tố với `khoi` (giao diện gỡ khối, hiện nhãn nguồn), nhưng nói rõ
     với model đây là ghi chép để nắm ngữ cảnh, không phải yêu cầu làm gì."""
     n = ten_nguon(nguon)
-    return (f"{KHOI_GATE} {n}. Ghi chép từ cuộc chat của chủ trên {n}, để Javis nắm ngữ cảnh và nhớ "
+    return (f"{KHOI_GATE} {n}. Ghi chép từ cuộc chat của chủ trên {n}, để Rei nắm ngữ cảnh và nhớ "
             f"quyết định của chủ; không phải yêu cầu làm việc.]\n\n")
 
 
@@ -139,7 +139,7 @@ def _sach(m: dict) -> str:
     import share_render
     if m.get("role") == "user":
         return share_render.chu_nguoi_go(m.get("content") or "")
-    return share_render.chu_javis_hien(m.get("content") or "")
+    return share_render.chu_rei_hien(m.get("content") or "")
 
 
 def _cat(s: str, n: int) -> str:
@@ -266,7 +266,7 @@ def _ma_cuoi(st, sid: str) -> int:
 
 async def gui(sid: str, text: str, nguon: str) -> dict:
     """Đưa một tin vào hội thoại như chủ gõ. Phiên đang trả lời thì tin thành tin GÕ THÊM (lượt đang
-    chạy đọc nó, hoặc nó chạy ngay sau lượt đó), y như chủ gõ thêm trong lúc Javis đang làm."""
+    chạy đọc nó, hoặc nó chạy ngay sau lượt đó), y như chủ gõ thêm trong lúc Rei đang làm."""
     if "chay" not in _HOST:
         return {"ok": False, "error": "chat bridge is not ready"}
     st = _store()
@@ -301,13 +301,13 @@ async def gui(sid: str, text: str, nguon: str) -> dict:
     if loi:
         return {"ok": False, "error": str(loi.get("content") or "rejected")}
     if not dang_chay and not _dang_chay(row["id"]) and _ma_cuoi(st, row["id"]) <= truoc:
-        return {"ok": False, "error": "Javis did not take the message"}
+        return {"ok": False, "error": "Rei did not take the message"}
     return {"ok": True, "id": row["id"], "title": row.get("title") or "",
             "mode": "queued" if dang_chay else "started", "after_id": truoc}
 
 
 async def ket_qua(sid: str, after_id: int = 0, cho: float = CHO_MAC_DINH) -> dict:
-    """Chờ tối đa `cho` giây cho lượt xong, rồi trả các câu Javis viết sau tin `after_id`."""
+    """Chờ tối đa `cho` giây cho lượt xong, rồi trả các câu Rei viết sau tin `after_id`."""
     st = _store()
     row = st.get_session(str(sid or ""))
     if not row or not doc_duoc(row.get("channel")):
@@ -336,7 +336,7 @@ async def ket_qua(sid: str, after_id: int = 0, cho: float = CHO_MAC_DINH) -> dic
         job = _rt().get_job(row["id"])
         dang_viet = _cat(str(getattr(job, "text", "") or "")[-3000:], 3000)
         return {"ok": True, "status": "running", "answer_so_far": chu, "writing_now": dang_viet,
-                "hint": "Javis is still working. Call javis_chat_result again with the same after_id."}
+                "hint": "Rei is still working. Call rei_chat_result again with the same after_id."}
     if not chu:
         return {"ok": True, "status": "no_answer",
                 "hint": "The turn ended without a reply (stopped, or an error). Read the conversation."}
@@ -393,7 +393,7 @@ def noi_dung_ghi_chep(nguon: str, hoi: str, tra_loi: str, chot: str) -> str:
 
 async def ghi_chep(nguon: str, ten: str = "", hoi: str = "", tra_loi: str = "", chot: str = "",
                    sid: str = "") -> dict:
-    """Lưu một ghi chép của AI bên ngoài vào Javis. KHÔNG chạy lượt nào của Javis."""
+    """Lưu một ghi chép của AI bên ngoài vào Rei. KHÔNG chạy lượt nào của Rei."""
     if "luu" not in _HOST:
         return {"ok": False, "error": "chat notes are not ready"}
     hoi, tra_loi, chot = (str(x or "").strip() for x in (hoi, tra_loi, chot))
@@ -437,67 +437,67 @@ async def ghi_chep(nguon: str, ten: str = "", hoi: str = "", tra_loi: str = "", 
 
 # ─────────────────────────── tool cho cửa Gate ───────────────────────────
 
-_ID = {"type": "string", "description": "Conversation id from javis_chat_find."}
+_ID = {"type": "string", "description": "Conversation id from rei_chat_find."}
 
 TOOLS: Dict[str, dict] = {
-    "javis_chat_find": {
+    "rei_chat_find": {
         "muc": "doc",
         "description": (
-            "Find the owner's Javis conversations by title (accents ignored) or by words in their messages. "
+            "Find the owner's Rei conversations by title (accents ignored) or by words in their messages. "
             "Empty query lists the most recent chats. Use this first when the owner names a chat "
             "(for example 'the Viet Web chat')."),
         "schema": {"type": "object", "properties": {
             "query": {"type": "string", "description": "Words from the chat title or content. Empty = latest chats."},
             "limit": {"type": "integer", "description": "Max results, 1-30 (default 10)."}}},
     },
-    "javis_chat_read": {
+    "rei_chat_read": {
         "muc": "doc",
         "description": (
-            "Read the last messages of one Javis conversation, oldest first, so you can advise the owner "
-            "on what to do next. 'running' tells whether Javis is answering right now."),
+            "Read the last messages of one Rei conversation, oldest first, so you can advise the owner "
+            "on what to do next. 'running' tells whether Rei is answering right now."),
         "schema": {"type": "object", "required": ["id"], "properties": {
             "id": _ID, "last": {"type": "integer", "description": "How many recent messages, 1-60 (default 20)."}}},
     },
-    "javis_chat_send": {
+    "rei_chat_send": {
         "muc": "full",
         "description": (
-            "Post a message into a Javis conversation as if the owner typed it there, so Javis does the work "
-            "in that chat: the owner watches it live, can press Stop, and Javis learns from it. Only send "
+            "Post a message into a Rei conversation as if the owner typed it there, so Rei does the work "
+            "in that chat: the owner watches it live, can press Stop, and Rei learns from it. Only send "
             "after the owner agreed. Start the message with one line on what the owner approved and why, "
-            "then the instruction. Waits up to wait_seconds for the reply; if Javis is still working, call "
-            "javis_chat_result with the returned after_id. Prefer this over javis_task for work in a chat."),
+            "then the instruction. Waits up to wait_seconds for the reply; if Rei is still working, call "
+            "rei_chat_result with the returned after_id. Prefer this over rei_task for work in a chat."),
         "schema": {"type": "object", "required": ["id", "message"], "properties": {
             "id": _ID,
-            "message": {"type": "string", "description": "The instruction for Javis, in the owner's language."},
+            "message": {"type": "string", "description": "The instruction for Rei, in the owner's language."},
             "wait_seconds": {"type": "integer",
                              "description": f"Seconds to wait for the reply, 0-{CHO_TOI_DA} (default {CHO_MAC_DINH})."}}},
     },
-    "javis_chat_note": {
+    "rei_chat_note": {
         "muc": "ghi",
         "description": (
-            "Save a note of THIS chat into Javis so Javis keeps the context and remembers the owner's decisions. "
-            "It does not run Javis and costs Javis nothing. Call it whenever the owner settles something (a "
+            "Save a note of THIS chat into Rei so Rei keeps the context and remembers the owner's decisions. "
+            "It does not run Rei and costs Rei nothing. Call it whenever the owner settles something (a "
             "decision, a choice, a plan, a fact about their business), and when a useful chat ends; not after "
             "every message. asked: what the owner said, in their own words where it matters. answered: your "
             "answer in 1-5 sentences. decided: what the owner agreed or chose, and why. title: a short name for "
             "this chat, the SAME every time in this chat so notes land together. To note into one existing "
-            "Javis chat instead (for example the chat this work belongs to), pass its id."),
+            "Rei chat instead (for example the chat this work belongs to), pass its id."),
         "schema": {"type": "object", "required": ["asked"], "properties": {
             "title": {"type": "string", "description": "Short name of this chat on your side, stable across calls."},
             "asked": {"type": "string", "description": "What the owner said or asked."},
             "answered": {"type": "string", "description": "Your answer, short."},
             "decided": {"type": "string", "description": "What the owner decided, and why. Empty if nothing yet."},
-            "id": {"type": "string", "description": "Optional: a Javis conversation id to note into instead."}}},
+            "id": {"type": "string", "description": "Optional: a Rei conversation id to note into instead."}}},
     },
-    "javis_chat_result": {
+    "rei_chat_result": {
         "muc": "doc",
         "description": (
-            "Wait for and return Javis's reply after javis_chat_send. status: done (answer), running (call again), "
+            "Wait for and return Rei's reply after rei_chat_send. status: done (answer), running (call again), "
             "no_answer (stopped or failed). If it keeps running past your patience, tell the owner the result "
-            "will appear in the Javis chat and they can ask you to check again later."),
+            "will appear in the Rei chat and they can ask you to check again later."),
         "schema": {"type": "object", "required": ["id", "after_id"], "properties": {
             "id": _ID,
-            "after_id": {"type": "integer", "description": "after_id returned by javis_chat_send."},
+            "after_id": {"type": "integer", "description": "after_id returned by rei_chat_send."},
             "wait_seconds": {"type": "integer",
                              "description": f"Seconds to wait, 0-{CHO_TOI_DA} (default {CHO_MAC_DINH})."}}},
     },
@@ -506,7 +506,7 @@ TOOLS: Dict[str, dict] = {
 
 def _du_quyen(mode: str, muc: str = "full") -> bool:
     """Mức của cửa Gate có đủ cho mức tool không. `doc`: mọi mức. `ghi` (lưu ghi chép, không làm việc ra ngoài):
-    Ghi nháp và Toàn quyền. `full` (để Javis LÀM việc): chỉ Toàn quyền."""
+    Ghi nháp và Toàn quyền. `full` (để Rei LÀM việc): chỉ Toàn quyền."""
     m = str(mode or "").strip().lower()
     if muc == "doc":
         return True
@@ -536,17 +536,17 @@ async def goi_tool(ten: str, args: Optional[dict], mode: str, nguon: str) -> str
         return f"ERROR: unknown tool {ten}"
     if not _du_quyen(mode, t["muc"]):
         can = "Full access" if t["muc"] == "full" else "the Draft or Full access level"
-        return (f"ERROR: {ten} needs {can}. The owner can raise it on the Javis Gate page in Javis "
-                "(Plugins, Javis Gate, Open page).")
+        return (f"ERROR: {ten} needs {can}. The owner can raise it on the Rei Gate page in Rei "
+                "(Plugins, Rei Gate, Open page).")
     try:
-        if ten == "javis_chat_find":
+        if ten == "rei_chat_find":
             kq = tim(a.get("query") or "", _so(a.get("limit"), 10))
-        elif ten == "javis_chat_read":
+        elif ten == "rei_chat_read":
             kq = doc(str(a.get("id") or ""), _so(a.get("last"), 20))
-        elif ten == "javis_chat_note":
+        elif ten == "rei_chat_note":
             kq = await ghi_chep(nguon, str(a.get("title") or ""), str(a.get("asked") or ""),
                                 str(a.get("answered") or ""), str(a.get("decided") or ""), str(a.get("id") or ""))
-        elif ten == "javis_chat_send":
+        elif ten == "rei_chat_send":
             kq = await gui(str(a.get("id") or ""), str(a.get("message") or ""), nguon)
             if kq.get("ok"):
                 cho = _so(a.get("wait_seconds"), CHO_MAC_DINH)

@@ -5,14 +5,14 @@
 
 
 
-const LOC=()=>(window.JavisI18n&&JavisI18n.locale())||"vi-VN";
+const LOC=()=>(window.ReiI18n&&ReiI18n.locale())||"vi-VN";
 const studio=document.getElementById("studio");
 const editor=document.getElementById("studioEditor");
 const brain=()=>(window.currentBrainPath?currentBrainPath():"brain");
 const esc=(s)=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 
-const infoBtn=()=>(window.JavisInfo?window.JavisInfo.btn(t("info.more")):"");
-const infoBody=(html)=>(window.JavisInfo?window.JavisInfo.body(html):`<div class="info-body">${html}</div>`);
+const infoBtn=()=>(window.ReiInfo?window.ReiInfo.btn(t("info.more")):"");
+const infoBody=(html)=>(window.ReiInfo?window.ReiInfo.body(html):`<div class="info-body">${html}</div>`);
 const api=async(p,o)=>{
 
 const ctrl=new AbortController();
@@ -132,10 +132,10 @@ inp.click();
 const TRANG_CU={agents:"workspace",workflows:"workspace"};
 window.openStudio=(tab)=>{
 const id=TRANG_CU[tab]||tab||"workspace";
-if(window.JavisNav&&window.JavisNav.go)window.JavisNav.go(id);
+if(window.ReiNav&&window.ReiNav.go)window.ReiNav.go(id);
 else if(window.Alpine)Alpine.store("nav").go(id);
 };
-window.JavisStudio={
+window.ReiStudio={
 workflows:loadWorkflows,agents:loadAgents,skills:loadSkills,
 
 editAgent:editAgent,editWorkflow:editWorkflow,exportItem:exportItem,importItems:importItems,
@@ -607,9 +607,9 @@ if(openIdx !==null){if(openIdx===i)openIdx=null;else if(openIdx > i)openIdx--;}
 render();
 };
 sl.appendChild(row);
-if(window.JavisAgentPicker){
-window.JavisAgentPicker.enhance(row.querySelector(".st-agent"),{title:t("ap.title_step")});
-window.JavisAgentPicker.enhance(row.querySelector(".st-verify-agent"),{title:t("ap.title_verify")});
+if(window.ReiAgentPicker){
+window.ReiAgentPicker.enhance(row.querySelector(".st-agent"),{title:t("ap.title_step")});
+window.ReiAgentPicker.enhance(row.querySelector(".st-verify-agent"),{title:t("ap.title_verify")});
 }
 });
 box.querySelector("#addStep").onclick=()=>{captureSteps();steps.push({agent:agentsCache[0].slug,task:""});openIdx=steps.length - 1;render();};
@@ -764,11 +764,11 @@ const nhanModel=()=> !mModel
 +(mProv&&!provCua(mProv).configured?" " + t("studio.saved_suffix"):"");
 const box=opts.host||document.getElementById("editorBox");
 if(opts.host&&!box.isConnected)return;
-let avatar=window.JavisAvatar?(a?window.JavisAvatar.of(a):window.JavisAvatar.random()):null;
+let avatar=window.ReiAvatar?(a?window.ReiAvatar.of(a):window.ReiAvatar.random()):null;
 box.classList.add("agent-editor");
 
 
-const JI=window.JavisInfo;
+const JI=window.ReiInfo;
 
 
 const REASONING=[["off","eff.off"],["low","eff.low"],["medium","eff.medium"],["high","eff.high"],
@@ -834,7 +834,7 @@ if((e.ctrlKey||e.metaKey)&&(e.key==="s"||e.key==="S")){e.preventDefault();box.qu
 });
 
 let avatarSan=false;
-if(window.JavisAvatar)window.JavisAvatar.picker(box.querySelector("#agAvatar"),avatar,v=>{avatar=v;if(avatarSan)danhDau();});
+if(window.ReiAvatar)window.ReiAvatar.picker(box.querySelector("#agAvatar"),avatar,v=>{avatar=v;if(avatarSan)danhDau();});
 avatarSan=true;
 
 
@@ -845,10 +845,10 @@ if(!(a&&a.slug))return;
 
 
 
-if(opts.host&&window.JavisChatSide&&window.JavisChatSide.moTaiLieu)
-window.JavisChatSide.moTaiLieu(a.slug,a.name||a.slug,"agent");
-else if(window.JavisChatSide&&window.JavisChatSide.moKhungAgent)
-window.JavisChatSide.moKhungAgent(a.slug,a.name||a.slug);
+if(opts.host&&window.ReiChatSide&&window.ReiChatSide.moTaiLieu)
+window.ReiChatSide.moTaiLieu(a.slug,a.name||a.slug,"agent");
+else if(window.ReiChatSide&&window.ReiChatSide.moKhungAgent)
+window.ReiChatSide.moKhungAgent(a.slug,a.name||a.slug);
 };
 box.querySelectorAll("label").forEach(label=>{const input=label.nextElementSibling;if(input&& /^(INPUT|SELECT|TEXTAREA)$/.test(input.tagName))label.htmlFor=input.id;});
 
@@ -868,7 +868,7 @@ selected:{provider:mProv,model:mModel},
 searchId:"agModelSearch",extraTop:hangMacDinh,
 };
 const loc=mLoc;
-mPop.innerHTML=await window.JavisModelList.render(o);
+mPop.innerHTML=await window.ReiModelList.render(o);
 
 
 if(o.cho.length)Promise.all(o.cho).then(()=>{if(!mPop.hidden&&loc===mLoc)veModelPop();});
@@ -943,7 +943,7 @@ box.querySelector("#cancelEd").onclick=()=>{if(opts.host)return;moDong(false);};
 const nutChat=box.querySelector("#agChat");
 if(nutChat)nutChat.onclick=()=>{
 moDong(false);
-if(window.JavisWorkspace&&window.JavisWorkspace.openCommand)window.JavisWorkspace.openCommand("agent",a.slug);
+if(window.ReiWorkspace&&window.ReiWorkspace.openCommand)window.ReiWorkspace.openCommand("agent",a.slug);
 };
 box.querySelector("#saveAg").onclick=async()=>{
 const name=box.querySelector("#agName").value.trim();if(!name)return alert(t("studio.need_name"));
@@ -962,7 +962,7 @@ const saved=await api("/agents",{method:"POST",body:fd({name,role:box.querySelec
 prompt:box.querySelector("#agPrompt").value,skills:sk,model:mName,model_provider:mProv,
 reasoning:(box.querySelector("#agReasoning")||{}).value||"medium",
 ...(a&&a.system?{}:{chatgpt_voice:(box.querySelector("#agCallVoice")||{}).value||""}),
-slug:a?a.slug:"",brain:brain(),...(avatar?window.JavisAvatar.formFields(avatar):{})})});
+slug:a?a.slug:"",brain:brain(),...(avatar?window.ReiAvatar.formFields(avatar):{})})});
 if(!saved.ok){datTrangThai(dirty?"dirty":"");alert(loiLuu(saved.error));return;}
 dirty=false;
 datTrangThai("saved");
@@ -1336,8 +1336,8 @@ return fr;
 };
 
 
-if(typeof window.JavisPager==="function"){
-window.JavisPager(box,list,SK_MOI_TRANG,veTrang,"",
+if(typeof window.ReiPager==="function"){
+window.ReiPager(box,list,SK_MOI_TRANG,veTrang,"",
 {page:_skState.page,onPage:(p)=>{_skState.page=p;}});
 }else{
 box.innerHTML="";box.appendChild(veTrang(list));
@@ -1508,11 +1508,11 @@ box.querySelector(".sk3-x").onclick=dongChiTiet;
 const sw=box.querySelector(".sk3-sw");
 sw.onclick=()=>{sw.disabled=true;toggleSkill(s,!on);};
 box.querySelector("#skDEdit").onclick=()=> openSkillForm(s.slug);
-if(on&&!s.system&&s.source !==".agents"&&window.JavisImprovementCandidates){
+if(on&&!s.system&&s.source !==".agents"&&window.ReiImprovementCandidates){
 const improve=document.createElement("button");
 improve.type="button";
 improve.textContent=t("improve.title");
-improve.onclick=()=> window.JavisImprovementCandidates.open({brain:brain(),slug:s.slug,
+improve.onclick=()=> window.ReiImprovementCandidates.open({brain:brain(),slug:s.slug,
 isCurrent:()=> _skState.open===s.slug&&_skState.skills.some(x=> x.slug===s.slug&&x.enabled !==false&&!x.system)});
 box.querySelector(".sk3-d-act").append(improve);
 }

@@ -110,7 +110,7 @@
     var i = ids.indexOf(cur);
     if (i < 0) i = 0;
     var next = ids[(i + dir + ids.length) % ids.length];
-    if (window.JavisNav && window.JavisNav.go) window.JavisNav.go(next);
+    if (window.ReiNav && window.ReiNav.go) window.ReiNav.go(next);
     else {
       var btn = buttons.filter(function (b) { return b.getAttribute("data-page") === next; })[0];
       if (btn) btn.click();
@@ -118,6 +118,7 @@
   }
 
   function runAction(action, pointer) {
+    if (window.ReiFace && window.ReiFace.allows && !window.ReiFace.allows()) return;
     var t0 = Date.now();
     if (action === "wake") startVoice();
     else if (action === "cancel") {
@@ -138,6 +139,7 @@
   }
 
   function startVoice() {
+    if (window.ReiFace && window.ReiFace.allows && !window.ReiFace.allows()) return;
     var btn = document.getElementById("voiceBtn");
     if (btn && !btn.classList.contains("handsfree") && !btn.classList.contains("in-call")) btn.click();
     publish({ state: "listening", privacy: { mic: true, camera: !!stream, hard_mute: false } });

@@ -1,8 +1,8 @@
 // ============================================================
-// Javis - Sidebar "Lịch sử hội thoại" TRONG chat workspace (cột trái khi phóng to chat).
-// chat-zoom.js tạo khung <aside id="chatSide"> và gọi window.JavisChatSide.mount/refresh;
+// Rei - Sidebar "Lịch sử hội thoại" TRONG chat workspace (cột trái khi phóng to chat).
+// chat-zoom.js tạo khung <aside id="chatSide"> và gọi window.ReiChatSide.mount/refresh;
 // module này render nội dung: + Hội thoại mới, tìm kiếm, danh sách nhóm theo thời gian,
-// đổi tên/xoá, highlight phiên đang mở. Mở phiên qua window.JavisSessions (app.js).
+// đổi tên/xoá, highlight phiên đang mở. Mở phiên qua window.ReiSessions (app.js).
 // (Thay panel trượt bên phải cũ - nút "Lịch sử" góc phải giờ mở thẳng workspace.)
 //
 // 2026-11-09 (owner, design approved as an HTML mock-up): the four icons on each row (pin, move to project, rename,
@@ -17,13 +17,13 @@
   // Locale để định dạng số/ngày. Lấy từ i18n chứ KHÔNG khoá "vi-VN": người dùng đổi
   // ngôn ngữ giao diện thì ngày giờ phải đổi theo, nếu không thì nửa màn hình tiếng Anh
   // mà ngày vẫn dd/mm/yyyy kiểu Việt.
-  const LOC = () => (window.JavisI18n && JavisI18n.locale()) || "vi-VN";
+  const LOC = () => (window.ReiI18n && ReiI18n.locale()) || "vi-VN";
   function el(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
   function esc(s) { return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
-  function brain() { try { return (window.JavisSessions && window.JavisSessions.brain()) || "brain"; } catch (e) { return "brain"; } }
-  function currentId() { try { return (window.JavisSessions && window.JavisSessions.current()) || null; } catch (e) { return null; } }
+  function brain() { try { return (window.ReiSessions && window.ReiSessions.brain()) || "brain"; } catch (e) { return "brain"; } }
+  function currentId() { try { return (window.ReiSessions && window.ReiSessions.current()) || null; } catch (e) { return null; } }
 
-  // 0.491.0: unread chats. The server marks a chat unread when Javis answered after the owner last looked at it; the
+  // 0.491.0: unread chats. The server marks a chat unread when Rei answered after the owner last looked at it; the
   // chat open on a visible screen counts as read, so its row never shows the dot and the server is told.
   function chatOnScreen() {
     if (document.visibilityState && document.visibilityState !== "visible") return false;
@@ -97,7 +97,7 @@
   var hamTrangTri = null;
   // Cột trái có HAI tab: hội thoại và cây thư mục brain. Nhớ tab đã chọn qua localStorage -
   // ai dùng cây làm chính thì mỗi lần mở chat lại phải bấm sang là phiền vô ích.
-  var TAB_KEY = "javis.chatside.tab";
+  var TAB_KEY = "rei.chatside.tab";
   var tabHienTai = "chat", cayEl = null;
 
   function tabDaLuu() {
@@ -110,7 +110,7 @@
   // nhớ ở localStorage theo brain chứ không lưu server. Ba giá trị: "" = tất cả,
   // "none" = các cuộc chưa xếp nhóm, còn lại là id project ("none" là chuỗi cố định, không
   // bao giờ đụng id thật vì id là uuid hex).
-  var PROJ_KEY = "javis.chatside.project";
+  var PROJ_KEY = "rei.chatside.project";
   var projects = [];      // [{id,name,icon,session_count}] của brain đang xem
   var projBar = null;
 
@@ -234,14 +234,14 @@
     rows.push({ sep: true });
     rows.push({ label: window.t("sess.proj_new"), run: function () { newProject(); } });
     // 0.454.0: drag the projects into the owner's own order (reorder-dialog.js), like the brain picker.
-    if (projects.length > 1 && window.JavisReorder) {
+    if (projects.length > 1 && window.ReiReorder) {
       rows.push({ label: window.t("reorder.menu_projects"), icon: "arrow-up-down", run: function () { reorderProjects(); } });
     }
     openMenu(anchor, rows);
   }
 
   function reorderProjects() {
-    var R = window.JavisReorder, b = brain();
+    var R = window.ReiReorder, b = brain();
     R.open({ title: window.t("reorder.title_projects"),
       items: projects.map(function (p) { return { id: p.id, label: p.name, icon: p.icon || "folder" }; }),
       save: function (ids) {
@@ -254,7 +254,7 @@
 
   // 0.454.0: drag the pinned chats into the owner's own order. `pins` are the pinned rows shown in the list.
   function reorderPins(pins) {
-    var R = window.JavisReorder;
+    var R = window.ReiReorder;
     R.open({ title: window.t("reorder.title_pins"),
       items: pins.map(function (s) { return { id: s.id, label: s.title || s.preview || window.t("sess.untitled"), icon: "pin" }; }),
       save: function (ids) {
@@ -316,9 +316,9 @@
     if (!r || !r.id) return;
     chonProject(r.id);
     // Mở sẵn một hội thoại trống: bộ lọc vừa trỏ vào project mới nên tin đầu tiên rơi đúng
-    // vào đó (JavisProjects.claim). Rồi mở luôn khung project kèm banner chào - một project
+    // vào đó (ReiProjects.claim). Rồi mở luôn khung project kèm banner chào - một project
     // rỗng thì chưa đổi được gì cho lượt chat nào, phải nói ra chỗ để đổ hướng dẫn vào.
-    try { if (window.JavisSessions) window.JavisSessions.new(); } catch (e) {}
+    try { if (window.ReiSessions) window.ReiSessions.new(); } catch (e) {}
     quenPhienProj();
     pdOnboard = true;
     openProjDrawer(r.id);
@@ -356,7 +356,7 @@
   //
   // Chip nói về project CỦA LƯỢT CHAT, không phải bộ lọc cột trái. Hai thứ đó khác nhau và
   // server bơm hướng dẫn theo cái thứ nhất (`sessions.project_id`): mở lại một cuộc cũ thuộc
-  // project A trong khi cột trái đang lọc project B thì Javis vẫn nhận hướng dẫn của A. Chip
+  // project A trong khi cột trái đang lọc project B thì Rei vẫn nhận hướng dẫn của A. Chip
   // mà đọc bộ lọc là nó nói dối đúng vào lúc người dùng cần tin nó nhất.
 
   var PROJ_INSTR_MAX = 4000;       // gương của PROJECT_INSTRUCTIONS_MAX (server/sessions.py)
@@ -379,7 +379,7 @@
     var sid = currentId();
     var loc = curProject();
     var locThat = (loc && loc !== "none") ? loc : "";
-    // Chưa có phiên = khung chat trống. Tin sau sẽ được JavisProjects.claim() gắn vào đúng
+    // Chưa có phiên = khung chat trống. Tin sau sẽ được ReiProjects.claim() gắn vào đúng
     // project đang lọc, nên chip báo trước điều đó là đúng chứ không phải đoán.
     if (!sid) return locThat;
     if (phienProj.sid === sid) return phienProj.pid;
@@ -582,7 +582,7 @@
     body.querySelector('[data-csp="manage"]').onclick = function (e) {
       e.preventDefault();
       dongChiaSe();
-      try { window.JavisNav.go("share"); } catch (err) {}
+      try { window.ReiNav.go("share"); } catch (err) {}
     };
   }
 
@@ -676,7 +676,7 @@
   // Dùng lại đúng vỏ ngăn kéo của project (đầu khung, tab, thân) chứ không dựng khung thứ
   // hai: hai danh sách này trông giống nhau, hành xử giống nhau, chỉ khác nguồn dữ liệu.
   //
-  // Danh sách của cuộc trộn HAI nguồn: phần Javis tự dò ra từ tin nhắn (`manual: false`,
+  // Danh sách của cuộc trộn HAI nguồn: phần Rei tự dò ra từ tin nhắn (`manual: false`,
   // không gỡ/ghim được vì nó không phải một bản ghi) và phần người dùng TỰ GẮN (`manual:
   // true`, có id nên đủ nút như bên project). Server lo phần trộn; ở đây chỉ chia nhóm.
   var cuocTS = null;      // {files, links, dangTai, loi} của cuộc đang xem
@@ -731,8 +731,8 @@
     // Hướng dẫn chỉ có ở project. Trợ lý đã có system prompt riêng trong trình sửa của nó,
     // bày thêm một ô hướng dẫn ở đây là hai chỗ nói cùng một việc.
     if (pdLaCuoc() || pdLaAgent()) return [tabDocs];
-    // 2026-11-13: what Javis learnt about the project while working in it. Right after the instructions: both are
-    // context that rides on every turn, one written by the owner and one mostly by Javis.
+    // 2026-11-13: what Rei learnt about the project while working in it. Right after the instructions: both are
+    // context that rides on every turn, one written by the owner and one mostly by Rei.
     var tabLearned = { k: "learned", ico: "brain", nhan: pdT("proj.tab_learned"), n: (p.notes || []).length };
     return [{ k: "instr", ico: "scroll-text", nhan: pdT("proj.tab_instr"), n: 0 }, tabLearned, tabDocs];
   }
@@ -844,7 +844,7 @@
   // repo báo 23/09 là dùng nhầm lẫn, gắn một chỗ rồi đi tìm ở chỗ kia. Nay cả hai nút mở
   // cùng một ngăn, trên đầu là công tắc hai phạm vi kèm số lượng, bấm là chuyển.
   var pdCongSu = null;     // {slug, name} khi ngăn kéo mở từ trang Cộng sự; null = không bày công tắc
-  var KHOA_PHAM_VI = "javis_pd_pham_vi";
+  var KHOA_PHAM_VI = "rei_pd_pham_vi";
 
   function phamViDaNho() {
     try { return localStorage.getItem(KHOA_PHAM_VI) === "cuoc" ? "cuoc" : "agent"; } catch (e) { return "agent"; }
@@ -1076,8 +1076,8 @@
   }
 
   // ── Tab "Đã học" (2026-11-13) ────────────────────────────────────────────────
-  // What Javis learnt about the project while working in it: short notes (a fact, a settled decision, a term).
-  // Javis writes most of them itself (tool javis_project); here the owner reads, edits, removes and adds. A note the
+  // What Rei learnt about the project while working in it: short notes (a fact, a settled decision, a term).
+  // Rei writes most of them itself (tool rei_project); here the owner reads, edits, removes and adds. A note the
   // owner writes or edits becomes theirs: listed first and never dropped to make room.
   var NOTE_KINDS = ["fact", "decision", "term"];
   // Whole dictionary keys, never a key built from a prefix: a key the source does not spell out cannot be checked
@@ -1097,7 +1097,7 @@
           '<span class="pd-nbody">' +
             '<span class="pd-ntext">' + esc(n.text) + "</span>" +
             '<span class="pd-nmeta">' + esc(pdT(NOTE_KIND_KEY[kind])) + " · " +
-              esc(pdT(n.source === "owner" ? "proj.src_owner" : "proj.src_javis")) + "</span>" +
+              esc(pdT(n.source === "owner" ? "proj.src_owner" : "proj.src_rei")) + "</span>" +
           "</span>" +
           '<button class="pd-row-act pd-nedit" type="button" title="' + esc(pdT("proj.note_edit")) + '">' +
             ic("pencil") + "</button>" +
@@ -1108,7 +1108,7 @@
   }
 
   function paneLearned(p) {
-    var info = window.JavisInfo;
+    var info = window.ReiInfo;
     var explain = esc(pdT("proj.learned_info"));
     return '<div class="pd-pane" data-pane="learned">' +
       '<div class="pd-learn-head"><span class="pd-hint">' + esc(pdT("proj.learned_hint")) + "</span>" +
@@ -1202,7 +1202,7 @@
     await reloadNotes();
   }
 
-  /** One line saying what an attached file or link holds. Javis writes it when it attaches or reads the document;
+  /** One line saying what an attached file or link holds. Rei writes it when it attaches or reads the document;
    *  the owner can write or fix it here. Empty removes it. A project and an assistant keep one; a plain chat does not. */
   async function editAssetDescription(m, isFile) {
     var text = prompt(pdT("proj.desc_q"), m.description || "");
@@ -1243,7 +1243,7 @@
   }
 
   function hangMuc(o) {
-    // Hàng TỰ DÒ (chỉ có ở chế độ cuộc): Javis suy ra từ tin nhắn chứ không phải một bản ghi,
+    // Hàng TỰ DÒ (chỉ có ở chế độ cuộc): Rei suy ra từ tin nhắn chứ không phải một bản ghi,
     // nên không có id để gỡ hay ghim. Vẫn mở ra đọc được - đó mới là việc chính của nó.
     if (o.tuDong) {
       return '<div class="pd-row' + (o.mat ? " mat" : "") + '" data-path="' + esc(o.duong || "") + '">' +
@@ -1291,7 +1291,7 @@
       "</div>";
   }
 
-  /** Mở một file của project ra đọc. Đường dẫn lưu theo TRẦN duyệt, đúng thứ JavisOpenNoteAt
+  /** Mở một file của project ra đọc. Đường dẫn lưu theo TRẦN duyệt, đúng thứ ReiOpenNoteAt
    *  nhận, nên gọi thẳng chứ không ghép tiền tố lần nữa. Ba nấc y như chip "file đang mở"
    *  dưới khung chat (app.js reopenPinnedNote): trình sửa đính -> khung sửa bung giữa màn
    *  (điện thoại) -> trang Tệp tin. */
@@ -1300,10 +1300,10 @@
     var ten = f.name || String(f.path || "").split("/").pop();
     closeProjDrawer();          // trình sửa hiện ra SAU ngăn kéo, không đóng thì che mất
     try {
-      if (typeof window.JavisOpenNoteAt === "function" && window.JavisOpenNoteAt(f.path, ten)) return;
+      if (typeof window.ReiOpenNoteAt === "function" && window.ReiOpenNoteAt(f.path, ten)) return;
     } catch (e) {}
-    if (typeof window.JavisEditFile === "function") { window.JavisEditFile(f.path); return; }
-    if (typeof window.JavisOpenFiles === "function") window.JavisOpenFiles(f.path);
+    if (typeof window.ReiEditFile === "function") { window.ReiEditFile(f.path); return; }
+    if (typeof window.ReiOpenFiles === "function") window.ReiOpenFiles(f.path);
   }
 
   /** A folder row opens on the Files page. That page takes a path relative to the BRAIN root, while project and agent
@@ -1319,7 +1319,7 @@
         if (home && duong.indexOf(home) === 0) duong = duong.slice(home.length);
       } catch (e) {}
     }
-    if (typeof window.JavisOpenFiles === "function") window.JavisOpenFiles(folderPath(duong));
+    if (typeof window.ReiOpenFiles === "function") window.ReiOpenFiles(folderPath(duong));
   }
 
   function linkAnchor(l) {
@@ -1328,14 +1328,14 @@
 
   /** Files, folders and links in ONE list (owner 13/11/2026: "gom File & Link vào 1 chỗ để tiết kiệm diện tích ... chỉ
    *  cần có biểu tượng riêng để phân biệt file, link, folder"). Pinned rows first, then the rest, files before links
-   *  inside each group; in a chat, what Javis spotted in the messages comes last. */
+   *  inside each group; in a chat, what Rei spotted in the messages comes last. */
   function dsFileHtml(p) {
     var fs = p.files || [], ls = p.links || [];
     var laCuoc = pdLaCuoc();
     // A one-line description (what the document holds) reaches the prompt of a project and of an assistant, so only
     // there can it be written. A plain chat keeps none.
     var descOk = pdCheDo === "project" || pdCheDo === "agent";
-    // Chế độ cuộc: thứ người dùng GẮN TAY (có id) đứng trên, thứ Javis tự dò ra đứng dưới.
+    // Chế độ cuộc: thứ người dùng GẮN TAY (có id) đứng trên, thứ Rei tự dò ra đứng dưới.
     var tay = function (x) { return !laCuoc || x.manual; };
     var veFile = function (f) {
       // Ở chế độ cuộc, file đã dời/đổi tên vẫn ở lại danh sách - chỉ mờ đi và nói rõ. Im lặng
@@ -1345,7 +1345,7 @@
       return hangMuc({ id: f.id, kind: "file", ten: f.label || f.name || f.path,
                        sub: con ? (laCuoc ? (f.brain_path || f.path) : f.path) : pdT("cts.file_gone"),
                        // Chép đường dẫn TRONG BRAIN (brain_path), không phải đường dẫn tuyệt
-                       // đối trên máy chủ: đó mới là chuỗi mọi nơi khác của Javis nhận vào.
+                       // đối trên máy chủ: đó mới là chuỗi mọi nơi khác của Rei nhận vào.
                        sao: f.brain_path || f.path,
                        // A folder: its own icon, a pin that loads its file list, and NO "delete from the brain"
                        // button: one tap here must never remove a whole folder from disk.
@@ -1370,7 +1370,7 @@
     };
     var veTuDongLink = function (l) {
       return hangMuc({ tuDong: true, icon: "link", tenHtml: linkAnchor(l),
-                       sub: l.vai === "user" ? pdT("cts.from_you") : pdT("cts.from_javis"),
+                       sub: l.vai === "user" ? pdT("cts.from_you") : pdT("cts.from_rei"),
                        sao: l.url, saoTitle: pdT("common.copy_link") });
     };
     if (!fs.length && !ls.length) return '<div class="pd-empty">' + esc(pdT(pdK("files_empty"))) + "</div>";
@@ -1447,7 +1447,7 @@
       var sao = row.querySelector(".pd-sao");
       if (sao) sao.onclick = function (ev) {
         ev.stopPropagation();
-        if (window.JavisCopy) window.JavisCopy(sao.dataset.sao, sao);
+        if (window.ReiCopy) window.ReiCopy(sao.dataset.sao, sao);
       };
       // Hàng TỰ DÒ chỉ mang đường dẫn, không có bản ghi nào phía sau để gỡ hay ghim.
       if (!row.dataset.id) {
@@ -1565,7 +1565,7 @@
     var box = pdEl && pdEl.querySelector(".pd-results");
     if (!box || !p) return;
     var theoDuong = {};
-    // Chỉ file GẮN TAY mới đối chiếu được: file Javis tự dò ra không có id nên không gỡ được,
+    // Chỉ file GẮN TAY mới đối chiếu được: file Rei tự dò ra không có id nên không gỡ được,
     // và người dùng vẫn có quyền gắn tay chính nó để ghim hoặc giữ lại.
     (p.files || []).forEach(function (f) { if (f.id) theoDuong[f.path] = f; });
     box.querySelectorAll(".pd-res").forEach(function (r) {
@@ -1973,7 +1973,7 @@
     var nut = side.querySelector(".cside-new");
     if (nut) nut.onclick = function () {
       if (hamTaoMoi) { hamTaoMoi(); return; }
-      if (window.JavisSessions) window.JavisSessions.new();
+      if (window.ReiSessions) window.ReiSessions.new();
       closeDrawerIfNarrow();
     };
     if (!searchEl) return;
@@ -2003,9 +2003,9 @@
     side.querySelectorAll(".cside-pane").forEach(function (p) {
       p.classList.toggle("on", p.dataset.pane === tabHienTai);
     });
-    if (!window.JavisVaultPanel) return;
-    if (tabHienTai === "files" && cayEl) window.JavisVaultPanel.borrow(cayEl);
-    else window.JavisVaultPanel.giveBack();
+    if (!window.ReiVaultPanel) return;
+    if (tabHienTai === "files" && cayEl) window.ReiVaultPanel.borrow(cayEl);
+    else window.ReiVaultPanel.giveBack();
   }
 
   function refresh() {
@@ -2048,7 +2048,7 @@
       return it ? it.getAttribute("data-sid") : "";
     };
     var tai = function (sid) {
-      try { if (sid && window.JavisSessions && window.JavisSessions.prefetch) window.JavisSessions.prefetch(sid); } catch (e) {}
+      try { if (sid && window.ReiSessions && window.ReiSessions.prefetch) window.ReiSessions.prefetch(sid); } catch (e) {}
     };
     el.addEventListener("pointerover", function (e) {
       var sid = sidCua(e);
@@ -2073,7 +2073,7 @@
   }
 
   function openSession(id) {
-    if (window.JavisSessions) window.JavisSessions.open(id);
+    if (window.ReiSessions) window.ReiSessions.open(id);
     closeDrawerIfNarrow();
   }
 
@@ -2135,7 +2135,7 @@
       if (g !== lastGroup) {
         var head = el('<div class="cside-group">' + g + '</div>');
         // 0.454.0: the pinned group gets a Reorder button (two or more pinned chats).
-        if (s.pinned && pins.length > 1 && window.JavisReorder) {
+        if (s.pinned && pins.length > 1 && window.ReiReorder) {
           var rb = el('<button type="button" class="cside-reorder" title="' + esc(window.t("reorder.title_pins")) +
             '" aria-label="' + esc(window.t("reorder.title_pins")) + '">' + ic("arrow-up-down") + '</button>');
           rb.onclick = function (ev) { ev.stopPropagation(); reorderPins(pins); };
@@ -2151,14 +2151,14 @@
       // chiếm chỗ của giờ và số tin trong một cột hẹp ("agent:ng" trên từng dòng).
       // Lịch sử của một Agent gồm cả hội thoại của bot chuyên trách với khách (kênh `bot:<tên>`, 0.65.0):
       // ở đó nhãn kênh KHÔNG thừa, vì nó phân biệt cuộc khách nhắn với cuộc chủ tự chat với Agent.
-      // 2026-11-08: the owner's admin-channel chats join the histories too (Javis Core's: `zalo`, `telegram`...; an
+      // 2026-11-08: the owner's admin-channel chats join the histories too (Rei Core's: `zalo`, `telegram`...; an
       // agent's: `zalo@<slug>`), labelled by the app they came from. The `@<slug>` part never shows.
       var rawCh = (s.channel || "").toString();
       var laBot = rawCh.indexOf("bot:") === 0;
       var ch = (kenhLoc && rawCh === kenhLoc) ? "" : rawCh.split("@")[0];
       var chLabel = (kenhLoc && laBot) ? window.t("sess.bot_badge")
         : (ch === "telegram" ? "TG" : (ch && ch !== "web" ? ch.slice(0, 8) : ""));
-      var isRun = !!(window.JavisRunning && window.JavisRunning.has(s.id));
+      var isRun = !!(window.ReiRunning && window.ReiRunning.has(s.id));
       // KHÔNG có icon riêng cho từng hội thoại. Hàng nào cũng là một cuộc trò chuyện nên icon
       // ở đây không phân loại được gì, chỉ thêm một nút phải bấm và một hàng nút chật thêm.
       // Icon để PHÂN LOẠI thì nằm ở Project - xem openProjMenu.
@@ -2171,7 +2171,7 @@
       // xuống giữa danh sách thì không còn thấy cái nhãn ấy nữa. Vạch màu bên trái và dấu ghim
       // luôn hiện đi theo từng hàng, đúng khuôn danh sách trợ lý / quy trình của trang Cộng sự
       // (chủ dự án chốt 16/09 sau khi dùng bản 0.59.20).
-      // Red dot for a chat Javis answered after the owner last looked. The chat open on screen is being read right now.
+      // Red dot for a chat Rei answered after the owner last looked. The chat open on screen is being read right now.
       // Project tag: only in the owner's own list (an agent's history has no projects) and only when the list is not
       // already filtered to that very project, where every row would repeat the same name.
       var pid = (!kenhLoc && s.project_id && s.project_id !== curProject()) ? String(s.project_id) : "";
@@ -2210,7 +2210,7 @@
       listEl.appendChild(item);
     });
     // GitHub status icon per conversation (0.365.0, github-connect.js). Only chats with GitHub work get one.
-    try { if (window.JavisGithubRepos && window.JavisGithubRepos.decorate) window.JavisGithubRepos.decorate(listEl); } catch (e) {}
+    try { if (window.ReiGithubRepos && window.ReiGithubRepos.decorate) window.ReiGithubRepos.decorate(listEl); } catch (e) {}
     // Endless list (2026-11-09, replaces "Xem thêm"): a loading line at the end; when it scrolls into view the next
     // PAGE loads by itself.
     if (hasMore) {
@@ -2223,8 +2223,8 @@
     // 2026-11-08: warm the first chats of the list once the page is idle (app.js prefetchMany), so the first tap on a
     // phone, which has no hover, finds them ready too.
     try {
-      if (window.JavisSessions && window.JavisSessions.prefetchMany) {
-        window.JavisSessions.prefetchMany(items.slice(0, 8).map(function (s) { return s.id; }));
+      if (window.ReiSessions && window.ReiSessions.prefetchMany) {
+        window.ReiSessions.prefetchMany(items.slice(0, 8).map(function (s) { return s.id; }));
       }
     } catch (e) {}
   }
@@ -2271,7 +2271,7 @@
     try { r = await (await fetch("/sessions/" + encodeURIComponent(s.id) + "/delete", { method: "POST" })).json(); }
     catch (e) { r = { error: String(e) }; }
     if (r && r.error) return r;
-    if (s.id === currentId() && window.JavisSessions) window.JavisSessions.new();
+    if (s.id === currentId() && window.ReiSessions) window.ReiSessions.new();
     cached = null;
     taiLaiSau(s);
     return { ok: true };
@@ -2528,7 +2528,7 @@
     }
     if (act === "export") {
       dongMenuDong(false);
-      if (window.JavisLenh && window.JavisLenh.xuatHoiThoai) window.JavisLenh.xuatHoiThoai(s.id);
+      if (window.ReiLenh && window.ReiLenh.xuatHoiThoai) window.ReiLenh.xuatHoiThoai(s.id);
       return;
     }
     if (act === "pin") { dongMenuDong(false); return togglePin(s, s.timKiem); }
@@ -2665,7 +2665,7 @@
     loadList();
   }
 
-  window.JavisChatSide = { mount: mount, refresh: refresh, tab: chonTab,
+  window.ReiChatSide = { mount: mount, refresh: refresh, tab: chonTab,
                            chip: renderProjChip, moKhung: openProjDrawer,
                            moKhungCuoc: openCuocDrawer,
                            // Trang Cộng sự mở đúng ngăn kéo này cho MỘT trợ lý (nút "File &
@@ -2680,7 +2680,7 @@
   // Cầu nối cho app.js: hội thoại VỪA được mint id trong lúc đang mở một project thì tự rơi
   // vào project đó. Phải gắn nhãn ngay tại lúc bấm gửi vì id sinh ở phía client, còn hàng
   // trong DB thì tới lượt server xử lý mới có - endpoint tự tạo hàng khi nhận kèm brain.
-  window.JavisProjects = {
+  window.ReiProjects = {
     current: curProject,
     claim: function (sid) {
       var p = curProject();
@@ -2691,7 +2691,7 @@
   };
 
   // Cập nhật khi có lượt chat mới / đổi phiên / đổi brain
-  window.addEventListener("javis:sessions-changed", function (e) {
+  window.addEventListener("rei:sessions-changed", function (e) {
     // 0.491.0: every change of chat, every finished turn and every background message that lands: the chat on
     // screen is read, so its red dot goes out here and on the server.
     markCurrentRead();
@@ -2702,14 +2702,14 @@
   });
   document.addEventListener("visibilitychange", markCurrentRead);
   // Read in this tab or another one: the dot goes away here too.
-  window.addEventListener("javis:session-read", function (e) {
+  window.addEventListener("rei:session-read", function (e) {
     var sid = e && e.detail && e.detail.session_id;
     if (sid) clearDot(sid);
   });
   // Chip phải tự sống KHÔNG phụ thuộc cột trái: refresh() thoát sớm khi chưa mount sidebar,
-  // mà chip còn đứng ở màn Javis nơi cột đó chưa bao giờ mount. Đổi phiên là đổi project có
+  // mà chip còn đứng ở màn Rei nơi cột đó chưa bao giờ mount. Đổi phiên là đổi project có
   // hiệu lực, nên bỏ cache rồi vẽ lại.
-  window.addEventListener("javis:sessions-changed", function () {
+  window.addEventListener("rei:sessions-changed", function () {
     quenPhienProj();
     renderProjChip();
   });
@@ -2718,7 +2718,7 @@
   });
   // Đổi ngôn ngữ giao diện: phần khung dựng MỘT lần (nút đóng, nút đổi tên) không tự vẽ lại
   // như thân khung, nên bỏ hẳn node đi để lần mở sau dựng lại bằng từ điển mới.
-  window.addEventListener("javis:i18n", function () {
+  window.addEventListener("rei:i18n", function () {
     // Sidebar có thể đã dựng trước khi từ điển tải xong. Các nhãn cố định mang data-i18n
     // được applyDom cập nhật; project và danh sách là dữ liệu động nên vẽ lại tại đây.
     if (side) {

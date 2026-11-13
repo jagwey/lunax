@@ -1,13 +1,13 @@
-"""Javis update guard: brings the Javis container back when an update leaves it gone or stopped.
+"""Rei update guard: brings the Rei container back when an update leaves it gone or stopped.
 
 Watchtower replaces a container in three steps: stop it, remove it, create the new one. When the stop
 or the removal returns an error, it gives up and never creates the new one. The update button gives
 Watchtower 10 minutes for the pull AND the removal, and on a VPS with a slow disk deleting the old
 container can run past that limit, while Docker still finishes the removal on its own a moment later.
-Javis is then simply gone: the domain answers 404 and only a Redeploy brings it back (owner report
+Rei is then simply gone: the domain answers 404 and only a Redeploy brings it back (owner report
 2026-11-13).
 
-The guard runs beside Watchtower with the same Docker socket. While Javis runs it keeps a copy of how
+The guard runs beside Watchtower with the same Docker socket. While Rei runs it keeps a copy of how
 that container was created, and it acts only in the states a broken update leaves behind:
   - gone for GRACE seconds: create it again from that copy (on the image its tag points to now,
     which is the new version Watchtower already pulled) and start it;
@@ -30,11 +30,11 @@ import sys
 import time
 import urllib.parse
 
-NAME = os.environ.get("JAVIS_NAME") or "javis"
-SOCKET = os.environ.get("JAVIS_GUARD_SOCKET") or "/var/run/docker.sock"
-STORE = os.environ.get("JAVIS_GUARD_DIR") or "/guard"
-EVERY = float(os.environ.get("JAVIS_GUARD_EVERY") or 15)
-GRACE = float(os.environ.get("JAVIS_GUARD_GRACE") or 120)
+NAME = os.environ.get("REI_NAME") or "rei"
+SOCKET = os.environ.get("REI_GUARD_SOCKET") or "/var/run/docker.sock"
+STORE = os.environ.get("REI_GUARD_DIR") or "/guard"
+EVERY = float(os.environ.get("REI_GUARD_EVERY") or 15)
+GRACE = float(os.environ.get("REI_GUARD_GRACE") or 120)
 
 
 def log(msg):

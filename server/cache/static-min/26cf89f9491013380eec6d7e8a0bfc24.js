@@ -68,7 +68,7 @@ function _hash(s){let h=0;s=String(s||"");for(let i=0;i < s.length;i++)h=(h*31 +
 
 
 
-window.JavisCatColorize=function(nodes){
+window.ReiCatColorize=function(nodes){
 const idx={};let next=0;
 (nodes||[]).forEach(n=>{
 const segs=(n.path||"").split("/");
@@ -77,9 +77,9 @@ if(!(cat in idx)){idx[cat]=next;next++;}
 n.__catIdx=idx[cat];
 n.color=CAT_COLORS[idx[cat]%CAT_COLORS.length];
 });
-window.__javisCatIdx=idx;
-window.__javisCatMap=_mapFromIdx(idx);
-return window.__javisCatMap;
+window.__reiCatIdx=idx;
+window.__reiCatMap=_mapFromIdx(idx);
+return window.__reiCatMap;
 };
 
 function _mapFromIdx(idx){
@@ -90,7 +90,7 @@ return map;
 
 
 
-window.JavisCatColorAt=function(idx){
+window.ReiCatColorAt=function(idx){
 return CAT_COLORS[(idx||0)%CAT_COLORS.length];
 };
 
@@ -119,10 +119,10 @@ _glowCache[key]=cv;return cv;
 function _applyGraphTheme(light){
 CAT_COLORS=light?CAT_COLORS_LIGHT:CAT_COLORS_DARK;
 INK=light?INK_LIGHT:INK_DARK;
-if(window.__javisCatIdx)window.__javisCatMap=_mapFromIdx(window.__javisCatIdx);
-const g=window.__javisGraph;
+if(window.__reiCatIdx)window.__reiCatMap=_mapFromIdx(window.__reiCatIdx);
+const g=window.__reiGraph;
 if(g&&g._recolor)g._recolor();
-try{window.dispatchEvent(new Event("javis-catcolors-change"));}catch(e){}
+try{window.dispatchEvent(new Event("rei-catcolors-change"));}catch(e){}
 }
 
 
@@ -135,7 +135,7 @@ return typeof document !=="undefined"&&document.documentElement
 
 
 if(typeof window !=="undefined"&&typeof window.addEventListener==="function"){
-window.addEventListener("javis-theme-change",function(e){
+window.addEventListener("rei-theme-change",function(e){
 _applyGraphTheme(!!(e&&e.detail&&e.detail.light));
 });
 }
@@ -160,8 +160,8 @@ return force;
 
 
 
-const POS_KEY="javis.graphPos.";
-const POS_INDEX="javis.graphPos.keys";
+const POS_KEY="rei.graphPos.";
+const POS_INDEX="rei.graphPos.keys";
 const POS_KEEP=3;
 const POS_MAX_NODES=15000;
 const POS_HIT=0.9;
@@ -247,7 +247,7 @@ to.y=from.y +(((h >>> 8)%41)- 20);
 return "settle";
 }
 
-class JavisGraph{
+class ReiGraph{
 constructor(container){
 this.container=container;
 this.graph=null;
@@ -270,8 +270,8 @@ this._daKeo=false;
 this._henGiua=null;
 this._loaiTro="";
 this._diemCham=null;
-window.__javisGraph=this;
-try{window.dispatchEvent(new Event("javis-graph-created"));}catch(e){}
+window.__reiGraph=this;
+try{window.dispatchEvent(new Event("rei-graph-created"));}catch(e){}
 }
 
 _prep(nodes){
@@ -302,8 +302,8 @@ if(!res.ok)throw new Error(data.error||graphTw("graph.load_failed",{status:res.s
 const nodes=Array.isArray(data.nodes)?data.nodes:[];
 this._catMap=null;
 this._prep(nodes);
-window.__javisCatIdx=this._catMap;
-window.__javisCatMap=_mapFromIdx(this._catMap);
+window.__reiCatIdx=this._catMap;
+window.__reiCatMap=_mapFromIdx(this._catMap);
 const links=(data.edges||[]).map(e=>({source:e.source,target:e.target}));
 
 const known=_posLoad(query);
@@ -366,7 +366,7 @@ self.container.style.cursor=n?"pointer":"grab";
 self._engineOn=false;
 self._rememberLayout();
 
-try{self.graph.cooldownTime(JavisGraph.cooldownFor(""));}catch(e){}
+try{self.graph.cooldownTime(ReiGraph.cooldownFor(""));}catch(e){}
 if(self._fitted){self._syncLoop();return;}
 self._fitted=true;
 
@@ -414,14 +414,14 @@ if(!this.graph)return;
 
 this._engineOn=true;
 this._syncLoop();
-const warm=JavisGraph.warmupFor(count,remembered);
+const warm=ReiGraph.warmupFor(count,remembered);
 if(!remembered)this._ticks=warm;
 
 this._runTicks=0;
 this._runStart=(typeof performance !=="undefined"?performance.now():Date.now());
-this._runBudget=JavisGraph.cooldownFor(remembered);
+this._runBudget=ReiGraph.cooldownFor(remembered);
 try{this.graph.warmupTicks(warm);}catch(e){}
-try{this.graph.cooldownTime(JavisGraph.cooldownFor(remembered));}catch(e){}
+try{this.graph.cooldownTime(ReiGraph.cooldownFor(remembered));}catch(e){}
 }
 
 
@@ -432,7 +432,7 @@ if(!this.graph||!this._query||this._tlTimer)return false;
 const took=(typeof performance !=="undefined"?performance.now():Date.now())-(this._runStart||0);
 const budget=this._runBudget||0;
 if(budget >=1000&&took >=budget&&took <=budget + 1500){
-this._slow=JavisGraph.slowRun(this._runTicks||0,took);
+this._slow=ReiGraph.slowRun(this._runTicks||0,took);
 }
 try{return _posSave(this._query,this.graph.graphData().nodes,this._ticks||0,this._slow);}catch(e){return false;}
 }
@@ -644,14 +644,14 @@ if(this._dangCham)return;
 if(this._chuotTren&&this._loaiTro==="mouse")return;
 this._daKeo=false;
 this.refit(700);
-},JavisGraph.VE_GIUA_MS);
+},ReiGraph.VE_GIUA_MS);
 }
 
 _nhipVe(){
 const dong=this.level > 0.02||this._thinking||this._hoverId !=null||this._chuotTren;
 const gio=(typeof performance !=="undefined"?performance.now():Date.now());
 if(dong)this._dongLuc=gio;
-const left=JavisGraph.AN_HAN_MS -(gio -(this._dongLuc||0));
+const left=ReiGraph.AN_HAN_MS -(gio -(this._dongLuc||0));
 const can=dong||left > 0;
 
 
@@ -794,7 +794,7 @@ if(this._tlFull){
 this._physicsFor(this._tlFull.nodes.length,"settle");
 this.graph.graphData(this._tlFull);this._tlFull=null;
 }
-try{window.dispatchEvent(new Event("javis-timelapse-end"));}catch(e){}
+try{window.dispatchEvent(new Event("rei-timelapse-end"));}catch(e){}
 }
 
 get timelapseRunning(){return !!this._tlTimer;}
@@ -840,6 +840,6 @@ return{created:!!isNew};
 }
 }
 
-window.JavisGraph=JavisGraph;
+window.ReiGraph=ReiGraph;
 
-JavisGraph._layoutMemory={load:_posLoad,save:_posSave,apply:_posApply,KEY:POS_KEY,INDEX:POS_INDEX,KEEP:POS_KEEP,HIT:POS_HIT,SETTLED_TICKS:POS_SETTLED_TICKS,SLOW_RATE:POS_SLOW_RATE};
+ReiGraph._layoutMemory={load:_posLoad,save:_posSave,apply:_posApply,KEY:POS_KEY,INDEX:POS_INDEX,KEEP:POS_KEEP,HIT:POS_HIT,SETTLED_TICKS:POS_SETTLED_TICKS,SLOW_RATE:POS_SLOW_RATE};

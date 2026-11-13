@@ -164,8 +164,8 @@ fetchList();
 
 
 function openStatus(sid){
-if(window.JavisGithubRepos&&window.JavisGithubRepos.openDetail)window.JavisGithubRepos.openDetail(sid);
+if(window.ReiGithubRepos&&window.ReiGithubRepos.openDetail)window.ReiGithubRepos.openDetail(sid);
 }
 
-window.JavisTeamGithub={load:load,panel:panel,openStatus:openStatus,chipText:chipText,shortName:shortName};
+window.ReiTeamGithub={load:load,panel:panel,openStatus:openStatus,chipText:chipText,shortName:shortName};
 })();

@@ -16,8 +16,8 @@
 "use strict";
 
 var WS_GOC=(location.protocol==="https:"?"wss":"ws")+ "://" + location.host;
-var KHOA_TABS="javis.code.tabs";
-var KHOA_PHIEN="javis.code.phien";
+var KHOA_TABS="rei.code.tabs";
+var KHOA_PHIEN="rei.code.phien";
 
 
 
@@ -116,7 +116,7 @@ document.head.appendChild(s);
 
 
 function bangMau(){
-var sang=!!(window.javisTheme&&window.javisTheme.isLight());
+var sang=!!(window.reiTheme&&window.reiTheme.isLight());
 return sang
 ?{background:"#ffffff",foreground:"#1c1a24",cursor:"#c2410c",cursorAccent:"#ffffff",
 selectionBackground:"rgba(232,93,31,0.22)",
@@ -169,7 +169,7 @@ return{huy:function(){doi.huy();}};
 function khungTat(){
 return '<div class="code-empty">' + ic("lock",{cls:"ic-xl ic-dim"})+
 "<div><b>" + esc(window.t("term.off_title"))+ "</b></div>" +
-'<div class="code-dim">' + esc(window.t("term.off_env"))+ ' <code>JAVIS_TERMINAL=0</code>. ' +
+'<div class="code-dim">' + esc(window.t("term.off_env"))+ ' <code>REI_TERMINAL=0</code>. ' +
 esc(window.t("term.off_hint"))+ "</div></div>";
 }
 
@@ -427,7 +427,7 @@ var doiTong=function(){
 var mau=bangMau();
 tabs.forEach(function(tb){tb.term.options.theme=mau;});
 };
-window.addEventListener("javis-theme-change",doiTong);
+window.addEventListener("rei-theme-change",doiTong);
 
 
 panel.querySelector("#termClear").onclick=function(){
@@ -475,7 +475,7 @@ if(tb){try{tb.fit.fit();}catch(e){}}
 
 return{
 huy:function(){
-window.removeEventListener("javis-theme-change",doiTong);
+window.removeEventListener("rei-theme-change",doiTong);
 if(ro){try{ro.disconnect();}catch(e){}}
 tabs.forEach(function(tb){
 tb.dong=true;
@@ -490,5 +490,5 @@ tabs=[];
 };
 }
 
-window.JavisCode={render:render,roi:roi,CHUC_NANG:CHUC_NANG};
+window.ReiCode={render:render,roi:roi,CHUC_NANG:CHUC_NANG};
 })();

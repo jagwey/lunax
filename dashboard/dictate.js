@@ -80,7 +80,7 @@
    stopping and its audio going to POST /stt, then the rewrite. Now the bar turns to "transcribing" the moment stop is
    pressed, and the recorder stops and uploads right then, while the recognizer is still closing. The recording is also
    made at a speech bitrate (32 kbit/s Opus, not on iOS), about a quarter of the browser's default size, so a long
-   dictation uploads faster. With localStorage "javis.debug.dictate" = "1" the console shows how long each step took.
+   dictation uploads faster. With localStorage "rei.debug.dictate" = "1" the console shows how long each step took.
 
    joinText and buildRun are pure so node tests can run them. */
 (function () {
@@ -121,10 +121,10 @@
     return out.reduce(joinText, "");
   }
 
-  // Set localStorage "javis.debug.dictate" to "1" to print each result list in the console: the shape real phones
+  // Set localStorage "rei.debug.dictate" to "1" to print each result list in the console: the shape real phones
   // send is what decides the rules above.
   function debugOn() {
-    try { return typeof localStorage !== "undefined" && localStorage.getItem("javis.debug.dictate") === "1"; }
+    try { return typeof localStorage !== "undefined" && localStorage.getItem("rei.debug.dictate") === "1"; }
     catch (e) { return false; }
   }
 
@@ -593,6 +593,6 @@
     recentMessages: recentMessages, isPhoneUA: isPhoneUA, plan: plan, isPhone: isPhone, isIOS: isIOS,
     isAndroid: isAndroid, recorderOptions: recorderOptions,
     ear: function () { return earKind; }, warm: askEar };
-  if (typeof window !== "undefined") window.JavisDictate = api;
+  if (typeof window !== "undefined") window.ReiDictate = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

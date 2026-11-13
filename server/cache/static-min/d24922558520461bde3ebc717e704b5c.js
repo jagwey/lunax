@@ -75,7 +75,7 @@ return false;
 var pure={fmtTime:fmtTime,levelOf:levelOf,enterSendsFrom:enterSendsFrom,MAX_SECONDS:MAX_SECONDS};
 if(typeof module !=="undefined"&&module.exports)module.exports=pure;
 if(typeof document==="undefined")return;
-window.JavisComposerDictate=pure;
+window.ReiComposerDictate=pure;
 
 function tw(k){return window.t?window.t(k):k;}
 
@@ -90,8 +90,8 @@ function $(id){return document.getElementById(id);}
 
 
 function chatContext(){
-var D=window.JavisDictate;
-return D&&D.recentMessages?D.recentMessages($("chatArea"),".msg-user:not(.msg-nhap-giong) .utext, .msg-javis > .bubble",4):[];
+var D=window.ReiDictate;
+return D&&D.recentMessages?D.recentMessages($("chatArea"),".msg-user:not(.msg-nhap-giong) .utext, .msg-rei > .bubble",4):[];
 }
 
 
@@ -99,7 +99,7 @@ var S={dict:null,state:"idle",base:"",heard:"",sendAfter:false,startedAt:0,clock
 ctx:null,src:null,analyser:null,buf:null,raf:0,levels:[],lastPush:0};
 
 function note(key){
-try{if(window.JavisNoteFlash)window.JavisNoteFlash(tw(key));}catch(e){}
+try{if(window.ReiNoteFlash)window.ReiNoteFlash(tw(key));}catch(e){}
 }
 
 function inCall(){
@@ -223,7 +223,7 @@ note("dict.no_ear");
 }
 
 function finished(){
-var inp=$("chatInput"),send=S.sendAfter,D=window.JavisDictate;
+var inp=$("chatInput"),send=S.sendAfter,D=window.ReiDictate;
 S.dict=null;
 S.sendAfter=false;
 
@@ -244,7 +244,7 @@ try{inp.focus();var n=inp.value.length;inp.setSelectionRange(n,n);}catch(e){}
 }
 
 function start(){
-var D=window.JavisDictate;
+var D=window.ReiDictate;
 if(!D){note("dict.unsupported");return;}
 if(S.state !=="idle")return;
 if(inCall()){note("dict.in_call");return;}
@@ -264,7 +264,7 @@ if(!final&&live&&S.state==="listening")writeInput(D.joinText(S.base,S.heard));
 },
 context:chatContext,
 
-session:function(){return window.JavisChatApi&&window.JavisChatApi.sid?window.JavisChatApi.sid():"";},
+session:function(){return window.ReiChatApi&&window.ReiChatApi.sid?window.ReiChatApi.sid():"";},
 onState:function(st){
 var was=S.state;
 S.state=st;
@@ -336,7 +336,7 @@ window.addEventListener("keydown",function(e){
 if(S.state==="idle")return;
 if(e.key==="Escape"){e.preventDefault();e.stopPropagation();cancel();return;}
 
-var sends=window.JavisActs?window.JavisActs.enterSends(e,false):e.key==="Enter"&&!e.shiftKey;
+var sends=window.ReiActs?window.ReiActs.enterSends(e,false):e.key==="Enter"&&!e.shiftKey;
 
 if(sends&&enterSendsFrom(e.target,{input:"chatInput",cancel:"dictCancel",stop:"dictStop"},card)){
 e.preventDefault();e.stopPropagation();sendNow();

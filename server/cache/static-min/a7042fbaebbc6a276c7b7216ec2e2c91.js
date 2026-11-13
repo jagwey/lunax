@@ -27,7 +27,7 @@ return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
 var ic=function(n){return(typeof window !=="undefined"&&window.ic)?window.ic(n):"";};
 
 function infoPair(html,label){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.pair(html,label):'<div class="info-body">' + html + "</div>";
 }
 
@@ -321,6 +321,6 @@ load();
 
 var api_={mount:mount,introHtml:introHtml,cardHtml:cardHtml,expiryText:expiryText,needsSite:needsSite,pasteFormHtml:pasteFormHtml,
 nameFromFile:nameFromFile};
-if(typeof window !=="undefined")window.JavisLoginVault=api_;
+if(typeof window !=="undefined")window.ReiLoginVault=api_;
 if(typeof module !=="undefined"&&module.exports)module.exports=api_;
 })();

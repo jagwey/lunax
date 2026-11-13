@@ -48,7 +48,7 @@ return{exists:null,is_dir:null};
 async function pruneCustomBrains(realBrains){
 let moved=false;
 let list;
-try{list=JSON.parse(localStorage.getItem("javis.brains")||"[]");}
+try{list=JSON.parse(localStorage.getItem("rei.brains")||"[]");}
 catch(e){list=[];}
 if(!Array.isArray(list))list=[];
 const realPaths=new Set((realBrains||[]).map((b)=> normPath(b.path)));
@@ -62,7 +62,7 @@ if(chk&&chk.exists===null){kept.push(b);continue;}
 
 }
 if(kept.length !==list.length){
-localStorage.setItem("javis.brains",JSON.stringify(kept));
+localStorage.setItem("rei.brains",JSON.stringify(kept));
 }
 
 const keepVals=new Set(kept.map((b)=> "path:" + b.path));
@@ -70,7 +70,7 @@ const keepVals=new Set(kept.map((b)=> "path:" + b.path));
 if(keepVals.has(o.value))return;
 if(sel.value===o.value){
 sel.value="brain";
-localStorage.setItem("javis.graphSource","brain");
+localStorage.setItem("rei.graphSource","brain");
 sel.dispatchEvent(new Event("change"));
 moved=true;
 }
@@ -153,7 +153,7 @@ if(before&&sel.value !==before)sel.value=before;
 
 
 sel.value="brain";
-localStorage.setItem("javis.graphSource","brain");
+localStorage.setItem("rei.graphSource","brain");
 sel.dispatchEvent(new Event("change"));
 }
 }
@@ -162,11 +162,11 @@ if(selectPath){
 const want="path:" + selectPath;
 if([...sel.options].some((o)=> o.value===want)){
 sel.value=want;
-localStorage.setItem("javis.graphSource",want);
+localStorage.setItem("rei.graphSource",want);
 sel.dispatchEvent(new Event("change"));
 }
 }else if(restoreSaved){
-const saved=localStorage.getItem("javis.graphSource");
+const saved=localStorage.getItem("rei.graphSource");
 if(saved&&saved !==sel.value&&[...sel.options].some((o)=> o.value===saved)){
 sel.value=saved;
 sel.dispatchEvent(new Event("change"));
@@ -206,7 +206,7 @@ async function rename(value,label){
 const r=await post("/brains/label",{brain:value,label:(label||"").trim()});
 if(!r.ok)return{ok:false,error:r.error||window.t("brains.rename_failed")};
 await loadBrains(null,false);
-try{window.dispatchEvent(new CustomEvent("javis:brain-renamed",{detail:{brain:value,label:r.label}}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:brain-renamed",{detail:{brain:value,label:r.label}}));}catch(e){}
 return r;
 }
 
@@ -222,7 +222,7 @@ if(!r.ok)return{ok:false,error:r.error||window.t("brains.delete_failed")};
 const wasCurrent=sel.value===value;
 if(wasCurrent){
 sel.value="brain";
-localStorage.setItem("javis.graphSource","brain");
+localStorage.setItem("rei.graphSource","brain");
 }
 await loadBrains(null,false);
 if(wasCurrent)sel.dispatchEvent(new Event("change"));
@@ -242,7 +242,7 @@ if(!r.ok)return{ok:false,error:r.error||window.t("brains.default_failed")};
 await loadBrains(null,false);
 if(stayOn&&optionOf(stayOn)){
 sel.value=stayOn;
-localStorage.setItem("javis.graphSource",stayOn);
+localStorage.setItem("rei.graphSource",stayOn);
 sel.dispatchEvent(new Event("change"));
 }
 return r;
@@ -253,14 +253,14 @@ function forget(value){
 const opt=optionOf(value);
 if(!opt||!opt.dataset.custom)return{ok:false,error:window.t("brains.only_listed")};
 let list;
-try{list=JSON.parse(localStorage.getItem("javis.brains")||"[]");}catch(e){list=[];}
+try{list=JSON.parse(localStorage.getItem("rei.brains")||"[]");}catch(e){list=[];}
 if(!Array.isArray(list))list=[];
 list=list.filter((b)=> b&&("path:" + b.path)!==value);
-localStorage.setItem("javis.brains",JSON.stringify(list));
+localStorage.setItem("rei.brains",JSON.stringify(list));
 const wasCurrent=sel.value===value;
 if(wasCurrent){
 sel.value="brain";
-localStorage.setItem("javis.graphSource","brain");
+localStorage.setItem("rei.graphSource","brain");
 }
 const grp=opt.parentNode;
 opt.remove();
@@ -276,5 +276,5 @@ await loadBrains(path,false);
 
 loadBrains(null,true);
 
-window.JavisBrains={reload:()=> loadBrains(null,false),create,rename,remove,forget,adopt,setDefault};
+window.ReiBrains={reload:()=> loadBrains(null,false),create,rename,remove,forget,adopt,setDefault};
 })();

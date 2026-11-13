@@ -1,7 +1,7 @@
 /* chat-suggest.js - the suggested next message in the chat box (2026-11-07, typing along 2026-11-13).
  *
  * Owner, 2026-11-07: after Claude answers, its empty chat box shows a likely next message in grey ("ok làm theo đề xuất
- * cho cả 2 PR đi") and Tab puts it in the box. Javis does the same:
+ * cho cả 2 PR đi") and Tab puts it in the box. Rei does the same:
  *   - when a turn ends the screen calls ctl.request(context); the server (POST /chat/suggest, server/next_prompt.py)
  *     guesses the owner's next message on the background model;
  *   - the guess shows as the placeholder of the EMPTY box, never as text in it, so nothing is sent by accident;
@@ -430,7 +430,7 @@
       showing: function () { var el = input(); return el ? restOf(el.value, pick(el.value)) : ""; },
     };
     // The language switched while a suggestion showed: keep the newly translated placeholder for later.
-    window.addEventListener("javis:i18n", function () {
+    window.addEventListener("rei:i18n", function () {
       if (!shownOn) return;
       var ph = shownOn.getAttribute("data-i18n-ph");
       savedPh = ph ? tw(ph) : savedPh;
@@ -442,9 +442,9 @@
 
   // The switch in the composer "+" menu (one row, its hint says On or Off).
   function registerMenu() {
-    if (!window.JavisComposerMenu || !window.JavisComposerMenu.register) return false;
+    if (!window.ReiComposerMenu || !window.ReiComposerMenu.register) return false;
     load();
-    window.JavisComposerMenu.register({
+    window.ReiComposerMenu.register({
       id: "suggest-next", order: 90, label: "sug.menu",
       icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 5v14"/></svg>',
       hint: function () { return tw(state.enabled ? "sug.on" : "sug.off"); },
@@ -454,7 +454,7 @@
   }
   if (!registerMenu()) document.addEventListener("DOMContentLoaded", registerMenu);
 
-  window.JavisSuggest = { attach: attach, setEnabled: setEnabled, enabled: function () { return state.enabled; },
+  window.ReiSuggest = { attach: attach, setEnabled: setEnabled, enabled: function () { return state.enabled; },
                           acceptsKey: acceptsKey, acceptsWordKey: acceptsWordKey, shapeContext: shapeContext,
                           restOf: restOf };
 })();

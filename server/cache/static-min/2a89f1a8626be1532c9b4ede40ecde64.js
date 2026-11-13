@@ -71,9 +71,9 @@ var v="/brand-logo?v=" + Date.now();
 document.querySelectorAll('img[src^="/brand-logo"]').forEach(function(img){img.src=v;});
 
 var petIcon="";
-try{if(window.JavisPet&&window.JavisPet.faviconHref)petIcon=window.JavisPet.faviconHref();}catch(e){}
+try{if(window.ReiPet&&window.ReiPet.faviconHref)petIcon=window.ReiPet.faviconHref();}catch(e){}
 doiFavicon(petIcon||v);
-try{if(window.JavisPet)window.JavisPet.setLogoRieng(rieng);}catch(e){}
+try{if(window.ReiPet)window.ReiPet.setLogoRieng(rieng);}catch(e){}
 }
 
 
@@ -194,7 +194,7 @@ else _badge("dnsBadge",window.t("brand.dns_none"),"warn");
 
 var SSL_CODE_BADGE={
 no_route:["brand.ssl_no_route","bad"],cert_pending:["brand.ssl_cert_pending","warn"],
-bad_gateway:["brand.ssl_bad_gateway","bad"],other_javis:["brand.ssl_elsewhere","bad"],
+bad_gateway:["brand.ssl_bad_gateway","bad"],other_rei:["brand.ssl_elsewhere","bad"],
 other_site:["brand.ssl_elsewhere","bad"],cert_invalid:["brand.ssl_elsewhere","bad"],
 unreachable:["brand.ssl_unreachable","bad"]
 };
@@ -340,7 +340,7 @@ loadExtras();
 
 
 
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 if(_logoCustom !==null){
 setStatus("brandLogoStatus",_logoCustom?window.t("brand.using_custom_image"):window.t("brand.using_default_image"),false);
 }
@@ -348,7 +348,7 @@ if(_domCache)renderDomainStatus(_domCache);
 });
 
 
-window.__javisRefreshExtras=loadExtras;
+window.__reiRefreshExtras=loadExtras;
 
 if(document.readyState==="loading"){
 document.addEventListener("DOMContentLoaded",bind);

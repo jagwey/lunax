@@ -17,11 +17,11 @@
 
 
 
-const LOC=()=>(window.JavisI18n&&JavisI18n.locale())||"vi-VN";
+const LOC=()=>(window.ReiI18n&&ReiI18n.locale())||"vi-VN";
 function el(html){var d=document.createElement("div");d.innerHTML=html.trim();return d.firstChild;}
 function esc(s){return(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
-function brain(){try{return(window.JavisSessions&&window.JavisSessions.brain())||"brain";}catch(e){return "brain";}}
-function currentId(){try{return(window.JavisSessions&&window.JavisSessions.current())||null;}catch(e){return null;}}
+function brain(){try{return(window.ReiSessions&&window.ReiSessions.brain())||"brain";}catch(e){return "brain";}}
+function currentId(){try{return(window.ReiSessions&&window.ReiSessions.current())||null;}catch(e){return null;}}
 
 
 
@@ -97,7 +97,7 @@ var hamTaoMoi=null;
 var hamTrangTri=null;
 
 
-var TAB_KEY="javis.chatside.tab";
+var TAB_KEY="rei.chatside.tab";
 var tabHienTai="chat",cayEl=null;
 
 function tabDaLuu(){
@@ -110,7 +110,7 @@ catch(e){return "chat";}
 
 
 
-var PROJ_KEY="javis.chatside.project";
+var PROJ_KEY="rei.chatside.project";
 var projects=[];
 var projBar=null;
 
@@ -234,14 +234,14 @@ run:function(){openProjActs(anchor,p);}}],
 rows.push({sep:true});
 rows.push({label:window.t("sess.proj_new"),run:function(){newProject();}});
 
-if(projects.length > 1&&window.JavisReorder){
+if(projects.length > 1&&window.ReiReorder){
 rows.push({label:window.t("reorder.menu_projects"),icon:"arrow-up-down",run:function(){reorderProjects();}});
 }
 openMenu(anchor,rows);
 }
 
 function reorderProjects(){
-var R=window.JavisReorder,b=brain();
+var R=window.ReiReorder,b=brain();
 R.open({title:window.t("reorder.title_projects"),
 items:projects.map(function(p){return{id:p.id,label:p.name,icon:p.icon||"folder"};}),
 save:function(ids){
@@ -254,7 +254,7 @@ return Promise.resolve(loadProjects()).then(function(){return "";});
 
 
 function reorderPins(pins){
-var R=window.JavisReorder;
+var R=window.ReiReorder;
 R.open({title:window.t("reorder.title_pins"),
 items:pins.map(function(s){return{id:s.id,label:s.title||s.preview||window.t("sess.untitled"),icon:"pin"};}),
 save:function(ids){
@@ -318,7 +318,7 @@ chonProject(r.id);
 
 
 
-try{if(window.JavisSessions)window.JavisSessions.new();}catch(e){}
+try{if(window.ReiSessions)window.ReiSessions.new();}catch(e){}
 quenPhienProj();
 pdOnboard=true;
 openProjDrawer(r.id);
@@ -582,7 +582,7 @@ dongChiaSe();
 body.querySelector('[data-csp="manage"]').onclick=function(e){
 e.preventDefault();
 dongChiaSe();
-try{window.JavisNav.go("share");}catch(err){}
+try{window.ReiNav.go("share");}catch(err){}
 };
 }
 
@@ -844,7 +844,7 @@ return '<div class="pd-note">' + ic("info")+ "<span>" + esc(pdT("ags.note"))+ "<
 
 
 var pdCongSu=null;
-var KHOA_PHAM_VI="javis_pd_pham_vi";
+var KHOA_PHAM_VI="rei_pd_pham_vi";
 
 function phamViDaNho(){
 try{return localStorage.getItem(KHOA_PHAM_VI)==="cuoc"?"cuoc":"agent";}catch(e){return "agent";}
@@ -1097,7 +1097,7 @@ return '<div class="pd-nrow" data-id="' + esc(n.id)+ '">' +
 '<span class="pd-nbody">' +
 '<span class="pd-ntext">' + esc(n.text)+ "</span>" +
 '<span class="pd-nmeta">' + esc(pdT(NOTE_KIND_KEY[kind]))+ " · " +
-esc(pdT(n.source==="owner"?"proj.src_owner":"proj.src_javis"))+ "</span>" +
+esc(pdT(n.source==="owner"?"proj.src_owner":"proj.src_rei"))+ "</span>" +
 "</span>" +
 '<button class="pd-row-act pd-nedit" type="button" title="' + esc(pdT("proj.note_edit"))+ '">' +
 ic("pencil")+ "</button>" +
@@ -1108,7 +1108,7 @@ ic("x")+ "</button>" +
 }
 
 function paneLearned(p){
-var info=window.JavisInfo;
+var info=window.ReiInfo;
 var explain=esc(pdT("proj.learned_info"));
 return '<div class="pd-pane" data-pane="learned">' +
 '<div class="pd-learn-head"><span class="pd-hint">' + esc(pdT("proj.learned_hint"))+ "</span>" +
@@ -1300,10 +1300,10 @@ if(isFolderRow(f)){openFolderRow(f);return;}
 var ten=f.name||String(f.path||"").split("/").pop();
 closeProjDrawer();
 try{
-if(typeof window.JavisOpenNoteAt==="function"&&window.JavisOpenNoteAt(f.path,ten))return;
+if(typeof window.ReiOpenNoteAt==="function"&&window.ReiOpenNoteAt(f.path,ten))return;
 }catch(e){}
-if(typeof window.JavisEditFile==="function"){window.JavisEditFile(f.path);return;}
-if(typeof window.JavisOpenFiles==="function")window.JavisOpenFiles(f.path);
+if(typeof window.ReiEditFile==="function"){window.ReiEditFile(f.path);return;}
+if(typeof window.ReiOpenFiles==="function")window.ReiOpenFiles(f.path);
 }
 
 
@@ -1319,7 +1319,7 @@ var home=d&&d.home?String(d.home).replace(/\/+$/,"")+ "/":"";
 if(home&&duong.indexOf(home)===0)duong=duong.slice(home.length);
 }catch(e){}
 }
-if(typeof window.JavisOpenFiles==="function")window.JavisOpenFiles(folderPath(duong));
+if(typeof window.ReiOpenFiles==="function")window.ReiOpenFiles(folderPath(duong));
 }
 
 function linkAnchor(l){
@@ -1370,7 +1370,7 @@ moDuoc:!!f.exists,mat:!f.exists});
 };
 var veTuDongLink=function(l){
 return hangMuc({tuDong:true,icon:"link",tenHtml:linkAnchor(l),
-sub:l.vai==="user"?pdT("cts.from_you"):pdT("cts.from_javis"),
+sub:l.vai==="user"?pdT("cts.from_you"):pdT("cts.from_rei"),
 sao:l.url,saoTitle:pdT("common.copy_link")});
 };
 if(!fs.length&&!ls.length)return '<div class="pd-empty">' + esc(pdT(pdK("files_empty")))+ "</div>";
@@ -1447,7 +1447,7 @@ var laFile=row.dataset.kind !=="link";
 var sao=row.querySelector(".pd-sao");
 if(sao)sao.onclick=function(ev){
 ev.stopPropagation();
-if(window.JavisCopy)window.JavisCopy(sao.dataset.sao,sao);
+if(window.ReiCopy)window.ReiCopy(sao.dataset.sao,sao);
 };
 
 if(!row.dataset.id){
@@ -1973,7 +1973,7 @@ function noiODoTimVaNutMoi(){
 var nut=side.querySelector(".cside-new");
 if(nut)nut.onclick=function(){
 if(hamTaoMoi){hamTaoMoi();return;}
-if(window.JavisSessions)window.JavisSessions.new();
+if(window.ReiSessions)window.ReiSessions.new();
 closeDrawerIfNarrow();
 };
 if(!searchEl)return;
@@ -2003,9 +2003,9 @@ b.classList.toggle("active",b.dataset.tab===tabHienTai);
 side.querySelectorAll(".cside-pane").forEach(function(p){
 p.classList.toggle("on",p.dataset.pane===tabHienTai);
 });
-if(!window.JavisVaultPanel)return;
-if(tabHienTai==="files"&&cayEl)window.JavisVaultPanel.borrow(cayEl);
-else window.JavisVaultPanel.giveBack();
+if(!window.ReiVaultPanel)return;
+if(tabHienTai==="files"&&cayEl)window.ReiVaultPanel.borrow(cayEl);
+else window.ReiVaultPanel.giveBack();
 }
 
 function refresh(){
@@ -2048,7 +2048,7 @@ var it=e.target&&e.target.closest?e.target.closest("[data-sid]"):null;
 return it?it.getAttribute("data-sid"):"";
 };
 var tai=function(sid){
-try{if(sid&&window.JavisSessions&&window.JavisSessions.prefetch)window.JavisSessions.prefetch(sid);}catch(e){}
+try{if(sid&&window.ReiSessions&&window.ReiSessions.prefetch)window.ReiSessions.prefetch(sid);}catch(e){}
 };
 el.addEventListener("pointerover",function(e){
 var sid=sidCua(e);
@@ -2073,7 +2073,7 @@ return true;
 }
 
 function openSession(id){
-if(window.JavisSessions)window.JavisSessions.open(id);
+if(window.ReiSessions)window.ReiSessions.open(id);
 closeDrawerIfNarrow();
 }
 
@@ -2135,7 +2135,7 @@ var g=s.pinned?window.t("sess.grp_pinned"):groupOf(s.updated_at||0);
 if(g !==lastGroup){
 var head=el('<div class="cside-group">' + g + '</div>');
 
-if(s.pinned&&pins.length > 1&&window.JavisReorder){
+if(s.pinned&&pins.length > 1&&window.ReiReorder){
 var rb=el('<button type="button" class="cside-reorder" title="' + esc(window.t("reorder.title_pins"))+
 '" aria-label="' + esc(window.t("reorder.title_pins"))+ '">' + ic("arrow-up-down")+ '</button>');
 rb.onclick=function(ev){ev.stopPropagation();reorderPins(pins);};
@@ -2158,7 +2158,7 @@ var laBot=rawCh.indexOf("bot:")===0;
 var ch=(kenhLoc&&rawCh===kenhLoc)?"":rawCh.split("@")[0];
 var chLabel=(kenhLoc&&laBot)?window.t("sess.bot_badge")
 :(ch==="telegram"?"TG":(ch&&ch !=="web"?ch.slice(0,8):""));
-var isRun=!!(window.JavisRunning&&window.JavisRunning.has(s.id));
+var isRun=!!(window.ReiRunning&&window.ReiRunning.has(s.id));
 
 
 
@@ -2210,7 +2210,7 @@ item.setAttribute("data-sid",s.id);
 listEl.appendChild(item);
 });
 
-try{if(window.JavisGithubRepos&&window.JavisGithubRepos.decorate)window.JavisGithubRepos.decorate(listEl);}catch(e){}
+try{if(window.ReiGithubRepos&&window.ReiGithubRepos.decorate)window.ReiGithubRepos.decorate(listEl);}catch(e){}
 
 
 if(hasMore){
@@ -2223,8 +2223,8 @@ if(_sm&&_sm.list)danhDauDongMo();
 
 
 try{
-if(window.JavisSessions&&window.JavisSessions.prefetchMany){
-window.JavisSessions.prefetchMany(items.slice(0,8).map(function(s){return s.id;}));
+if(window.ReiSessions&&window.ReiSessions.prefetchMany){
+window.ReiSessions.prefetchMany(items.slice(0,8).map(function(s){return s.id;}));
 }
 }catch(e){}
 }
@@ -2271,7 +2271,7 @@ var r={};
 try{r=await(await fetch("/sessions/" + encodeURIComponent(s.id)+ "/delete",{method:"POST"})).json();}
 catch(e){r={error:String(e)};}
 if(r&&r.error)return r;
-if(s.id===currentId()&&window.JavisSessions)window.JavisSessions.new();
+if(s.id===currentId()&&window.ReiSessions)window.ReiSessions.new();
 cached=null;
 taiLaiSau(s);
 return{ok:true};
@@ -2528,7 +2528,7 @@ return moChiaSeHoiThoai(nut||document.body,s.id);
 }
 if(act==="export"){
 dongMenuDong(false);
-if(window.JavisLenh&&window.JavisLenh.xuatHoiThoai)window.JavisLenh.xuatHoiThoai(s.id);
+if(window.ReiLenh&&window.ReiLenh.xuatHoiThoai)window.ReiLenh.xuatHoiThoai(s.id);
 return;
 }
 if(act==="pin"){dongMenuDong(false);return togglePin(s,s.timKiem);}
@@ -2665,7 +2665,7 @@ cached=null;
 loadList();
 }
 
-window.JavisChatSide={mount:mount,refresh:refresh,tab:chonTab,
+window.ReiChatSide={mount:mount,refresh:refresh,tab:chonTab,
 chip:renderProjChip,moKhung:openProjDrawer,
 moKhungCuoc:openCuocDrawer,
 
@@ -2680,7 +2680,7 @@ menu:openMenu,dongMenu:closeMenu};
 
 
 
-window.JavisProjects={
+window.ReiProjects={
 current:curProject,
 claim:function(sid){
 var p=curProject();
@@ -2691,7 +2691,7 @@ post("/sessions/" + encodeURIComponent(sid)+ "/project",
 };
 
 
-window.addEventListener("javis:sessions-changed",function(e){
+window.addEventListener("rei:sessions-changed",function(e){
 
 
 markCurrentRead();
@@ -2702,14 +2702,14 @@ refresh();
 });
 document.addEventListener("visibilitychange",markCurrentRead);
 
-window.addEventListener("javis:session-read",function(e){
+window.addEventListener("rei:session-read",function(e){
 var sid=e&&e.detail&&e.detail.session_id;
 if(sid)clearDot(sid);
 });
 
 
 
-window.addEventListener("javis:sessions-changed",function(){
+window.addEventListener("rei:sessions-changed",function(){
 quenPhienProj();
 renderProjChip();
 });
@@ -2718,7 +2718,7 @@ if(e.key==="Escape"&&pdEl&&pdEl.classList.contains("on"))closeProjDrawer();
 });
 
 
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 
 
 if(side){

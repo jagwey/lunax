@@ -215,5 +215,5 @@ html +=hangModel(p,ids);
 return html;
 }
 
-window.JavisModelList={models,peek,why,render,clearCache};
+window.ReiModelList={models,peek,why,render,clearCache};
 })();

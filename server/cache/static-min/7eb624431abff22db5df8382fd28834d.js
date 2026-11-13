@@ -25,7 +25,7 @@ var xongNhom={};
 
 function bang(){
 if(NHOM)return NHOM;
-try{NHOM=JSON.parse(document.getElementById("javis-lazy").textContent||"{}");}catch(e){NHOM={};}
+try{NHOM=JSON.parse(document.getElementById("rei-lazy").textContent||"{}");}catch(e){NHOM={};}
 return NHOM;
 }
 
@@ -83,6 +83,6 @@ var chay=function(){setTimeout(function(){(window.requestIdleCallback||setTimeou
 if(document.readyState==="complete")chay();else window.addEventListener("load",chay);
 }
 
-window.JavisNapCham={cho:cho,goi:goi,daXong:daXong,nhom:function(){return bang();}};
+window.ReiNapCham={cho:cho,goi:goi,daXong:daXong,nhom:function(){return bang();}};
 henNen();
 })();

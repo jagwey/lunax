@@ -161,7 +161,7 @@ var brainMaxBtn=document.getElementById("brainMaxBtn");
 function refitGraph(delay){
 setTimeout(function(){
 try{
-var g=window.__javisGraph;
+var g=window.__reiGraph;
 if(g&&typeof g.refit==="function")g.refit(360);
 else if(g&&typeof g.resize==="function")g.resize();
 }catch(e){}
@@ -277,7 +277,7 @@ applyAll();
 
 
 
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 setPlaceholder();
 if(sysLbl)sysLbl.textContent=window.t("nav.group.he_thong");
 if(brainMaxBtn){

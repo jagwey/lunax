@@ -8,7 +8,7 @@ way out. Running both cards against fake gateways found these, each pinned below
 1. A gateway that answers its list in another envelope (a bare list, {"models": [...]}, rows named by "name")
    connected fine but read as "no list" afterwards.
 2. A Base URL typed without /v1 never found the list that sits at {base}/v1/models, and a machine that saved such an
-   address before Javis checked addresses had an empty picker for good.
+   address before Rei checked addresses had an empty picker for good.
 3. A model name the owner typed vanished from the picker as soon as the gateway listed other models.
 4. The reason shown was a raw exception, or a sentence with the placeholder "{base}" left in it.
 5. Remembering a list wrote back settings read BEFORE the gateway was asked, undoing a key saved meanwhile.
@@ -22,7 +22,7 @@ import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-compat-list-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-compat-list-")
 os.environ["NO_PROXY"] = os.environ["no_proxy"] = "127.0.0.1,localhost"
 
 import config as cfgmod  # noqa: E402
@@ -167,7 +167,7 @@ async def run():
     check("a refused key says so and saves nothing", not r.get("ok") and "401" in r.get("error", "")
           and not adv_keys.gateways(model(), OA), r)
 
-    # ---- 4. a machine that saved an address before Javis checked it (three old fields, nothing else) ----
+    # ---- 4. a machine that saved an address before Rei checked it (three old fields, nothing else) ----
     reset()
     b = gateway("openai")
     cfg = cfgmod.read_settings()

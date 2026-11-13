@@ -7,7 +7,7 @@
 
 (function(root){
 "use strict";
-const wake= /^(?:(?:hey|hi|hello|ê|này|alo|chào|merhaba|selam)\s+)?(?:javis|jarvis|rei|rey)(?=$|[\s,.!?:;])/iu;
+const wake= /^(?:(?:hey|hi|hello|ê|này|alo|chào|merhaba|selam)\s+)?(?:rei|jarvis|rei|rey)(?=$|[\s,.!?:;])/iu;
 
 
 const IDLE_MS=30000;
@@ -70,5 +70,5 @@ return t - this.since >=this.holdMs;
 }
 const api={Attention,SpeechLevel,IDLE_MS};
 if(typeof module==='object'&&module.exports)module.exports=api;
-else root.JavisVoiceAttention=api;
+else root.ReiVoiceAttention=api;
 })(typeof window !=='undefined'?window:globalThis);

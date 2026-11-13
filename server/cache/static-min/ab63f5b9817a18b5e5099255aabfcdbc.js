@@ -179,6 +179,6 @@ var f=el.querySelector(".dr-p.on")||el.querySelector(".dr-p");
 if(f)f.focus();
 }
 
-window.JavisDateRange={PRESETS:PRESETS,resolve:resolve,dates:dates,label:label,monthCells:monthCells,iso:iso,
+window.ReiDateRange={PRESETS:PRESETS,resolve:resolve,dates:dates,label:label,monthCells:monthCells,iso:iso,
 open:open,close:close};
 })();

@@ -20,9 +20,9 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-review-")
-os.environ.pop("JAVIS_RESONANCE_CALL_CEILING", None)
-TEMP = Path(tempfile.mkdtemp(prefix="javis-review-w-"))
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-review-")
+os.environ.pop("REI_RESONANCE_CALL_CEILING", None)
+TEMP = Path(tempfile.mkdtemp(prefix="rei-review-w-"))
 
 import agent_budget as AB  # noqa: E402
 import agent_ledger as ALG  # noqa: E402

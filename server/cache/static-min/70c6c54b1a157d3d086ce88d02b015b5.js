@@ -430,7 +430,7 @@ current:function(){return sug;},
 showing:function(){var el=input();return el?restOf(el.value,pick(el.value)):"";},
 };
 
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 if(!shownOn)return;
 var ph=shownOn.getAttribute("data-i18n-ph");
 savedPh=ph?tw(ph):savedPh;
@@ -442,9 +442,9 @@ return api;
 
 
 function registerMenu(){
-if(!window.JavisComposerMenu||!window.JavisComposerMenu.register)return false;
+if(!window.ReiComposerMenu||!window.ReiComposerMenu.register)return false;
 load();
-window.JavisComposerMenu.register({
+window.ReiComposerMenu.register({
 id:"suggest-next",order:90,label:"sug.menu",
 icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 5v14"/></svg>',
 hint:function(){return tw(state.enabled?"sug.on":"sug.off");},
@@ -454,7 +454,7 @@ return true;
 }
 if(!registerMenu())document.addEventListener("DOMContentLoaded",registerMenu);
 
-window.JavisSuggest={attach:attach,setEnabled:setEnabled,enabled:function(){return state.enabled;},
+window.ReiSuggest={attach:attach,setEnabled:setEnabled,enabled:function(){return state.enabled;},
 acceptsKey:acceptsKey,acceptsWordKey:acceptsWordKey,shapeContext:shapeContext,
 restOf:restOf};
 })();

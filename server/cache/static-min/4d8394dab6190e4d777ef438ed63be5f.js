@@ -12,7 +12,7 @@
 (function(){
 "use strict";
 
-var RE= /<!--\s*JAVIS_NHO:\s*([\s\S]*?)\s*-->\s*/;
+var RE= /<!--\s*REI_NHO:\s*([\s\S]*?)\s*-->\s*/;
 var ACTS={"new":"nho.saved",updated:"nho.updated",forgot:"nho.forgot"};
 
 function tw(khoa,bien){
@@ -90,6 +90,6 @@ return msgEl;
 }
 
 var API={tach:tach,ve:ve,lineHtml:lineHtml};
-if(typeof window !=="undefined")window.JavisNho=API;
+if(typeof window !=="undefined")window.ReiNho=API;
 if(typeof module !=="undefined"&&module.exports)module.exports=API;
 })();

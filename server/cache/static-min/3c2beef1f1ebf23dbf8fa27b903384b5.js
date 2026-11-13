@@ -56,8 +56,8 @@ var LOAI=[
 [/^(webfetch|web_fetch|fetch|read_url_content|fetch_url)$/,"app.step_v_web"],
 [/^(websearch|web_search|web_search_call|google_search|search_web)$/,"app.step_v_search"],
 [/^(task|agent)$/,"app.step_v_agent"],
-[/^(todowrite|todo_write|update_plan|todo_list|javis_plan|taskcreate|taskupdate)$/,"app.step_v_todo"],
-[/^(skill|javis_use_skill)$/,"app.step_v_skill"]
+[/^(todowrite|todo_write|update_plan|todo_list|rei_plan|taskcreate|taskupdate)$/,"app.step_v_todo"],
+[/^(skill|rei_use_skill)$/,"app.step_v_skill"]
 ];
 function loaiCongCu(ten){
 var t=String(ten||"").toLowerCase().trim();
@@ -291,12 +291,12 @@ return el;
 var API={nhan:nhan,tomTat:tomTat,taoKhoi:taoKhoi,ve:ve,nhanDong:nhanBuoc,TRAN:TRAN,
 applyPlan:applyPlan,planResult:planResult,planSummary:planSummary,planLine:planLine,
 planHtml:planHtml};
-if(typeof window !=="undefined")window.JavisSteps=API;
+if(typeof window !=="undefined")window.ReiSteps=API;
 
 
 
 if(typeof window !=="undefined"&&window.addEventListener){
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 var ds=document.querySelectorAll(".msg-steps");
 for(var i=0;i < ds.length;i++){
 if(ds[i]._st){try{ve(ds[i],ds[i]._st,ds[i]._dangChay);}catch(e){}}
@@ -327,9 +327,9 @@ return fetch("/settings",{method:"POST",body:fd,credentials:"same-origin"})
 .catch(function(){});
 }
 function registerPlanMenu(){
-if(!window.JavisComposerMenu||!window.JavisComposerMenu.register)return false;
+if(!window.ReiComposerMenu||!window.ReiComposerMenu.register)return false;
 loadPlanTool();
-window.JavisComposerMenu.register({
+window.ReiComposerMenu.register({
 id:"plan-tool",order:91,label:"app.plan_menu",
 icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4"/></svg>',
 hint:function(){return tw(planTool.enabled?"app.plan_menu_on":"app.plan_menu_off");},

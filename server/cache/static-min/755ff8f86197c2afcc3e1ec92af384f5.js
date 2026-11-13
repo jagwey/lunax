@@ -20,8 +20,8 @@
 
 
 (function(){
-var KEY="javis.theme";
-var KEY_SCHED="javis.theme.schedule";
+var KEY="rei.theme";
+var KEY_SCHED="rei.theme.schedule";
 var DEFAULT_SCHED={light:"06:00",dark:"18:00"};
 var root=document.documentElement;
 
@@ -104,16 +104,16 @@ txt=auto
 b.title=txt;
 b.setAttribute("aria-label",b.title);
 }
-window.addEventListener("javis:i18n",function(){syncButton(isLight());});
+window.addEventListener("rei:i18n",function(){syncButton(isLight());});
 
 function emit(light){
 try{
-window.dispatchEvent(new CustomEvent("javis-theme-change",{detail:{light:light,mode:mode()}}));
+window.dispatchEvent(new CustomEvent("rei-theme-change",{detail:{light:light,mode:mode()}}));
 }catch(e){
 
 try{
 var ev=document.createEvent("Event");
-ev.initEvent("javis-theme-change",false,false);
+ev.initEvent("rei-theme-change",false,false);
 window.dispatchEvent(ev);
 }catch(e2){}
 }
@@ -164,7 +164,7 @@ return isLight()?s.dark:s.light;
 
 function toggle(){apply(!isLight(),true);}
 
-window.javisTheme={
+window.reiTheme={
 isLight:isLight,
 apply:apply,
 toggle:toggle,
@@ -177,7 +177,7 @@ lightAt:lightAt,
 
 on:function(fn){
 if(typeof fn !=="function")return;
-window.addEventListener("javis-theme-change",function(e){
+window.addEventListener("rei-theme-change",function(e){
 fn(!!(e&&e.detail?e.detail.light:isLight()));
 });
 try{fn(isLight());}catch(err){}

@@ -38,7 +38,7 @@ var reg=createRegistry();
 function tw(k,v){return window.t?window.t(k,v):k;}
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-function brain(){try{return(window.JavisSessions&&window.JavisSessions.brain())||"brain";}catch(e){return "brain";}}
+function brain(){try{return(window.ReiSessions&&window.ReiSessions.brain())||"brain";}catch(e){return "brain";}}
 function getJson(url){return fetch(url,{credentials:"same-origin"}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
 function input(){return $("chatInput");}
 
@@ -150,7 +150,7 @@ back:'<svg class="cp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 var badConn=0;
 
 reg.register({id:"attach",order:10,icon:ICON.clip,label:"cp.attach",hint:function(){return /Mac/.test(navigator.platform)?"Cmd+U":"Ctrl+U";},
-run:function(){if(window.JavisAttach)window.JavisAttach.pick();}});
+run:function(){if(window.ReiAttach)window.ReiAttach.pick();}});
 
 reg.register({id:"brain_file",order:30,icon:ICON.file,label:"cp.brain_file",emptyKey:"cp.brain_empty",
 submenu:function(){return Promise.resolve(brainSearchRows(""));}});
@@ -218,9 +218,9 @@ Array.prototype.forEach.call(out.querySelectorAll("[data-file]"),function(el){
 el.addEventListener("click",function(){
 var it=items[+el.getAttribute("data-file")];
 getJson("/files/resolve?brain=" + encodeURIComponent(brain())+ "&path=" + encodeURIComponent(it.path)).then(function(r){
-if(window.JavisAttach){
-if(r&&r.ok)window.JavisAttach.addBrainFile(brainAttachment(r,it.path,brain()));
-else window.JavisAttach.note(tw("cp.brain_failed"));
+if(window.ReiAttach){
+if(r&&r.ok)window.ReiAttach.addBrainFile(brainAttachment(r,it.path,brain()));
+else window.ReiAttach.note(tw("cp.brain_failed"));
 }
 close();var i2=input();if(i2)i2.focus();
 });
@@ -260,7 +260,7 @@ var a=document.activeElement;
 var other=a&&a !==input()&&(a.isContentEditable|| /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 if(other)return;
 e.preventDefault();
-if(window.JavisAttach)window.JavisAttach.pick();
+if(window.ReiAttach)window.ReiAttach.pick();
 }
 });
 
@@ -268,5 +268,5 @@ refreshConnHealth();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 
-window.JavisComposerMenu={register:reg.register,list:reg.list,open:open,close:close,isOpen:isOpen,openItem:openItem,icon:ICON};
+window.ReiComposerMenu={register:reg.register,list:reg.list,open:open,close:close,isOpen:isOpen,openItem:openItem,icon:ICON};
 })();

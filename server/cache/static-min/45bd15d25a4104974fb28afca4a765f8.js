@@ -32,7 +32,7 @@
 
 var GOC="vi";
 var DU_PHONG="en";
-var KHOA_LUU="javis.ui_lang";
+var KHOA_LUU="rei.ui_lang";
 var _lang=DU_PHONG;
 var _tu={};
 var _en={};
@@ -43,7 +43,7 @@ var _luot=0;
 var _cache={};
 var _batDau=Date.now();
 var _hoiHen=0;
-var KHOA_HOI_SUC="javis.i18n_reload_at";
+var KHOA_HOI_SUC="rei.i18n_reload_at";
 
 function _doc_luu(){
 try{return localStorage.getItem(KHOA_LUU)||"";}catch(e){return "";}
@@ -196,13 +196,13 @@ try{document.documentElement.setAttribute("lang",_lang);}catch(e){}
 
 
 try{
-document.cookie="javis_lang=" + encodeURIComponent(_lang)+ "; path=/; max-age=31536000; SameSite=Lax";
+document.cookie="rei_lang=" + encodeURIComponent(_lang)+ "; path=/; max-age=31536000; SameSite=Lax";
 }catch(e){}
 applyDom();
 
 
 try{
-window.dispatchEvent(new CustomEvent("javis:i18n",{detail:{lang:_lang}}));
+window.dispatchEvent(new CustomEvent("rei:i18n",{detail:{lang:_lang}}));
 }catch(e){}
 return _lang;
 });
@@ -268,7 +268,7 @@ var v=t(khoa);
 return v===khoa?goc:v;
 }
 
-window.JavisI18n={
+window.ReiI18n={
 t:t,
 catLabel:catLabel,
 init:init,

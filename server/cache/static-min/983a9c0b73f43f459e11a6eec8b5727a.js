@@ -12,10 +12,10 @@ var h=location.hostname||"";
 var ip= /^\d{1,3}(\.\d{1,3}){3}$/.test(h)||h.indexOf(":")!==-1;
 if(!ip||location.protocol !=="http:"||h==="127.0.0.1")return;
 if(/[?&]stay=1(&|$)/.test(location.search)){
-try{sessionStorage.setItem("javis.stayIp","1");}catch(e){}
+try{sessionStorage.setItem("rei.stayIp","1");}catch(e){}
 return;
 }
-try{if(sessionStorage.getItem("javis.stayIp"))return;}catch(e){}
+try{if(sessionStorage.getItem("rei.stayIp"))return;}catch(e){}
 fetch("/domain/auto",{cache:"no-store"})
 .then(function(r){return r.ok?r.json():null;})
 .then(function(d){

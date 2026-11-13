@@ -124,7 +124,7 @@ return out.reduce(joinText,"");
 
 
 function debugOn(){
-try{return typeof localStorage !=="undefined"&&localStorage.getItem("javis.debug.dictate")==="1";}
+try{return typeof localStorage !=="undefined"&&localStorage.getItem("rei.debug.dictate")==="1";}
 catch(e){return false;}
 }
 
@@ -593,6 +593,6 @@ var api={create:create,joinText:joinText,buildRun:buildRun,polishText:polishText
 recentMessages:recentMessages,isPhoneUA:isPhoneUA,plan:plan,isPhone:isPhone,isIOS:isIOS,
 isAndroid:isAndroid,recorderOptions:recorderOptions,
 ear:function(){return earKind;},warm:askEar};
-if(typeof window !=="undefined")window.JavisDictate=api;
+if(typeof window !=="undefined")window.ReiDictate=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

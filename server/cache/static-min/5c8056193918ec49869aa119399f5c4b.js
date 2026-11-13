@@ -69,8 +69,8 @@ n=n.replace(/-/g," ").replace(/:/g," ");
 return n?n[0].toUpperCase()+ n.slice(1):n;
 }
 const $=(id)=> document.getElementById(id);
-const curSid=()=>{try{return(window.JavisSessions&&window.JavisSessions.current())||null;}catch(e){return null;}};
-const curBrain=()=>{try{return(window.JavisSessions&&window.JavisSessions.brain())||"";}catch(e){return "";}};
+const curSid=()=>{try{return(window.ReiSessions&&window.ReiSessions.current())||null;}catch(e){return null;}};
+const curBrain=()=>{try{return(window.ReiSessions&&window.ReiSessions.brain())||"";}catch(e){return "";}};
 
 const effective=()=> sessionPin||state.main;
 
@@ -94,7 +94,7 @@ const fd=new FormData();
 fd.append("level",level);
 fd.append("brain",curBrain()||"brain");
 try{await fetch(`/agents/${encodeURIComponent(slug)}/reasoning`,{method:"POST",body:fd});}catch(e){}
-try{window.dispatchEvent(new CustomEvent("javis:agent-reasoning",{detail:{slug:slug,level:level}}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:agent-reasoning",{detail:{slug:slug,level:level}}));}catch(e){}
 }
 
 async function pinToSession(sid,prov,model){
@@ -107,9 +107,9 @@ try{await fetch(`/sessions/${encodeURIComponent(sid)}/model`,{method:"POST",body
 
 
 
-const CORE_EVENT="javis:core-model";
+const CORE_EVENT="rei:core-model";
 function coreChanged(){
-if(!(agentEff&&agentEff.slug==="javis-core"))return;
+if(!(agentEff&&agentEff.slug==="rei-core"))return;
 try{window.dispatchEvent(new CustomEvent(CORE_EVENT,{detail:{from:"chat"}}));}catch(e){}
 }
 
@@ -237,7 +237,7 @@ if(mt){
 mt.textContent=fb?chipLabel({provider:fb.provider,model:fb.model},runP):chipLabel(eff,p);
 mt.title=fb?fallbackTitle(fb,state.providers.find((x)=> x.id===fb.selected_provider),runP)
 :(p?p.label + " · " +(eff.model||defText(eff.provider))+ "\n":"")+(sessionPin
-?window.t(agentEff&&agentEff.slug==="javis-core"?"mpick.core_pin_title":"mpick.pin_title")
+?window.t(agentEff&&agentEff.slug==="rei-core"?"mpick.core_pin_title":"mpick.pin_title")
 :pinBroken
 ?window.t(pinLimited?"mpick.pin_limited_title":"mpick.pin_broken_title")
 :window.t("mpick.follow_default"));
@@ -266,8 +266,8 @@ const eb=$("effTxt");
 if(eb){
 
 const effM=shown();
-const own=window.JavisEffortSlider&&window.JavisEffortSlider.isLocked(effM.provider,effM.model)
-?window.JavisEffortSlider.lockedLevel(effM.model):"";
+const own=window.ReiEffortSlider&&window.ReiEffortSlider.isLocked(effM.provider,effM.model)
+?window.ReiEffortSlider.lockedLevel(effM.model):"";
 const lvl=shownEffort();
 eb.textContent=window.t(EFF_KEY[own||(EFFORT.find((e)=> e[0]===lvl)||EFFORT[0])[0]]);
 const effB=$("effBtn");
@@ -293,7 +293,7 @@ const on=fastNote(eff.provider,eff.model).supported&&state.fast;
 const fi=$("effFast");
 if(fi)fi.hidden=!on;
 if(effSlider&&effSlider.refreshFast)effSlider.refreshFast();
-try{if(window.JavisPlanLimit)window.JavisPlanLimit.setProvider(eff.provider);}catch(e){}
+try{if(window.ReiPlanLimit)window.ReiPlanLimit.setProvider(eff.provider);}catch(e){}
 }
 
 
@@ -340,7 +340,7 @@ mark:(p)=>(p.is_main?" " + ic("check",{cls:"ic-ok"}):"")+ routeTags(p.id),
 noWait:true,
 connectedOnly:true,
 };
-let html=await window.JavisModelList.render(o);
+let html=await window.ReiModelList.render(o);
 if(luot !==luotVe||pop.hidden)return;
 
 if(agentEff&&(sessionPin||pinBroken)){
@@ -402,15 +402,15 @@ let effSlider=null;
 
 function effMount(){
 const pop=$("effPop"),btn=$("effBtn");
-if(!pop||!window.JavisEffortSlider)return false;
+if(!pop||!window.ReiEffortSlider)return false;
 if(effSlider){effSlider.destroy();effSlider=null;}
 const eff=shown();
 pop.hidden=false;
 pop.style.left="";
-const locked=window.JavisEffortSlider.isLocked(eff.provider,eff.model);
+const locked=window.ReiEffortSlider.isLocked(eff.provider,eff.model);
 if(btn)btn.setAttribute("aria-expanded","true");
 const fn=fastNote(eff.provider,eff.model);
-effSlider=window.JavisEffortSlider.mount(pop,{
+effSlider=window.ReiEffortSlider.mount(pop,{
 value:shownEffort(),
 fast:{
 supported:fn.supported,on:state.fast,title:fastTitle,
@@ -418,7 +418,7 @@ onHover:()=>{if(state.fast)refreshFastState();},
 onToggle:async(on)=>{state.fast=on;renderFast();await saveModel({fast:state.fast});},
 },
 locked:locked,
-lockedValue:locked?window.JavisEffortSlider.lockedLevel(eff.model):"",
+lockedValue:locked?window.ReiEffortSlider.lockedLevel(eff.model):"",
 onChange:saveEffort,
 });
 return true;
@@ -480,7 +480,7 @@ const cur=sheetIsOpen()&&pop.querySelector(".mb-item.cur");
 if(cur)pop.scrollTop=Math.max(0,cur.offsetTop - pop.offsetTop -(pop.clientHeight - cur.offsetHeight) / 2);
 }).catch(()=>{});
 effMount();
-try{if(window.JavisPlanLimit&&window.JavisPlanLimit.showInSheet)window.JavisPlanLimit.showInSheet();}catch(e){}
+try{if(window.ReiPlanLimit&&window.ReiPlanLimit.showInSheet)window.ReiPlanLimit.showInSheet();}catch(e){}
 SHEET_CHIPS.forEach((id)=>{const b=$(id);if(b)b.setAttribute("aria-expanded","true");});
 const x=$("cpSheetClose");
 if(x&&!camUng()){try{x.focus({preventScroll:true});}catch(e){}}
@@ -529,8 +529,8 @@ document.addEventListener("pointerup",()=>{if(y0 !=null)end(dy > 70);});
 document.addEventListener("pointercancel",()=>{if(y0 !=null)end(false);});
 })();
 
-function closeLimit(){try{if(window.JavisPlanLimit)window.JavisPlanLimit.close();}catch(e){}}
-function closePlus(){try{if(window.JavisComposerMenu)window.JavisComposerMenu.close();}catch(e){}}
+function closeLimit(){try{if(window.ReiPlanLimit)window.ReiPlanLimit.close();}catch(e){}}
+function closePlus(){try{if(window.ReiComposerMenu)window.ReiComposerMenu.close();}catch(e){}}
 
 
 
@@ -567,7 +567,7 @@ if(!q)return{kind:"none"};
 const nhaOk=state.providers.filter((p)=> p.configured);
 const dem=await Promise.all(nhaOk.map(async(p)=>{
 let ids=[];
-try{ids=(window.JavisModelList?await window.JavisModelList.models(p.id):p.models)||[];}
+try{ids=(window.ReiModelList?await window.ReiModelList.models(p.id):p.models)||[];}
 catch(e){ids=p.models||[];}
 return{p,ids:ids.map((m)=>(typeof m==="string"?m:(m&&(m.id||m.name))||"")).filter(Boolean)};
 }));
@@ -637,12 +637,12 @@ if(effIsOpen()){effClose();const b=$("effBtn");if(b)b.focus();}
 window.initModelBar=async function(){
 await loadState();await loadSessionPin();renderBar();
 
-try{const pid=state.main.provider;if(pid&&window.JavisModelList)window.JavisModelList.models(pid);}catch(e){}
+try{const pid=state.main.provider;if(pid&&window.ReiModelList)window.ReiModelList.models(pid);}catch(e){}
 };
 
 
 
-window.JavisModelBar={
+window.ReiModelBar={
 claimPending:function(sid){
 if(!pendingPin||!sid)return;
 sessionPin=pendingPin;pinSid=sid;
@@ -684,7 +684,7 @@ if(!sid||(sessionPin&&pinSid===sid))return;
 
 
 
-if(agentEff&&agentEff.slug==="javis-core"&&pinSid===sid)return;
+if(agentEff&&agentEff.slug==="rei-core"&&pinSid===sid)return;
 sessionPin={provider:state.main.provider,model:state.main.model};
 pinBroken=false;pinSid=sid;
 renderBar();
@@ -692,18 +692,18 @@ renderBar();
 };
 
 
-window.addEventListener("javis:sessions-changed",async()=>{await loadSessionPin();renderBar();});
+window.addEventListener("rei:sessions-changed",async()=>{await loadSessionPin();renderBar();});
 
-window.addEventListener("javis:fast-changed",(e)=>{state.fast=!!(e.detail&&e.detail.on);renderFast();});
+window.addEventListener("rei:fast-changed",(e)=>{state.fast=!!(e.detail&&e.detail.on);renderFast();});
 
 window.addEventListener(CORE_EVENT,async(e)=>{
-if((e.detail||{}).from==="chat"||!(agentEff&&agentEff.slug==="javis-core"))return;
+if((e.detail||{}).from==="chat"||!(agentEff&&agentEff.slug==="rei-core"))return;
 await loadSessionPin();renderBar();
 });
 
 
 
-window.addEventListener("javis:i18n",()=>{
+window.addEventListener("rei:i18n",()=>{
 renderBar();
 if(isOpen())renderPop();
 });

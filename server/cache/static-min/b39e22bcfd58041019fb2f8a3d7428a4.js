@@ -120,6 +120,6 @@ return this._lastVoice;
 };
 
 var api={VOICES:VOICES,detect:detect,messageLang:messageLang,englishFlag:englishFlag,words:words,voiceFor:voiceFor,Tracker:Tracker};
-if(typeof window !=="undefined")window.JavisVoiceLang=api;
+if(typeof window !=="undefined")window.ReiVoiceLang=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

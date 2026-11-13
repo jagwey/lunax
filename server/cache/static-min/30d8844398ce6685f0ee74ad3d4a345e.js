@@ -17,7 +17,7 @@
 (function(){
 "use strict";
 
-var KHO_KEY="javis.goals.v1";
+var KHO_KEY="rei.goals.v1";
 var TOI_DA_KHO=8;
 
 
@@ -271,7 +271,7 @@ _datLai:function(){ds=[];nghe=[];},
 
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 if(typeof window==="undefined"||typeof document==="undefined")return;
-window.JavisGoals=api;
+window.ReiGoals=api;
 doc();
 
 
@@ -279,11 +279,11 @@ var ui={mo:false,xo:false};
 var hen=null;
 
 function sidHienTai(){
-var s=window.JavisSessions;
+var s=window.ReiSessions;
 try{return(s&&s.current())||null;}catch(e){return null;}
 }
 function brainHienTai(){
-var s=window.JavisSessions;
+var s=window.ReiSessions;
 try{return(s&&s.brain())||"";}catch(e){return "";}
 }
 
@@ -321,7 +321,7 @@ var act=b.getAttribute("data-act"),id=b.getAttribute("data-id");
 if(act==="list"){ui.xo=!ui.xo;ve();return;}
 if(act==="expand"){ui.mo=!ui.mo;ve();return;}
 ui.xo=false;
-if(window.JavisLenh&&window.JavisLenh.goalAct)window.JavisLenh.goalAct(act,id);
+if(window.ReiLenh&&window.ReiLenh.goalAct)window.ReiLenh.goalAct(act,id);
 ve();
 }
 
@@ -341,8 +341,8 @@ if(ui.xo&&duong.indexOf(bar)===-1){ui.xo=false;ve();}
 document.addEventListener("keydown",function(e){
 if(e.key==="Escape"&&ui.xo){ui.xo=false;ve();}
 });
-window.addEventListener("javis:sessions-changed",ve);
-window.addEventListener("javis:i18n",ve);
+window.addEventListener("rei:sessions-changed",ve);
+window.addEventListener("rei:i18n",ve);
 ve();
 }
 if(document.getElementById("goalBar"))gan();

@@ -149,5 +149,5 @@ if(st.swallow){st.swallow=false;ev.preventDefault();ev.stopPropagation();}
 
 api.place=place;
 api.bindDrag=bindDrag;
-window.JavisModelsOrder=api;
+window.ReiModelsOrder=api;
 })();

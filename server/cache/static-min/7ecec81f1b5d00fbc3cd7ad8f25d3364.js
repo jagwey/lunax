@@ -53,15 +53,15 @@ return String(s).replace(/\{(\w+)\}/g,(m,ten)=>
 (bien&&bien[ten]!=null)?String(bien[ten]):m);
 }
 
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(tw("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(tw("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 
 
 function nhanNhom(ten){
-const i=(typeof window !=="undefined")&&window.JavisI18n;
+const i=(typeof window !=="undefined")&&window.ReiI18n;
 return i&&typeof i.catLabel==="function"?i.catLabel(ten):(ten||"");
 }
 
@@ -74,7 +74,7 @@ if(typeof v==="string")return v;
 
 
 
-const lang=(window.JavisI18n&&JavisI18n.lang())||"vi";
+const lang=(window.ReiI18n&&ReiI18n.lang())||"vi";
 return v[lang]||v.en||Object.values(v)[0]||mac||"";
 }
 
@@ -509,8 +509,8 @@ return '<div class="kho-ava kho-ava-img"><img src="' + esc(src)
 + '" alt="" loading="lazy"></div>';
 }
 const kind=(g&&g.kind)||"bundle";
-const A=typeof window !=="undefined"&&window.JavisAvatar;
-if(kind==="agent"&&A&&A.html&&window.JavisPet){
+const A=typeof window !=="undefined"&&window.ReiAvatar;
+if(kind==="agent"&&A&&A.html&&window.ReiPet){
 try{return '<div class="kho-ava kho-ava-agent">' + A.html({slug:g.id||""},40)+ '</div>';}
 catch(e){}
 }
@@ -551,7 +551,7 @@ function nutThe(g){
 const moi=coBanMoi(g);
 if(g.nguon==="app"){
 return g.installed
-?{nhan:tw("store.btn.remove_from_javis"),lop:"kho-btn kho-btn-go",act:"coreoff"}
+?{nhan:tw("store.btn.remove_from_rei"),lop:"kho-btn kho-btn-go",act:"coreoff"}
 :{nhan:tw("store.btn.reinstall"),lop:"kho-btn kho-btn-chinh",act:"coreon"};
 }
 if(moi){
@@ -658,7 +658,7 @@ let _kho={dl:null,loai:"connector",nhom:"Tất cả",trang:1,tim:"",sap:""};
 
 const SAP={"de-xuat":"store.sort.recommended","moi":"store.sort.recent","ten":"store.sort.name"};
 function docSap(){
-try{const v=localStorage.getItem("javis.kho.sap");return SAP[v]?v:"de-xuat";}
+try{const v=localStorage.getItem("rei.kho.sap");return SAP[v]?v:"de-xuat";}
 catch(e){return "de-xuat";}
 }
 
@@ -956,7 +956,7 @@ _kho.trang=Number(b.dataset.khoTrang);lai();lenDauLuoi(host);
 const ss=host.querySelector?host.querySelector("#pkSap"):null;
 if(ss)ss.onchange=()=>{
 _kho.sap=SAP[ss.value]?ss.value:"de-xuat";_kho.trang=1;
-try{localStorage.setItem("javis.kho.sap",_kho.sap);}catch(e){}
+try{localStorage.setItem("rei.kho.sap",_kho.sap);}catch(e){}
 lai();
 };
 const sn=host.querySelector?host.querySelector("#pkNhom"):null;
@@ -1183,7 +1183,7 @@ if(k==="off")return canh("tin","info",esc(tw("plzip.off_title")),
 esc(tw("plzip.off_body"))+(v.zipAskedOn?" " + esc(tw("plzip.off_zip")):""));
 if(k==="vault")return canh("vang","info",esc(tw("plzip.vault_title")),esc(tw("plzip.vault_body")));
 if(k==="gate")return canh("vang","triangle-alert",esc(tw("plzip.gate_title")),
-tw("plzip.gate_body",{bien:"<code>JAVIS_ENABLE_USER_PLUGINS=false</code>"}));
+tw("plzip.gate_body",{bien:"<code>REI_ENABLE_USER_PLUGINS=false</code>"}));
 return "";
 }).join("");
 
@@ -1363,7 +1363,7 @@ el.innerHTML=
 + '<div class="kho-khoi">'
 +(d.disabled
 ?'<div class="conn-guide" style="border-left:3px solid var(--warn,#e0a33e);padding-left:10px;margin-bottom:12px">'
-+ tw("store.disabled_env",{bien:'<code>JAVIS_DISABLE_PACKS</code>'})+ '</div>'
++ tw("store.disabled_env",{bien:'<code>REI_DISABLE_PACKS</code>'})+ '</div>'
 :"")
 + '<div id="pkKho"></div>'
 + '</div>';
@@ -1398,7 +1398,7 @@ if(window.Alpine&&Alpine.store("nav"))Alpine.store("nav").go("packs");
 
 
 
-window.JavisPacks={render:render,moKho:moKho,LOAI:LOAI,goApp:goApp,hoi:hoi,
+window.ReiPacks={render:render,moKho:moKho,LOAI:LOAI,goApp:goApp,hoi:hoi,
 coBanMoi:coBanMoi,nutThe:nutThe,theKho:theKho,
 ghiConTro:ghiConTro,traConTro:traConTro,veKho:veKho,
 caiGoiKho:caiGoiKho,caiPluginZip:caiPluginZip,

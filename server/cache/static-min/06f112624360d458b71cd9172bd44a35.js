@@ -28,9 +28,9 @@ return(bien&&bien[ten]!=null)?String(bien[ten]):m;
 }
 
 
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(tw("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(tw("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 
@@ -380,7 +380,7 @@ moCuaSo();
 }
 function baoBamLai(){
 var c=tw("fedit.dl_tap_again");
-if(window.JavisToast)window.JavisToast(c);else{try{alert(c);}catch(e){}}
+if(window.ReiToast)window.ReiToast(c);else{try{alert(c);}catch(e){}}
 }
 btn.onclick=function(){
 if(tep&&navigator.share){chiaSe(tep);return;}
@@ -529,7 +529,7 @@ save.innerHTML=st==="saved"?ic("check",{cls:"ic-ok"})+ " " + esc(tw("fedit.saved
 :ic("save")+ " " + esc(tw("common.save"));
 save.title=tw(st==="error"?"cs.ne_save_err_title":"fedit.save_title");
 }
-var AS=typeof window !=="undefined"&&window.JavisAutosave;
+var AS=typeof window !=="undefined"&&window.ReiAutosave;
 curSave=function(){paint("saving");return write(getContent()).then(function(ok){paint(ok?"saved":"error");return ok;});};
 
 
@@ -551,7 +551,7 @@ curSave=function(){return auto.flush();};
 }
 save.onclick=function(){if(curSave)curSave();};
 elActions.appendChild(save);
-var ED=typeof window !=="undefined"&&window.JavisEditorDictate;
+var ED=typeof window !=="undefined"&&window.ReiEditorDictate;
 if(ED&&o.mic){
 curMic=ED.attach({host:o.mic.host,target:o.mic.target,onChange:function(){if(curAuto)curAuto.poke();}});
 if(o.mic.host===elActions){curMic.button.classList.add("jvfe-btn","icon");elActions.insertBefore(curMic.button,save);}
@@ -567,8 +567,8 @@ return startAuto;
 function renderEditor(b,ceil,brainRel,d){
 var isMd=extOf(brainRel)===".md";
 
-if(isMd&&typeof window.mdToHtml==="function"&&window.JavisNoteEditor)renderMdEditor(b,ceil,d);
-else if(window.JavisHtmlPreview&&window.JavisHtmlPreview.isHtmlPath(ceil))renderHtmlEditor(b,ceil,d);
+if(isMd&&typeof window.mdToHtml==="function"&&window.ReiNoteEditor)renderMdEditor(b,ceil,d);
+else if(window.ReiHtmlPreview&&window.ReiHtmlPreview.isHtmlPath(ceil))renderHtmlEditor(b,ceil,d);
 else renderPlainEditor(b,ceil,d);
 }
 
@@ -576,7 +576,7 @@ else renderPlainEditor(b,ceil,d);
 
 
 function renderHtmlEditor(b,ceil,d){
-var HP=window.JavisHtmlPreview;
+var HP=window.ReiHtmlPreview;
 elActions.innerHTML="";
 elBody.innerHTML='<div class="jvfe-html mode-preview">' +
 '<div class="jvfe-html-prev"></div>' +
@@ -585,7 +585,7 @@ var box=elBody.firstChild;
 var prev=box.querySelector(".jvfe-html-prev");
 var ta=box.querySelector(".jvfe-text");
 ta.value=d.content||"";
-try{if(window.JavisCodeHL)window.JavisCodeHL.attach(ta,"html");}catch(e){}
+try{if(window.ReiCodeHL)window.ReiCodeHL.attach(ta,"html");}catch(e){}
 var shown=null;
 function draw(){
 if(shown===ta.value)return;
@@ -620,11 +620,11 @@ ta.value=d.content||"";
 
 
 try{
-var lang=window.JavisCodeHL?window.JavisCodeHL.langFromPath(ceil):"";
-if(lang)window.JavisCodeHL.attach(ta,lang);
+var lang=window.ReiCodeHL?window.ReiCodeHL.langFromPath(ceil):"";
+if(lang)window.ReiCodeHL.attach(ta,lang);
 }catch(e){}
 
-var NE0=window.JavisNoteEditor;
+var NE0=window.ReiNoteEditor;
 if(NE0&&NE0.ganDemTu)NE0.ganDemTu(elActions,function(){return{text:ta.value,md:false};},[ta]);
 appendSaveAndClose(b,ceil,function(){return ta.value;},{
 original:d.content||"",sources:[ta],apply:function(t){ta.value=t;},
@@ -635,7 +635,7 @@ focusNeuDuocPhep(ta);
 
 
 function renderMdEditor(b,ceil,d){
-var NE=window.JavisNoteEditor;
+var NE=window.ReiNoteEditor;
 elActions.innerHTML="";
 elBody.innerHTML=
 '<div class="ne-body ne-md mode-source" id="jvfeNe">' +
@@ -720,11 +720,11 @@ renderPdf(url,ten);
 }
 
 if(typeof window !=="undefined"){
-window.JavisEditFile=open;
-window.JavisFileEditor={open:open,close:close,openPdf:openPdf};
+window.ReiEditFile=open;
+window.ReiFileEditor={open:open,close:close,openPdf:openPdf};
 
 
-window.JavisShareBtn=shareBtn;
+window.ReiShareBtn=shareBtn;
 }
 if(typeof module !=="undefined"&&module.exports){
 module.exports={ceilPath:ceilPath,laIOS:laIOS};

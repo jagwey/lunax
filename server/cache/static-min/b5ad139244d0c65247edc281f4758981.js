@@ -117,5 +117,5 @@ window.addEventListener("resize",place);
 
 document.addEventListener("scroll",place,true);
 }
-window.JavisInfo={btn:btn,body:body,pair:pair,close:close};
+window.ReiInfo={btn:btn,body:body,pair:pair,close:close};
 })();

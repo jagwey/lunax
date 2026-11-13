@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-os.environ.setdefault("JAVIS_STATE_DIR", tempfile.mkdtemp(prefix="javis-team-docs-room-"))
+os.environ.setdefault("REI_STATE_DIR", tempfile.mkdtemp(prefix="rei-team-docs-room-"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 import main as M  # noqa: E402
@@ -33,7 +33,7 @@ def check(name, cond, extra=""):
 
 
 CAP = sessions.SESSION_ASSETS_MAX
-brain = Path(tempfile.mkdtemp(prefix="javis-brain-team-docs-room-")).resolve()
+brain = Path(tempfile.mkdtemp(prefix="rei-brain-team-docs-room-")).resolve()
 (brain / "agents").mkdir()
 (brain / "docs").mkdir()
 (brain / "agents" / "lan.md").write_text("---\nname: Lan\nrole: Thành viên\n---\nBạn là Lan.\n", encoding="utf-8")
@@ -94,7 +94,7 @@ check("and its message still names it", any("anh-000.png" in t for t in texts))
 import asyncio  # noqa: E402
 before = len(store.list_session_files(sid))
 adder = M._team_doc_adder(store, sid, M._files_rel(M._files_root(str(brain)), brain / "attachments" / "teams" / tid))
-out = team_docs.save_description(["anh-moi.png"], "Một chiếc xe màu đỏ", "Javis", dest_dir=brain / "attachments" / "teams" / tid,
+out = team_docs.save_description(["anh-moi.png"], "Một chiếc xe màu đỏ", "Rei", dest_dir=brain / "attachments" / "teams" / tid,
                                  to_rel=lambda p: M._files_rel(M._files_root(str(brain)), Path(p)), add=adder,
                                  pin=lambda fid: store.set_session_file_pinned(sid, fid, True))
 check("a picture description is kept on a full list too", bool(out) and len(store.list_session_files(sid)) == before == CAP, out)

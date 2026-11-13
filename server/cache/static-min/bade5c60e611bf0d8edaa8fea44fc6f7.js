@@ -294,6 +294,6 @@ document.removeEventListener("selectstart",onSelect);
 }
 
 var api={bind:bind,place:place,frame:frame,layerHtml:layerHtml,HOLD_MS:HOLD_MS};
-if(typeof window !=="undefined")window.JavisMsgPress=api;
+if(typeof window !=="undefined")window.ReiMsgPress=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

@@ -1,8 +1,8 @@
 # Rei 3.0.0
 
-Jagwey'in kişisel asistanı. Arayüz [Javis OS](https://github.com/blogminhquy/javis-os) panosunun aynısıdır ve her yerde **Rei** yazar. Eski AionUi masaüstü arayüzü bu dalda yoktur; `legacy-2.0.1` etiketi ve `legacy/aionui` dalı 2.0.1 ağacını tutar.
+Jagwey'in kişisel asistanı. Arayüz [Rei](https://github.com/blogminhquy/rei-os) panosunun aynısıdır ve her yerde **Rei** yazar. Eski AionUi masaüstü arayüzü bu dalda yoktur; `legacy-2.0.1` etiketi ve `legacy/aionui` dalı 2.0.1 ağacını tutar.
 
-Based on JAVIS OS by blogminhquy (MIT). See [NOTICE](NOTICE) and [LICENSE](LICENSE).
+Based on REI by blogminhquy (MIT). See [NOTICE](NOTICE) and [LICENSE](LICENSE).
 
 ## Windows 11
 
@@ -21,7 +21,7 @@ Herkese açmak (varsayılan değil):
 set REI_EXPOSE_PUBLIC=1
 ```
 
-Uyumluluk başlatıcıları duruyor: `JAVIS OS.bat` ve `javis-autostart.bat`. Günlük kullanım `REI.bat`.
+Uyumluluk başlatıcıları duruyor: `REI.bat` ve `rei-autostart.bat`. Günlük kullanım `REI.bat`.
 
 ## Ne açık gelir
 
@@ -36,7 +36,7 @@ Ayrıntı: [docs/devices.md](docs/devices.md), [docs/ROADMAP.md](docs/ROADMAP.md
 
 ## English
 
-Rei 3.0.0 is Jagwey's assistant. The UI is the Javis OS dashboard, branded Rei. The old AionUi app is on tag `legacy-2.0.1` and branch `legacy/aionui`.
+Rei 3.0.0 is Jagwey's assistant. The UI is the Rei dashboard, branded Rei. The old AionUi app is on tag `legacy-2.0.1` and branch `legacy/aionui`.
 
 On Windows 11, with uv installed:
 
@@ -45,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File install-rei.ps1
 REI.bat
 ```
 
-`REI.bat` binds `0.0.0.0` and rejects public peers. The token is `%USERPROFILE%\.rei\token`. Set `REI_EXPOSE_PUBLIC=1` only if you mean to publish it. The upstream launchers `JAVIS OS.bat` and `javis-autostart.bat` still start the same server.
+`REI.bat` binds `0.0.0.0` and rejects public peers. The token is `%USERPROFILE%\.rei\token`. Set `REI_EXPOSE_PUBLIC=1` only if you mean to publish it. The upstream launchers `REI.bat` and `rei-autostart.bat` still start the same server.
 
 Voice and the camera start on. Either an open palm or the wake word "Rei" starts listening. PC and phone commands do not ask first; `confirm_actions` in `rei/config.json` turns the questions back on. Motors stop only on "Rei dur" plus a fist. This PC has 8 GB of RAM, so the hand model is the lite file at 15 fps on the CPU.
 

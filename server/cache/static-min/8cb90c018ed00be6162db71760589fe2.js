@@ -26,8 +26,8 @@ return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
 }
 function icon(name){return typeof window.ic==="function"?window.ic(name):"";}
 
-function infoBtn(){return window.JavisInfo?window.JavisInfo.btn(t("info.more")):"";}
-function infoBody(html){return window.JavisInfo?window.JavisInfo.body(html):"<div>" + html + "</div>";}
+function infoBtn(){return window.ReiInfo?window.ReiInfo.btn(t("info.more")):"";}
+function infoBody(html){return window.ReiInfo?window.ReiInfo.body(html):"<div>" + html + "</div>";}
 
 function injectCss(){
 if($("raCss"))return;
@@ -217,14 +217,14 @@ if(e.key==="Enter"&&e.target&&e.target.id==="raToken"){e.preventDefault();turnOn
 });
 document.addEventListener("visibilitychange",function(){if(!document.hidden)schedule();});
 
-var prev=window.__javisRefreshExtras;
-window.__javisRefreshExtras=function(){
+var prev=window.__reiRefreshExtras;
+window.__reiRefreshExtras=function(){
 try{if(prev)prev.apply(this,arguments);}finally{load();}
 };
 load();
 }
 
-window.addEventListener("javis:i18n",function(){if(_st)render();});
+window.addEventListener("rei:i18n",function(){if(_st)render();});
 
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);
 else bind();

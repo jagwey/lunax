@@ -1,4 +1,4 @@
-"""Zalo self @mention survives a Javis restart without widening group replies.
+"""Zalo self @mention survives a Rei restart without widening group replies.
 
     python tests/run.py zalo_self_mention_restart     (no network)
 """
@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-zalo-self-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-zalo-self-")
 import zalo_personal_channel as zc  # noqa: E402
 
 _fails = []
@@ -22,7 +22,7 @@ def check(name, ok):
         _fails.append(name)
 
 
-root = Path(tempfile.mkdtemp(prefix="javis-self-id-test-"))
+root = Path(tempfile.mkdtemp(prefix="rei-self-id-test-"))
 zc._SELF_ID_PATH = root / "self-ids.json"
 conn = "conn-lynx"
 own = "912345678901234567"

@@ -1,4 +1,4 @@
-"""Mount Rei onto the Javis FastAPI app. Public IPs are refused.
+"""Mount Rei onto the Rei FastAPI app. Public IPs are refused.
 
 REI_REQUIRE_TOKEN=1 (set by REI.bat) also asks for the token on the rest of
 the dashboard. /health stays open for the launcher probe from this machine

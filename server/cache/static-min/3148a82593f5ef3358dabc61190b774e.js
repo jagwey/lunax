@@ -30,9 +30,9 @@ return String(t==null?"":t)
 .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(tw("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(tw("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 
@@ -96,7 +96,7 @@ return html + "</div>";
 }
 
 function brainName(){
-try{return(window.JavisSessions&&window.JavisSessions.brain())||"brain";}catch(e){return "brain";}
+try{return(window.ReiSessions&&window.ReiSessions.brain())||"brain";}catch(e){return "brain";}
 }
 
 
@@ -153,8 +153,8 @@ if(box)setBudget(box,s);
 var part={name:"lessons",render:function(view){return partHtml(view,{});},
 compact:function(view){return capHtml(view,{});}};
 if(typeof window !=="undefined"){
-window.JavisPulseParts=window.JavisPulseParts||[];
-if(!window.JavisPulseParts.some(function(x){return x&&x.name==="lessons";}))window.JavisPulseParts.push(part);
+window.ReiPulseParts=window.ReiPulseParts||[];
+if(!window.ReiPulseParts.some(function(x){return x&&x.name==="lessons";}))window.ReiPulseParts.push(part);
 }
 var apiOut={partHtml:partHtml,capHtml:capHtml,budgetLine:budgetLine,actionRequest:actionRequest,part:part};
 if(typeof module !=="undefined"&&module.exports)module.exports=apiOut;

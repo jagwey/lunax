@@ -1,4 +1,4 @@
-"""Kho mục tiêu của Javis Resonance: SQLite riêng `JAVIS_STATE_DIR/resonance.sqlite3`.
+"""Kho mục tiêu của Rei Resonance: SQLite riêng `REI_STATE_DIR/resonance.sqlite3`.
 
 Nguồn chuẩn cho bản ghi ý định, mục tiêu, revision, sự kiện và outbox (spec mục 12). Mọi thao tác
 đi qua một `Principal` và kiểm đúng brain: đường dẫn hay id do model đưa ra không đủ làm quyền đọc.
@@ -33,7 +33,7 @@ import resonance_learning as L
 
 def call_ceiling() -> Optional[int]:
     """Trần TỔNG lượt engine cấp host của Resonance trên cả kho, đặt bằng biến môi trường
-    JAVIS_RESONANCE_CALL_CEILING. Không đặt (mặc định) thì không có trần chung, chỉ có hạn mức từng mục tiêu.
+    REI_RESONANCE_CALL_CEILING. Không đặt (mặc định) thì không có trần chung, chỉ có hạn mức từng mục tiêu.
 
     Tính MỌI đường Resonance gọi engine: lượt việc nền và phép thử (goals.calls_used) cùng bộ lập mục tiêu chưa có
     mục tiêu nào (call_ledger, review e2e P1-1). Đơn vị là lượt engine ở cấp host: một lượt có thể gồm nhiều request
@@ -43,7 +43,7 @@ def call_ceiling() -> Optional[int]:
     vượt trần không bao giờ được gọi; số đã dùng nằm trong SQLite nên trần giữ qua mọi lần khởi động lại, MIỄN là
     mỗi tiến trình được truyền biến này (tiến trình không có biến thì không có trần chung). Giá trị hỏng thì coi là 0
     (chặn hết), không phải bỏ trần."""
-    raw = os.environ.get("JAVIS_RESONANCE_CALL_CEILING", "").strip()
+    raw = os.environ.get("REI_RESONANCE_CALL_CEILING", "").strip()
     if not raw:
         return None
     try:
@@ -423,7 +423,7 @@ _WAKE_TEXT = {
     "handoff_wait": "chờ bàn giao lượt chat", "handoff_done": "bàn giao lượt chat", "resumed": "người dùng cho tiếp tục",
     "agent_enabled": "trợ lý được bật", "agent_recheck": "kiểm lại công tắc trợ lý",
     "agent_changed": "xét lại đầu ra theo quyền hiện tại", "guard_recheck": "kiểm lại guard chưa xác định",
-    "review": "xem lại định kỳ", "deadline": "kiểm hạn chót", "drift_recheck": "kiểm lại file bị sửa ngoài Javis",
+    "review": "xem lại định kỳ", "deadline": "kiểm hạn chót", "drift_recheck": "kiểm lại file bị sửa ngoài Rei",
     "guard_observe": "quan sát guard", "action_recovery": "đối soát hành động dở",
     "method_trial": "thử một cách làm khác khi bế tắc", "method_followup": "làm sản phẩm bằng cách làm vừa học",
     "trial_recovery": "đối soát phép thử dở",
@@ -478,7 +478,7 @@ def shared(path: Optional[Path] = None) -> "GoalStore":
     """One opened store per file, for code that would otherwise build a new `GoalStore()` on every call (2026-11-09).
 
     Opening a store is heavy on purpose (backups, schema, migrations and reconcile passes, several write transactions)
-    and is meant to happen once. The javis-goal plugin opened one on every visibility check, i.e. every time a system
+    and is meant to happen once. The rei-goal plugin opened one on every visibility check, i.e. every time a system
     prompt was built (auto learning, reminders, webhooks), and those write transactions held up the Partners page.
     A store whose file was removed (a reset, a test) is opened again."""
     p = Path(path) if path else Path(STATE_DIR) / "resonance.sqlite3"
@@ -902,7 +902,7 @@ class GoalStore:
 
     def agent_origins(self, brain_id: str) -> dict:
         """{agent_key: origin} for the brain's agents that have one, in one connection. An origin is what the host saw
-        the agent's file to be while the key was `active`, for example `pack:javis.ecc-engineering-team`."""
+        the agent's file to be while the key was `active`, for example `pack:rei.ecc-engineering-team`."""
         out = {}
         with closing(self._conn()) as c:
             for r in c.execute("SELECT agent_key, payload_json FROM resonance_agent_events WHERE brain_id=? AND "
@@ -1849,7 +1849,7 @@ class GoalStore:
 
     def observe_source(self, p: Principal, goal_id: str, path: str, sha256: str, verdict: str,
                        now: Optional[float] = None) -> bool:
-        """Mốc QUAN SÁT file sản phẩm bị sửa ngoài Javis (thiết kế mục 5), tách khỏi mốc được phép thay file
+        """Mốc QUAN SÁT file sản phẩm bị sửa ngoài Rei (thiết kế mục 5), tách khỏi mốc được phép thay file
         (`published`, không đụng tới ở đây). Trả True khi đây là hash chưa từng thấy."""
         now = time.time() if now is None else float(now)
         with self._Tx(self) as c:

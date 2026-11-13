@@ -29,9 +29,9 @@ return String(t==null?"":t)
 .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(tw("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(tw("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 
@@ -126,7 +126,7 @@ return parts.join(" · ");
 }
 
 function emojiOf(v){
-var JR=(typeof window !=="undefined"&&window.JavisReactions)||null;
+var JR=(typeof window !=="undefined"&&window.ReiReactions)||null;
 if(!JR){try{JR=require("./reactions.js");}catch(e){JR=null;}}
 var r=JR&&JR.emojiOf?JR.emojiOf(v):null;
 return r?(r.emoji||""):"";
@@ -184,7 +184,7 @@ esc(contextLabel(p.context_ref,o.teamNames))+ " · " + esc(tw(POLICY_STATUS[p.st
 
 
 function partsHtml(view,registry,ctx){
-var list=registry||(typeof window !=="undefined"?window.JavisPulseParts:null)||[];
+var list=registry||(typeof window !=="undefined"?window.ReiPulseParts:null)||[];
 return list.map(function(p){
 try{
 
@@ -254,7 +254,7 @@ return html;
 
 function compactHtml(view,opts){
 var o=opts||{},v=view||{};
-var list=o.registry||(typeof window !=="undefined"?window.JavisPulseParts:null)||[];
+var list=o.registry||(typeof window !=="undefined"?window.ReiPulseParts:null)||[];
 var html=list.map(function(p){
 try{return p&&typeof p.compact==="function"?p.compact(v):"";}catch(e){return "";}
 }).join("");
@@ -279,7 +279,7 @@ return r.json().then(function(j){return{code:r.status,j:j};},function(){return{c
 
 function brainOf(o){
 if(o&&o.brain)return o.brain;
-try{return(window.JavisSessions&&window.JavisSessions.brain())||"brain";}catch(e){return "brain";}
+try{return(window.ReiSessions&&window.ReiSessions.brain())||"brain";}catch(e){return "brain";}
 }
 
 
@@ -335,9 +335,9 @@ load();
 return{reload:load};
 }
 
-if(typeof window !=="undefined"&&!window.JavisPulseParts)window.JavisPulseParts=[];
+if(typeof window !=="undefined"&&!window.ReiPulseParts)window.ReiPulseParts=[];
 var apiOut={panelHtml:panelHtml,contextLabel:contextLabel,changeLine:changeLine,feedbackLine:feedbackLine,
 partsHtml:partsHtml,compactHtml:compactHtml,proposalsHtml:proposalsHtml,policyHtml:policyHtml,tierLabel:tierLabel,stateLabel:stateLabel,mount:mount};
-if(typeof window !=="undefined")window.JavisPulse=apiOut;
+if(typeof window !=="undefined")window.ReiPulse=apiOut;
 if(typeof module !=="undefined"&&module.exports)module.exports=apiOut;
 })();

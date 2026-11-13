@@ -27,8 +27,8 @@ import tempfile
 import time
 from urllib.parse import parse_qs, urlparse
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-threads-")
-os.environ["JAVIS_ALLOWED_HOSTS"] = "testserver"
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-threads-")
+os.environ["REI_ALLOWED_HOSTS"] = "testserver"
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:

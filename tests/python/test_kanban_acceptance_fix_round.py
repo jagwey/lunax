@@ -240,7 +240,7 @@ def test_route_and_dashboard_are_wired():
 def _plugin():
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        "javis_task_plugin_acceptance", ROOT / "system" / "plugins" / "javis-task" / "plugin.py")
+        "rei_task_plugin_acceptance", ROOT / "system" / "plugins" / "rei-task" / "plugin.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m

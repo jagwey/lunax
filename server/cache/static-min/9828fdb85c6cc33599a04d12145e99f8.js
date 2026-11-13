@@ -139,7 +139,7 @@ return false;
 .catch(function(){cache[brain]=before;return false;});
 }
 
-window.JavisVaultPins={
+window.ReiVaultPins={
 clean:clean,toBrain:toBrain,toTree:toTree,has:has,toggled:toggled,splitRoot:splitRoot,chain:chain,
 openPlan:openPlan,load:load,current:current,save:save,
 };

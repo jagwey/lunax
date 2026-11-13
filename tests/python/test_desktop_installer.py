@@ -1,11 +1,11 @@
-"""Desktop installers: JavisOS-Setup.exe (Windows) and JavisOS-macOS.dmg (macOS).
+"""Desktop installers: Rei-Setup.exe (Windows) and Rei-macOS.dmg (macOS).
 
     python tests/run.py desktop_installer
 
 The .exe and .dmg are only built on Windows and macOS runners (desktop-installers.yml, which
 also does a real install on Windows). This Linux test guards the invariants whose breakage
 installs fine and fails later, where nobody looks:
-- the shortcut must open Javis WITHOUT restarting it (start-javis.vbs always kills first);
+- the shortcut must open Rei WITHOUT restarting it (start-rei.vbs always kills first);
 - the code must be a git clone in a folder the app and the uninstaller agree on, or the
   Update button stops working and the uninstaller loses track of the brain;
 - Windows script files must stay ASCII (PowerShell 5.1 and wscript read them as ANSI), and the
@@ -29,16 +29,16 @@ def check(name, cond, extra=""):
 
 
 PK = ROOT / "packaging"
-ISS = PK / "windows" / "javis-setup.iss"
+ISS = PK / "windows" / "rei-setup.iss"
 BOOT_PS1 = PK / "windows" / "bootstrap.ps1"
-OPEN_VBS = ROOT / "open-javis.vbs"
+OPEN_VBS = ROOT / "open-rei.vbs"
 LAUNCHER = PK / "macos" / "launcher.sh"
 BOOT_SH = PK / "macos" / "bootstrap.sh"
 BUILD_DMG = PK / "macos" / "build-dmg.sh"
 WF = ROOT / ".github" / "workflows" / "desktop-installers.yml"
 
 for f in (ISS, BOOT_PS1, OPEN_VBS, LAUNCHER, BOOT_SH, BUILD_DMG, WF,
-          PK / "assets" / "javis.ico", PK / "assets" / "javis.icns"):
+          PK / "assets" / "rei.ico", PK / "assets" / "rei.icns"):
     check(f"exists: {f.relative_to(ROOT)}", f.exists())
 
 iss_raw = ISS.read_bytes()
@@ -55,31 +55,31 @@ main_py = (ROOT / "server" / "main.py").read_text(encoding="utf-8")
 # ---- encodings ----
 for f in (BOOT_PS1, OPEN_VBS, ROOT / "install.ps1"):
     check(f"{f.name} is pure ASCII (read as ANSI on Windows)", f.read_bytes().isascii())
-check("javis-setup.iss starts with a UTF-8 BOM (Vietnamese messages)", iss_raw.startswith(b"\xef\xbb\xbf"))
+check("rei-setup.iss starts with a UTF-8 BOM (Vietnamese messages)", iss_raw.startswith(b"\xef\xbb\xbf"))
 
 # ---- open without restarting ----
 server_up = vbs.split("Function ServerUp()", 1)[-1].split("End Function", 1)[0]
-check("CANARY: open-javis.vbs only calls start-javis.vbs (which kills the running server) when /health fails",
-      re.search(r'If ServerUp\(\) Then\s+OpenWindow\s+Else\s+sh\.Run "wscript\.exe //nologo """ & root & "\\start-javis\.vbs"" /open"',
+check("CANARY: open-rei.vbs only calls start-rei.vbs (which kills the running server) when /health fails",
+      re.search(r'If ServerUp\(\) Then\s+OpenWindow\s+Else\s+sh\.Run "wscript\.exe //nologo """ & root & "\\start-rei\.vbs"" /open"',
                 vbs) is not None and "/health" in server_up and "http.Status = 200" in server_up)
-check("open-javis.vbs opens an app window (--app=) with a default-browser fallback",
+check("open-rei.vbs opens an app window (--app=) with a default-browser fallback",
       "--app=" in vbs and "sh.Run url, 1, False" in vbs)
-check("open-javis.vbs honours JAVIS_PORT", "JAVIS_PORT" in vbs)
+check("open-rei.vbs honours REI_PORT", "REI_PORT" in vbs)
 shortcut_lines = [ln for ln in iss.splitlines() if ln.startswith("Name: \"{auto") and "wscript.exe" in ln]
-check("every wscript shortcut in the installer runs open-javis.vbs, never start-javis.vbs",
-      len(shortcut_lines) == 2 and all("open-javis.vbs" in ln and "start-javis.vbs" not in ln for ln in shortcut_lines),
+check("every wscript shortcut in the installer runs open-rei.vbs, never start-rei.vbs",
+      len(shortcut_lines) == 2 and all("open-rei.vbs" in ln and "start-rei.vbs" not in ln for ln in shortcut_lines),
       shortcut_lines)
-check("the 'open now' checkbox also uses open-javis.vbs and only after a good bootstrap",
-      re.search(r'^Filename: "\{sys\}\\wscript\.exe";.*open-javis\.vbs.*postinstall.*Check: BootstrapOk', iss, re.M) is not None)
-check("CANARY: macOS launcher hands an installed Javis to bin/javis-start.sh (opens, never restarts)",
-      'exec "${JAVIS_HOME}/bin/javis-start.sh"' in launcher)
+check("the 'open now' checkbox also uses open-rei.vbs and only after a good bootstrap",
+      re.search(r'^Filename: "\{sys\}\\wscript\.exe";.*open-rei\.vbs.*postinstall.*Check: BootstrapOk', iss, re.M) is not None)
+check("CANARY: macOS launcher hands an installed Rei to bin/rei-start.sh (opens, never restarts)",
+      'exec "${REI_HOME}/bin/rei-start.sh"' in launcher)
 
 # ---- one folder, agreed on everywhere ----
-check("installer CodeDir and bootstrap.ps1 default agree on %USERPROFILE%\\JavisOS",
-      "ExpandConstant('{%USERPROFILE}') + '\\JavisOS'" in iss
-      and '(Join-Path $env:USERPROFILE "JavisOS")' in boot)
-check("macOS launcher and bootstrap.sh agree on ~/JavisOS",
-      'JAVIS_HOME="${JAVIS_HOME:-$HOME/JavisOS}"' in launcher and 'JAVIS_HOME="${JAVIS_HOME:-$HOME/JavisOS}"' in boot_sh)
+check("installer CodeDir and bootstrap.ps1 default agree on %USERPROFILE%\\Rei",
+      "ExpandConstant('{%USERPROFILE}') + '\\Rei'" in iss
+      and '(Join-Path $env:USERPROFILE "Rei")' in boot)
+check("macOS launcher and bootstrap.sh agree on ~/Rei",
+      'REI_HOME="${REI_HOME:-$HOME/Rei}"' in launcher and 'REI_HOME="${REI_HOME:-$HOME/Rei}"' in boot_sh)
 check("Windows wizard does not ask for a folder (the clone path is fixed)", "DisableDirPage=yes" in iss)
 check("per-user install, no admin prompt from the wizard", "PrivilegesRequired=lowest" in iss)
 
@@ -90,7 +90,7 @@ for name, src in (("bootstrap.ps1", boot), ("bootstrap.sh", boot_sh)):
     check(f"{name} does not shallow-clone (--depth breaks the updater merge)",
           not any("git clone" in ln and "--depth" in ln for ln in src.splitlines()))
     check(f"{name} leaves an existing clone alone (it holds the brain)", ".git" in src and "giu nguyen" in src)
-    check(f"{name} refuses to clone over a non-empty folder", "khong phai ban Javis" in src)
+    check(f"{name} refuses to clone over a non-empty folder", "khong phai ban Rei" in src)
 check("bootstrap.ps1 hands over to install.ps1 -NoStart and checks its exit code",
       '-File `"$inst`" -NoStart"' in boot and "if ($instCode -ne 0)" in boot.split("install.ps1")[-1])
 check("bootstrap.sh runs install.sh", "bash ./install.sh" in boot_sh)
@@ -99,9 +99,9 @@ check("bootstrap.sh runs install.sh", "bash ./install.sh" in boot_sh)
 m = re.search(r'_AUTOSTART_NAME = "([^"]+)"', main_py)
 check("uninstaller removes the same Run entry the app writes",
       m is not None and f"CurrentVersion\\Run', '{m.group(1)}'" in iss, m and m.group(1))
-check("uninstaller stops Javis first", "stop-javis.ps1" in iss and "usUninstall" in iss)
+check("uninstaller stops Rei first", "stop-rei.ps1" in iss and "usUninstall" in iss)
 check("uninstaller keeps the brain folder and says where it is", "DataKept" in iss and "[UninstallDelete]" in iss
-      and "JavisOS" not in iss.split("[UninstallDelete]")[1].split("[Code]")[0])
+      and "Rei" not in iss.split("[UninstallDelete]")[1].split("[Code]")[0])
 
 # ---- install.ps1 / install.sh fixes the installers rely on ----
 check("install.ps1 no longer trusts a bare `python` (Microsoft Store stub)", '(Have "python")' not in install_ps1
@@ -131,7 +131,7 @@ check("CI installs the CLIs on Windows (no -SkipCli) and checks all four brains"
 check("CI runs the macOS first-run path and checks all four brains",
       "packaging/macos/bootstrap.sh" in mac_job and "check_brains.py" in mac_job)
 check("macOS launcher has a fallback when Terminal automation is denied",
-      "if ! osascript" in launcher and "pbcopy" in launcher and "printf 'JAVIS_HOME=%q bash %q" in launcher)
+      "if ! osascript" in launcher and "pbcopy" in launcher and "printf 'REI_HOME=%q bash %q" in launcher)
 
 # ---- no black window, nothing that can wait forever (2026-11-11) ----
 # The owner's screenshot: wizard at 100%, nothing moving, the console that held the answer
@@ -178,12 +178,12 @@ check("winget installs skip the Microsoft Store source and run quietly under a c
       and "--source winget" in boot and "-Quiet" in boot)
 check("vendor installers answer in plain text, not CLIXML", "-OutputFormat Text -EncodedCommand $enc" in install_ps1)
 check("CI runs the real Setup.exe and checks the lines the wizard captured",
-      "dist\\JavisOS-Setup.exe -ArgumentList \"/VERYSILENT" in wf and "the wizard wrote no install.log" in wf
-      and 'Join-Path $env:USERPROFILE "JavisOS"' in wf)
-check("get-javis.ps1 says the rest happens in the Setup window",
-      "JAVIS OS Setup" in (PK / "windows" / "get-javis.ps1").read_text(encoding="utf-8"))
+      "dist\\Rei-Setup.exe -ArgumentList \"/VERYSILENT" in wf and "the wizard wrote no install.log" in wf
+      and 'Join-Path $env:USERPROFILE "Rei"' in wf)
+check("get-rei.ps1 says the rest happens in the Setup window",
+      "REI Setup" in (PK / "windows" / "get-rei.ps1").read_text(encoding="utf-8"))
 
-# ---- Javis logo in the installers, optional signing (0.439.1) ----
+# ---- Rei logo in the installers, optional signing (0.439.1) ----
 import struct  # noqa: E402
 
 
@@ -205,8 +205,8 @@ for pct in (100, 125, 150, 175, 200, 225, 250):
               info == (*want, 24), info)
         check(f"installer lists {name}", f"..\\assets\\{name}" in iss)
 check("installer shows the pictures unstretched", "WizardImageStretch=no" in iss)
-check("signing is opt-in: SignTool only under #ifdef Sign", "#ifdef Sign\r\nSignTool=javis" in iss_raw.decode("utf-8-sig")
-      or "#ifdef Sign\nSignTool=javis" in iss)
+check("signing is opt-in: SignTool only under #ifdef Sign", "#ifdef Sign\r\nSignTool=rei" in iss_raw.decode("utf-8-sig")
+      or "#ifdef Sign\nSignTool=rei" in iss)
 check("the uninstaller is signed together with the setup", "SignedUninstaller=yes" in iss)
 check("CI signs only with the certificate secrets and checks the signature",
       "secrets.WINDOWS_CERT_PFX_BASE64" in wf and "/DSign" in wf and "Get-AuthenticodeSignature" in wf
@@ -214,38 +214,38 @@ check("CI signs only with the certificate secrets and checks the signature",
 check("CI never prints the certificate to the log (written to a file, removed after)",
       "WriteAllBytes($pfx" in wf and "Remove-Item $pfx" in wf)
 build_dmg = BUILD_DMG.read_text(encoding="utf-8")
-check(".dmg mounts with the Javis icon (.VolumeIcon.icns + custom-icon flag)",
+check(".dmg mounts with the Rei icon (.VolumeIcon.icns + custom-icon flag)",
       ".VolumeIcon.icns" in build_dmg and "-a C" in build_dmg and "UDRW" in build_dmg)
 
 # ---- one-line installs, no SmartScreen / Gatekeeper block (0.439.1) ----
-REL = "https://github.com/blogminhquy/javis-os/releases/download/desktop/"
-GET_PS1 = PK / "windows" / "get-javis.ps1"
-GET_SH = PK / "macos" / "get-javis.sh"
+REL = "https://github.com/blogminhquy/rei-os/releases/download/desktop/"
+GET_PS1 = PK / "windows" / "get-rei.ps1"
+GET_SH = PK / "macos" / "get-rei.sh"
 gps = GET_PS1.read_text(encoding="utf-8")
 gsh = GET_SH.read_text(encoding="utf-8")
-check("get-javis.ps1 is pure ASCII (piped into Windows PowerShell 5.1)", GET_PS1.read_bytes().isascii())
-check("get-javis.ps1 runs inside & { } so `irm | iex` leaves no settings in the person's session",
+check("get-rei.ps1 is pure ASCII (piped into Windows PowerShell 5.1)", GET_PS1.read_bytes().isascii())
+check("get-rei.ps1 runs inside & { } so `irm | iex` leaves no settings in the person's session",
       gps.split("# ===", 2)[-1].lstrip().split("\n", 1)[-1].lstrip().startswith("& {"))
-check("get-javis.ps1 downloads the published setup and opens it",
-      REL + "JavisOS-Setup.exe" in gps and "Start-Process -FilePath $out" in gps)
-check("get-javis.sh downloads the published .dmg", REL + "JavisOS-macOS.dmg" in gsh)
-check("get-javis.sh gives the installer the keyboard back (stdin is the curl pipe)", "< /dev/tty" in gsh)
-check("get-javis.sh only replaces the app bundle, never ~/JavisOS (the brain)",
-      'rm -rf "${DEST}/JAVIS OS.app"' in gsh and not any("rm -rf" in ln and "JavisOS" in ln and ".app" not in ln
+check("get-rei.ps1 downloads the published setup and opens it",
+      REL + "Rei-Setup.exe" in gps and "Start-Process -FilePath $out" in gps)
+check("get-rei.sh downloads the published .dmg", REL + "Rei-macOS.dmg" in gsh)
+check("get-rei.sh gives the installer the keyboard back (stdin is the curl pipe)", "< /dev/tty" in gsh)
+check("get-rei.sh only replaces the app bundle, never ~/Rei (the brain)",
+      'rm -rf "${DEST}/REI.app"' in gsh and not any("rm -rf" in ln and "Rei" in ln and ".app" not in ln
                                                          for ln in gsh.splitlines()))
-check("get-javis.sh is executable", os.access(GET_SH, os.X_OK))
-raw = "https://raw.githubusercontent.com/blogminhquy/javis-os/main/"
+check("get-rei.sh is executable", os.access(GET_SH, os.X_OK))
+raw = "https://raw.githubusercontent.com/blogminhquy/rei-os/main/"
 for doc in ("QUICKSTART.md", "QUICKSTART.en.md"):
     d = (ROOT / doc).read_text(encoding="utf-8")
-    check(f"{doc} gives the Windows one-liner", f"irm {raw}packaging/windows/get-javis.ps1 | iex" in d)
-    check(f"{doc} gives the macOS one-liner", f"curl -fsSL {raw}packaging/macos/get-javis.sh | bash" in d)
+    check(f"{doc} gives the Windows one-liner", f"irm {raw}packaging/windows/get-rei.ps1 | iex" in d)
+    check(f"{doc} gives the macOS one-liner", f"curl -fsSL {raw}packaging/macos/get-rei.sh | bash" in d)
 
 # ---- the .app bundle actually assembles ----
 dist = ROOT / "dist" / "dmg-stage"
 if shutil.which("bash") and os.name != "nt":
     r = subprocess.run(["bash", str(BUILD_DMG)], env={**os.environ, "NO_DMG": "1"}, capture_output=True, text=True)
     check("build-dmg.sh NO_DMG=1 assembles the app", r.returncode == 0, r.stderr[-400:])
-    app = dist / "JAVIS OS.app" / "Contents"
+    app = dist / "REI.app" / "Contents"
     if r.returncode == 0:
         info = plistlib.loads((app / "Info.plist").read_bytes())
         ver = (ROOT / "VERSION").read_text().strip()
@@ -253,16 +253,16 @@ if shutil.which("bash") and os.name != "nt":
         check("Info.plist executable and icon exist",
               (app / "MacOS" / info["CFBundleExecutable"]).exists()
               and (app / "Resources" / (info["CFBundleIconFile"] + ".icns")).exists())
-        check("app executable is executable", os.access(app / "MacOS" / "javis", os.X_OK))
+        check("app executable is executable", os.access(app / "MacOS" / "rei", os.X_OK))
     shutil.rmtree(ROOT / "dist", ignore_errors=True)
-for f in (LAUNCHER, BOOT_SH, BUILD_DMG, PK / "macos" / "get-javis.sh", ROOT / "install.sh", ROOT / "bin" / "javis-start.sh"):
+for f in (LAUNCHER, BOOT_SH, BUILD_DMG, PK / "macos" / "get-rei.sh", ROOT / "install.sh", ROOT / "bin" / "rei-start.sh"):
     r = subprocess.run(["bash", "-n", str(f)], capture_output=True, text=True)
     check(f"bash -n {f.relative_to(ROOT)}", r.returncode == 0, r.stderr)
-check("in-repo JAVIS OS.app now has the icon its Info.plist names",
-      (ROOT / "JAVIS OS.app" / "Contents" / "Resources" / "javis.icns").exists())
+check("in-repo REI.app now has the icon its Info.plist names",
+      (ROOT / "REI.app" / "Contents" / "Resources" / "rei.icns").exists())
 
 # ---- publishing and docs agree on the download links ----
-base = "https://github.com/blogminhquy/javis-os/releases/download/desktop/"
+base = "https://github.com/blogminhquy/rei-os/releases/download/desktop/"
 PUBLISH = PK / "publish-desktop.sh"
 publish = PUBLISH.read_text(encoding="utf-8")
 check("workflow publishes through packaging/publish-desktop.sh on the fixed 'desktop' release",
@@ -280,9 +280,9 @@ check("the publish step knows whether the build was signed, and that 'Run workfl
 iss_sources = set(re.findall(r'^Source: "([^"]+)"', iss, re.M))
 info_pages = set(re.findall(r'InfoBeforeFile: "([^"]+)"', iss))
 check("the fingerprint covers every file the installer packs",
-      iss_sources == {"bootstrap.ps1", "..\\assets\\javis.ico"}
+      iss_sources == {"bootstrap.ps1", "..\\assets\\rei.ico"}
       and info_pages == {"before-install.en.txt", "before-install.vi.txt"}
-      and all(f"packaging/windows/{n}" in publish for n in ("javis-setup.iss", "bootstrap.ps1", *sorted(info_pages)))
+      and all(f"packaging/windows/{n}" in publish for n in ("rei-setup.iss", "bootstrap.ps1", *sorted(info_pages)))
       and '"${inputs[@]}" packaging/assets' in publish,
       (iss_sources, info_pages))
 in_git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True).returncode == 0
@@ -295,7 +295,7 @@ if shutil.which("bash") and os.name != "nt" and in_git:
         bindir = os.path.join(tmp, "bin")
         for d in (state, outdir, bindir):
             os.mkdir(d)
-        for name in ("JavisOS-Setup.exe", "JavisOS-macOS.dmg"):
+        for name in ("Rei-Setup.exe", "Rei-macOS.dmg"):
             with open(os.path.join(outdir, name), "w") as fh:
                 fh.write("build 1 " + name)
         # A stand-in for gh: the release is a folder, an upload copies the file into it.
@@ -307,7 +307,7 @@ case "$1 $2" in
   "release view")
     [ -e "$GH_STATE/exists" ] || exit 1
     case "$*" in *"--json assets"*) ls "$GH_STATE" | grep -v -e '^exists$' -e '^calls.log$' || true ;; esac ;;
-  "release download") cat "$GH_STATE/JavisOS-Setup.inputs" 2>/dev/null || exit 1 ;;
+  "release download") cat "$GH_STATE/Rei-Setup.inputs" 2>/dev/null || exit 1 ;;
   "release create") touch "$GH_STATE/exists" ;;
   "release edit") ;;
   "release upload") cp "$4" "$GH_STATE/" ;;
@@ -330,45 +330,45 @@ esac
             return r, ups, calls
 
         def published_exe():
-            return open(os.path.join(state, "JavisOS-Setup.exe")).read()
+            return open(os.path.join(state, "Rei-Setup.exe")).read()
 
         r, ups, calls = publish_run()
         check("first publish creates the release and uploads the .dmg, the .exe, then the fingerprint",
-              r.returncode == 0 and ups == ["JavisOS-macOS.dmg", "JavisOS-Setup.exe", "JavisOS-Setup.inputs"]
+              r.returncode == 0 and ups == ["Rei-macOS.dmg", "Rei-Setup.exe", "Rei-Setup.inputs"]
               and re.search(r"^release create desktop .*--latest=false$", "\n".join(calls), re.M | re.S) is not None,
               (r.stderr[-300:], ups))
         ver = (ROOT / "VERSION").read_text().strip()
-        fp_file = os.path.join(state, "JavisOS-Setup.inputs")
+        fp_file = os.path.join(state, "Rei-Setup.inputs")
         fp = open(fp_file).read().split() if os.path.exists(fp_file) else []
         check("the fingerprint file holds <fingerprint> <version>", len(fp) == 2 and fp[1] == ver, fp)
 
-        with open(os.path.join(outdir, "JavisOS-Setup.exe"), "w") as fh:
+        with open(os.path.join(outdir, "Rei-Setup.exe"), "w") as fh:
             fh.write("build 2, same inputs")
         r, ups, _ = publish_run()
         check("CANARY: a rebuild with nothing changed inside the .exe keeps the published file (same hash)",
-              r.returncode == 0 and ups == ["JavisOS-macOS.dmg"] and published_exe().startswith("build 1"),
+              r.returncode == 0 and ups == ["Rei-macOS.dmg"] and published_exe().startswith("build 1"),
               (r.stderr[-300:], ups))
         check("the release notes then name the version the kept .exe was built from",
               "keeping the published file" in r.stdout)
 
         r, ups, _ = publish_run(FORCE="true")
         check("'Run workflow' by hand replaces the .exe anyway",
-              r.returncode == 0 and "JavisOS-Setup.exe" in ups and published_exe().startswith("build 2"), ups)
+              r.returncode == 0 and "Rei-Setup.exe" in ups and published_exe().startswith("build 2"), ups)
 
-        with open(os.path.join(outdir, "JavisOS-Setup.exe"), "w") as fh:
+        with open(os.path.join(outdir, "Rei-Setup.exe"), "w") as fh:
             fh.write("build 3, signed")
         r, ups, _ = publish_run(SIGNED="true")
         check("the first signed build replaces the unsigned .exe",
-              r.returncode == 0 and "JavisOS-Setup.exe" in ups and published_exe().startswith("build 3"), ups)
+              r.returncode == 0 and "Rei-Setup.exe" in ups and published_exe().startswith("build 3"), ups)
         r, ups, _ = publish_run(SIGNED="true")
-        check("and the signed .exe is then kept as well", r.returncode == 0 and ups == ["JavisOS-macOS.dmg"], ups)
+        check("and the signed .exe is then kept as well", r.returncode == 0 and ups == ["Rei-macOS.dmg"], ups)
 
-        os.remove(os.path.join(state, "JavisOS-Setup.exe"))
+        os.remove(os.path.join(state, "Rei-Setup.exe"))
         r, ups, _ = publish_run(SIGNED="true")
         check("a release that lost its .exe gets it back even when the fingerprint matches",
-              r.returncode == 0 and "JavisOS-Setup.exe" in ups, ups)
+              r.returncode == 0 and "Rei-Setup.exe" in ups, ups)
 
-        os.remove(os.path.join(outdir, "JavisOS-macOS.dmg"))
+        os.remove(os.path.join(outdir, "Rei-macOS.dmg"))
         r, ups, _ = publish_run()
         check("a missing installer stops the publish before anything is uploaded", r.returncode != 0 and not ups, ups)
 r = subprocess.run(["bash", "-n", str(PUBLISH)], capture_output=True, text=True)
@@ -397,8 +397,8 @@ check("the signed file is checked before it is handed on",
       "Get-AuthenticodeSignature" in sign_job and 'if ($sig.Status -ne "Valid")' in sign_job)
 check("CANARY: publish picks artifacts by name (signed and unsigned .exe share one file name)",
       "merge-multiple" not in publish_job and publish_job.count("actions/download-artifact@v4") == 3
-      and "name: JavisOS-Setup-signed" in publish_job
-      and "cp -f out-signed/JavisOS-Setup.exe out/JavisOS-Setup.exe" in publish_job)
+      and "name: Rei-Setup-signed" in publish_job
+      and "cp -f out-signed/Rei-Setup.exe out/Rei-Setup.exe" in publish_job)
 check("CANARY: a failed signing stops the publish, a skipped one does not",
       "always()" in publish_job and "needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped'"
       in publish_job and "needs.windows.result == 'success' && needs.macos.result == 'success'" in publish_job)
@@ -425,7 +425,7 @@ check("the English page before the install is ASCII, the Vietnamese one UTF-8 wi
 for name, page in (("en", info_en.decode("ascii")), ("vi", info_vi.decode("utf-8-sig"))):
     check(f"the {name} page names every change Setup makes, the privacy statement and how to uninstall",
           all(w in page for w in ("Git", "Python", "Node.js", "Claude Code", "Codex", "Antigravity", "Grok",
-                                  "Start menu", "PRIVACY.md", "Uninstall", "JavisOS")))
+                                  "Start menu", "PRIVACY.md", "Uninstall", "Rei")))
     check(f"the {name} page has no em/en dash", "\u2014" not in page and "\u2013" not in page)
 check("the AI command-line tools and the start with Windows are tasks the person can untick",
       'Name: "autostart"; Description: "{cm:AutostartTask}"' in iss and 'Name: "brains"; Description: "{cm:BrainsTask}"' in iss
@@ -442,12 +442,12 @@ check("the code signing policy carries the SignPath wording, the team roles and 
       "[SignPath Foundation](https://signpath.org/)" in policy
       and "Committers and reviewers" in policy and "Approvers" in policy and "## Privacy policy" in policy
       and "will not transfer any information to other networked systems unless specifically requested" in policy)
-check("the privacy policy says what Javis fetches on its own, auto-updates included",
-      "pypi.org" in privacy and "raw.githubusercontent.com" in privacy and "JAVIS_CLAUDE_AUTO_UPDATE=0" in privacy
-      and "JAVIS_AGY_AUTO_UPDATE=0" in privacy)
+check("the privacy policy says what Rei fetches on its own, auto-updates included",
+      "pypi.org" in privacy and "raw.githubusercontent.com" in privacy and "REI_CLAUDE_AUTO_UPDATE=0" in privacy
+      and "REI_AGY_AUTO_UPDATE=0" in privacy)
 check("the privacy policy names switches that exist",
-      '_ENV = "JAVIS_CLAUDE_AUTO_UPDATE"' in (ROOT / "server" / "claude_update.py").read_text(encoding="utf-8")
-      and '"JAVIS_AGY_AUTO_UPDATE"' in (ROOT / "server" / "agy_update.py").read_text(encoding="utf-8"))
+      '_ENV = "REI_CLAUDE_AUTO_UPDATE"' in (ROOT / "server" / "claude_update.py").read_text(encoding="utf-8")
+      and '"REI_AGY_AUTO_UPDATE"' in (ROOT / "server" / "agy_update.py").read_text(encoding="utf-8"))
 for doc, target in (("README.md", "docs/code-signing-policy.md"), ("QUICKSTART.en.md", "docs/code-signing-policy.md"),
                     ("QUICKSTART.md", "docs/code-signing-policy.md"),
                     ("docs/i18n/vi/README.md", "../../code-signing-policy.md")):
@@ -459,8 +459,8 @@ for f in (ROOT / "docs" / "code-signing-policy.md", ROOT / "PRIVACY.md"):
     check(f"{f.name} has no em/en dash", "\u2014" not in t and "\u2013" not in t)
 for doc in ("QUICKSTART.md", "QUICKSTART.en.md"):
     s = (ROOT / doc).read_text(encoding="utf-8")
-    check(f"{doc} links the Windows installer", base + "JavisOS-Setup.exe" in s)
-    check(f"{doc} links the macOS installer", base + "JavisOS-macOS.dmg" in s)
+    check(f"{doc} links the Windows installer", base + "Rei-Setup.exe" in s)
+    check(f"{doc} links the macOS installer", base + "Rei-macOS.dmg" in s)
 
 # ---- repo rule: no long dashes ----
 for f in (ISS, BOOT_PS1, OPEN_VBS, LAUNCHER, BOOT_SH, BUILD_DMG, WF, PUBLISH, PK / "make_icons.py", PK / "check_brains.py"):

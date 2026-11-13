@@ -17,9 +17,9 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-fb-wake-")
-os.environ.pop("JAVIS_RESONANCE_CALL_CEILING", None)
-TEMP = Path(tempfile.mkdtemp(prefix="javis-fb-wake-w-"))
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-fb-wake-")
+os.environ.pop("REI_RESONANCE_CALL_CEILING", None)
+TEMP = Path(tempfile.mkdtemp(prefix="rei-fb-wake-w-"))
 
 import agent_ledger as AL  # noqa: E402
 import feedback_projector as FP  # noqa: E402

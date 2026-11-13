@@ -28,7 +28,7 @@ import tempfile
 import urllib.parse
 from unittest.mock import patch
 
-os.environ.setdefault("JAVIS_STATE_DIR", tempfile.mkdtemp(prefix="javis-oauth-xhost-"))
+os.environ.setdefault("REI_STATE_DIR", tempfile.mkdtemp(prefix="rei-oauth-xhost-"))
 
 import mcp_store  # noqa: E402
 import oauth_mcp  # noqa: E402
@@ -240,7 +240,7 @@ check("6. readonly: sign-in scopes stay next to the read scope",
       == ["openid", "offline_access", "mcp:read"])
 
 # 7. start_auth end to end
-REDIRECT = "https://javis.example.com/connect/oauth/callback"
+REDIRECT = "https://rei.example.com/connect/oauth/callback"
 
 
 def start(perm):
@@ -263,7 +263,7 @@ check("7. readonly: resource is the MCP url", q.get("resource") == IMPACT, q)
 check("7. readonly: client from registration, PKCE S256",
       q.get("client_id") == "dcr-readonly" and q.get("code_challenge_method") == "S256", q)
 reg = [k.get("json") for m, u, k in sent7 if m == "POST" and u == REG]
-check("7. registration names the Javis callback", reg[:1] and reg[0].get("redirect_uris") == [REDIRECT], reg)
+check("7. registration names the Rei callback", reg[:1] and reg[0].get("redirect_uris") == [REDIRECT], reg)
 out_f, q_f, _ = start("full")
 check("7. full: keeps both scopes", out_f.get("ok") is True and q_f.get("scope") == "mcp:read mcp:write", q_f)
 

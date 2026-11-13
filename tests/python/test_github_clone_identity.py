@@ -2,15 +2,15 @@
 
     python tests/run.py github_clone_identity      (no network: local fake GitHub and bare repos; needs git)
 
-Javis names itself through the environment of its own commits, so its clones never held `user.name`. The engine runs
+Rei names itself through the environment of its own commits, so its clones never held `user.name`. The engine runs
 git in the worktree too: a conflict fix round asks it for `git merge origin/<base>`. There git falls back on the
 machine, and a container or a fresh server has no identity to offer: the merge stopped with "empty ident name" or
 "unable to auto-detect email address" before doing anything (found on a CI runner, 12/11/2026).
 
-A clone now gets an identity of its own, the one Javis commits with, when it has none. Covered:
+A clone now gets an identity of its own, the one Rei commits with, when it has none. Covered:
   1. A repo attached to a chat: plain git in the worktree knows who commits.
   2. A conflict fix round: the merge starts, stops on the real conflict, and is completed, as the same author as
-     Javis's own commits.
+     Rei's own commits.
   3. A worktree made before this change gets the identity when the conflict fix round is prepared.
   4. An identity the clone already holds is kept.
 
@@ -24,7 +24,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-ghi-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-ghi-")
 # A machine with no git identity: no global or system config, and git may not guess one from the login name.
 for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL"):
     os.environ.pop(name, None)
@@ -38,7 +38,7 @@ except Exception:
 from _fake_github import FakeGitHub, GOOD_TOKEN, git  # noqa: E402
 
 fake = FakeGitHub()
-os.environ["JAVIS_GITHUB_API"] = fake.url
+os.environ["REI_GITHUB_API"] = fake.url
 
 import github_repos  # noqa: E402
 import github_store  # noqa: E402
@@ -98,7 +98,7 @@ def conflicting_pr(chat, repo, wt):
 
 
 check("the test machine itself has no git identity", committer(BRAIN) == "")
-check("Javis commits as the connected account, with its noreply address",
+check("Rei commits as the connected account, with its noreply address",
       WHO == {"name": "tester", "email": "4242+tester@users.noreply.github.com"})
 
 # ---- 1. a repo attached to a chat ----
@@ -119,7 +119,7 @@ done = git(["commit", "-q", "--no-edit"], wt, check=False)
 authors = git(["log", "-2", "--first-parent", "--format=%an <%ae>|%cn <%ce>"], wt).stdout.split("\n")
 check("the merge is completed with no identity given on the command line", done.returncode == 0
       and len(git(["rev-list", "--parents", "-n", "1", "HEAD"], wt).stdout.split()) == 3)
-check("the engine's commit and Javis's own commit carry the same author and committer",
+check("the engine's commit and Rei's own commit carry the same author and committer",
       len(authors) >= 2 and authors[0] == authors[1] == f"{WHO['name']} <{WHO['email']}>|{WHO['name']} <{WHO['email']}>")
 
 # ---- 3. a worktree made before clones had an identity ----

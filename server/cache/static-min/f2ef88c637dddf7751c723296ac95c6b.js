@@ -120,5 +120,5 @@ return new Intl.DateTimeFormat("en-GB",{timeZone:name,hour:"2-digit",minute:"2-d
 }catch(e){return "";}
 }
 
-window.JavisTz={detect:detect,offsetLabel:offsetLabel,offsetMinutes:offsetMinutes,options:options,nowIn:nowIn};
+window.ReiTz={detect:detect,offsetLabel:offsetLabel,offsetMinutes:offsetMinutes,options:options,nowIn:nowIn};
 })();

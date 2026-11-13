@@ -69,7 +69,7 @@ return false;
 
 
 
-var SAO_JAVIS="M145 81 Q160 59.4 175 81 L177.9 85.1 Q195.8 110.7 225.8 119.9 L230.6 121.3 Q255.7 128.9 239.8 149.8 "
+var SAO_REI="M145 81 Q160 59.4 175 81 L177.9 85.1 Q195.8 110.7 225.8 119.9 L230.6 121.3 Q255.7 128.9 239.8 149.8 "
 + "L236.8 153.8 Q217.9 178.8 218.5 210.1 L218.6 215.1 Q219.1 241.4 194.3 232.8 L189.6 231.1 Q160 220.8 130.4 231.1 "
 + "L125.7 232.8 Q100.9 241.4 101.4 215.1 L101.5 210.1 Q102.1 178.8 83.2 153.8 L80.2 149.8 Q64.3 128.9 89.4 121.3 "
 + "L94.2 119.9 Q124.2 110.7 142.1 85.1 Z";
@@ -87,8 +87,8 @@ return '<svg class="sn-sao" viewBox="36 30 248 248" aria-hidden="true">'
 + '<g class="sn-lap"><path d="M60 70l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/>'
 + '<path d="M262 56l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M268 214l3.5 8 8 3.5-8 3.5-3.5 8-3.5-8-8-3.5 8-3.5z"/></g>'
 + '<g class="sn-than">'
-+ '<path class="sn-vien" d="' + SAO_JAVIS + '" transform="translate(160 160) scale(1.12) translate(-160 -160)"/>'
-+ '<path class="sn-hinh" d="' + SAO_JAVIS + '"/>' + mat_ + "</g></svg>";
++ '<path class="sn-vien" d="' + SAO_REI + '" transform="translate(160 160) scale(1.12) translate(-160 -160)"/>'
++ '<path class="sn-hinh" d="' + SAO_REI + '"/>' + mat_ + "</g></svg>";
 }
 
 
@@ -98,12 +98,12 @@ var nutStar='<span class="sn-gh-star">' + ic("star")+ " Star" + so
 +(laDienThoai()?'<span class="sn-gh-cham" aria-hidden="true"></span>':CON_TRO)+ "</span>";
 if(laDienThoai()){
 return '<div class="sn-gh sn-gh-dt" aria-hidden="true">'
-+ '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>blogminhquy / <b>javis-os</b></div>'
-+ '<div class="sn-gh-mota">Javis OS</div>'
++ '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>blogminhquy / <b>rei-os</b></div>'
++ '<div class="sn-gh-mota">Rei</div>'
 + '<div class="sn-gh-hang">' + nutStar + '<span class="sn-gh-nut">' + ic("git-branch")+ " Fork</span></div></div>";
 }
 return '<div class="sn-gh" aria-hidden="true">'
-+ '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>blogminhquy / <b>javis-os</b> <span class="sn-gh-pub">Public</span></div>'
++ '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>blogminhquy / <b>rei-os</b> <span class="sn-gh-pub">Public</span></div>'
 + '<div class="sn-gh-hang"><span class="sn-gh-nut">' + ic("eye")+ ' Watch</span><span class="sn-gh-nut">' + ic("git-branch")
 + " Fork</span>" + nutStar + "</div></div>";
 }
@@ -183,14 +183,14 @@ document.body.appendChild(el);
 the=el;
 
 var mo=function(){
-try{window.open(d.url||"https://github.com/blogminhquy/javis-os","_blank","noopener");}catch(e){}
+try{window.open(d.url||"https://github.com/blogminhquy/rei-os","_blank","noopener");}catch(e){}
 post("/star-nudge/action",{action:"opened"});
 el.querySelector(".sn-moi").hidden=true;
 el.querySelector(".sn-cho").hidden=false;
 };
 el.querySelector(".sn-go").onclick=mo;
 el.querySelector(".sn-molai").onclick=function(){
-try{window.open(d.url||"https://github.com/blogminhquy/javis-os","_blank","noopener");}catch(e){}
+try{window.open(d.url||"https://github.com/blogminhquy/rei-os","_blank","noopener");}catch(e){}
 };
 el.querySelector(".sn-xong").onclick=function(){
 post("/star-nudge/action",{action:"done"});
@@ -236,7 +236,7 @@ hoi(lyDo);
 cho=setTimeout(cb,DOI[lyDo]);
 }
 
-window.addEventListener("javis:react-positive",function(){moment("heart");});
+window.addEventListener("rei:react-positive",function(){moment("heart");});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&the&&the.querySelector(".sn-x"))the.querySelector(".sn-x").click();});
 
 
@@ -263,7 +263,7 @@ moment("load");
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",batDau);
 else batDau();
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 var b=document.querySelector(".rf-star");
 if(b)veNutGoc(b);
 });
@@ -275,5 +275,5 @@ return '<div class="sn-ho"><div class="sn-lv">' + linhVat("vui")+ "</div>"
 + '<button type="button" class="sn-go">' + ic("star")+ " " + esc(t("star.go"))+ "</button></div>";
 }
 
-window.JavisStar={moment:moment,open:function(){moment("manual");},theUngHo:theUngHo};
+window.ReiStar={moment:moment,open:function(){moment("manual");},theUngHo:theUngHo};
 })();

@@ -251,7 +251,7 @@ filterItems:filterItems,
 normalizeSearch:normalizeSearch,
 };
 
-if(typeof window !=="undefined")window.JavisSlash=api;
+if(typeof window !=="undefined")window.ReiSlash=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 
 
@@ -360,7 +360,7 @@ input.dispatchEvent(new Event("input"));
 }else{
 
 input.value="";
-if(typeof window.JavisSend==="function")window.JavisSend("/" + it.cmd);
+if(typeof window.ReiSend==="function")window.ReiSend("/" + it.cmd);
 }
 }
 

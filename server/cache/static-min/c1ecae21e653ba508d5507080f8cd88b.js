@@ -88,7 +88,7 @@ var quote=(role==="user"&&canResend===false)?"":
 
 
 
-var them=role==="javis"
+var them=role==="rei"
 ?'<button class="msg-act" type="button" data-act="pin" title="' + esc(tw("cact.pin"))+ '">' + ic("pin")+ '</button>' +
 '<button class="msg-act" type="button" data-act="speak" title="' + esc(tw("cact.speak"))+ '">' + ic("volume-2")+ '</button>'
 :"";
@@ -214,6 +214,6 @@ actsHtml:actsHtml,
 isUserMsg:isUserMsg,
 };
 
-if(typeof window !=="undefined")window.JavisActs=API;
+if(typeof window !=="undefined")window.ReiActs=API;
 if(typeof module !=="undefined"&&module.exports)module.exports=API;
 })();

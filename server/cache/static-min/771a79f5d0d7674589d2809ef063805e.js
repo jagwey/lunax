@@ -2,7 +2,7 @@
 
 
 
-class JavisVoice{
+class ReiVoice{
 
 
 
@@ -43,10 +43,10 @@ static TREO_DANG_PHAT=6;
 
 
 static laNguoiThat(preLevel,samples){
-const nguong=Math.max((preLevel||0)*JavisVoice.NHA_TI_LE,JavisVoice.NHA_SAN);
+const nguong=Math.max((preLevel||0)*ReiVoice.NHA_TI_LE,ReiVoice.NHA_SAN);
 let hit=0;
 for(let i=0;i <(samples||[]).length;i++)if(samples[i]> nguong)hit++;
-return hit >=JavisVoice.NHA_MIN_HIT;
+return hit >=ReiVoice.NHA_MIN_HIT;
 }
 
 constructor(opts={}){
@@ -114,7 +114,7 @@ this.handsFree=false;
 this.bargeMinTicks=2;
 
 
-this._echoFloor=Math.min(0.3,parseFloat(localStorage.getItem("javis.nenVong"))||0);
+this._echoFloor=Math.min(0.3,parseFloat(localStorage.getItem("rei.nenVong"))||0);
 this._dangNha=false;
 this._nhaTimer=null;
 this._paused=false;
@@ -399,8 +399,8 @@ if((this.isSpeaking()&&!this._awaitingFirstAudio)||this._discardRecognition||(th
 let interim="",final="";
 for(let i=0;i < event.results.length;i++){
 const transcript=(event.results[i][0]||{}).transcript||"";
-if(event.results[i].isFinal)final=JavisVoice.ghepManh(final,transcript);
-else interim=JavisVoice.ghepManh(interim,transcript);
+if(event.results[i].isFinal)final=ReiVoice.ghepManh(final,transcript);
+else interim=ReiVoice.ghepManh(interim,transcript);
 }
 this.accumulatedTranscript=this._ghepChuyenBien(final.trim());
 
@@ -410,13 +410,13 @@ this.accumulatedTranscript=this._ghepChuyenBien(final.trim());
 
 this._duoiTam=interim.trim();
 
-const display=JavisVoice.ghepDuoiTam(this.accumulatedTranscript,interim);
+const display=ReiVoice.ghepDuoiTam(this.accumulatedTranscript,interim);
 if(display){
 this.onInterim(display);
 if(this.managedEndpoint){
 clearTimeout(this._silenceTimer);
 if(!this._batDauLuot)this._batDauLuot=Date.now();
-if(Date.now()- this._batDauLuot >=JavisVoice.TRAN_LUOT_MS&&!this.userStopped){
+if(Date.now()- this._batDauLuot >=ReiVoice.TRAN_LUOT_MS&&!this.userStopped){
 this._batDauLuot=Date.now();
 try{this.recognition.stop();}catch(e){this.onError('rollover-failed');}
 }
@@ -432,7 +432,7 @@ clearTimeout(this._silenceTimer);
 
 
 
-if(Date.now()- this._batDauLuot >=JavisVoice.TRAN_LUOT_MS){this.stopListening();return;}
+if(Date.now()- this._batDauLuot >=ReiVoice.TRAN_LUOT_MS){this.stopListening();return;}
 let ms=this.silenceMs;
 try{if(this.endpointDelay)ms=this.endpointDelay(display)||ms;}catch(e){}
 this._silenceTimer=setTimeout(()=> this.stopListening(),ms);
@@ -454,7 +454,7 @@ this.isListening=false;
 
 
 
-if(JavisVoice.LOI_CHET.includes(event.error)){
+if(ReiVoice.LOI_CHET.includes(event.error)){
 this._micHong=event.error;
 this.userStopped=true;
 }
@@ -471,7 +471,7 @@ try{
 
 
 
-this._committed=JavisVoice.ghepDuoiTam(this.accumulatedTranscript||this._committed,this._duoiTam);
+this._committed=ReiVoice.ghepDuoiTam(this.accumulatedTranscript||this._committed,this._duoiTam);
 this._duoiTam="";
 this._chuyenLuc=Date.now();
 this._starting=true;
@@ -495,7 +495,7 @@ clearTimeout(this._silenceTimer);
 
 
 
-const finalText=JavisVoice.ghepDuoiTam(
+const finalText=ReiVoice.ghepDuoiTam(
 this.accumulatedTranscript||this._committed,this._duoiTam);
 this._endpointText="";
 this._committed="";
@@ -517,7 +517,7 @@ if(!moi)return cu;
 if(!cu)return moi;
 if(moi.startsWith(cu))return moi;
 if(cu.endsWith(moi))return cu;
-const sua=JavisVoice.ghepSua(cu,moi);
+const sua=ReiVoice.ghepSua(cu,moi);
 if(sua !==null)return sua;
 return(cu + " " + moi).trim();
 }
@@ -537,7 +537,7 @@ const chuan=(s)=> s.toLowerCase().replace(/[.,!?;:…]+$/,"").trim();
 const a=chuan(cu),b=chuan(moi);
 if(b.startsWith(a))return moi;
 if(a.endsWith(b)&& /\s/.test(b))return cu;
-const sua=JavisVoice.ghepSua(cu,moi);
+const sua=ReiVoice.ghepSua(cu,moi);
 if(sua !==null)return sua;
 return cu + " " + moi;
 }
@@ -593,7 +593,7 @@ if(!cu)return moi;
 const chuan=(s)=> s.toLowerCase().replace(/[.,!?;:…]+$/,"").trim();
 const a=chuan(cu),b=chuan(moi);
 if(a===b||a.endsWith(b)||b.startsWith(a))return b.startsWith(a)&&b.length > a.length?moi:cu;
-const sua=JavisVoice.ghepSua(cu,moi);
+const sua=ReiVoice.ghepSua(cu,moi);
 if(sua !==null)return sua;
 return(cu + " " + moi).trim();
 }
@@ -764,7 +764,7 @@ clearTimeout(this._resumeTimer);
 if(this._stopping)return;
 
 
-this._endpointText=JavisVoice.ghepDuoiTam(this.accumulatedTranscript||this._committed,this._duoiTam);
+this._endpointText=ReiVoice.ghepDuoiTam(this.accumulatedTranscript||this._committed,this._duoiTam);
 if(this.recognition&&this.isListening){
 this.userStopped=true;
 this._stopping=true;
@@ -914,7 +914,7 @@ try{this.recognition.abort();}catch(e){}
 
 _dangKet(){
 return !!(this._starting||this._stopping)&&!!this._chuyenLuc
-&&Date.now()- this._chuyenLuc > JavisVoice.KET_MS;
+&&Date.now()- this._chuyenLuc > ReiVoice.KET_MS;
 }
 
 
@@ -1015,7 +1015,7 @@ if(rms==null)return;
 
 
 
-const thresh=Math.max(JavisVoice.BARGE_SAN,this._echoFloor*1.8 + 0.01);
+const thresh=Math.max(ReiVoice.BARGE_SAN,this._echoFloor*1.8 + 0.01);
 if(rms > thresh){
 gan.push(rms);
 if(gan.length > 3)gan.shift();
@@ -1048,7 +1048,7 @@ return Math.sqrt(s / N) / 128;
 
 
 _apAmLuong(audio){
-try{if(audio)audio.volume=this._dangNha?JavisVoice.NHA_GAIN:1;}catch(e){}
+try{if(audio)audio.volume=this._dangNha?ReiVoice.NHA_GAIN:1;}catch(e){}
 }
 
 
@@ -1067,8 +1067,8 @@ this._nhaTimer=setInterval(()=>{
 if(!this.isPlaying){this._ketThucNha(false,preLevel,dungSynth);return;}
 const rms=this._micRms();
 if(rms !=null)mau.push(rms);
-if(mau.length >=JavisVoice.NHA_TICKS){
-this._ketThucNha(JavisVoice.laNguoiThat(preLevel,mau),preLevel,dungSynth);
+if(mau.length >=ReiVoice.NHA_TICKS){
+this._ketThucNha(ReiVoice.laNguoiThat(preLevel,mau),preLevel,dungSynth);
 }
 },100);
 }
@@ -1108,7 +1108,7 @@ if(this._bargeTimer){clearInterval(this._bargeTimer);this._bargeTimer=null;}
 
 
 _nhoNenVong(){
-try{localStorage.setItem("javis.nenVong",String(this._echoFloor.toFixed(4)));}catch(e){}
+try{localStorage.setItem("rei.nenVong",String(this._echoFloor.toFixed(4)));}catch(e){}
 }
 
 
@@ -1174,7 +1174,7 @@ try{
 const a=this.currentAudio,i=this._chunkIndex;
 if(this._countThis&&this.isPlaying&&a&&this.ttsChunks&&i !=null&&i < this.ttsChunks.length&&a.duration > 0){
 const ratio=Math.max(0,Math.min(1,a.currentTime / a.duration));
-n +=Math.floor(JavisVoice.demTu(this.ttsChunks[i])*ratio);
+n +=Math.floor(ReiVoice.demTu(this.ttsChunks[i])*ratio);
 }
 }catch(e){}
 return n;
@@ -1186,7 +1186,7 @@ visibleWords(){
 const a=this.currentAudio,i=this._chunkIndex;
 if(this._countThis&&this.isPlaying&&a&&a.currentTime > 0&&
 this.ttsChunks&&i !=null&&i < this.ttsChunks.length){
-return this._wordsDone + JavisVoice.demTu(this.ttsChunks[i]);
+return this._wordsDone + ReiVoice.demTu(this.ttsChunks[i]);
 }
 return this.spokenWords();
 }
@@ -1237,14 +1237,14 @@ return `${this.ttsBackend}?text=${encodeURIComponent(text)}&voice=${encodeURICom
 }
 
 _englishFlag(text){
-const L=typeof window !=="undefined"&&window.JavisVoiceLang;
+const L=typeof window !=="undefined"&&window.ReiVoiceLang;
 return L&&L.englishFlag?L.englishFlag(text):"";
 }
 
 
 _voiceFor(text){
 if(this.ttsVoice !=="auto")return this.ttsVoice;
-const L=typeof window !=="undefined"&&window.JavisVoiceLang;
+const L=typeof window !=="undefined"&&window.ReiVoiceLang;
 if(!L)return "en-US-EmmaMultilingualNeural";
 if(!this._langTracker)this._langTracker=new L.Tracker(String(this.lang||"vi").split("-")[0]);
 return this._langTracker.pick(text);
@@ -1295,7 +1295,7 @@ a.onended=()=>{
 if(done||epoch !==this._ttsEpoch)return;
 done=true;
 this._huyCanhTreo();
-if(this._countThis)this._wordsDone +=JavisVoice.demTu(this.ttsChunks[i]);
+if(this._countThis)this._wordsDone +=ReiVoice.demTu(this.ttsChunks[i]);
 this._playChunk(i + 1);
 };
 a.onerror=onFail;
@@ -1356,7 +1356,7 @@ if(handled||epoch !==this._ttsEpoch)return;
 this._huyCanhTreo();
 handled=true;
 this._spokenChunks.push(this.ttsChunks[i]);
-if(this._countThis)this._wordsDone +=JavisVoice.demTu(this.ttsChunks[i]);
+if(this._countThis)this._wordsDone +=ReiVoice.demTu(this.ttsChunks[i]);
 this._playChunk(i + 1);
 };
 audio.onerror=onFail;
@@ -1382,7 +1382,7 @@ if(t > truoc + 0.05){truoc=t;im=0;return;}
 im++;
 
 
-if(im >=(t > 0?JavisVoice.TREO_DANG_PHAT:JavisVoice.TREO_CHUA_PHAT)){
+if(im >=(t > 0?ReiVoice.TREO_DANG_PHAT:ReiVoice.TREO_CHUA_PHAT)){
 this._huyCanhTreo();
 onFail();
 }
@@ -1417,7 +1417,7 @@ utter.lang=english?"en-US":this.lang;
 if(this.vietnameseVoice&&!english)utter.voice=this.vietnameseVoice;
 utter.rate=1.05;
 utter.onstart=()=> this._audioActuallyStarted(epoch);
-utter.onend=()=>{if(epoch !==this._ttsEpoch)return;if(this._countThis)this._wordsDone +=JavisVoice.demTu(piece);playNext();};
+utter.onend=()=>{if(epoch !==this._ttsEpoch)return;if(this._countThis)this._wordsDone +=ReiVoice.demTu(piece);playNext();};
 utter.onerror=playNext;
 this.synth.speak(utter);
 };
@@ -1470,7 +1470,7 @@ if(this.recognition)this.recognition.lang=this.lang;
 
 
 _sentences(text){
-const C=typeof window !=="undefined"&&window.JavisVoiceChunker;
+const C=typeof window !=="undefined"&&window.ReiVoiceChunker;
 if(C&&C.splitSentences){const out=C.splitSentences(text);return out.length?out:[text];}
 return text.match(/[^.!?]+[.!?]+|\s*[^.!?]+$/g)||[text];
 }
@@ -1505,4 +1505,4 @@ return !!(window.SpeechRecognition||window.webkitSpeechRecognition);
 }
 }
 
-window.JavisVoice=JavisVoice;
+window.ReiVoice=ReiVoice;

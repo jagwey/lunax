@@ -3,13 +3,13 @@
 "use strict";
 const t=(k)=> window.t?window.t(k):k;
 const esc=(s)=> String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const catalog=()=>({shapes:window.JavisPet.shapes(),palettes:window.JavisPet.palettes()});
+const catalog=()=>({shapes:window.ReiPet.shapes(),palettes:window.ReiPet.palettes()});
 
 
 const co=(o,k)=> Object.prototype.hasOwnProperty.call(o,k);
 
 
-const tone=(p)=>(window.JavisPet.toneOf(p)||["transparent"])[0];
+const tone=(p)=>(window.ReiPet.toneOf(p)||["transparent"])[0];
 
 
 const hex=(v)=> /^#[0-9a-f]{6}$/i.test(String(v||""))?String(v).toLowerCase():"";
@@ -60,7 +60,7 @@ return v <=0.04045?v / 12.92:Math.pow((v + 0.055) / 1.055,2.4);
 
 
 function matNgauNhien(palette,color){
-const l=doChoi((window.JavisPet.toneOf(palette,color)||["#888888"])[0]);
+const l=doChoi((window.ReiPet.toneOf(palette,color)||["#888888"])[0]);
 const m=MAT[Math.floor(Math.random()*MAT.length)];
 if(m==="trang"&&l > 0.55)return "den";
 if(m==="den"&&l < 0.06)return "trang";
@@ -68,7 +68,7 @@ return m;
 }
 
 
-const matTuDong=(a)=> doChoi((window.JavisPet.toneOf(a.palette,a.color)||["#888888"])[0])> 0.179?"den":"trang";
+const matTuDong=(a)=> doChoi((window.ReiPet.toneOf(a.palette,a.color)||["#888888"])[0])> 0.179?"den":"trang";
 
 function random(){
 const{shapes,palettes}=catalog();
@@ -133,7 +133,7 @@ them("color",a.color)+ them("eye",a.eye)+ them("eye-color",a.eyeColor)+ them("ey
 }
 function svgOf(a,opts){
 const o=opts||{};
-return window.JavisPet.previewSvg(a.shape,a.palette,Object.assign({},LIEC[o.liec]||{},anh(a)))
+return window.ReiPet.previewSvg(a.shape,a.palette,Object.assign({},LIEC[o.liec]||{},anh(a)))
 .replace('<ellipse','<g class="aa-gaze"><g class="aa-eyes"><ellipse')
 .replace('</svg>','</g></g></svg>');
 }
@@ -144,7 +144,7 @@ function picker(host,initial,onChange){
 let value=initial||random();
 
 if(!value.eye)value={...value,eye:matTuDong(value)};
-const P=window.JavisPet;
+const P=window.ReiPet;
 const veXemThu=()=>{
 const o=host.querySelector('.aa-preview');
 if(o)o.innerHTML=html({avatar:value},100,"idle",{liec:"trai_duoi"});
@@ -177,7 +177,7 @@ if(!preview||window.matchMedia('(prefers-reduced-motion: reduce)').matches)retur
 const r=preview.getBoundingClientRect(),gaze=preview.querySelector('.aa-gaze');
 if(gaze)gaze.style.transform='translate('+((e.clientX-r.left)/r.width*16-8)+'px,'+((e.clientY-r.top)/r.height*12-6)+'px)';
 });
-window.addEventListener('javis-theme-change',()=>{
+window.addEventListener('rei-theme-change',()=>{
 
 
 
@@ -225,10 +225,10 @@ if(!r.ok||!j.ok||!anhHopLe(j.image))throw new Error(j.error||t("ws.avatar_upload
 return j.image;
 }
 
-function uploadRowHtml(coAnh,labelJavis){
+function uploadRowHtml(coAnh,labelRei){
 return '<div class="aa-upload"><button type="button" class="ws-btn" data-aa-upload>' +
 (typeof window.ic==="function"?window.ic("image"):"")+ esc(t("ws.avatar_upload"))+ '</button>' +
-(coAnh?'<button type="button" class="ws-btn" data-aa-unimg>' + esc(labelJavis||t("ws.avatar_use_javis"))+ '</button>':'')+
+(coAnh?'<button type="button" class="ws-btn" data-aa-unimg>' + esc(labelRei||t("ws.avatar_use_rei"))+ '</button>':'')+
 '<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-aa-file hidden></div>' +
 '<div class="aa-upload-msg" role="status" aria-live="polite"></div>';
 }
@@ -253,5 +253,5 @@ if(msg){msg.textContent=(e&&e.message&&e.message !=="decode"&&e.message !=="enco
 }
 };
 }
-window.JavisAvatar={of,random,html,picker,formFields,uploadImage,uploadRowHtml,bindUpload};
+window.ReiAvatar={of,random,html,picker,formFields,uploadImage,uploadRowHtml,bindUpload};
 })();

@@ -13,7 +13,7 @@
      vào từng hàm là chế độ cuộc lặng lẽ ghi vào project đang mở gần nhất.
    - Hàng TỰ DÒ không có id nên không được bày nút gỡ/ghim: bấm vào là gọi route với id rỗng,
      hỏng câm.
-   - Gắn tay mà Javis không thấy thì cái nút chỉ là danh sách để ngắm. */
+   - Gắn tay mà Rei không thấy thì cái nút chỉ là danh sách để ngắm. */
 const fs = require("fs");
 const path = require("path");
 
@@ -137,7 +137,7 @@ check("media_gc giữ lại file gắn tay của cuộc",
   /all_project_file_paths\(\)\s*\n?\s*\| get_store\(\)\.all_session_file_paths\(\)/.test(PY));
 
 // ============================================================
-// 6. Javis phải THẤY thứ được gắn
+// 6. Rei phải THẤY thứ được gắn
 // ============================================================
 check("có khối tài liệu của cuộc ghép vào system prompt",
   /def _session_block\(session_id: str\) -> str:/.test(PY)
@@ -189,7 +189,7 @@ check("a row is a folder by the server's flag or by its slash, never by a missin
 check("a folder row never gets the 'delete from the brain' button", SU.includes("xoaDuoc: con && !dir"));
 check("a folder row opens the Files page instead of the editor",
   /function moFile\(f\) \{\s*\n\s*if \(isFolderRow\(f\)\) \{ openFolderRow\(f\); return; \}/.test(SU)
-  && /window\.JavisOpenFiles\(folderPath\(duong\)\)/.test(SU));
+  && /window\.ReiOpenFiles\(folderPath\(duong\)\)/.test(SU));
 check("the folder's pin and open titles exist in both languages",
   ["proj.pin_on_dir", "proj.open_dir"].every((k) => VI[k] && EN[k] && VI[k] !== EN[k]));
 check("the search box says folders can be found", /thư mục/.test(VI["proj.search_ph"]) && /folder/.test(EN["proj.search_ph"])

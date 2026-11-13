@@ -1,1 +1,1 @@
-"""Rei extensions on top of the imported Javis OS server."""
+"""Rei extensions on top of the imported Rei server."""

@@ -22,7 +22,7 @@
 
 
 
-const LOC=()=>(window.JavisI18n&&JavisI18n.locale())||"vi-VN";
+const LOC=()=>(window.ReiI18n&&ReiI18n.locale())||"vi-VN";
 
 
 function PERIODS(){
@@ -38,7 +38,7 @@ return[["",window.t("studio.all")],["claude","Claude Code"],["codex","ChatGPT"],
 }
 var PROV_LABEL={claude:"Claude Code",codex:"ChatGPT/Codex",api:"API (OpenRouter...)","grok-cli":"Grok Build",
 "antigravity-cli":"Antigravity CLI",local:"Ollama (Local)"};
-function SRC_LABEL(){return{manual:window.t("usage.nguon.tay"),javis:window.t("usage.nguon.javis")};}
+function SRC_LABEL(){return{manual:window.t("usage.nguon.tay"),rei:window.t("usage.nguon.rei")};}
 function ACT_LABEL(){
 return{chat:"Chat",background:window.t("usage.hd.nen"),subagent:"Subagent",manual:window.t("usage.hd.thu_cong")};
 }
@@ -74,13 +74,13 @@ return "$" +(c >=1000?Math.round(c).toLocaleString("en-US"):c.toFixed(2));
 function model(m){return String(m||"").split("/").pop().replace(/^(claude-|gpt-)/,"").slice(0,26);}
 function pct(x){return Math.round((+x||0)*100)+ "%";}
 
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(window.t("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(window.t("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 function infoPair(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.pair(html,window.t("info.more")):'<div class="info-body">' + html + "</div>";
 }
 
@@ -1117,11 +1117,11 @@ fetch("/usage/refresh",{method:"POST"}).then(function(r){return r.json();})
 
 
 
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 var el=state.el;
 if(!el||!el.isConnected)return;
 load(false);
 });
 
-window.JavisUsage={render:render};
+window.ReiUsage={render:render};
 })();

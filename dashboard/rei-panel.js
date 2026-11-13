@@ -108,12 +108,12 @@
 
   function setFocus(on) {
     document.documentElement.classList.toggle("rei-focus", !!on);
-    if (window.JavisSound && window.JavisSound.set) {
+    if (window.ReiSound && window.ReiSound.set) {
       if (on) {
         soundWas = true;
-        window.JavisSound.set(false);
+        window.ReiSound.set(false);
       } else if (soundWas) {
-        window.JavisSound.set(true);
+        window.ReiSound.set(true);
       }
     }
   }
@@ -181,7 +181,7 @@
     }, 5000);
   }
 
-  window.addEventListener("javis:i18n", function () {
+  window.addEventListener("rei:i18n", function () {
     var a = document.querySelector(".rei-nav-btn");
     if (a) a.textContent = label("rei.devices", "Devices", "Cihazlar");
   });

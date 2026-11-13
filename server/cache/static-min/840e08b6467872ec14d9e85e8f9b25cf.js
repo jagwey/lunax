@@ -47,8 +47,8 @@ var STOP=[
 ];
 
 var PARTICLES=["nhé","nha","nhá","đã","đi","chút","xíu","tí","nào","ạ","với","please",
-"javis","ơi","nghen","nhen","hen","đây","cái"];
-var LEAD=["javis ơi","ê javis","này javis","javis","ơi","ê","này","hey javis","hey","ok javis"];
+"rei","ơi","nghen","nhen","hen","đây","cái"];
+var LEAD=["rei ơi","ê rei","này rei","rei","ơi","ê","này","hey rei","hey","ok rei"];
 
 
 
@@ -189,7 +189,7 @@ return this.state==="idle"||this.state==="listening";
 VoiceTurn.prototype.delayFor=function(text){
 
 
-if(/^(javis|jarvis)( ơi)?$/.test(normalize(text)))return this.opts.maxDelay;
+if(/^(rei|jarvis)( ơi)?$/.test(normalize(text)))return this.opts.maxDelay;
 return looksUnfinished(text)?this.opts.maxDelay:this.opts.minDelay;
 };
 
@@ -370,6 +370,6 @@ VoiceTurn:VoiceTurn,DEFAULTS:DEFAULTS,
 normalize:normalize,coreOf:coreOf,
 isWaitPhrase:isWaitPhrase,isStopPhrase:isStopPhrase,looksUnfinished:looksUnfinished
 };
-if(typeof window !=="undefined")window.JavisVoiceTurn=api;
+if(typeof window !=="undefined")window.ReiVoiceTurn=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

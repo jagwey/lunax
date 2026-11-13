@@ -52,7 +52,7 @@ toastTimer=setTimeout(function(){if(toast)toast.className="ni-status";},isError?
 
 
 function attach(o){
-var D=typeof window !=="undefined"&&window.JavisDictate;
+var D=typeof window !=="undefined"&&window.ReiDictate;
 var btn=document.createElement("button");
 btn.type="button";
 btn.className="ne-mic";
@@ -214,6 +214,6 @@ st="idle";
 }
 
 var api={attach:attach,insertPlain:insertPlain,contextLines:contextLines};
-if(typeof window !=="undefined")window.JavisEditorDictate=api;
+if(typeof window !=="undefined")window.ReiEditorDictate=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

@@ -28,7 +28,7 @@
 "use strict";
 
 var DEFAULT_ITEMS=["chat","agent","workflow","mic","pet","teams"];
-var CACHE_KEY="javis.pet.menu";
+var CACHE_KEY="rei.pet.menu";
 
 
 
@@ -50,7 +50,7 @@ var CATALOG=[
 {id:"tasks",label:"page.tasks.label",fb:"Tasks",page:true,sub:"page.tasks.sub"},
 {id:"webhooks",label:"page.webhooks.label",fb:"Webhooks",page:true,sub:"page.webhooks.sub"},
 {id:"mcp",label:"page.mcp.label",fb:"Connections",page:true,sub:"page.mcp.sub"},
-{id:"packs",label:"page.packs.label",fb:"Javis Store",page:true,sub:"page.packs.sub"},
+{id:"packs",label:"page.packs.label",fb:"Rei Store",page:true,sub:"page.packs.sub"},
 {id:"channels",label:"page.channels.label",fb:"Admin channels",page:true,sub:"page.channels.sub"},
 {id:"logins",label:"page.logins.label",fb:"Cookies",page:true,sub:"page.logins.sub"},
 {id:"models",label:"page.models.label",fb:"Models",page:true,sub:"page.models.sub"},
@@ -113,7 +113,7 @@ known:function(id){return !!BY_ID[id];},
 };
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 if(!root||typeof document==="undefined")return;
-root.JavisPetMenu=api;
+root.ReiPetMenu=api;
 
 function t(key,vars,fb){
 try{
@@ -131,13 +131,13 @@ return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
 
 function iconName(c){
 var n="";
-try{if(c.page&&root.JavisNav&&root.JavisNav.iconName)n=root.JavisNav.iconName(c.id)||"";}catch(e){}
+try{if(c.page&&root.ReiNav&&root.ReiNav.iconName)n=root.ReiNav.iconName(c.id)||"";}catch(e){}
 return n||c.icon||"circle";
 }
 
 function why(id){
 var c=BY_ID[id];
-if(!c)return t("petmenu.why_gone",null,"This feature is no longer in Javis");
+if(!c)return t("petmenu.why_gone",null,"This feature is no longer in Rei");
 if(id==="mic"){
 var md=root.navigator&&root.navigator.mediaDevices;
 if(!md||typeof md.getUserMedia !=="function"||!document.getElementById("voiceBtn")){
@@ -146,7 +146,7 @@ return t("petmenu.why_mic",null,"This browser does not allow the mic here");
 }
 if(c.page){
 try{
-if(root.JavisNav&&root.JavisNav.has&&!root.JavisNav.has(id))return t("petmenu.why_page",null,"This Javis has no such page");
+if(root.ReiNav&&root.ReiNav.has&&!root.ReiNav.has(id))return t("petmenu.why_page",null,"This Rei has no such page");
 }catch(e){}
 }
 return "";
@@ -173,7 +173,7 @@ var cached=JSON.parse(root.localStorage.getItem(CACHE_KEY)||"null");
 if(cached)menu=normalize(cached);
 }catch(e){}
 function announce(remote){
-try{root.dispatchEvent(new CustomEvent("javis:pet-menu",{detail:{menu:snapshot(),remote:!!remote}}));}catch(e){}
+try{root.dispatchEvent(new CustomEvent("rei:pet-menu",{detail:{menu:snapshot(),remote:!!remote}}));}catch(e){}
 }
 function snapshot(){return{state:menu.state,rev:menu.rev,items:menu.items.slice(),hidden:menu.hidden.slice()};}
 function adopt(m,remote){
@@ -239,8 +239,8 @@ function guard(){
 if(!host.isConnected){clearGuard();return "";}
 return dirty()?t("petmenu.leave",null,"The mascot menu has unsaved changes."):"";
 }
-function clearGuard(){try{root.JavisLeaveGuard&&root.JavisLeaveGuard.clear(guard);}catch(e){}}
-try{root.JavisLeaveGuard&&root.JavisLeaveGuard.set(guard);}catch(e){}
+function clearGuard(){try{root.ReiLeaveGuard&&root.ReiLeaveGuard.clear(guard);}catch(e){}}
+try{root.ReiLeaveGuard&&root.ReiLeaveGuard.set(guard);}catch(e){}
 
 function row(id,i){
 var m=entry(id),lock=locked()||saving;
@@ -318,10 +318,10 @@ if(el.hasAttribute("data-pm-reload")){refresh(true);return;}
 if(el.hasAttribute("data-pm-save"))doSave();
 };
 host.onpointerdown=function(e){
-if(locked()||saving||!root.JavisReorder||!root.JavisReorder.dragRow)return;
+if(locked()||saving||!root.ReiReorder||!root.ReiReorder.dragRow)return;
 var list=host.querySelector(".pm-list");
 if(!list)return;
-root.JavisReorder.dragRow(e,list,function(from,to){draft=moveItem(draft,from,to);note=null;},function(){draw();});
+root.ReiReorder.dragRow(e,list,function(from,to){draft=moveItem(draft,from,to);note=null;},function(){draw();});
 };
 
 
@@ -420,13 +420,13 @@ draw(r.ok?"[data-pm-add]":"[data-pm-save]");
 
 
 function onRemote(e){
-if(!host.isConnected){root.removeEventListener("javis:pet-menu",onRemote);return;}
+if(!host.isConnected){root.removeEventListener("rei:pet-menu",onRemote);return;}
 if(!e.detail||!e.detail.remote||saving)return;
 if(!dirty()){saved=snapshot();reset();note=null;draw();return;}
 note={kind:"err",text:t("petmenu.conflict",null,"The mascot menu was changed in another window."),reload:true};
 draw();
 }
-root.addEventListener("javis:pet-menu",onRemote);
+root.addEventListener("rei:pet-menu",onRemote);
 
 
 function openPicker(){

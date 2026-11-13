@@ -280,5 +280,5 @@ throw error;
 const ready=load().catch(failure);
 return{ready,dispose};
 }
-window.JavisImprovementExperiments={mount};
+window.ReiImprovementExperiments={mount};
 })();

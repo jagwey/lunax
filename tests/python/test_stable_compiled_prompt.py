@@ -20,10 +20,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-SCRATCH = Path(tempfile.mkdtemp(prefix="javis-stable-compiled-"))
-os.environ["JAVIS_STATE_DIR"] = str(SCRATCH / "state")
-os.environ["JAVIS_NO_REAL_JUDGE_ENGINE"] = "1"
-os.environ["JAVIS_NO_REAL_REVIEW_ENGINE"] = "1"
+SCRATCH = Path(tempfile.mkdtemp(prefix="rei-stable-compiled-"))
+os.environ["REI_STATE_DIR"] = str(SCRATCH / "state")
+os.environ["REI_NO_REAL_JUDGE_ENGINE"] = "1"
+os.environ["REI_NO_REAL_REVIEW_ENGINE"] = "1"
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -55,7 +55,7 @@ context_compiler.dong_ho = lambda now=None, lang="": CLOCK["now"]
 
 registry = CapabilityRegistry(SCRATCH / "state")
 compiler = ContextCompiler(registry)
-BASE = "Javis base contract. " + "luật hành xử " * 400
+BASE = "Rei base contract. " + "luật hành xử " * 400
 
 
 def item(item_id, kind, content, required=False):

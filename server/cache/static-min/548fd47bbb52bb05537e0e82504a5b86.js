@@ -1,7 +1,7 @@
 
 
 (function(){
-var STORAGE_KEY="javis.brainOverlaysHidden";
+var STORAGE_KEY="rei.brainOverlaysHidden";
 
 function init(){
 var root=document.querySelector(".hud-center");
@@ -30,7 +30,7 @@ apply(readHidden(),false);
 
 
 
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 apply(root.classList.contains("brain-overlays-hidden"),false);
 });
 button.addEventListener("click",function(){
@@ -58,7 +58,7 @@ btn.title=on?window.t("bview.timelapse_stop_title")
 }
 
 btn.addEventListener("click",function(){
-var g=window.__javisGraph;
+var g=window.__reiGraph;
 if(!g||typeof g.startTimelapse !=="function"){
 btn.title=window.t("bview.graph_not_ready");
 return;
@@ -68,10 +68,10 @@ if(g.startTimelapse())setPlaying(true);
 });
 
 
-window.addEventListener("javis-timelapse-end",function(){setPlaying(false);});
+window.addEventListener("rei-timelapse-end",function(){setPlaying(false);});
 
 
-window.addEventListener("javis:i18n",function(){
+window.addEventListener("rei:i18n",function(){
 setPlaying(btn.classList.contains("playing"));
 });
 }

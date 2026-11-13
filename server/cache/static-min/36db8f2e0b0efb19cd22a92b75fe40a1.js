@@ -14,7 +14,7 @@
 
 
 
-const KHO="javis-khung-v1";
+const KHO="rei-khung-v1";
 const tam=(s)=> s===502||s===503||s===504||(s >=520&&s <=530);
 
 function khoaKhung(req){
@@ -29,7 +29,7 @@ return "";
 self.addEventListener("install",(e)=> self.skipWaiting());
 self.addEventListener("activate",(e)=> e.waitUntil((async()=>{
 
-for(const k of await caches.keys())if(k.indexOf("javis-khung-")===0&&k !==KHO)await caches.delete(k);
+for(const k of await caches.keys())if(k.indexOf("rei-khung-")===0&&k !==KHO)await caches.delete(k);
 await self.clients.claim();
 })()));
 
@@ -57,14 +57,14 @@ throw loi;
 self.addEventListener("push",(event)=>{
 let d={};
 try{d=event.data?event.data.json():{};}catch(e){d={body:(event.data&&event.data.text())||""};}
-const title=d.title||"Javis";
+const title=d.title||"Rei";
 const opts={
 body:d.body||"",
 icon:"/static/icon-192.png",
 badge:"/static/icon-192.png",
 
 
-tag:d.tag||"javis",
+tag:d.tag||"rei",
 data:{url:d.url||"/"},
 renotify:true,
 };
@@ -89,7 +89,7 @@ const list=await self.clients.matchAll({type:"window",includeUncontrolled:true})
 
 for(const c of list){
 if(c.url&&new URL(c.url).origin===self.location.origin){
-try{c.postMessage({type:"javis-open-inbox",url:url});}catch(e){}
+try{c.postMessage({type:"rei-open-inbox",url:url});}catch(e){}
 return c.focus();
 }
 }

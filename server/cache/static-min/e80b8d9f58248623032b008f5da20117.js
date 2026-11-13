@@ -63,6 +63,6 @@ if(nhan)try{nhan.focus();}catch(e){}
 }
 
 var API={barHtml:barHtml,pickerHtml:pickerHtml,bind:bind,FOCUS_INPUT:FOCUS_INPUT};
-if(typeof window !=="undefined")window.JavisTagPicker=API;
+if(typeof window !=="undefined")window.ReiTagPicker=API;
 if(typeof module !=="undefined"&&module.exports)module.exports=API;
 })();

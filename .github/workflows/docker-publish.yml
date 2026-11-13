@@ -1,6 +1,6 @@
 name: Build & Publish Docker image (GHCR)
 
-# Build image Docker và đẩy lên GitHub Container Registry (ghcr.io/blogminhquy/javis-os).
+# Build image Docker và đẩy lên GitHub Container Registry (ghcr.io/blogminhquy/rei-os).
 # Hostinger Docker Manager / VPS chỉ cần PULL image này.
 #
 # Không còn tự chạy khi push lên main: release.yml đánh số phiên bản từ changelog.d/ trước, rồi gọi
@@ -79,7 +79,7 @@ jobs:
           build-args: |
             CODEX_CLI_VERSION=${{ env.CODEX_CLI_VERSION }}
             CLAUDE_CLI_VERSION=${{ env.CLAUDE_CLI_VERSION }}
-            JAVIS_IMAGE_SOURCE=${{ env.IMAGE }}
+            REI_IMAGE_SOURCE=${{ env.IMAGE }}
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ env.BUILD_SHA }}

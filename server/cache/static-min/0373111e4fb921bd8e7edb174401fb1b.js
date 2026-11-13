@@ -309,6 +309,6 @@ return p;
 
 var api={enhance:enhance,close:close,fold:fold,itemsFrom:itemsFrom,filterItems:filterItems,
 rowsHtml:rowsHtml,choose:choose};
-W.JavisAgentPicker=api;
+W.ReiAgentPicker=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

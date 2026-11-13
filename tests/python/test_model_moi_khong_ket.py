@@ -2,7 +2,7 @@
 
     python tests/run.py model_moi
 
-Lỗi thật chủ repo báo 05/09/2026: "Javis đang không có bản claude 5.1 fable, ngày trước tôi
+Lỗi thật chủ repo báo 05/09/2026: "Rei đang không có bản claude 5.1 fable, ngày trước tôi
 nhớ tôi làm live tự động có các phiên bản mới nhất khi nhà cung cấp cập nhật mà giờ khi lên
 phiên bản lại không được."
 
@@ -19,7 +19,7 @@ sách trông bình thường, chỉ là thiếu mất dòng model mới:
 2. **Danh sách đã nhớ ĐÈ danh sách mặc định.** `_remember_catalog` ghi bản live vào
    `settings.json`, mà `config._deep_merge` thì THAY danh sách chứ không nối. Nên kể từ lần
    ghi đầu tiên, bản mặc định mới trong `config.py` không bao giờ tới được người dùng nữa:
-   nâng cấp Javis bao nhiêu lần cũng vô ích, trừ khi sửa tay `settings.json`. Nay hai danh
+   nâng cấp Rei bao nhiêu lần cũng vô ích, trừ khi sửa tay `settings.json`. Nay hai danh
    sách HỢP với nhau.
 
 3. **Dịch alias sang id thật lấy "cái đầu tiên gặp".** Alias có nghĩa là "bản mới nhất của
@@ -37,9 +37,9 @@ import os
 import sys
 import tempfile
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-model-moi-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-model-moi-")
 # Claude Code's model-catalog cache of the machine running the test must not leak in.
-os.environ["CLAUDE_CONFIG_DIR"] = os.path.join(os.environ["JAVIS_STATE_DIR"], "claude-config")
+os.environ["CLAUDE_CONFIG_DIR"] = os.path.join(os.environ["REI_STATE_DIR"], "claude-config")
 
 import claude_cli  # noqa: E402
 import config as cfg  # noqa: E402
@@ -61,7 +61,7 @@ def check(name, cond, them=""):
 # ============================================================
 # Không phụ thuộc máy chạy test có cài Claude Code hay không: dựng một file GIẢ mang đúng hình
 # dạng dữ liệu thật (id nằm trong dấu nháy kép, lẫn giữa rác nhị phân) rồi trỏ hàm vào đó.
-_gia = os.path.join(os.environ["JAVIS_STATE_DIR"], "claude-gia.bin")
+_gia = os.path.join(os.environ["REI_STATE_DIR"], "claude-gia.bin")
 with open(_gia, "wb") as _fh:
     _fh.write(b'\x00rac"claude-opus-4-1-20250805"rac"claude-fable-5"\xff'
               b'"claude-opus-5"..."claude-fable-5-1"..."claude-sonnet-5"'
@@ -111,9 +111,9 @@ finally:
 
 
 # ============================================================
-# 1b. An old Claude Code binary must not hide a model this Javis release ships
+# 1b. An old Claude Code binary must not hide a model this Rei release ships
 # ============================================================
-# Owner report 2026-11-10: Fable 5.2 was out, Javis did not list it. The binary's catalog was the only list shown.
+# Owner report 2026-11-10: Fable 5.2 was out, Rei did not list it. The binary's catalog was the only list shown.
 _cu_lm = claude_cli.list_models
 try:
     claude_cli.list_models = lambda: list(_ids)          # an installed CLI that stops at Fable 5.1
@@ -134,7 +134,7 @@ check("Fable 5.2 has its own price row", up._khoa_gia("claude-fable-5-2", up.loa
 # ============================================================
 # 1c. Models newer than the installed binary: Claude Code's model-catalog cache
 # ============================================================
-# Real bug (2026-11-10): Fable 5.2 was in Claude Code's model picker but not in Javis, because
+# Real bug (2026-11-10): Fable 5.2 was in Claude Code's model picker but not in Rei, because
 # the 2.1.319 binary does not embed `claude-fable-5-2`; the CLI downloads it into
 # `<config dir>/cache/model-catalog/*.json`.
 import json as _json  # noqa: E402
@@ -274,7 +274,7 @@ check("model đang chạy luôn có mặt trong ô, dù server không trả nó"
 # ============================================================
 # 7. CÙNG LOẠI LỖI ở nhà cung cấp khác: lọc model bằng danh sách tên được phép
 # ============================================================
-# Fable 5.1 biến mất vì Javis giữ một danh sách model "được phép" rồi để nó cũ đi. OpenAI và
+# Fable 5.1 biến mất vì Rei giữ một danh sách model "được phép" rồi để nó cũ đi. OpenAI và
 # Gemini có đúng khuôn đó trong bộ lọc danh sách live: chỉ giữ tên bắt đầu bằng `gpt/o1/o3/o4/
 # chatgpt`, và chỉ giữ tên bắt đầu bằng `gemini`. Nhà cung cấp mở một dòng tên khác là dòng đó
 # không bao giờ hiện ra, không lỗi, không dấu hiệu nào. Nay lọc NGƯỢC: bỏ theo CÔNG DỤNG

@@ -1,15 +1,15 @@
-"""The update guard brings Javis back when an update leaves it gone or stopped.
+"""The update guard brings Rei back when an update leaves it gone or stopped.
 
 Run: python tests/run.py update_guard
 
-Context (owner report 2026-11-13): Javis answered 404 right after updates. Watchtower stops the old
+Context (owner report 2026-11-13): Rei answered 404 right after updates. Watchtower stops the old
 container, removes it, then creates the new one. On a VPS with a slow disk the removal ran past the
 10 minutes Watchtower gives an update from the button: Watchtower logged "context deadline exceeded",
-gave up without creating the new container, and Docker finished the removal anyway. No Javis
+gave up without creating the new container, and Docker finished the removal anyway. No Rei
 container was left at all. Reproduced with Watchtower v1.24.0 against a real Docker daemon.
 
 docker/guard.py runs beside Watchtower (service `guard` in both compose files) and recreates or
-restarts Javis in exactly those states. A real Docker daemon is not available in CI, so this test
+restarts Rei in exactly those states. A real Docker daemon is not available in CI, so this test
 drives the guard against an in-memory Docker that answers the same API calls.
 """
 from _paths import ROOT  # noqa: E402,F401  (also points tempfile at a per-run folder)
@@ -35,7 +35,7 @@ def check(label, ok):
         FAIL.append(label)
 
 
-spec = importlib.util.spec_from_file_location("javis_guard", ROOT / "docker" / "guard.py")
+spec = importlib.util.spec_from_file_location("rei_guard", ROOT / "docker" / "guard.py")
 guard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(guard)
 REAL_API = guard.api
@@ -44,55 +44,55 @@ guard.GRACE = 120
 guard.log = lambda msg: None
 
 OLD_IMAGE, NEW_IMAGE = "sha256:" + "1" * 64, "sha256:" + "2" * 64
-REF = "ghcr.io/blogminhquy/javis-os:latest"
+REF = "ghcr.io/blogminhquy/rei-os:latest"
 IMAGE_CONFIG = {   # what the old image itself sets (Dockerfile ENV, CMD, VOLUME, EXPOSE, LABEL)
-    "Env": ["PATH=/usr/local/bin:/usr/bin", "JAVIS_PORT=7777", "JAVIS_CODEX_SANDBOX=off"],
+    "Env": ["PATH=/usr/local/bin:/usr/bin", "REI_PORT=7777", "REI_CODEX_SANDBOX=off"],
     "Cmd": ["sh", "-c", "python -m uvicorn main:app"],
     "Entrypoint": ["/usr/bin/tini", "--", "/app/docker/entrypoint.sh"],
-    "WorkingDir": "/app", "User": "javis",
-    "Labels": {"org.opencontainers.image.title": "Javis OS", "org.opencontainers.image.version": "0.556.2"},
-    "Volumes": {"/data": {}, "/brains": {}, "/home/javis/.claude": {}, "/home/javis/.codex": {}},
+    "WorkingDir": "/app", "User": "rei",
+    "Labels": {"org.opencontainers.image.title": "Rei", "org.opencontainers.image.version": "0.556.2"},
+    "Volumes": {"/data": {}, "/brains": {}, "/home/rei/.claude": {}, "/home/rei/.codex": {}},
     "ExposedPorts": {"7777/tcp": {}},
     "Healthcheck": {"Test": ["CMD-SHELL", "python -c probe || exit 1"]},
 }
 
 
-def javis_inspect(cid="a" * 64, image=OLD_IMAGE, state="running", cmd=None):
+def rei_inspect(cid="a" * 64, image=OLD_IMAGE, state="running", cmd=None):
     """A container the way Docker reports one created by docker-compose.multi.yml."""
     return {
-        "Id": cid, "Name": "/javis", "Image": image,
+        "Id": cid, "Name": "/rei", "Image": image,
         "State": {"Status": state},
         "Config": {
             "Hostname": cid[:12], "Image": REF, "MacAddress": "02:42:ac:11:00:02",
-            "Env": ["WATCHTOWER_TOKEN=javis-update", "JAVIS_ADMIN_USER=admin"] + IMAGE_CONFIG["Env"],
+            "Env": ["WATCHTOWER_TOKEN=rei-update", "REI_ADMIN_USER=admin"] + IMAGE_CONFIG["Env"],
             "Cmd": cmd or IMAGE_CONFIG["Cmd"], "Entrypoint": IMAGE_CONFIG["Entrypoint"],
-            "WorkingDir": "/app", "User": "javis",
+            "WorkingDir": "/app", "User": "rei",
             "Labels": dict(IMAGE_CONFIG["Labels"], **{
-                "com.docker.compose.project": "javis", "com.docker.compose.service": "javis",
+                "com.docker.compose.project": "rei", "com.docker.compose.service": "rei",
                 "com.docker.compose.image": image, "traefik.enable": "true"}),
             "Volumes": IMAGE_CONFIG["Volumes"], "ExposedPorts": {"7777/tcp": {}},
             "Healthcheck": {"Test": ["CMD", "python", "-c", "compose probe"], "Interval": 30000000000},
         },
         "HostConfig": {
-            "NetworkMode": "javis_default",
+            "NetworkMode": "rei_default",
             "RestartPolicy": {"Name": "unless-stopped"},
             "PortBindings": {"7777/tcp": [{"HostIp": "0.0.0.0", "HostPort": "7777"}]},
             "Binds": None,
-            "Mounts": [{"Type": "volume", "Source": "javis_javis-data", "Target": "/data"},
-                       {"Type": "volume", "Source": "javis_claude-auth", "Target": "/home/javis/.claude"},
-                       {"Type": "volume", "Source": "javis_codex-auth", "Target": "/home/javis/.codex"}],
+            "Mounts": [{"Type": "volume", "Source": "rei_rei-data", "Target": "/data"},
+                       {"Type": "volume", "Source": "rei_claude-auth", "Target": "/home/rei/.claude"},
+                       {"Type": "volume", "Source": "rei_codex-auth", "Target": "/home/rei/.codex"}],
         },
         "Mounts": [
-            {"Type": "volume", "Name": "javis_javis-data", "Destination": "/data", "RW": True},
-            {"Type": "volume", "Name": "javis_claude-auth", "Destination": "/home/javis/.claude", "RW": True},
-            {"Type": "volume", "Name": "javis_codex-auth", "Destination": "/home/javis/.codex", "RW": True},
+            {"Type": "volume", "Name": "rei_rei-data", "Destination": "/data", "RW": True},
+            {"Type": "volume", "Name": "rei_claude-auth", "Destination": "/home/rei/.claude", "RW": True},
+            {"Type": "volume", "Name": "rei_codex-auth", "Destination": "/home/rei/.codex", "RW": True},
             # /brains has no volume in this stack: Docker made an anonymous one from the image's VOLUME.
             {"Type": "volume", "Name": "f" * 64, "Destination": "/brains", "RW": True},
         ],
         "NetworkSettings": {"Networks": {
-            "javis_default": {"Aliases": ["javis", cid[:12]], "IPAddress": "172.18.0.2",
+            "rei_default": {"Aliases": ["rei", cid[:12]], "IPAddress": "172.18.0.2",
                               "EndpointID": "e1", "NetworkID": "n1", "MacAddress": "02:42:ac:12:00:02"},
-            "javis-web": {"Aliases": ["javis"], "IPAddress": "172.19.0.3", "EndpointID": "e2",
+            "rei-web": {"Aliases": ["rei"], "IPAddress": "172.19.0.3", "EndpointID": "e2",
                           "NetworkID": "n2", "DriverOpts": {"x": "y"}},
         }},
     }
@@ -138,7 +138,7 @@ class FakeDocker:
                 return 404, {"message": "No such image: " + body["Image"]}
             self.counter += 1
             cid = str(self.counter) * 64
-            c = javis_inspect(cid=cid, image=self.images[body["Image"]], state="created")
+            c = rei_inspect(cid=cid, image=self.images[body["Image"]], state="created")
             c["Config"] = {k: v for k, v in body.items() if k not in ("HostConfig", "NetworkingConfig")}
             c["HostConfig"] = body["HostConfig"]
             self.containers[name] = c
@@ -188,18 +188,18 @@ def reset_store():
 # ------------------------------------------------------------------
 # 1. The create body: what the old image set gives way to the new one
 # ------------------------------------------------------------------
-snap = {"container": javis_inspect(cmd=["sh", "-c", "JAVIS_DEPLOY_TARGET=hostinger exec uvicorn"]),
+snap = {"container": rei_inspect(cmd=["sh", "-c", "REI_DEPLOY_TARGET=hostinger exec uvicorn"]),
         "image": IMAGE_CONFIG}
 body, extra = guard.create_spec(snap)
 check("Env keeps what compose set and drops the old image's own values",
-      body["Env"] == ["WATCHTOWER_TOKEN=javis-update", "JAVIS_ADMIN_USER=admin"])
-check("a Cmd set by compose (Hostinger) is kept", body["Cmd"][2].startswith("JAVIS_DEPLOY_TARGET=hostinger"))
+      body["Env"] == ["WATCHTOWER_TOKEN=rei-update", "REI_ADMIN_USER=admin"])
+check("a Cmd set by compose (Hostinger) is kept", body["Cmd"][2].startswith("REI_DEPLOY_TARGET=hostinger"))
 check("Entrypoint, WorkingDir and User from the old image are cleared",
       body["Entrypoint"] is None and body["WorkingDir"] == "" and body["User"] == "")
 check("a compose healthcheck is kept", body["Healthcheck"]["Test"][3] == "compose probe")
 check("the old image's labels go, compose and Traefik labels stay",
       "org.opencontainers.image.version" not in body["Labels"]
-      and body["Labels"]["traefik.enable"] == "true" and body["Labels"]["com.docker.compose.project"] == "javis")
+      and body["Labels"]["traefik.enable"] == "true" and body["Labels"]["com.docker.compose.project"] == "rei")
 check("image VOLUME and EXPOSE entries are left to the new image",
       body["Volumes"] is None and body["ExposedPorts"] is None)
 check("hostname named after the old container ID is cleared", body["Hostname"] == "")
@@ -212,79 +212,79 @@ check("the anonymous /brains volume is reattached by name, so its data comes bac
       body["HostConfig"]["Binds"] == ["f" * 64 + ":/brains"])
 check("named volumes are not added twice", len(body["HostConfig"]["Mounts"]) == 3)
 check("created on the network compose named first",
-      list(body["NetworkingConfig"]["EndpointsConfig"]) == ["javis_default"])
-ep = body["NetworkingConfig"]["EndpointsConfig"]["javis_default"]
-check("aliases keep the service name and drop the old container ID", ep == {"Aliases": ["javis"]})
+      list(body["NetworkingConfig"]["EndpointsConfig"]) == ["rei_default"])
+ep = body["NetworkingConfig"]["EndpointsConfig"]["rei_default"]
+check("aliases keep the service name and drop the old container ID", ep == {"Aliases": ["rei"]})
 check("the second network (shared proxy) is connected after create",
-      extra == {"javis-web": {"Aliases": ["javis"], "DriverOpts": {"x": "y"}}})
+      extra == {"rei-web": {"Aliases": ["rei"], "DriverOpts": {"x": "y"}}})
 
 ro = copy.deepcopy(snap)
 ro["container"]["Mounts"][3]["RW"] = False
 check("a read-only anonymous volume stays read-only",
       guard.create_spec(ro)[0]["HostConfig"]["Binds"] == ["f" * 64 + ":/brains:ro"])
 hn = copy.deepcopy(snap)
-hn["container"]["Config"]["Hostname"] = "my-javis"
-check("a hostname the owner chose is kept", guard.create_spec(hn)[0]["Hostname"] == "my-javis")
+hn["container"]["Config"]["Hostname"] = "my-rei"
+check("a hostname the owner chose is kept", guard.create_spec(hn)[0]["Hostname"] == "my-rei")
 hm = copy.deepcopy(snap)
 hm["container"]["HostConfig"]["NetworkMode"] = "host"
 b, e = guard.create_spec(hm)
 check("host network mode: no endpoint settings at all", "NetworkingConfig" not in b and e == {})
 noimg = guard.create_spec({"container": snap["container"], "image": None})[0]
 check("without the old image's config nothing is dropped (safe fallback)",
-      "JAVIS_PORT=7777" in noimg["Env"])
+      "REI_PORT=7777" in noimg["Env"])
 check("create_spec leaves the snapshot itself untouched",
       snap["container"]["Config"]["Hostname"] == "a" * 12 and snap["container"]["HostConfig"]["Binds"] is None)
 
 # ------------------------------------------------------------------
-# 2. The incident: an update removed Javis and never created the new one
+# 2. The incident: an update removed Rei and never created the new one
 # ------------------------------------------------------------------
 reset_store()
 d = FakeDocker()
-d.containers["javis"] = javis_inspect()
+d.containers["rei"] = rei_inspect()
 d.images[REF] = OLD_IMAGE
 g, clock = new_guard(d)
-check("a running Javis is fine", g.check() == "ok")
-check("its snapshot is saved to the guard volume", os.path.exists(os.path.join(guard.STORE, "javis.json")))
+check("a running Rei is fine", g.check() == "ok")
+check("its snapshot is saved to the guard volume", os.path.exists(os.path.join(guard.STORE, "rei.json")))
 d.images[REF] = NEW_IMAGE           # Watchtower pulled the new version...
-del d.containers["javis"]           # ...removed the old container, timed out, and gave up
+del d.containers["rei"]           # ...removed the old container, timed out, and gave up
 check("gone for less than the grace period: wait (Watchtower may still be creating it)", g.check() == "waiting")
 clock.t += 60
 check("still waiting at 60 s", g.check() == "waiting" and not d.made("/containers/create"))
 clock.t += 61
 check("gone for 2 minutes: recreated", g.check() == "recreated")
-check("Javis runs again", d.containers["javis"]["State"]["Status"] == "running")
-check("on the NEW version Watchtower already pulled", d.containers["javis"]["Image"] == NEW_IMAGE)
-check("under the same name", d.made("/containers/create")[0][1] == "/containers/create?name=javis")
+check("Rei runs again", d.containers["rei"]["State"]["Status"] == "running")
+check("on the NEW version Watchtower already pulled", d.containers["rei"]["Image"] == NEW_IMAGE)
+check("under the same name", d.made("/containers/create")[0][1] == "/containers/create?name=rei")
 check("compose's image label points at the new image (no needless recreate on the next `up`)",
-      d.containers["javis"]["Config"]["Labels"]["com.docker.compose.image"] == NEW_IMAGE)
-check("joined the second network", len(d.made("/networks/javis-web/connect")) == 1)
+      d.containers["rei"]["Config"]["Labels"]["com.docker.compose.image"] == NEW_IMAGE)
+check("joined the second network", len(d.made("/networks/rei-web/connect")) == 1)
 check("the new container is watched from now on", g.check() == "ok" and g.snap["container"]["Id"] == "1" * 64)
 
 # Another guard (after a restart of the guard itself) reads the snapshot from its volume.
-del d.containers["javis"]
+del d.containers["rei"]
 g2, clock2 = new_guard(d)
 clock2.t += 1
 g2.check()
 clock2.t += 121
-check("a restarted guard still has the snapshot and recreates Javis", g2.check() == "recreated")
+check("a restarted guard still has the snapshot and recreates Rei", g2.check() == "recreated")
 
 # ------------------------------------------------------------------
 # 3. Edge cases of recreating
 # ------------------------------------------------------------------
 reset_store()
 d = FakeDocker()
-d.containers["javis"] = javis_inspect()
+d.containers["rei"] = rei_inspect()
 g, clock = new_guard(d)
 g.check()
-del d.containers["javis"]
+del d.containers["rei"]
 del d.images[REF]                   # the tag is not on this machine any more
 g.check()
 clock.t += 121
 check("image missing: pulled, then created", g.check() == "recreated" and d.made("/images/create"))
 check("pull asks for the repository and the tag separately",
-      d.made("/images/create")[0][1] == "/images/create?fromImage=ghcr.io%2Fblogminhquy%2Fjavis-os&tag=latest")
+      d.made("/images/create")[0][1] == "/images/create?fromImage=ghcr.io%2Fblogminhquy%2Frei-os&tag=latest")
 
-del d.containers["javis"]
+del d.containers["rei"]
 g.check()
 clock.t += 121
 d.create_status = 409               # Watchtower created it in the same second
@@ -294,7 +294,7 @@ check("the grace period starts over after an attempt", g.since is None)
 reset_store()
 d = FakeDocker()
 g, clock = new_guard(d)
-check("never saw Javis run, so no snapshot: does nothing", g.check() == "no-snapshot")
+check("never saw Rei run, so no snapshot: does nothing", g.check() == "no-snapshot")
 clock.t += 500
 check("...even much later", g.check() == "no-snapshot" and not d.made("/containers/create"))
 
@@ -303,11 +303,11 @@ check("...even much later", g.check() == "no-snapshot" and not d.made("/containe
 # ------------------------------------------------------------------
 reset_store()
 d = FakeDocker()
-d.containers["javis"] = javis_inspect()
+d.containers["rei"] = rei_inspect()
 d.images[REF] = OLD_IMAGE
 g, clock = new_guard(d)
 g.check()
-d.containers["javis"]["State"]["Status"] = "exited"     # the owner pressed Stop in Docker Manager
+d.containers["rei"]["State"]["Status"] = "exited"     # the owner pressed Stop in Docker Manager
 check("stopped by the owner (tag still on its image): left alone", g.check() == "owner-stopped")
 clock.t += 3600
 d.images[REF] = NEW_IMAGE           # even if a new image arrives later
@@ -315,63 +315,63 @@ check("...an hour later, with a newer image around, still left alone", g.check()
 g3, clock3 = new_guard(d)
 check("...and a restarted guard remembers it", g3.check() == "owner-stopped")
 check("nothing was started", not d.made("/containers/" + "a" * 64 + "/start"))
-d.containers["javis"]["State"]["Status"] = "running"    # the owner starts it again
+d.containers["rei"]["State"]["Status"] = "running"    # the owner starts it again
 check("running again: watched as usual", g3.check() == "ok" and not g3.snap.get("owner_stopped"))
 
 reset_store()
 d = FakeDocker()
-d.containers["javis"] = javis_inspect()
+d.containers["rei"] = rei_inspect()
 d.images[REF] = OLD_IMAGE
 g, clock = new_guard(d)
 g.check()
 d.images[REF] = NEW_IMAGE                               # Watchtower pulled, then...
-d.containers["javis"]["State"]["Status"] = "exited"     # ...the stop failed half way and it gave up
+d.containers["rei"]["State"]["Status"] = "exited"     # ...the stop failed half way and it gave up
 check("stopped by an update: waits first", g.check() == "waiting")
 clock.t += 121
 check("then starts the old container again (old version comes back)", g.check() == "started")
-check("the same container, no removal", d.containers["javis"]["Id"] == "a" * 64
-      and d.containers["javis"]["State"]["Status"] == "running")
+check("the same container, no removal", d.containers["rei"]["Id"] == "a" * 64
+      and d.containers["rei"]["State"]["Status"] == "running")
 
 reset_store()
 d = FakeDocker()
-d.containers["javis"] = javis_inspect()
+d.containers["rei"] = rei_inspect()
 g, clock = new_guard(d)
 g.check()
-d.containers["javis"]["State"]["Status"] = "dead"       # a removal that broke half way
+d.containers["rei"]["State"]["Status"] = "dead"       # a removal that broke half way
 g.check()
 clock.t += 121
 check("dead: removed and created again", g.check() == "recreated"
-      and d.containers["javis"]["Id"] == "1" * 64 and d.containers["javis"]["State"]["Status"] == "running")
+      and d.containers["rei"]["Id"] == "1" * 64 and d.containers["rei"]["State"]["Status"] == "running")
 
 reset_store()
 d = FakeDocker()
-d.containers["javis"] = javis_inspect()
+d.containers["rei"] = rei_inspect()
 g, clock = new_guard(d)
 g.check()
-d.containers["javis"] = javis_inspect(cid="b" * 64, image=NEW_IMAGE, state="created")   # created, start failed
+d.containers["rei"] = rei_inspect(cid="b" * 64, image=NEW_IMAGE, state="created")   # created, start failed
 check("created but not started: waits first", g.check() == "waiting")
 clock.t += 121
-check("then starts it", g.check() == "started" and d.containers["javis"]["State"]["Status"] == "running")
+check("then starts it", g.check() == "started" and d.containers["rei"]["State"]["Status"] == "running")
 
 for state in ("restarting", "removing", "paused"):
-    d.containers["javis"]["State"]["Status"] = state
+    d.containers["rei"]["State"]["Status"] = state
     clock.t += 500
     check(f"{state}: never touched", g.check() == "ok")
 
 # A normal update: the old one goes and the new one runs within seconds. The guard only follows.
 reset_store()
 d = FakeDocker()
-d.containers["javis"] = javis_inspect()
+d.containers["rei"] = rei_inspect()
 g, clock = new_guard(d)
 g.check()
-d.containers["javis"]["State"]["Status"] = "exited"
+d.containers["rei"]["State"]["Status"] = "exited"
 d.images[REF] = NEW_IMAGE
 g.check()
 clock.t += 3
-del d.containers["javis"]
+del d.containers["rei"]
 g.check()
 clock.t += 3
-d.containers["javis"] = javis_inspect(cid="c" * 64, image=NEW_IMAGE)
+d.containers["rei"] = rei_inspect(cid="c" * 64, image=NEW_IMAGE)
 check("normal update: the guard creates and starts nothing", g.check() == "ok"
       and not d.made("/containers/create") and not [c for c in d.calls if c[1].endswith("/start")])
 check("and watches the new container", g.snap["container"]["Id"] == "c" * 64)
@@ -410,7 +410,7 @@ class UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 server = UnixServer(sock_path, Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 guard.api, guard.SOCKET = REAL_API, sock_path
-status, body = guard.api("GET", "/containers/javis/json")
+status, body = guard.api("GET", "/containers/rei/json")
 check("talks HTTP over the unix socket and decodes JSON", status == 200 and body["State"]["Status"] == "running")
 status, body = guard.api("POST", "/containers/x/start", {"a": 1})
 check("POST sends a JSON body; an empty 204 answer decodes to None", status == 204 and body is None
@@ -434,12 +434,12 @@ for name in ("docker-compose.yml", "docker-compose.hostinger.yml"):
     check(f"{name}: guard reaches the Docker socket and keeps its snapshot on a volume",
           "/var/run/docker.sock:/var/run/docker.sock" in svc.get("volumes", [])
           and "guard-data:/guard" in svc.get("volumes", []))
-    check(f"{name}: guard watches THIS stack's Javis", svc.get("environment", {}).get("JAVIS_NAME") == "${JAVIS_NAME:-javis}"
-          and svc.get("container_name") == "${JAVIS_NAME:-javis}-guard")
+    check(f"{name}: guard watches THIS stack's Rei", svc.get("environment", {}).get("REI_NAME") == "${REI_NAME:-rei}"
+          and svc.get("container_name") == "${REI_NAME:-rei}-guard")
     check(f"{name}: guard comes back after a reboot", svc.get("restart") == "unless-stopped")
-    check(f"{name}: guard is stopped before Javis on `down`", svc.get("depends_on") == ["javis"])
-    # Watchtower must never update the guard: it watches only the Javis container by exact name.
-    check(f"{name}: Watchtower watches Javis only", str(services["watchtower"]["command"]).strip() == "${JAVIS_NAME:-javis}")
+    check(f"{name}: guard is stopped before Rei on `down`", svc.get("depends_on") == ["rei"])
+    # Watchtower must never update the guard: it watches only the Rei container by exact name.
+    check(f"{name}: Watchtower watches Rei only", str(services["watchtower"]["command"]).strip() == "${REI_NAME:-rei}")
     wt_env = services["watchtower"]["environment"]
     check(f"{name}: an update from the button gets 30 minutes, not Watchtower's 10",
           wt_env.get("WATCHTOWER_HTTP_API_UPDATE_TIMEOUT") == "30m")

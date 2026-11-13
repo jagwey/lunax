@@ -63,7 +63,7 @@ UNLIMITED_CAPS = ("task_turns", "task_steps", "help_depth", "daily_turns", "judg
 CAP_MAX = {"volunteer_k": 5, "judge_off_batch": 1, "reply_parallel": 1, "auto_jobs": 50}
 # 2026-11-12 (a customer: two assistants with two different jobs ran one after the other): a team now runs up to three
 # jobs at once, each with a different assistant in charge (team_runner._next_job). It stays a SERVER limit, not one more
-# number for the owner to set: who may run together is decided by who the jobs belong to. JAVIS_TEAM_JOBS=1 gives the
+# number for the owner to set: who may run together is decided by who the jobs belong to. REI_TEAM_JOBS=1 gives the
 # old one-job-at-a-time team back.
 FIXED_CAPS = {"running_jobs": 3, "no_progress": 2}
 TEAM_STATUS = ("active", "paused", "archived")
@@ -268,7 +268,7 @@ class TeamStore:
                 c.execute("ALTER TABLE teams ADD COLUMN pinned_at REAL")
             tcols = {r[1] for r in c.execute("PRAGMA table_info(teams)").fetchall()}
             if "created_by" not in tcols:
-                # Người tạo nhóm (0.142.0): người thật, lấy từ phiên xác thực của server, không từ client. Javis hiện chỉ
+                # Người tạo nhóm (0.142.0): người thật, lấy từ phiên xác thực của server, không từ client. Rei hiện chỉ
                 # có một tài khoản chủ máy nên nhóm cũ nhận đúng chủ đó ("owner"), không giả lập đa người dùng.
                 c.execute("ALTER TABLE teams ADD COLUMN created_by TEXT NOT NULL DEFAULT 'owner'")
             if "avatar_image" not in tcols:
@@ -637,7 +637,7 @@ class TeamStore:
             return self._drop_member(c, team_id, agent_key, "removed", by, time.time())
 
     def mark_agent_gone(self, brain_id: str, agent_key: str) -> list:
-        """Agent bị xoá khỏi Javis (mã nghỉ): mọi nhóm của brain đánh dấu `agent_gone`. Trả danh sách nhóm bị ảnh hưởng."""
+        """Agent bị xoá khỏi Rei (mã nghỉ): mọi nhóm của brain đánh dấu `agent_gone`. Trả danh sách nhóm bị ảnh hưởng."""
         out = []
         now = time.time()
         with self._Tx(self) as c:

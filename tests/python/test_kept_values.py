@@ -22,7 +22,7 @@ def _clock(monkeypatch):
     RECHECK_S; a healthy read gets a generous WAIT_S; a stalled read blocks on a gate the test opens itself."""
     monkeypatch.setattr(kept, "RECHECK_S", 30.0)
     monkeypatch.setattr(kept, "WAIT_S", 5.0)
-    monkeypatch.delenv("JAVIS_KEPT_OFF", raising=False)
+    monkeypatch.delenv("REI_KEPT_OFF", raising=False)
 
 
 @pytest.fixture
@@ -144,7 +144,7 @@ def test_drop_makes_the_next_call_read_and_discards_a_read_that_started_before(m
     v.get()
     disk.gate = gates()
     on_loop(aged(v).get)                   # a helper read is now stuck on the old files
-    v.drop()                               # the files change through Javis
+    v.drop()                               # the files change through Rei
     disk.gate.set()
     assert until(lambda: not v._busy)      # the stuck read comes back: it must not be kept
     assert v.age() is None
@@ -189,7 +189,7 @@ def test_the_kill_switch_makes_the_loop_read_for_itself(monkeypatch):
     disk = Disk()
     v = kept.Value(disk)
     v.get()
-    monkeypatch.setenv("JAVIS_KEPT_OFF", "1")
+    monkeypatch.setenv("REI_KEPT_OFF", "1")
     assert on_loop(v.get)[0] == 2 and on_loop(v.get)[0] == 3
 
 
@@ -279,7 +279,7 @@ def test_settings_do_not_hold_the_loop_and_a_save_shows_at_once(tmp_path, monkey
     config.write_settings(cfg)
     assert on_loop(config.read_settings)[0]["workspace_name"] == "one"
     cfg["workspace_name"] = "two"
-    config.write_settings(cfg)             # a change made through Javis: no waiting for RECHECK_S
+    config.write_settings(cfg)             # a change made through Rei: no waiting for RECHECK_S
     assert on_loop(config.read_settings)[0]["workspace_name"] == "two"
     stalled(config, "_settings_sig_now")
     assert not_held(config.read_settings, config._SETTINGS_SIG)["workspace_name"] == "two"
@@ -340,7 +340,7 @@ def test_plugin_signature_does_not_hold_the_loop_and_invalidate_drops_it(stalled
     stalled(plugins_host, "_signature_now")
     value = plugins_host._SIGS._values[(None, False)]
     assert not_held(lambda: plugins_host._signature(None, scope_vault=False), value) == first
-    plugins_host.invalidate()              # what the Plugins page and `javis_plugin` call after a change
+    plugins_host.invalidate()              # what the Plugins page and `rei_plugin` call after a change
     assert plugins_host._SIGS._values == {}
 
 
@@ -363,7 +363,7 @@ def test_main_wiring():
     assert "_DEFAULT_BRAIN_DIR = kept.Value(" in src and "return _DEFAULT_BRAIN_DIR.get()" in src
     assert "return brain if _BRAIN_IS_DIR.get(brain) else str(_default_brain_dir())" in src
     assert "return kept.resolved(root)" in src
-    # a brain created, deleted or made the default through Javis is seen at once
+    # a brain created, deleted or made the default through Rei is seen at once
     assert src.count("_brain_paths_changed()") >= 4
     # the public share routes run on a worker thread: plain `def`, never `async def`
     for name in ("share_xem", "share_raw", "share_asset", "share_sibling", "share_xem_html", "connect_catalog"):
@@ -409,11 +409,11 @@ def test_engine_notice_reaches_the_loop_from_a_worker_thread():
 def test_startup_warm_pass_opens_few_sessions_at_once(monkeypatch):
     import mcp_client
     assert mcp_client.warm_parallel() == 3 < mcp_client._DIAL_SONG_SONG
-    monkeypatch.setenv("JAVIS_MCP_WARM_PARALLEL", "1")
+    monkeypatch.setenv("REI_MCP_WARM_PARALLEL", "1")
     assert mcp_client.warm_parallel() == 1
-    monkeypatch.setenv("JAVIS_MCP_WARM_PARALLEL", "99")
+    monkeypatch.setenv("REI_MCP_WARM_PARALLEL", "99")
     assert mcp_client.warm_parallel() == mcp_client._DIAL_SONG_SONG
-    monkeypatch.setenv("JAVIS_MCP_WARM_PARALLEL", "x")
+    monkeypatch.setenv("REI_MCP_WARM_PARALLEL", "x")
     assert mcp_client.warm_parallel() == 3
     src = (SERVER / "mcp_client.py").read_text(encoding="utf-8")
     warm = src.split("async def warm_pool(conns):", 1)[1].split("\nasync def ", 1)[0]

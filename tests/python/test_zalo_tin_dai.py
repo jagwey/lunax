@@ -18,7 +18,7 @@ import os
 import sys
 import tempfile
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-zalo-dai-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-zalo-dai-")
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")

@@ -9,7 +9,7 @@ import os
 import sys
 import tempfile
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-zalo-receipt-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-zalo-receipt-")
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:

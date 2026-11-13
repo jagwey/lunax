@@ -2,13 +2,13 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-> **Status (2026-11-13):** the application to SignPath Foundation is being prepared. Until it is accepted, `JavisOS-Setup.exe` is published **unsigned**, and Windows shows a warning when you download or open it. [QUICKSTART](../QUICKSTART.en.md) explains how to install anyway. This page describes how signing works once it is on.
+> **Status (2026-11-13):** the application to SignPath Foundation is being prepared. Until it is accepted, `Rei-Setup.exe` is published **unsigned**, and Windows shows a warning when you download or open it. [QUICKSTART](../QUICKSTART.en.md) explains how to install anyway. This page describes how signing works once it is on.
 
 ## What is signed
 
-Only one file: **`JavisOS-Setup.exe`**, the Windows installer of JAVIS OS, published on the [`desktop` release](https://github.com/blogminhquy/javis-os/releases/tag/desktop).
+Only one file: **`Rei-Setup.exe`**, the Windows installer of REI, published on the [`desktop` release](https://github.com/blogminhquy/rei-os/releases/tag/desktop).
 
-- It is built from this repository by the public workflow [`.github/workflows/desktop-installers.yml`](../.github/workflows/desktop-installers.yml), on GitHub-hosted runners, from [`packaging/windows/javis-setup.iss`](../packaging/windows/javis-setup.iss). Nobody builds or signs a release on a personal computer.
+- It is built from this repository by the public workflow [`.github/workflows/desktop-installers.yml`](../.github/workflows/desktop-installers.yml), on GitHub-hosted runners, from [`packaging/windows/rei-setup.iss`](../packaging/windows/rei-setup.iss). Nobody builds or signs a release on a personal computer.
 - It contains the installer script `bootstrap.ps1`, two short text pages, an icon and the wizard pictures. No third-party binary is packed inside it.
 - The signing key never leaves SignPath. The workflow hands the freshly built file to SignPath, which checks that it came out of that workflow run, and returns it signed. The repository holds no certificate and no private key.
 - The publisher shown by Windows is **SignPath Foundation**, which vouches that the file was built from this repository.
@@ -19,17 +19,17 @@ No other file of the project is signed: not the macOS disk image, not the script
 
 The installer is small because it downloads the rest. It tells you so on a page before it starts, and the two optional parts can be unticked:
 
-1. Clones this repository from GitHub into `%USERPROFILE%\JavisOS` (a git clone, so the in-app **Update** button works).
+1. Clones this repository from GitHub into `%USERPROFILE%\Rei` (a git clone, so the in-app **Update** button works).
 2. Installs Git, Python and Node.js if they are missing, through winget or from git-scm.com, python.org and nodejs.org.
 3. Installs the Python libraries listed in [`requirements.txt`](../requirements.txt).
-4. Optional, ticked by default: installs four AI command-line tools **from their own vendors**: Claude Code (Anthropic), Codex (OpenAI), Antigravity CLI (Google) and Grok Build (xAI). They are separate products, not part of JAVIS OS, with their own licenses and privacy policies. JAVIS OS itself is MIT licensed and also runs without them, with an API key.
-5. Optional, ticked by default: starts JAVIS OS when you sign in to Windows.
+4. Optional, ticked by default: installs four AI command-line tools **from their own vendors**: Claude Code (Anthropic), Codex (OpenAI), Antigravity CLI (Google) and Grok Build (xAI). They are separate products, not part of REI, with their own licenses and privacy policies. REI itself is MIT licensed and also runs without them, with an API key.
+5. Optional, ticked by default: starts REI when you sign in to Windows.
 
-Uninstalling (Windows Settings, Apps, **JAVIS OS**) stops Javis, removes the shortcuts and the start with Windows, and keeps the `JavisOS` folder with your notes until you delete it.
+Uninstalling (Windows Settings, Apps, **REI**) stops Rei, removes the shortcuts and the start with Windows, and keeps the `Rei` folder with your notes until you delete it.
 
 ## Team roles
 
-JAVIS OS is maintained by one person, who holds every role. Multi-factor authentication is required on the GitHub account and on the SignPath account.
+REI is maintained by one person, who holds every role. Multi-factor authentication is required on the GitHub account and on the SignPath account.
 
 | Role | Who | What it means here |
 | --- | --- | --- |
@@ -40,17 +40,17 @@ JAVIS OS is maintained by one person, who holds every role. Multi-factor authent
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-The details, including the public files Javis downloads on its own to check for updates, are in [PRIVACY.md](../PRIVACY.md).
+The details, including the public files Rei downloads on its own to check for updates, are in [PRIVACY.md](../PRIVACY.md).
 
 ## Checking a download
 
-Right-click `JavisOS-Setup.exe`, **Properties**, **Digital Signatures**: a signed file lists **SignPath Foundation**. In PowerShell:
+Right-click `Rei-Setup.exe`, **Properties**, **Digital Signatures**: a signed file lists **SignPath Foundation**. In PowerShell:
 
 ```
-Get-AuthenticodeSignature .\JavisOS-Setup.exe | Format-List Status, SignerCertificate
+Get-AuthenticodeSignature .\Rei-Setup.exe | Format-List Status, SignerCertificate
 ```
 
-`Status` must be `Valid`. A file that claims to be the JAVIS OS installer and is signed by someone else, or a signed file that misbehaves, is a security problem: please report it as described in [SECURITY.md](../SECURITY.md).
+`Status` must be `Valid`. A file that claims to be the REI installer and is signed by someone else, or a signed file that misbehaves, is a security problem: please report it as described in [SECURITY.md](../SECURITY.md).
 
 ## For the maintainer: switching signing on
 
@@ -70,7 +70,7 @@ The artifact the workflow submits is the zip GitHub makes of one file, so the ar
 <?xml version="1.0" encoding="utf-8"?>
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>
-    <pe-file path="JavisOS-Setup.exe">
+    <pe-file path="Rei-Setup.exe">
       <authenticode-sign/>
     </pe-file>
   </zip-file>

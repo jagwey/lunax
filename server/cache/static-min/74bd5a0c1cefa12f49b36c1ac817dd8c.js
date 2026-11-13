@@ -17,10 +17,10 @@
 var C=null,_body=null,_data=null,_err="";
 
 
-var KEY="javis.stats.range",_range={preset:"d7"};
+var KEY="rei.stats.range",_range={preset:"d7"};
 try{var saved=JSON.parse(window.localStorage.getItem(KEY)||"null");if(saved&&(saved.preset||saved.from))_range=saved;}catch(e){}
 
-var ACC_KEY="javis.stats.account",_acc="";
+var ACC_KEY="rei.stats.account",_acc="";
 try{_acc=window.localStorage.getItem(ACC_KEY)||"";}catch(e){}
 
 function t(k,v){return window.t(k,v);}
@@ -154,8 +154,8 @@ esc(t("ib.st_period"))+ '"></button><select class="st-accsel" aria-label="' + es
 '<div class="st-body"><div class="ht-empty">' + esc(t("common.loading"))+ '</div></div></div>';
 var rb=body.querySelector(".st-range");
 rb.onclick=function(){
-if(!window.JavisDateRange)return;
-window.JavisDateRange.open(rb,_range,function(r){
+if(!window.ReiDateRange)return;
+window.ReiDateRange.open(rb,_range,function(r){
 _range=r||{preset:"d7"};
 try{window.localStorage.setItem(KEY,JSON.stringify(_range));}catch(e){}
 load();
@@ -177,7 +177,7 @@ load();
 
 async function load(){
 if(!_body)return;
-var DR=window.JavisDateRange,d=DR?DR.dates(_range):null;
+var DR=window.ReiDateRange,d=DR?DR.dates(_range):null;
 var rb=_body.querySelector(".st-range"),sd=_body.querySelector(".st-dates");
 if(rb)rb.innerHTML=C.ic("calendar")+ ' <span>' + esc(DR?DR.label(_range):t("ib.st_period"))+ '</span> ' + C.ic("chevron-down");
 if(sd)sd.textContent=d&&_range.preset?DR.label({from:d.from,to:d.to}):"";
@@ -214,6 +214,6 @@ box.innerHTML=heroHtml(d,C.ic)+ '<div class="st-tiles">' + tilesHtml(d,C.ic)+ '<
 '<p class="ib-hint">' + esc(t("ib.st_note"))+ ' ' + esc(t("ib.st_est"))+ '</p>';
 }
 
-window.JavisInboxStats={render:render,heroHtml:heroHtml,tilesHtml:tilesHtml,hoursHtml:hoursHtml,barsHtml:barsHtml,fmtWait:fmtWait,
+window.ReiInboxStats={render:render,heroHtml:heroHtml,tilesHtml:tilesHtml,hoursHtml:hoursHtml,barsHtml:barsHtml,fmtWait:fmtWait,
 delta:delta,savedText:savedText,accountsHtml:accountsHtml,accountPickerHtml:accountPickerHtml,shareOf:shareOf,vsText:vsText};
 })();

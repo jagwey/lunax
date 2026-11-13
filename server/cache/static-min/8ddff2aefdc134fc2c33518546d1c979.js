@@ -25,10 +25,10 @@ var pad2=function(n){return String(n).padStart(2,"0");};
 function isoOf(d){return d.getFullYear()+ "-" + pad2(d.getMonth()+ 1)+ "-" + pad2(d.getDate());}
 function hmOf(d){return pad2(d.getHours())+ ":" + pad2(d.getMinutes());}
 function addDays(iso,n){var d=new Date(iso + "T12:00:00");d.setDate(d.getDate()+ n);return isoOf(d);}
-function LOC(){return(typeof window !=="undefined"&&window.JavisI18n&&window.JavisI18n.locale&&window.JavisI18n.locale())||"vi-VN";}
+function LOC(){return(typeof window !=="undefined"&&window.ReiI18n&&window.ReiI18n.locale&&window.ReiI18n.locale())||"vi-VN";}
 
 
-var CORE="javis-core";
+var CORE="rei-core";
 var FIN={done:1,cancel:1};
 
 function agentOf(card){
@@ -212,7 +212,7 @@ return ka < kb?-1:ka > kb?1:0;
 }
 
 
-function javisSchedule(rule,date,time){
+function reiSchedule(rule,date,time){
 var hm=String(time||"08:00").split(":"),h=Number(hm[0])||0,m=Number(hm[1])||0;
 var at=(date||isoOf(new Date()))+ "T" + pad2(h)+ ":" + pad2(m);
 if(!rule)return{at:at};
@@ -322,7 +322,7 @@ var items=[],recurring=[],hm=nowHM||"00:00";
 var start=function(t){return t.date||(t.created_at?isoOf(new Date(t.created_at*1000)):today);};
 ((store&&store.tasks)||[]).forEach(function(t){
 var base={src:"mine",ref:t.id,title:t.title,desc:t.notes||"",who:"me",proj:tagsOf(t)[0]||"",tags:tagsOf(t),time:t.time||"",
-kind:t.kind||"task",fromJavis:!!t.from_javis,raw:t,end:t.end||""};
+kind:t.kind||"task",fromRei:!!t.from_rei,raw:t,end:t.end||""};
 if(t.kind==="appt"){
 
 
@@ -493,7 +493,7 @@ frozen:days[addDays(today,-1)]==="i"&&over.length > 0&&!clean,cur:cur,best:Math.
 hN:H.length,hDue:hDue,hDone:hDone};
 }
 
-var model_={pulseCalc:pulseCalc,starsOn:starsOn,isTaskItem:isTaskItem,apptState:apptState,habitCalc:habitCalc,habitStats:habitStats,habitLines:habitLines,usualTime:usualTime,model:model,mineModel:mineModel,occursOn:occursOn,nextOcc:nextOcc,prevOcc:prevOcc,repHuman:repHuman,inList:inList,tagsOf:tagsOf,subOrder:subOrder,linksIn:linksIn,byTime:byTime,byTimeline:byTimeline,cronFor:cronFor,javisSchedule:javisSchedule,kanbanState:kanbanState,addDays:addDays};
+var model_={pulseCalc:pulseCalc,starsOn:starsOn,isTaskItem:isTaskItem,apptState:apptState,habitCalc:habitCalc,habitStats:habitStats,habitLines:habitLines,usualTime:usualTime,model:model,mineModel:mineModel,occursOn:occursOn,nextOcc:nextOcc,prevOcc:prevOcc,repHuman:repHuman,inList:inList,tagsOf:tagsOf,subOrder:subOrder,linksIn:linksIn,byTime:byTime,byTimeline:byTimeline,cronFor:cronFor,reiSchedule:reiSchedule,kanbanState:kanbanState,addDays:addDays};
 if(typeof module !=="undefined"&&module.exports){module.exports=model_;return;}
 
 
@@ -505,7 +505,7 @@ var LISTS_ME=[["all","list","nv.l.all","c-all"],["today","sun","nv.l.today","c-t
 ["habit","flame","nv.l.habit","c-habit"],["done","circle-check","nv.l.done","c-done"]];
 var COLORS=["#ef4444","#f97316","#eab308","#22c55e","#14b8a6","#3b82f6","#8b5cf6","#ec4899","#64748b"];
 var PAGE=6;
-var LS="javis.nv.";
+var LS="rei.nv.";
 function lsGet(k,d){try{var v=localStorage.getItem(LS + k);return v==null?d:v;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(LS + k,v);}catch(e){}}
 
@@ -601,7 +601,7 @@ clearTimeout(S.poll);
 var busy=S.ai&&(S.ai.items.some(function(i){return i.st==="run";})||S.ai.recurring.some(function(r){return r.running;}));
 S.poll=setTimeout(async function(){
 if(!S||!document.body.contains(S.root))return;
-if(document.hidden||S.sheet||S.layer||S.sel||(window.JavisTaskStats&&window.JavisTaskStats.isEditing())){schedulePoll();return;}
+if(document.hidden||S.sheet||S.layer||S.sel||(window.ReiTaskStats&&window.ReiTaskStats.isEditing())){schedulePoll();return;}
 await load();render();schedulePoll();
 },busy?5000:30000);
 }
@@ -645,7 +645,7 @@ var id=String(slug||"").indexOf("bot:")===0?slug.slice(4):"";
 return id?((S.bots&&S.bots.bots)||[]).find(function(b){return b.id===id;})||{id:id,name:id}:null;
 }
 function agentName(slug){
-if(slug===CORE)return "Javis Core";
+if(slug===CORE)return "Rei Core";
 if(slug==="me")return tw("nv.me");
 if(botOf(slug))return botOf(slug).name;
 var a=(S.agents||[]).find(function(x){return x.slug===slug;});
@@ -655,8 +655,8 @@ function avatar(slug,size){
 var bt=botOf(slug),px=size||18;
 if(bt)return '<span class="nv-av nv-botav" style="width:' + px + "px;height:" + px + 'px">' + ic(bt.icon||"headset")+ "</span>";
 var a=(S.agents||[]).find(function(x){return x.slug===slug;})||{slug:slug};
-if(window.JavisAvatar&&window.JavisAvatar.html){
-try{return window.JavisAvatar.html(a,size||18,"idle");}catch(e){}
+if(window.ReiAvatar&&window.ReiAvatar.html){
+try{return window.ReiAvatar.html(a,size||18,"idle");}catch(e){}
 }
 return '<span class="nv-av" style="width:' +(size||18)+ "px;height:" +(size||18)+ 'px"></span>';
 }
@@ -698,7 +698,7 @@ var parts=[];
 if(it.rep)parts.push(ic("repeat")+ esc(it.rep));
 else if(it.mode==="remind")parts.push(ic("bell")+ esc(tw("nv.mode.remind")));
 if(it.src==="mine"){
-if(it.fromJavis)parts.push(avatar(CORE,14)+ esc(tw("nv.from_javis")));
+if(it.fromRei)parts.push(avatar(CORE,14)+ esc(tw("nv.from_rei")));
 }else parts.push(avatar(it.who,14)+ esc(agentName(it.who)));
 if(it.took)parts.push(esc(tw("nv.took",{n:Math.max(1,Math.round(it.took / 60))})));
 
@@ -950,7 +950,7 @@ if(!me)h +=hereRow();
 return h +(R.length?R.map(function(r){return repRow(r);}).join(""):empty);
 }
 if(v==="habit")return h + habitView();
-if(v==="stats")return h +(window.JavisTaskStats?window.JavisTaskStats.html(statsCtx()):"");
+if(v==="stats")return h +(window.ReiTaskStats?window.ReiTaskStats.html(statsCtx()):"");
 if(v==="err")return h + failsHtml();
 if(v==="log")return h + logHtml();
 if(v==="today"){
@@ -1054,7 +1054,7 @@ function agentsList(){
 var P=pins("who"),busy={};
 S.ai.items.forEach(function(i){if(!FIN[i.st])busy[i.who]=(busy[i.who]||0)+ 1;});
 var A=(S.agents||[]).slice();
-if(!A.some(function(a){return a.slug===CORE;}))A.unshift({slug:CORE,name:"Javis Core"});
+if(!A.some(function(a){return a.slug===CORE;}))A.unshift({slug:CORE,name:"Rei Core"});
 
 var owned={};
 S.ai.items.concat(S.ai.recurring).forEach(function(i){owned[i.who]=1;});
@@ -1264,13 +1264,13 @@ if(it.appt)return apptDetail(it,phone);
 var t=it.raw,rep=!!t.repeat,occ=it.occ||null,done=it.sc?it.doneToday:it.st==="done";
 var h='<div class="nv-dhead nv-mhead">' +(habitOn(t)?habitCk(t,"big"):it.sc?(done?'<span class="nv-ck on big" data-act="uncheck" data-id="' + esc(it.id)+ '" role="checkbox" aria-checked="true" tabindex="0" aria-label="' + esc(tw("nv.a.uncheck"))+ '">' + ic("check")+ "</span>":'<span class="nv-ck big" data-act="check" data-id="' + esc(it.id)+ '" role="checkbox" aria-checked="false" tabindex="0" aria-label="' + esc(tw("nv.a.check",{t:it.title}))+ '"></span>'):ck(it).replace('class="nv-ck','class="nv-ck big'))
 + '<textarea class="nv-titleed" data-mtitle="' + esc(t.id)+ '" rows="1" aria-label="' + esc(tw("nv.f.what"))+ '">' + esc(t.title)+ "</textarea></div>" + tagRow(t,t.id);
-if(t.from_javis)h +='<div class="nv-from">' + avatar(CORE,16)+ esc(tw("nv.from_javis_long"))+ "</div>";
+if(t.from_rei)h +='<div class="nv-from">' + avatar(CORE,16)+ esc(tw("nv.from_rei_long"))+ "</div>";
 h +='<div class="nv-sec2">'
 + '<button type="button" class="nv-kv nv-kvb" data-act="pick-date" data-id="' + esc(it.id)+ '"><span>' + ic("clock")+ esc(tw("nv.k.when"))+ "</span><span>" + esc(whenIso(occ&&rep?occ:t.date,t.time))+ "</span></button>"
 + '<button type="button" class="nv-kv nv-kvb" data-act="pick-rep" data-id="' + esc(it.id)+ '"><span>' + ic("repeat")+ esc(tw("nv.k.repeat"))+ "</span><span>" + esc(rep?repHuman(t.repeat):tw("nv.f.rep_none"))+ "</span></button>"
 +(rep&&t.kind !=="appt"?'<div class="nv-kv"><span>' + ic("flame","c-habit")+ esc(tw("nv.h.is_habit"))+ '</span><button type="button" class="nv-sw" role="switch" aria-checked="' + habitOn(t)+ '" aria-label="' + esc(tw("nv.h.is_habit"))+ '" data-act="htog" data-id="m:' + esc(t.id)+ '"><span></span></button></div>':"")+ "</div>";
 var acts=(done?"":'<button type="button" class="nv-btn pri" data-act="check" data-id="' + esc(it.id)+ '">' + ic("check")+ esc(tw("nv.a.done"))+ "</button>")
-+ '<button type="button" class="nv-btn" data-act="tojavis" data-id="' + esc(it.id)+ '">' + avatar(CORE,16)+ esc(tw("nv.a.tojavis"))+ "</button>";
++ '<button type="button" class="nv-btn" data-act="torei" data-id="' + esc(it.id)+ '">' + avatar(CORE,16)+ esc(tw("nv.a.torei"))+ "</button>";
 h +=subsHtml(t);
 h +='<div class="nv-sec2"><div class="nv-acts">' + acts + "</div></div>";
 h +='<div class="nv-sec2"><textarea class="nv-ta" data-mnotes="' + esc(t.id)+ '" placeholder="' + esc(tw("nv.notes_ph"))+ '" aria-label="' + esc(tw("nv.notes_ph"))+ '">' + esc(t.notes||"")+ "</textarea>" + noteLinks(t)+ "</div>";
@@ -1342,7 +1342,7 @@ if(src==="gcal")return it.raw&&it.raw.link?[["gopen","external-link","nv.g.open"
 if(src==="mine"){
 if(it.id.indexOf("mo:")===0||it.id.indexOf("md:")===0)return[["open","pencil","nv.a.edit"]];
 out.push(["edit","pencil","nv.a.edit"]);
-if(!it.appt)out.push(["tojavis","bot","nv.a.tojavis"]);
+if(!it.appt)out.push(["torei","bot","nv.a.torei"]);
 if((S.brains||[]).length > 1){out.push(["move","arrow-right-left","nv.a.move"]);out.push(["copy","copy","nv.a.copy"]);}
 out.push(["del","trash-2","nv.a.del"]);
 return out;
@@ -1358,7 +1358,7 @@ return out;
 }
 function menuButtons(it){
 
-return menuDefs(it).filter(function(m){return !(it.src==="mine"&&m[0]==="tojavis");}).map(function(m){return '<button type="button" class="nv-btn sm' +(m[0]==="del"?" ghost danger":"")+ '" data-act="m-' + m[0]+ '" data-id="' + esc(it.id)+ '">' + ic(m[1])+ esc(tw(m[2]))+ "</button>";}).join("");
+return menuDefs(it).filter(function(m){return !(it.src==="mine"&&m[0]==="torei");}).map(function(m){return '<button type="button" class="nv-btn sm' +(m[0]==="del"?" ghost danger":"")+ '" data-act="m-' + m[0]+ '" data-id="' + esc(it.id)+ '">' + ic(m[1])+ esc(tw(m[2]))+ "</button>";}).join("");
 }
 
 
@@ -1466,7 +1466,7 @@ return h + '<div class="nv-acts two"><button type="button" class="nv-btn ghost" 
 }
 
 function repPickerHtml(sh){
-var r=sh.r,units=sh.javis?["min","hour","day","week","month","year"]:["day","week","month","year"];
+var r=sh.r,units=sh.rei?["min","hour","day","week","month","year"]:["day","week","month","year"];
 var h='<div class="nv-rp"><span>' + esc(tw("nv.rp.every"))+ '</span><input type="number" class="nv-inp nv-rpn" min="1" max="365" value="' +(r.n||1)+ '" data-rp="n" aria-label="' + esc(tw("nv.rp.n"))+ '"><select class="nv-inp" data-rp="unit" aria-label="' + esc(tw("nv.rp.unit"))+ '">'
 + units.map(function(u){return '<option value="' + u + '"' +(r.unit===u?" selected":"")+ ">" + esc(tw(RP_KEYS[u]))+ "</option>";}).join("")+ "</select></div>";
 if(r.unit==="week"){
@@ -1553,7 +1553,7 @@ var inChain=function(d){var st=k.days[d];if(st==="f"||st==="i")return true;if(st
 var cells="",nDone=0,nIce=0,anyJ=false;
 for(var i=0;i < lead;i++)cells +='<span class="sd e"></span>';
 for(var n=1;n <=nDays;n++){
-var d=first.slice(0,8)+ pad2(n),st=k.days[d],wd=(lead + n - 1)%7,jv=k.by[d]&&k.by[d].by==="javis";
+var d=first.slice(0,8)+ pad2(n),st=k.days[d],wd=(lead + n - 1)%7,jv=k.by[d]&&k.by[d].by==="rei";
 if(st==="f"){nDone++;if(jv)anyJ=true;}
 if(st==="i")nIce++;
 var cls="sd";
@@ -1587,7 +1587,7 @@ return '<div class="nv-stk' +(k.frozen?" frozen":"")+(k.doneToday||(k.rest&&!k.f
 + msg + '<div class="nv-stk-tiles"><div><b>' + nDone + "</b><span>" + esc(tw("nv.h.t_done"))+ "</span></div><div><b>" + nIce + "</b><span>" + esc(tw("nv.h.frozen"))+ "</span></div><div><b>" + k.best + "</b><span>" + esc(tw("nv.h.longest"))+ "</span></div></div>"
 + '<div class="nv-stk-mh"><b>' + esc(base.toLocaleDateString(LOC(),{month:"long",year:"numeric"}))+ '</b><span><button type="button" class="nv-x" data-act="hmon" data-v="-1" aria-label="' + esc(tw("nv.dp.prev"))+ '"' +(canPrev?"":" disabled")+ ">" + ic("chevron-left")+ '</button><button type="button" class="nv-x" data-act="hmon" data-v="1" aria-label="' + esc(tw("nv.dp.next"))+ '"' +(canNext?"":" disabled")+ ">" + ic("chevron-right")+ "</button></span></div>"
 + '<div class="nv-stk-cal">' +[1,2,3,4,5,6,0].map(function(w){return '<span class="wh">' + esc(tw(WD_KEYS[w]))+ "</span>";}).join("")+ cells + "</div>"
-+(anyJ?'<div class="nv-stk-leg"><i class="jv"></i>' + esc(tw("nv.h.by_javis"))+ "</div>":"")
++(anyJ?'<div class="nv-stk-leg"><i class="jv"></i>' + esc(tw("nv.h.by_rei"))+ "</div>":"")
 + '<div class="nv-stk-rem">' + remind + "</div></div>";
 }
 
@@ -1611,7 +1611,7 @@ return(f.mode==="do"?'<div class="nv-fld"><span>' + esc(tw("nv.lp.mode"))+ "</sp
 
 function jobOpts(f){
 if(f.edit||f.date||f.rule||f.mode !=="do")return "";
-var J=window.JavisInfo,more=tw("info.more");
+var J=window.ReiInfo,more=tw("info.more");
 return '<div class="nv-fld nv-opts"><div class="nv-apr"><label class="nv-prep"><input type="checkbox" data-act="fset" data-k="appr" data-v="' +(f.appr?"":"1")+ '"' +(f.appr?" checked":"")+ "><span>" + esc(tw("kanban.need_approve"))+ "</span></label>"
 +(J?J.btn(more):"")+ "</div>" +(J?J.body(esc(tw("kanban.need_approve_info"))):"")+ "</div>";
 }
@@ -1650,7 +1650,7 @@ return head + '<label class="nv-fld"><span>' + esc(tw("nv.ap.what"))+ '</span><i
 }
 return head
 + '<label class="nv-fld"><span>' + esc(tw("nv.f.what"))+ '</span><textarea class="nv-ta" id="nvW" required placeholder="' + esc(me?tw("nv.f.what_ph_me"):tw("nv.f.what_ph"))+ '">' + esc(f.text||"")+ "</textarea></label>"
-+(f.edit?"":'<div class="nv-fld"><span>' + esc(tw("nv.f.who"))+ "</span>" + seg("who",[["me","nv.me",ic("circle-user")],["ai","nv.javis",jmini()]])+ "</div>")
++(f.edit?"":'<div class="nv-fld"><span>' + esc(tw("nv.f.who"))+ "</span>" + seg("who",[["me","nv.me",ic("circle-user")],["ai","nv.rei",jmini()]])+ "</div>")
 +(me||f.script?"":'<div class="nv-fld"><span>' + esc(tw("nv.k.how"))+ "</span>" + seg("mode",[["do","nv.mode.do"],["remind","nv.mode.remind"]])+ "</div>")
 + '<div class="nv-row2"><div class="nv-fld"><span>' + esc(tw("nv.k.when"))+ '</span><button type="button" class="nv-pick" data-act="pick-date" data-id="new">' + ic("clock")+ '<span class="nv-lbl">' + esc(f.date?whenIso(f.date,f.time):me?tw("nv.d.none"):tw("nv.f.asap"))+ "</span>" + ic("chevron-right")+ "</button></div>"
 + '<div class="nv-fld"><span>' + esc(tw("nv.k.repeat"))+ '</span><button type="button" class="nv-pick" data-act="pick-rep" data-id="new"' +(f.edit&&f.cronLocked?" disabled":"")+ ">" + ic("repeat")+ '<span class="nv-lbl">' + esc(repTxt)+ "</span>" + ic("chevron-right")+ "</button></div></div>"
@@ -1727,7 +1727,7 @@ await load();render();schedulePoll();
 }
 async function createReminder(txt,mode,date,time,rule,opts){
 var body=Object.assign({brain:brain(),text:txt,label:txt.slice(0,80),mode:mode==="remind"?"notify":"task",muc_quyen:"full",created_by:"dashboard"},
-opts||{},javisSchedule(rule,date||today(),time||"08:00"));
+opts||{},reiSchedule(rule,date||today(),time||"08:00"));
 var r=await postJSON("/reminders",body);
 if(r&&r.ok===false&&r.can_force){
 if(!window.confirm(r.error + "\n\n" + tw("nv.f.force")))return null;
@@ -1739,9 +1739,9 @@ return r;
 
 
 function pickTarget(id){
-if(id==="new")return{date:S.form.date,time:S.form.time,rule:S.form.rule,javis:S.form.who !=="me"};
+if(id==="new")return{date:S.form.date,time:S.form.time,rule:S.form.rule,rei:S.form.who !=="me"};
 var it=find(id),t=it&&it.raw;
-return{date:(it.occ&&t.repeat?it.occ:t.date)||null,time:t.time||"",rule:t.repeat||null,javis:false,task:t};
+return{date:(it.occ&&t.repeat?it.occ:t.date)||null,time:t.time||"",rule:t.repeat||null,rei:false,task:t};
 }
 async function applyPick(id,patch){
 if(id==="new"){Object.assign(S.form,patch);S.sheet=null;renderLayer();return;}
@@ -1864,8 +1864,8 @@ if(it.src==="reminder")return act(postForm("/reminders/move",{id:it.ref,from_bra
 if(it.src==="loop")return act(postForm("/loops/move",{slug:it.ref,from_brain:b,to_brain:to}),tw("nv.ok.moved"));
 return;
 }
-case "tojavis":case "m-tojavis":return giveToJavis(it);
-case "m-tome":return takeFromJavis(it);
+case "torei":case "m-torei":return giveToRei(it);
+case "m-tome":return takeFromRei(it);
 case "grant":
 if(!window.confirm(tw("kanban.confirm_grant")))return;
 return act(postForm("/kanban/task/grant",{brain:b,id:it.ref}),tw("nv.ok.granted"));
@@ -1874,7 +1874,7 @@ case "accfix":return act(postForm("/kanban/task/acceptance",{brain:b,id:it.ref,d
 case "accok":return act(postForm("/kanban/task/acceptance",{brain:b,id:it.ref,decision:"accept"}),tw("nv.ok.accok"));
 case "resolve":return act(postJSON("/incidents/resolve",{id:id}),tw("nv.ok.resolved"));
 case "here":return act(postForm("/schedules/this-machine",{runs:el.dataset.v}),el.dataset.v==="1"?tw("nv.here.start_ok"):tw("nv.here.stop_ok"));
-case "gochan":if(window.JavisNav&&window.JavisNav.go)window.JavisNav.go("channels");return;
+case "gochan":if(window.ReiNav&&window.ReiNav.go)window.ReiNav.go("channels");return;
 case "orch":return act(postForm("/kanban/orchestration",{brain:b,mode:el.dataset.v}),el.dataset.v==="off"?tw("nv.orch.off_ok"):tw("nv.orch.on_ok"));
 case "overall":{
 var L=S.me.items.filter(function(i){return i.over&&i.id.indexOf("m:")===0;});
@@ -2013,7 +2013,7 @@ S.sheet={kind:"date",id:id,d:{date:tg.date,time:tg.time,vm:base.slice(0,7)}};ret
 }
 case "pick-rep":{
 var tg2=pickTarget(id),wd=new Date((tg2.date||today())+ "T12:00:00").getDay();
-S.sheet={kind:"rep",id:id,javis:tg2.javis,r:tg2.rule?JSON.parse(JSON.stringify(tg2.rule)):{unit:"day",n:1,days:[wd]}};return renderLayer();
+S.sheet={kind:"rep",id:id,rei:tg2.rei,r:tg2.rule?JSON.parse(JSON.stringify(tg2.rule)):{unit:"day",n:1,days:[wd]}};return renderLayer();
 }
 case "dp-set":S.sheet.d.date=el.dataset.v||null;if(!S.sheet.d.date)S.sheet.d.time="";if(S.sheet.d.date)S.sheet.d.vm=S.sheet.d.date.slice(0,7);return renderLayer();
 case "dp-mon":{var x=new Date(S.sheet.d.vm + "-15T12:00:00");x.setMonth(x.getMonth()+ Number(el.dataset.v));S.sheet.d.vm=isoOf(x).slice(0,7);return renderLayer();}
@@ -2031,23 +2031,23 @@ if(r.src==="loop")return postForm("/loops/toggle",{brain:b,slug:r.ref});
 return postJSON("/watch/action",{id:r.ref,action:on?"resume":"pause",brain:b});
 }
 
-async function giveToJavis(it){
+async function giveToRei(it){
 var t=it.raw;S.sheet=null;S.sel=null;
 var r=t.date||t.repeat?await createReminder(t.title +(t.notes?"\n" + t.notes:""),"do",t.date,t.time,t.repeat)
 :await postForm("/kanban/task",{brain:brain(),title:t.title.slice(0,120),intent:t.title +(t.notes?"\n" + t.notes:""),priority:2});
 if(!r||r.ok===false){if(r)toast(r.error||tw("nv.err.generic"));return;}
 var del=await mine({__url:"/my-tasks/delete",id:t.id,handoff:true});
 await load();render();
-toast(tw("nv.ok.tojavis"),function(){
+toast(tw("nv.ok.torei"),function(){
 var cancel=t.date||t.repeat?postForm("/reminders/delete",{brain:brain(),id:r.id}):postForm("/kanban/task/delete",{brain:brain(),id:r.id});
 Promise.all([cancel,mine({__url:"/my-tasks/restore",task:del.task})]).then(load).then(render);
 });
 }
 
-async function takeFromJavis(it){
+async function takeFromRei(it){
 S.sheet=null;S.sel=null;
 var raw=it.raw||{},ts=it.src==="reminder"?stamp(raw.due_at):{date:it.date,time:it.time};
-var r=await mine({__url:"/my-tasks",title:it.desc&&it.desc.length < 300?it.desc:it.title,date:ts.date||null,time:ts.time||"",from_javis:true});
+var r=await mine({__url:"/my-tasks",title:it.desc&&it.desc.length < 300?it.desc:it.title,date:ts.date||null,time:ts.time||"",from_rei:true});
 if(!r||r.ok===false){toast((r&&r.error)||tw("nv.err.generic"));return;}
 var b=brain();
 later(it.id,tw("nv.ok.tome"),function(){
@@ -2268,7 +2268,7 @@ return r;
 }
 
 
-function sfx(kind){try{if(window.JavisSound)window.JavisSound.play(kind);}catch(e){}}
+function sfx(kind){try{if(window.ReiSound)window.ReiSound.play(kind);}catch(e){}}
 
 function calm(){return window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;}
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
@@ -2376,9 +2376,9 @@ if(act_==="morewho"||act_==="moreproj"){var k=act_==="morewho"?"moreWho":"morePr
 if(act_==="fset"){keepFormText();S.form[a.dataset.k]=a.dataset.v;
 if(a.dataset.k==="kind"&&a.dataset.v==="appt"){S.form.who="me";if(!S.form.date)S.form.date=today();if(!S.form.time)S.form.time=fromMin(Math.ceil((toMin(hmOf(new Date()))+ 30) / 30)*30);}if(a.dataset.k==="who"&&a.dataset.v==="me"&&S.form.rule&&(S.form.rule.unit==="min"||S.form.rule.unit==="hour"))S.form.rule=null;renderLayer();return;}
 if(act_==="new"){openForm(null);return;}
-if(act_==="st-range"){if(window.JavisTaskStats)window.JavisTaskStats.openRange(a,statsCtx());return;}
-if(act_==="st-mins"){if(window.JavisTaskStats)window.JavisTaskStats.toggleMinutes(statsCtx());return;}
-if(act_==="st-give"){var gi=find(id);if(gi){giveToJavis(gi).then(function(){if(window.JavisTaskStats)window.JavisTaskStats.refresh();render();});}return;}
+if(act_==="st-range"){if(window.ReiTaskStats)window.ReiTaskStats.openRange(a,statsCtx());return;}
+if(act_==="st-mins"){if(window.ReiTaskStats)window.ReiTaskStats.toggleMinutes(statsCtx());return;}
+if(act_==="st-give"){var gi=find(id);if(gi){giveToRei(gi).then(function(){if(window.ReiTaskStats)window.ReiTaskStats.refresh();render();});}return;}
 if(act_==="pick-date"||act_==="pick-rep"){if(id==="new")keepFormText();}
 doAct(act_,id,a);
 return;
@@ -2427,7 +2427,7 @@ var qv=f.dataset.puq,qd=qv==="nodate"?null:qv==="week"?addDays(today(),1):today(
 await act(mine({__url:"/my-tasks",title:qt,date:qd,tags:qv.indexOf("proj:")===0?[qv.slice(5)]:[]}),tw("nv.f.added"));
 buzz(10);popStar(tw("nv.pu.sp_first"),"excited");return;
 }
-if(f.dataset.stmins&&window.JavisTaskStats)return window.JavisTaskStats.saveMinutes(f,statsCtx());
+if(f.dataset.stmins&&window.ReiTaskStats)return window.ReiTaskStats.saveMinutes(f,statsCtx());
 if(f.dataset.pform){
 var name=S.root.querySelector("#nvPName").value.trim();if(!name)return;
 var sh=S.sheet;S.sheet=null;
@@ -2558,5 +2558,5 @@ openDetail(id);
 return true;
 }
 
-window.JavisTasks={mount:mount,unmount:unmount,show:show,ready:function(){return !!(S&&S.ai);},morning:function(force){return morning(force);},_model:model_};
+window.ReiTasks={mount:mount,unmount:unmount,show:show,ready:function(){return !!(S&&S.ai);},morning:function(force){return morning(force);},_model:model_};
 })();

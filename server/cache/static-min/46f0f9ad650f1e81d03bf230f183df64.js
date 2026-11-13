@@ -52,5 +52,5 @@ return{hold:hold,release:release,active:function(){return !!lock;},supported:sup
 
 var api={create:create};
 if(typeof module==="object"&&module.exports)module.exports=api;
-else root.JavisScreenAwake=create();
+else root.ReiScreenAwake=create();
 })(typeof window !=="undefined"?window:globalThis);

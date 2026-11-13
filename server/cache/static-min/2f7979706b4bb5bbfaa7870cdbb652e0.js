@@ -83,7 +83,7 @@ return !!quietSince&&now - quietSince >=QUIET_MS;
 
 
 function wordsReady(w){
-try{return !(w&&w.JavisI18n&&typeof w.JavisI18n.ready==="function")||!!w.JavisI18n.ready();}
+try{return !(w&&w.ReiI18n&&typeof w.ReiI18n.ready==="function")||!!w.ReiI18n.ready();}
 catch(e){return true;}
 }
 
@@ -119,12 +119,12 @@ check();
 timer=setInterval(check,CHECK_MS);
 };
 api.hide=hide;
-window.JavisBoot=api;
+window.ReiBoot=api;
 
 if(!done){
 setTimeout(hide,MAX_MS);
 try{
-var fresh=JSON.parse((document.getElementById("javis-fresh")||{}).textContent||"{}");
+var fresh=JSON.parse((document.getElementById("rei-fresh")||{}).textContent||"{}");
 if(justStarted(fresh)){
 var sub=document.getElementById("bootSub");
 if(sub)sub.hidden=false;

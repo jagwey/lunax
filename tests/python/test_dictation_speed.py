@@ -5,7 +5,7 @@
 Owner, 2026-11-13: "phần đang viết lại câu cho đúng nó rất chậm" and "phần chép lời real time thì nó lại thường bị
 sai". No network: the models are fakes. Pins:
   - the word rules give the same answer as before, much faster (similar_from never changes a result);
-  - an everyday group of words is not turned into a name ("đã viết" is not "Javis", "cần và" is not "Canva");
+  - an everyday group of words is not turned into a name ("đã viết" is not "Rei", "cần và" is not "Canva");
   - the names of the MCP connections reach the model's prompt but never the fuzzy rules;
   - the quick API key is asked with thinking turned down and room for the whole sentence, per vendor;
   - an answer cut at the token limit is refused, not taken as the sentence;
@@ -20,7 +20,7 @@ import random
 import tempfile
 import time
 
-os.environ.setdefault("JAVIS_STATE_DIR", tempfile.mkdtemp(prefix="javis-dictation-speed-"))
+os.environ.setdefault("REI_STATE_DIR", tempfile.mkdtemp(prefix="rei-dictation-speed-"))
 
 import main  # noqa: E402
 import nghe_sua  # noqa: E402
@@ -78,9 +78,9 @@ KEEP = [
 ]
 for t in KEEP:
     check(f"everyday words stay: {t!r}", nghe_sua.sua(t, TV) == t)
-check("a misheard name is still fixed: David ơi", nghe_sua.sua("David ơi, mở lịch", TV) == "Javis ơi, mở lịch")
-check("a name split in two is still fixed: Gia vít ơi", nghe_sua.sua("Gia vít ơi, tóm tắt email", TV).startswith("Javis ơi"))
-check("an everyday group spelled like the term is still the term", nghe_sua.sua("mở Javis OS giúp anh", TV) == "mở Javis OS giúp anh")
+check("a misheard name is still fixed: David ơi", nghe_sua.sua("David ơi, mở lịch", TV) == "Rei ơi, mở lịch")
+check("a name split in two is still fixed: Gia vít ơi", nghe_sua.sua("Gia vít ơi, tóm tắt email", TV).startswith("Rei ơi"))
+check("an everyday group spelled like the term is still the term", nghe_sua.sua("mở Rei giúp anh", TV) == "mở Rei giúp anh")
 
 # ---- the MCP names go to the prompt, not to the rules ----
 real_labels = voice_ear._mcp_labels

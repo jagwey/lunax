@@ -91,5 +91,5 @@ if(!navigator.clipboard||!window.isSecureContext)return Promise.resolve(lui());
 return quaApi(s).then(function(){nhay(btn,true);return true;}).catch(lui);
 }
 
-window.JavisCopy=chep;
+window.ReiCopy=chep;
 })();

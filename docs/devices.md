@@ -36,7 +36,7 @@ Sketches are not compiled in CI.
 
 ## Network
 
-`REI.bat` sets `JAVIS_HOST=0.0.0.0` so phones on the same LAN can open the dashboard, and `REI_REQUIRE_TOKEN=1`. Requests whose peer address is a public IP are refused. Loopback and private ranges are allowed.
+`REI.bat` sets `REI_HOST=0.0.0.0` so phones on the same LAN can open the dashboard, and `REI_REQUIRE_TOKEN=1`. Requests whose peer address is a public IP are refused. Loopback and private ranges are allowed.
 
 To open Rei to the internet (not the default):
 

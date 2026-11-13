@@ -47,7 +47,7 @@ return out;
 var api={moveItem:moveItem,orderFromOptions:orderFromOptions};
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 if(!root||typeof document==="undefined")return;
-root.JavisBrainPicker=api;
+root.ReiBrainPicker=api;
 
 var sel=document.getElementById("graphSource");
 if(!sel)return;
@@ -152,7 +152,7 @@ try{
 new MutationObserver(function(){drawButton();if(open)drawList();})
 .observe(sel,{childList:true,subtree:true,characterData:true,attributes:true});
 }catch(e){}
-root.addEventListener("javis:i18n",drawButton);
+root.addEventListener("rei:i18n",drawButton);
 
 
 var open=false,reorder=false,query="",work=null,saving=false;
@@ -338,7 +338,7 @@ btnPair("cancel","create",t("bpick.create",null,"Create"),"primary",!!edit.busy|
 function importHtml(){
 var f=imp.file;
 return '<div class="bp-import">' +
-'<p class="bp-form-msg">' + esc(t("bpick.import_lead",null,"Choose a .zip exported by Javis, on this machine or another. Javis makes a NEW brain from it and never touches the brains you have."))+ "</p>" +
+'<p class="bp-form-msg">' + esc(t("bpick.import_lead",null,"Choose a .zip exported by Rei, on this machine or another. Rei makes a NEW brain from it and never touches the brains you have."))+ "</p>" +
 '<label class="bp-drop">' + icon("upload-cloud")+
 '<span>' + esc(t("bpick.import_drop",null,"Drop the file here or tap to choose"))+ "</span>" +
 (f?'<span class="bp-file">' + esc(f.name)+ " · " + esc(sizeText(f.size))+ "</span>":"")+
@@ -512,24 +512,24 @@ return;
 if(act==="import-cancel"){if(!imp.busy){view="list";drawList();}return;}
 if(act==="import-go"){uploadBrain();return;}
 if(!edit)return;
-if(act==="create")run(root.JavisBrains&&root.JavisBrains.create(edit.text),function(r){
+if(act==="create")run(root.ReiBrains&&root.ReiBrains.create(edit.text),function(r){
 return t("bpick.created",{name:r.name||edit.text.trim()},"Created {name}.");
 });
-if(act==="save")run(root.JavisBrains&&root.JavisBrains.rename(edit.value,edit.text),function(r){
+if(act==="save")run(root.ReiBrains&&root.ReiBrains.rename(edit.value,edit.text),function(r){
 return t("bpick.renamed",{name:r.label||edit.text.trim()},"Renamed to {name}.");
 });
 if(act==="make-default"){
 var e1=entryOf(edit.value),newName=e1?e1.label:"";
-run(root.JavisBrains&&root.JavisBrains.setDefault&&root.JavisBrains.setDefault(edit.value),function(r){
+run(root.ReiBrains&&root.ReiBrains.setDefault&&root.ReiBrains.setDefault(edit.value),function(r){
 return t("bpick.default_done",{name:r.label||newName},"{name} is now the default brain.");
 });
 }
 if(act==="really"){
 var e0=entryOf(edit.value),name=e0?e0.label:"";
-if(edit.kind==="forget")run(root.JavisBrains&&root.JavisBrains.forget(edit.value),function(){
+if(edit.kind==="forget")run(root.ReiBrains&&root.ReiBrains.forget(edit.value),function(){
 return t("bpick.forgot",{name:name},"Removed {name} from the list.");
 });
-else run(root.JavisBrains&&root.JavisBrains.remove(edit.value,edit.text),function(){
+else run(root.ReiBrains&&root.ReiBrains.remove(edit.value,edit.text),function(){
 return t("bpick.deleted",{name:name},"Deleted {name} (kept in the trash for 30 days).");
 });
 }
@@ -722,7 +722,7 @@ var text=t("bpick.imported",{name:d.label||d.name,n:d.files},"Uploaded {name} ({
 if(off.length)text +=" " + t("bpick.imported_off",{what:off.join(", ")},"{what} arrived switched off; turn them on where they live if you want them.");
 imp={file:null,name:"",busy:false,msg:"",err:false};
 view="list";
-Promise.resolve(root.JavisBrains&&root.JavisBrains.adopt?root.JavisBrains.adopt(d.path):null)
+Promise.resolve(root.ReiBrains&&root.ReiBrains.adopt?root.ReiBrains.adopt(d.path):null)
 .then(function(){if(open)say(text);});
 }
 }
@@ -746,7 +746,7 @@ fetch("/brains/order",{method:"POST",body:fd})
 saving=false;
 if(!res.ok)throw new Error((res.d&&res.d.error)||"");
 reorder=false;work=null;
-var reload=root.JavisBrains&&root.JavisBrains.reload;
+var reload=root.ReiBrains&&root.ReiBrains.reload;
 return Promise.resolve(reload?reload():null).then(function(){if(open)drawList();});
 })
 .catch(function(e){

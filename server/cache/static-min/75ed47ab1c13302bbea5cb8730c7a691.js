@@ -100,17 +100,17 @@ var box=el.closest?el.closest("[data-seen-team]"):null;
 var team=box&&box.getAttribute("data-seen-team");
 return team?{ctx:"team:" + team,mid:Number(mid),sid:""}:null;
 }
-if(el.classList&&el.classList.contains("msg-javis")){
+if(el.classList&&el.classList.contains("msg-rei")){
 var sid=el.getAttribute("data-sid");
 return sid?{ctx:"session:" + sid,mid:Number(mid),sid:sid}:null;
 }
 return null;
 }
 
-var SELECTOR=".tm-msg-agent[data-mid], .msg-javis[data-mid][data-sid]";
+var SELECTOR=".tm-msg-agent[data-mid], .msg-rei[data-mid][data-sid]";
 
 function start(){
-if(typeof window==="undefined"||typeof IntersectionObserver==="undefined"||window.__javisSeen)return null;
+if(typeof window==="undefined"||typeof IntersectionObserver==="undefined"||window.__reiSeen)return null;
 var tr=createTracker({
 visible:document.visibilityState==="visible",
 post:function(ctx,ids,sid){
@@ -151,14 +151,14 @@ scan(n);
 });
 mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-mid"]});
 scan(document.body);
-window.__javisSeen=tr;
+window.__reiSeen=tr;
 return tr;
 }
 
 var out={createTracker:createTracker,contextOf:contextOf,start:start,DWELL_MS:DWELL_MS,FLUSH_MS:FLUSH_MS,
 SELECTOR:SELECTOR};
 if(typeof window !=="undefined"){
-window.JavisSeen=out;
+window.ReiSeen=out;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);
 else start();
 }

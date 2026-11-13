@@ -2,18 +2,18 @@
 
     python tests/run.py github_token_isolation      (no network: local fake GitHub over HTTP; needs git)
 
-Javis's own authenticated git calls carry the token in git's environment. git passes that environment to every
+Rei's own authenticated git calls carry the token in git's environment. git passes that environment to every
 program it starts, and a chat's worktree shares the clone's `.git`, where the model (or an `npm install` it runs) can
 write hooks and config. Before this isolation a planted hook simply read the token (measured 12/11/2026 on
 `reference-transaction` during fetch, `post-checkout` during worktree add, `pre-push` during push), and a repo-level
 `insteadOf` sent the header to another server.
 
-Every case below drives a real authenticated call of Javis against a remote that refuses requests without the token:
+Every case below drives a real authenticated call of Rei against a remote that refuses requests without the token:
   1. Planted hooks (the three above, plus a husky-style `core.hooksPath`) never run in a call that holds the token,
-     and Javis's fetch, worktree add, checkout and push still work.
+     and Rei's fetch, worktree add, checkout and push still work.
   2. Programs named by repo-level config never run in it either: filter driver, fsmonitor, credential helper, askpass.
   3. Repo-level config that moves the connection is refused by name, and the other server receives nothing.
-  4. The header goes to the registered origin only, and only inside a repo Javis cloned.
+  4. The header goes to the registered origin only, and only inside a repo Rei cloned.
 """
 from _paths import ROOT, SERVER  # noqa: E402,F401
 import base64
@@ -24,7 +24,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-ghi-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-ghi-")
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
@@ -33,7 +33,7 @@ except Exception:
 from _fake_github import FakeGitHub, GOOD_TOKEN, git  # noqa: E402
 
 fake = FakeGitHub()
-os.environ["JAVIS_GITHUB_API"] = fake.url
+os.environ["REI_GITHUB_API"] = fake.url
 
 import github_repos as r  # noqa: E402
 import github_work as w  # noqa: E402
@@ -110,11 +110,11 @@ class Listener(threading.Thread):
         return got
 
 
-# A default install keeps its state inside the Javis checkout (STATE_DIR is `server/`), so every clone is made in a
+# A default install keeps its state inside the Rei checkout (STATE_DIR is `server/`), so every clone is made in a
 # folder that belongs to ANOTHER git repo, with an origin of its own. `git clone` reads none of that repo's config.
-STATE = os.environ["JAVIS_STATE_DIR"]
+STATE = os.environ["REI_STATE_DIR"]
 git(["init", "-q", STATE], STATE)
-git(["config", "remote.origin.url", "https://github.com/someone/javis-os.git"], STATE)
+git(["config", "remote.origin.url", "https://github.com/someone/rei-os.git"], STATE)
 
 BRAIN = tempfile.mkdtemp(prefix="brain-")
 r.connect(GOOD_TOKEN)
@@ -209,12 +209,12 @@ ran, saw = collect()
 check(f"a repo-level core.hooksPath changes nothing{': ' + err if err else ''}", not err and ran == [] and not saw)
 cfg("--unset", "core.hooksPath")
 
-# a file dropped into Javis's own empty hooks folder is cleared before the next call
+# a file dropped into Rei's own empty hooks folder is cleared before the next call
 plant(r.NO_HOOKS_DIR / "reference-transaction", "nohooks-dir")
 fake.push_to_default("acme/secret", "NEW3.md", "x\n")
 err = attempt(r.ensure_clone, BRAIN, BRAIN, "acme/secret")
 ran, saw = collect()
-check("Javis's hooks folder is emptied before every call", not err and ran == [] and not any(r.NO_HOOKS_DIR.iterdir()))
+check("Rei's hooks folder is emptied before every call", not err and ran == [] and not any(r.NO_HOOKS_DIR.iterdir()))
 
 # ============================================================
 # 2. Programs named by repo-level config
@@ -259,7 +259,7 @@ other = Listener()
 
 
 def refused(label, key, *set_args, unset=None):
-    """Plant one setting, expect Javis to refuse naming it and the other server to hear nothing, then remove it."""
+    """Plant one setting, expect Rei to refuse naming it and the other server to hear nothing, then remove it."""
     cfg(*set_args)
     err_fetch = attempt(r.git, ["fetch", "origin"], clone, auth=True)
     err_push = attempt(w.push, repos2[0], branch)
@@ -320,8 +320,8 @@ ran, saw = collect()
 check("the ext:: transport is refused", bool(err) and ran == [] and not saw)
 cfg("--unset", "protocol.ext.allow")
 
-# A submodule the chat initialised has a git config of its own that Javis never looks at, and git walks into
-# populated submodules while fetching. Javis's fetch stays out of it.
+# A submodule the chat initialised has a git config of its own that Rei never looks at, and git walks into
+# populated submodules while fetching. Rei's fetch stays out of it.
 fake.add_repo("acme/sub", files={"lib.py": "x = 1\n"})
 sub_url = fake.serve_private("acme/sub")
 as_model = ["-c", f"http.extraheader=AUTHORIZATION: basic {BASIC}"]      # test only: lets the plain calls below sign in
@@ -339,16 +339,16 @@ git(as_model + ["fetch", "-q", "origin"], wt3, check=False)
 check("a plain fetch walks into the chat's submodule", added.returncode == 0 and bool(sub_requests(asked)))
 asked = len(fake.git_requests)
 err = attempt(r.git, ["fetch", "origin"], wt3, auth=True)
-check(f"Javis's fetch does not{': ' + err if err else ''}", not err and not sub_requests(asked))
+check(f"Rei's fetch does not{': ' + err if err else ''}", not err and not sub_requests(asked))
 cfg("--unset", "fetch.recurseSubmodules")
 collect()
 
-# Outside a repo Javis cloned there is no registered origin, so there is no token.
+# Outside a repo Rei cloned there is no registered origin, so there is no token.
 stray = Path(tempfile.mkdtemp(prefix="stray-"))
 git(["init", "-q", str(stray)], BRAIN)
 asked = len(fake.git_requests)
 err = attempt(r.git, ["ls-remote", url], str(stray), auth=True)
-check("a folder Javis did not clone gets no token", bool(err) and len(fake.git_requests) == asked)
+check("a folder Rei did not clone gets no token", bool(err) and len(fake.git_requests) == asked)
 check("the origin comes from the registry, for the clone and for its worktrees",
       r.trusted_origin(clone) == url and r.trusted_origin(wt2) == url and r.trusted_origin(str(stray)) == "")
 
@@ -357,7 +357,7 @@ env = r.auth_env(clone, url)
 pairs = {env[f"GIT_CONFIG_KEY_{i}"]: env[f"GIT_CONFIG_VALUE_{i}"] for i in range(int(env["GIT_CONFIG_COUNT"]))}
 header_keys = [k for k, v in pairs.items() if BASIC in v]
 check("the token sits under exactly one key, scoped to the origin URL", header_keys == [f"http.{url}.extraheader"])
-check("hooks point at Javis's empty folder", pairs.get("core.hooksPath") == r.NO_HOOKS_DIR.as_posix()
+check("hooks point at Rei's empty folder", pairs.get("core.hooksPath") == r.NO_HOOKS_DIR.as_posix()
       and r.NO_HOOKS_DIR.is_dir() and not any(r.NO_HOOKS_DIR.iterdir()))
 check("only the origin's protocol is allowed", env.get("GIT_ALLOW_PROTOCOL") == "http")
 check("a call without auth carries no token at all", BASIC not in "\n".join(r.git_env().values()))

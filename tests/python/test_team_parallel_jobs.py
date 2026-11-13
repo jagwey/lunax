@@ -9,7 +9,7 @@ a job for Hoa to end.
 - Up to three jobs of one team run together, each with a different assistant in charge.
 - Two jobs of the same assistant keep their order. Two jobs the leader coordinates do too.
 - A job worded as an order ("sau khi ... xong") waits for everything before it, and nothing starts ahead of it.
-- JAVIS_TEAM_JOBS=1 gives one job at a time back. Other teams still get their place in the pool.
+- REI_TEAM_JOBS=1 gives one job at a time back. Other teams still get their place in the pool.
 """
 from _paths import ROOT, SERVER  # noqa: E402,F401
 import asyncio
@@ -18,8 +18,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-TEMP = Path(tempfile.mkdtemp(prefix="javis-team-parallel-jobs-"))
-os.environ.setdefault("JAVIS_STATE_DIR", str(TEMP / "state"))
+TEMP = Path(tempfile.mkdtemp(prefix="rei-team-parallel-jobs-"))
+os.environ.setdefault("REI_STATE_DIR", str(TEMP / "state"))
 (TEMP / "state").mkdir(exist_ok=True)
 
 import sessions  # noqa: E402
@@ -213,12 +213,12 @@ now = asyncio.run(led())
 check("two jobs the leader coordinates do not run together, a member's own job runs beside the first",
       sorted(now) == sorted([l1, m1]), now)
 
-# ───── JAVIS_TEAM_JOBS=1: one job at a time, as before ─────
-os.environ["JAVIS_TEAM_JOBS"] = "1"
+# ───── REI_TEAM_JOBS=1: one job at a time, as before ─────
+os.environ["REI_TEAM_JOBS"] = "1"
 try:
     r, tm, ts, fake, T, _ = world("mot-viec")
 finally:
-    os.environ.pop("JAVIS_TEAM_JOBS", None)
+    os.environ.pop("REI_TEAM_JOBS", None)
 o1, o2 = job(r, T, "Việc A", "ag_minh"), job(r, T, "Việc B", "ag_hoa")
 
 
@@ -228,7 +228,7 @@ async def one():
     await r.wait_jobs()
     return now
 
-check("JAVIS_TEAM_JOBS=1 gives one job at a time back", asyncio.run(one()) == [o1])
+check("REI_TEAM_JOBS=1 gives one job at a time back", asyncio.run(one()) == [o1])
 
 # ───── the pool is counted in teams: a busy team does not take the other team's place ─────
 r, tm, ts, fake, T, new_team = world("hai-team", max_parallel_teams=2)

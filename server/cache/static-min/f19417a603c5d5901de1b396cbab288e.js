@@ -48,7 +48,7 @@ if(btn)btn.addEventListener("click",function(){expand();});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);
 else bind();
 
-window.JavisChatStage={
+window.ReiChatStage={
 expand:expand,
 collapse:function(){},
 toggle:toggle,

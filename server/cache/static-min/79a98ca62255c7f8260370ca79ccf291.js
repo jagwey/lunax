@@ -49,9 +49,9 @@ return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
 });
 }
 var ic=function(n){return(typeof window !=="undefined"&&window.ic)?window.ic(n):"";};
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(tw("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(tw("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 function icon(name){
@@ -60,9 +60,9 @@ return typeof window !=="undefined"&&typeof window.ic==="function"?window.ic(nam
 
 var GUIDE={full:["31-messenger.md","31-messenger.md"],steps:["31-messenger-tung-buoc.md","31-messenger-step-by-step.md"]};
 function guideUrl(which){
-var vi=typeof window !=="undefined"&&window.JavisI18n&&window.JavisI18n.lang()==="vi";
+var vi=typeof window !=="undefined"&&window.ReiI18n&&window.ReiI18n.lang()==="vi";
 var g=GUIDE[which];
-return "https://github.com/blogminhquy/javis-os/blob/main/docs/" +(vi?g[0]:"en/" + g[1]);
+return "https://github.com/blogminhquy/rei-os/blob/main/docs/" +(vi?g[0]:"en/" + g[1]);
 }
 function guideLink(which,key){
 return '<a class="msc-guide" href="' + esc(guideUrl(which))+ '" target="_blank" rel="noopener">' + esc(tw(key))+ " ↗</a>";
@@ -323,7 +323,7 @@ return '<div class="lv-card msc-acc th-acc" data-id="' + esc(a.id)+ '">'
 }
 
 async function openThreadsForm(){
-var M=typeof window !=="undefined"&&window.JavisConnModal;
+var M=typeof window !=="undefined"&&window.ReiConnModal;
 if(!M)return;
 if(!thSetup)await load();
 var m=M.open(M.head(esc(tw("th.dialog_head")))+ '<div class="conn-form">' + thFormHtml(thSetup||{})+ "</div>",640);
@@ -422,7 +422,7 @@ return setup;
 
 
 function openPages(){
-var M=typeof window !=="undefined"&&window.JavisConnModal;
+var M=typeof window !=="undefined"&&window.ReiConnModal;
 var accounts=(setup&&setup.accounts)||[];
 var threads=(thSetup&&thSetup.accounts)||[];
 if(!M||(!accounts.length&&!threads.length))return;
@@ -534,7 +534,7 @@ load();
 
 
 async function openForm(preset){
-var M=typeof window !=="undefined"&&window.JavisConnModal;
+var M=typeof window !=="undefined"&&window.ReiConnModal;
 if(!M)return;
 if(!setup)await load();
 var m=M.open(M.head(esc(tw("msc.dialog_head")))+ '<div class="conn-form">' + formHtml(setup||{},preset)+ "</div>",640);
@@ -592,7 +592,7 @@ r=await res.json();
 if(!r||!r.ok){slot.innerHTML='<div class="lv-note">' + esc((r&&r.error)||tw("msc.err_net"))+ "</div>";return;}
 if(r.bot_tat)window.alert(tw("msc.removed_bot_off",{bot:r.bot_tat}));
 await load();
-var M=typeof window !=="undefined"&&window.JavisConnModal;
+var M=typeof window !=="undefined"&&window.ReiConnModal;
 if(M)M.close();
 if(((setup&&setup.accounts)||[]).length||((thSetup&&thSetup.accounts)||[]).length)openPages();
 }
@@ -629,6 +629,6 @@ if(host)load();
 var api_={mount:mount,openForm:openForm,catCard:catCard,groupHtml:groupHtml,checklistHtml:checklistHtml,
 summaryHtml:summaryHtml,accountHtml:accountHtml,formHtml:formHtml,addToConnCount:addToConnCount,
 openPages:openPages,pickHtml:pickHtml,appsHtml:appsHtml,thFormHtml:thFormHtml,thAccHtml:thAccHtml,openThreadsForm:openThreadsForm,resultsHtml:resultsHtml,commentSelect:commentSelect,guideUrl:guideUrl,igRowHtml:igRowHtml};
-if(typeof window !=="undefined")window.JavisMessenger=api_;
+if(typeof window !=="undefined")window.ReiMessenger=api_;
 if(typeof module !=="undefined"&&module.exports)module.exports=api_;
 })();

@@ -10,10 +10,10 @@
 
 
 
-const LOC=()=>(window.JavisI18n&&JavisI18n.locale())||"vi-VN";
+const LOC=()=>(window.ReiI18n&&ReiI18n.locale())||"vi-VN";
 
 
-const _taiLaiKhiSan=()=>(window.JavisReloadWhenReady?window.JavisReloadWhenReady():location.reload());
+const _taiLaiKhiSan=()=>(window.ReiReloadWhenReady?window.ReiReloadWhenReady():location.reload());
 
 
 const APP_VERSION="0.4.3";
@@ -61,7 +61,7 @@ usage:"chart-column",
 
 
 
-pet:"javis-pet",
+pet:"rei-pet",
 
 
 share:"share-2",
@@ -227,13 +227,13 @@ const esc=(s)=>(s||"").toString().replace(/&/g,"&amp;").replace(/</g,"&lt;").rep
 
 
 const _infoLabel=()=>(typeof window.t==="function"?window.t("info.more"):"i");
-function infoBtn(){const J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(_infoLabel()):"";}
+function infoBtn(){const J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(_infoLabel()):"";}
 function infoBody(html){
-const J=typeof window !=="undefined"&&window.JavisInfo;
+const J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 function infoPair(html){
-const J=typeof window !=="undefined"&&window.JavisInfo;
+const J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.pair(html,_infoLabel()):'<div class="info-body">' + html + "</div>";
 }
 
@@ -308,7 +308,7 @@ draw();
 }
 
 
-window.JavisPager=pager;
+window.ReiPager=pager;
 
 
 function recomputeGraph(){
@@ -316,14 +316,14 @@ function recomputeGraph(){
 
 
 const active=window.Alpine?Alpine.store("nav").active:"home";
-if(active==="home"){try{if(window.JavisCockpit)window.JavisCockpit.veManChinh();}catch(e){}}
-const g=window.__javisGraph;
+if(active==="home"){try{if(window.ReiCockpit)window.ReiCockpit.veManChinh();}catch(e){}}
+const g=window.__reiGraph;
 if(!g)return;
 const studioOpen=!!document.getElementById("studio")?.classList.contains("open");
 const shouldRun=!liteMode()&&active==="home"&&!studioOpen;
 if(shouldRun)g.wake();else g.pause();
 }
-window.JavisRecomputeGraph=recomputeGraph;
+window.ReiRecomputeGraph=recomputeGraph;
 
 
 
@@ -342,7 +342,7 @@ _leaveGuard=null;
 return true;
 }
 if(typeof window !=="undefined"){
-window.JavisLeaveGuard={
+window.ReiLeaveGuard={
 set(fn){_leaveGuard=typeof fn==="function"?fn:null;},
 clear(fn){if(!fn||_leaveGuard===fn)_leaveGuard=null;},
 ok:_leaveOk,
@@ -360,7 +360,7 @@ if(msg){e.preventDefault();e.returnValue=msg;}
 
 
 const TRANG_GOP={runtime:"usage",agents:"workspace",workflows:"workspace",kanban:"tasks",selfimprove:"tasks"};
-const TRANG_CUOI_KEY="javis_last_page";
+const TRANG_CUOI_KEY="rei_last_page";
 function khoiPhucTrang(){
 let id="home";
 try{
@@ -375,11 +375,11 @@ navigateTo(id,true);
 function navigateTo(id){
 
 if(id==="chatbots"){
-if(window.JavisConversations&&window.JavisConversations.chonTab)window.JavisConversations.chonTab("bot",true);
+if(window.ReiConversations&&window.ReiConversations.chonTab)window.ReiConversations.chonTab("bot",true);
 else _tabHoiThoaiCho="bot";
 id="conversations";
 }
-if(id==="selfimprove"){try{localStorage.setItem("javis.nv.view","rep");}catch(e){}}
+if(id==="selfimprove"){try{localStorage.setItem("rei.nv.view","rep");}catch(e){}}
 id=TRANG_GOP[id]||id;
 const store=Alpine.store("nav");
 const oldTab={pet:"pet",usage:"usage",logs:"updates"}[id];
@@ -388,7 +388,7 @@ if(tab&&!["general","voice","pet","usage","updates"].includes(tab))tab="general"
 if(oldTab)id="settings";
 if(store.active===id&&(!tab||store.settingsTab===tab))return;
 
-if(window.JavisLeaveGuard&&!window.JavisLeaveGuard.ok())return;
+if(window.ReiLeaveGuard&&!window.ReiLeaveGuard.ok())return;
 const swap=()=>{
 const leave=_pageLeave;_pageLeave=null;
 if(leave){try{leave();}catch(e){}}
@@ -433,7 +433,7 @@ const active=window.Alpine?Alpine.store("nav").active:"";
 if(active==="files")renderPage("files");
 else navigateTo("files");
 }
-if(typeof window !=="undefined")window.JavisOpenFiles=openFilesAt;
+if(typeof window !=="undefined")window.ReiOpenFiles=openFilesAt;
 
 
 
@@ -453,34 +453,34 @@ const duoi=base.indexOf(".")>=0?"." + base.split(".").pop().toLowerCase():"";
 if(!laThuMuc&&VT_TEXT_EXTS.includes(duoi)){
 
 
-if(!isNarrow()&&typeof window.JavisOpenNote==="function"){
-window.JavisOpenNote(clean);return;
+if(!isNarrow()&&typeof window.ReiOpenNote==="function"){
+window.ReiOpenNote(clean);return;
 }
-if(typeof window.JavisEditFile==="function"){window.JavisEditFile(clean);return;}
+if(typeof window.ReiEditFile==="function"){window.ReiEditFile(clean);return;}
 }
 
 
 
 
 
-if(!laThuMuc&&VT_IMG_EXTS.includes(duoi)&&window.JavisLightbox){
-window.JavisLightbox.open(_vtRaw(clean),base);return;
+if(!laThuMuc&&VT_IMG_EXTS.includes(duoi)&&window.ReiLightbox){
+window.ReiLightbox.open(_vtRaw(clean),base);return;
 }
 openFilesAt(fullPath);
 }
-if(typeof window !=="undefined")window.JavisOpenVaultPath=openVaultPath;
+if(typeof window !=="undefined")window.ReiOpenVaultPath=openVaultPath;
 
 
 
 function moCongSu(spec){
 const m= /^(agent|workflow):([^:]+)(?::(.+))?$/.exec(String(spec==null?"":spec).trim());
-if(!m||!window.JavisWorkspace)return false;
-window.JavisWorkspace.openCommand(m[1],m[2]).then((ok)=>{
-if(ok&&m[3]&&window.JavisSessions)window.JavisSessions.open(m[3]);
+if(!m||!window.ReiWorkspace)return false;
+window.ReiWorkspace.openCommand(m[1],m[2]).then((ok)=>{
+if(ok&&m[3]&&window.ReiSessions)window.ReiSessions.open(m[3]);
 });
 return true;
 }
-if(typeof window !=="undefined")window.JavisOpenCongSu=moCongSu;
+if(typeof window !=="undefined")window.ReiOpenCongSu=moCongSu;
 
 
 
@@ -491,20 +491,20 @@ if(typeof window !=="undefined")window.JavisOpenCongSu=moCongSu;
 function _goFileUri(p){
 const s=String(p==null?"":p);
 if(!/^file:/i.test(s))return p;
-if(typeof window.JavisFileRef==="function"){
-const r=window.JavisFileRef(s);
+if(typeof window.ReiFileRef==="function"){
+const r=window.ReiFileRef(s);
 if(r&&r.path)return r.path;
 }
 return s.replace(/^file:(?:\/\/[^/\\]*)?/i,"").replace(/^\/+/,"");
 }
-if(typeof window !=="undefined")window.JavisOpenNote=function(brainRel){
+if(typeof window !=="undefined")window.ReiOpenNote=function(brainRel){
 brainRel=_goFileUri(brainRel);
 if(!brainRel)return;
 
 
 
 if(isNarrow()){
-if(window.JavisToast)window.JavisToast(window.t("cs.note_mobile_off"));
+if(window.ReiToast)window.ReiToast(window.t("cs.note_mobile_off"));
 else alert(window.t("cs.note_mobile_off_alert"));
 return;
 }
@@ -522,7 +522,7 @@ try{_vtRevealInTree(ceilingRel);}catch(e){}
 
 
 
-if(typeof window !=="undefined")window.JavisOpenNoteAt=function(ceilRel,name){
+if(typeof window !=="undefined")window.ReiOpenNoteAt=function(ceilRel,name){
 if(!ceilRel)return false;
 
 
@@ -547,7 +547,7 @@ return true;
 };
 
 
-if(typeof window !=="undefined")window.JavisRevealInTree=(path)=> _vtRevealInTree(path);
+if(typeof window !=="undefined")window.ReiRevealInTree=(path)=> _vtRevealInTree(path);
 
 
 
@@ -563,12 +563,12 @@ tasks:["nhiemvu"],
 document.addEventListener("pointerover",(e)=>{
 const b=e.target&&e.target.closest?e.target.closest(".rail-item[data-page]"):null;
 const nhom=b&&NHOM_TRANG[b.dataset.page];
-if(nhom&&window.JavisNapCham&&!window.JavisNapCham.daXong(nhom))window.JavisNapCham.cho(nhom);
+if(nhom&&window.ReiNapCham&&!window.ReiNapCham.daXong(nhom))window.ReiNapCham.cho(nhom);
 },{passive:true});
 
 let _tabHoiThoaiCho="";
 
-const _goiNhom=(nhom,fn)=>(window.JavisNapCham?window.JavisNapCham.goi(nhom,fn):Promise.resolve(fn()));
+const _goiNhom=(nhom,fn)=>(window.ReiNapCham?window.ReiNapCham.goi(nhom,fn):Promise.resolve(fn()));
 
 
 
@@ -580,7 +580,7 @@ let _pageTouched=false,_redrawTimer=0;
 const cv=document.getElementById("cview");
 if(cv&&e.target&&cv.contains(e.target))_pageTouched=true;
 },true));
-window.addEventListener("javis:page-data",(e)=>{
+window.addEventListener("rei:page-data",(e)=>{
 const id=e&&e.detail&&e.detail.page;
 if(!id||!REDRAW_PAGES.has(id)||!window.Alpine||Alpine.store("nav").active !==id)return;
 clearTimeout(_redrawTimer);
@@ -599,7 +599,7 @@ async function renderPage(id){
 let el=body();
 if(!el)return;
 
-try{if(window.JavisFetchGop&&window.JavisFetchGop.pageStart)window.JavisFetchGop.pageStart(id);}catch(e){}
+try{if(window.ReiFetchGop&&window.ReiFetchGop.pageStart)window.ReiFetchGop.pageStart(id);}catch(e){}
 _pageTouched=false;
 
 parkQuickSet();
@@ -625,16 +625,16 @@ _renderGen++;
 
 
 const nhomCan=NHOM_TRANG[id];
-if(nhomCan&&window.JavisNapCham){
+if(nhomCan&&window.ReiNapCham){
 const gen=_renderGen;
 
 
 el.innerHTML=`<div class="pg-loading pg-page">${esc(window.t("common.loading"))}</div>`;
-await window.JavisNapCham.cho(nhomCan);
+await window.ReiNapCham.cho(nhomCan);
 if(gen !==_renderGen)return;
 el.innerHTML="";
 if(id==="conversations"&&_tabHoiThoaiCho){
-try{if(window.JavisConversations&&window.JavisConversations.chonTab)window.JavisConversations.chonTab(_tabHoiThoaiCho,true);}catch(e){}
+try{if(window.ReiConversations&&window.ReiConversations.chonTab)window.ReiConversations.chonTab(_tabHoiThoaiCho,true);}catch(e){}
 }
 _tabHoiThoaiCho="";
 }
@@ -650,7 +650,7 @@ if(id==="plugins")return renderPlugins(el);
 
 
 if(id==="packs"){
-if(window.JavisPacks)return window.JavisPacks.render(el);
+if(window.ReiPacks)return window.ReiPacks.render(el);
 el.innerHTML=placeholder("packs",window.t("cs.mod_not_ready",{ten:"packs.js"}));
 return;
 }
@@ -661,17 +661,17 @@ if(id==="coding")return renderCoding(el);
 if(CODE_PAGES.includes(id))return renderCode(el,id);
 if(id==="tasks"){
 
-if(!window.JavisTasks){
+if(!window.ReiTasks){
 el.innerHTML=placeholder("tasks",window.t("cs.mod_not_ready",{ten:"tasks.js"}));
 return;
 }
-_pageLeave=()=>{try{window.JavisTasks.unmount();}catch(e){}};
-return window.JavisTasks.mount(el);
+_pageLeave=()=>{try{window.ReiTasks.unmount();}catch(e){}};
+return window.ReiTasks.mount(el);
 }
 if(id==="webhooks")return renderWebhooks(el);
 if(id==="logins"){
 
-if(window.JavisLoginVault)return window.JavisLoginVault.mount(el);
+if(window.ReiLoginVault)return window.ReiLoginVault.mount(el);
 el.innerHTML=placeholder("logins",window.t("cs.mod_not_ready",{ten:"login-vault.js"}));
 return;
 }
@@ -680,7 +680,7 @@ if(id==="teams"){
 
 
 
-if(!window.JavisTeams){
+if(!window.ReiTeams){
 el.innerHTML=placeholder("teams",window.t("cs.mod_not_ready",{ten:"teams.js"}));
 return;
 }
@@ -689,9 +689,9 @@ document.body.classList.add("on-teams");
 _pageLeave=()=>{
 el.classList.remove("cview-flush");
 document.body.classList.remove("on-teams");
-try{if(window.JavisTeams.leave)window.JavisTeams.leave();}catch(e){}
+try{if(window.ReiTeams.leave)window.ReiTeams.leave();}catch(e){}
 };
-return window.JavisTeams.render(el);
+return window.ReiTeams.render(el);
 }
 if(id==="conversations")return renderConversations(el);
 if(id==="learn")return renderLearn(el);
@@ -732,7 +732,7 @@ const ds=(cucBo&&cucBo.length)?cucBo
 
 row.innerHTML=ds.map((x,i)=>
 `<button class="tab-kho${x.chon?" on":""}" data-tab-cb="${i}">${esc(x.nhan)}</button>`).join("")
-+ `<button class="tab-kho" data-mo-kho="${kind}">${ic("package")} Javis Store</button>`;
++ `<button class="tab-kho" data-mo-kho="${kind}">${ic("package")} Rei Store</button>`;
 row.querySelectorAll("[data-tab-cb]").forEach(b=> b.onclick=()=>{
 const f=ds[Number(b.dataset.tabCb)];
 if(f&&f.bam)f.bam();
@@ -742,8 +742,8 @@ const nut=row.querySelector("[data-mo-kho]");
 
 
 nut.onclick=()=> _goiNhom("packs",()=>{
-if(window.JavisPacks&&window.JavisPacks.moKho){
-window.JavisPacks.moKho(kind,id,VIEW_META[id]?VIEW_META[id].label:id);
+if(window.ReiPacks&&window.ReiPacks.moKho){
+window.ReiPacks.moKho(kind,id,VIEW_META[id]?VIEW_META[id].label:id);
 }else{const s=window.Alpine&&Alpine.store("nav");if(s&&s.go)s.go("packs");}
 });
 return row;
@@ -754,7 +754,7 @@ function renderStudioPage(el,id){
 el.innerHTML=`<div class="stab-panel" id="panel-${id}"></div>`;
 const tab=hangTabKho(id);
 if(tab)el.insertBefore(tab,el.firstChild);
-const fn=window.JavisStudio&&window.JavisStudio[id];
+const fn=window.ReiStudio&&window.ReiStudio[id];
 if(fn){try{fn();}catch(e){el.innerHTML=placeholder(id,window.t("cs.err_load")+ e.message);}}
 else el.innerHTML=placeholder(id,window.t("cs.mod_not_ready",{ten:"studio.js"}));
 }
@@ -772,11 +772,11 @@ const CODE_PAGES=["terminal"];
 
 
 function renderCode(el,id){
-const fn=window.JavisCode&&window.JavisCode.render;
+const fn=window.ReiCode&&window.ReiCode.render;
 if(!fn){el.innerHTML=placeholder(id,window.t("cs.mod_not_ready",{ten:"code-term.js"}));return;}
 _pageLeave=()=>{
 el.classList.remove("cview-flush");
-try{window.JavisCode.roi();}catch(e){}
+try{window.ReiCode.roi();}catch(e){}
 };
 try{fn(el,id);}catch(e){el.innerHTML=placeholder(id,window.t("cs.err_load")+ e.message);}
 }
@@ -784,14 +784,14 @@ try{fn(el,id);}catch(e){el.innerHTML=placeholder(id,window.t("cs.err_load")+ e.m
 
 
 function renderChatbots(el){
-const fn=window.JavisChatbots&&window.JavisChatbots.render;
+const fn=window.ReiChatbots&&window.ReiChatbots.render;
 if(fn){try{fn(el);}catch(e){el.innerHTML=placeholder("chatbots",window.t("cs.err_load")+ e.message);}}
 else el.innerHTML=placeholder("chatbots",window.t("cs.mod_not_ready",{ten:"chatbots.js"}));
 }
 
 
 function renderConversations(el){
-const fn=window.JavisConversations&&window.JavisConversations.render;
+const fn=window.ReiConversations&&window.ReiConversations.render;
 if(fn){try{fn(el);}catch(e){el.innerHTML=placeholder("conversations",window.t("cs.err_load")+ e.message);}}
 else el.innerHTML=placeholder("conversations",window.t("cs.mod_not_ready",{ten:"conversations.js"}));
 }
@@ -803,31 +803,31 @@ else el.innerHTML=placeholder("conversations",window.t("cs.mod_not_ready",{ten:"
 
 
 function renderCoding(el){
-if(!window.JavisCoding){el.innerHTML=placeholder("coding",window.t("cs.mod_not_ready",{ten:"coding.js"}));return;}
+if(!window.ReiCoding){el.innerHTML=placeholder("coding",window.t("cs.mod_not_ready",{ten:"coding.js"}));return;}
 _injectChatCss();
 if(_chatSlots.length)_returnChatNodes();
 document.body.classList.add("on-chat");
-window.JavisCoding.render(el,{borrow:_borrowChatNodes});
+window.ReiCoding.render(el,{borrow:_borrowChatNodes});
 
 
 _pageLeave=()=>{
-try{if(window.JavisCoding.roi)window.JavisCoding.roi();}catch(e){}
+try{if(window.ReiCoding.roi)window.ReiCoding.roi();}catch(e){}
 _returnChatNodes();
 };
 }
 
 
 function renderWorkspace(el){
-if(!window.JavisWorkspace){el.innerHTML=placeholder("workspace",window.t("cs.mod_not_ready",{ten:"workspace.js"}));return;}
+if(!window.ReiWorkspace){el.innerHTML=placeholder("workspace",window.t("cs.mod_not_ready",{ten:"workspace.js"}));return;}
 _injectChatCss();
 if(_chatSlots.length)_returnChatNodes();
 document.body.classList.add("on-chat");
-window.JavisWorkspace.render(el,{borrow:_borrowChatNodes});
+window.ReiWorkspace.render(el,{borrow:_borrowChatNodes});
 
 
 
 _pageLeave=()=>{
-try{if(window.JavisWorkspace.roi)window.JavisWorkspace.roi();}catch(e){}
+try{if(window.ReiWorkspace.roi)window.ReiWorkspace.roi();}catch(e){}
 _returnChatNodes();
 };
 }
@@ -881,8 +881,8 @@ async function renderUsage(el){
 
 
 
-if(!window.JavisUsage&&window.JavisNapCham)await window.JavisNapCham.cho("usage");
-if(window.JavisUsage&&window.JavisUsage.render){try{return window.JavisUsage.render(el);}catch(e){}}
+if(!window.ReiUsage&&window.ReiNapCham)await window.ReiNapCham.cho("usage");
+if(window.ReiUsage&&window.ReiUsage.render){try{return window.ReiUsage.render(el);}catch(e){}}
 _injectUsageCss();
 el.innerHTML=`<div class="uz-wrap"><div class="cview-placeholder" style="min-height:200px"><div class="ph-ico">${ic("loader",{cls:"ic-xl ic-spin"})}</div><div class="dim">${window.t("cs.uz_loading")}</div></div></div>`;
 let d;
@@ -1132,7 +1132,7 @@ _clReset();
 const myGen=_renderGen;
 el.innerHTML=`<div class="cl-wrap">
       <section class="upd-card" aria-label="${window.t("cs.upd_aria")}">
-        <div class="upd-title"><span class="upd-name">Javis OS</span><span class="gcard-tag" id="updVerTag">…</span></div>
+        <div class="upd-title"><span class="upd-name">Rei</span><span class="gcard-tag" id="updVerTag">…</span></div>
         <div class="gcard-meta" id="updVerMeta">${window.t("cs.upd_checking")}</div>
         <div class="upd-changes" id="updVerChangelog"></div>
         <div class="js-actions">
@@ -1142,13 +1142,13 @@ el.innerHTML=`<div class="cl-wrap">
         <div class="upd-progress" id="updVerProgress"></div>
         <div class="gcard-meta" id="updVerStatus"></div>
         <div class="upd-rollback" id="updVerRollback"></div>
-        ${window.JavisStar?window.JavisStar.theUngHo():""}
+        ${window.ReiStar?window.ReiStar.theUngHo():""}
       </section>
       <div id="clTimeline"><div class="cl-note">${window.t("cs.cl_loading")}</div></div>
     </div>`;
 
 const _snGo=el.querySelector(".sn-ho .sn-go");
-if(_snGo)_snGo.onclick=()=> window.JavisStar.open();
+if(_snGo)_snGo.onclick=()=> window.ReiStar.open();
 
 wireUpdateManager(el,napTimeline);
 await napTimeline();
@@ -1193,7 +1193,7 @@ function _updVimSaoKhongCoNut(maLyDo){
 if(maLyDo==="watchtower_off"){
 
 return window.t("cs.upd_wt_a")+ " <b>" + window.t("cs.upd_wt_b")+ "</b>" + infoBtn()+ infoBody(window.t("cs.upd_wt_c")
-+ "<br><code>curl -fsSLO https://raw.githubusercontent.com/blogminhquy/javis-os/main/docker-compose.yml</code>"
++ "<br><code>curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml</code>"
 + "<br><code>docker compose up -d --pull always</code><br>"
 + window.t("cs.upd_wt_d")
 + "<br><code>docker compose --profile update up -d</code><br>"
@@ -1295,7 +1295,7 @@ status.innerHTML=WARN_ICON + " " + esc(resp.error||window.t("cs.upd_failed"))+(r
 return;
 }
 status.innerHTML=ic("loader",{cls:"ic-spin"})+ " " + window.t("cs.upd_running_now");
-window.__javisUpdating=true;
+window.__reiUpdating=true;
 const t0=Date.now();
 let longNote=false;
 const poll=setInterval(async()=>{
@@ -1310,9 +1310,9 @@ const phase=state.state.phase,result=state.state.result;
 const stash=state.state.stashed?ic("package")+ " " + window.t("cs.upd_stashed"):"";
 progress(phase,stash);
 if(result==="success"){clearInterval(poll);status.innerHTML=OK_ICON + " " + window.t("cs.upd_done_reload");setTimeout(_taiLaiKhiSan,1500);return;}
-if(result==="rolled_back"){clearInterval(poll);window.__javisUpdating=false;status.innerHTML="↩ " + window.t("cs.upd_rb_a")+ " <b>" + window.t("cs.upd_rb_b")+ "</b>.";update.disabled=false;return;}
+if(result==="rolled_back"){clearInterval(poll);window.__reiUpdating=false;status.innerHTML="↩ " + window.t("cs.upd_rb_a")+ " <b>" + window.t("cs.upd_rb_b")+ "</b>.";update.disabled=false;return;}
 if(["pull_failed","rollback_failed","error"].includes(result)){
-clearInterval(poll);window.__javisUpdating=false;q("updVerProgress").style.display="none";
+clearInterval(poll);window.__reiUpdating=false;q("updVerProgress").style.display="none";
 status.innerHTML=WARN_ICON + " " + esc(state.state.error||window.t("cs.upd_err"))+ " " + window.t("cs.upd_see")+ " <code>update.log</code>.";update.disabled=false;return;
 }
 }
@@ -1324,12 +1324,12 @@ clearInterval(poll);status.innerHTML=OK_ICON + " " + window.t("cs.upd_done_reloa
 }
 }catch(e){}
 if(waited >=UPD_WAIT_MS){
-clearInterval(poll);window.__javisUpdating=false;
+clearInterval(poll);window.__reiUpdating=false;
 status.innerHTML=WARN_ICON + " " + window.t("cs.upd_timeout");
 if(rollback&&root.dataset.updateMode==="docker"){
 const prev=root.dataset.previousVersion||"";
 rollback.style.display="";
-rollback.innerHTML="<b>" + window.t("cs.upd_rb_docker")+ "</b><br><code>docker compose pull && docker compose up -d</code>" +(prev?`<br>${window.t("cs.upd_pin_a")} <code>ghcr.io/blogminhquy/javis-os:${esc(prev)}</code> ${window.t("cs.upd_pin_b")}`:"");
+rollback.innerHTML="<b>" + window.t("cs.upd_rb_docker")+ "</b><br><code>docker compose pull && docker compose up -d</code>" +(prev?`<br>${window.t("cs.upd_pin_a")} <code>ghcr.io/blogminhquy/rei-os:${esc(prev)}</code> ${window.t("cs.upd_pin_b")}`:"");
 }
 update.disabled=false;
 }
@@ -2287,8 +2287,8 @@ const zip=wrap.querySelector("#plZip");
 
 
 zip.onclick=()=>{
-if(!window.JavisPacks||!window.JavisPacks.caiPluginZip)return;
-window.JavisPacks.caiPluginZip({
+if(!window.ReiPacks||!window.ReiPacks.caiPluginZip)return;
+window.ReiPacks.caiPluginZip({
 brain:fbrain(),maxMb:(ui.data&&ui.data.zip_max_mb)||25,
 
 xong:(r)=>{
@@ -2314,7 +2314,7 @@ const first=!ui.data;
 ui.data=d;
 if(first||!document.getElementById("plCards"))buildShell(d);
 const gate=document.getElementById("plGate");
-if(gate)gate.innerHTML=(!d.user_gate)?`<div style="margin-bottom:14px;padding:11px 13px;border:1px solid rgba(224,160,74,.5);border-radius:10px;background:rgba(224,160,74,.08);color:var(--warn-ink);font-size:13px;line-height:1.55"><b>${WARN_ICON} ${esc(window.t("cs.pl_gate_head"))}</b>${infoBtn()}${infoBody(`${esc(window.t("cs.pl_gate_a"))} <code>JAVIS_ENABLE_USER_PLUGINS=false</code> ${esc(window.t("cs.pl_gate_b"))}`)}</div>`:"";
+if(gate)gate.innerHTML=(!d.user_gate)?`<div style="margin-bottom:14px;padding:11px 13px;border:1px solid rgba(224,160,74,.5);border-radius:10px;background:rgba(224,160,74,.08);color:var(--warn-ink);font-size:13px;line-height:1.55"><b>${WARN_ICON} ${esc(window.t("cs.pl_gate_head"))}</b>${infoBtn()}${infoBody(`${esc(window.t("cs.pl_gate_a"))} <code>REI_ENABLE_USER_PLUGINS=false</code> ${esc(window.t("cs.pl_gate_b"))}`)}</div>`:"";
 drawList();
 }
 load();
@@ -2325,11 +2325,11 @@ load();
 
 
 
-const WH_TAB_KEY="javis.webhooks.tab";
+const WH_TAB_KEY="rei.webhooks.tab";
 async function renderWebhooks(el){
 _injectExtraCss();
 const myGen=_renderGen;
-if(!window.JavisWebhooks){
+if(!window.ReiWebhooks){
 el.innerHTML=placeholder("webhooks",window.t("cs.mod_not_ready",{ten:"webhooks.js"}));
 return;
 }
@@ -2366,8 +2366,8 @@ brains=(d.brains||[]).map(b=>({name:b.label||b.name,path:b.path,is_default:b.is_
 }catch(e){}
 if(myGen !==_renderGen)return;
 
-_pageLeave=()=>{try{window.JavisWebhooks.unmount();}catch(e){}};
-window.JavisWebhooks.mount(el.querySelector("#whSection"),{brains:()=> brains,current:()=> fbrain()});
+_pageLeave=()=>{try{window.ReiWebhooks.unmount();}catch(e){}};
+window.ReiWebhooks.mount(el.querySelector("#whSection"),{brains:()=> brains,current:()=> fbrain()});
 }
 
 
@@ -2415,9 +2415,9 @@ el.innerHTML=`<div class="cview-section">
 
       <div class="si-log" id="lnBackupBox">
         <h3 style="font-size:15px;color:var(--text)">⇅ ${esc(window.t("cs.bk_head"))}${infoBtn()}</h3>
-        ${infoBody(`<p style="margin:0 0 8px">${esc(window.t("cs.bk_p_a"))} <b>${esc(window.t("cs.bk_p_b"))}</b> ${esc(window.t("cs.bk_p_c"))} <b>${esc(window.t("cs.bk_p_d"))}</b>${esc(window.t("cs.bk_p_e"))} <code>.conflict-*</code> ${esc(window.t("cs.bk_p_f"))} <a href="https://github.com/blogminhquy/javis-os/blob/main/docs/18-sao-luu-github.md" target="_blank" style="color:var(--link-ink)">docs/18-sao-luu-github.md</a>.</p>
+        ${infoBody(`<p style="margin:0 0 8px">${esc(window.t("cs.bk_p_a"))} <b>${esc(window.t("cs.bk_p_b"))}</b> ${esc(window.t("cs.bk_p_c"))} <b>${esc(window.t("cs.bk_p_d"))}</b>${esc(window.t("cs.bk_p_e"))} <code>.conflict-*</code> ${esc(window.t("cs.bk_p_f"))} <a href="https://github.com/blogminhquy/rei-os/blob/main/docs/18-sao-luu-github.md" target="_blank" style="color:var(--link-ink)">docs/18-sao-luu-github.md</a>.</p>
         <ol style="line-height:1.7;margin:0;padding-left:20px">
-          <li>${esc(window.t("cs.bk_li1_a"))} <b>Private</b> ${esc(window.t("cs.bk_li1_b"))} <code>javis-brain-backup</code>.</li>
+          <li>${esc(window.t("cs.bk_li1_a"))} <b>Private</b> ${esc(window.t("cs.bk_li1_b"))} <code>rei-brain-backup</code>.</li>
           <li>${esc(window.t("cs.bk_li2_a"))} <b>Fine-grained tokens</b> ${esc(window.t("cs.bk_li2_b"))} <b>Contents: Read and write</b> ${esc(window.t("cs.bk_li2_c"))} <code>github_pat_...</code>).</li>
           <li>${esc(window.t("cs.bk_li3_a"))} <b>${esc(window.t("cs.bk_test_short"))}</b>${esc(window.t("cs.bk_li3_b"))} <b>${esc(window.t("cs.bk_sync_now"))}</b>${esc(window.t("cs.bk_li3_c"))}</li>
         </ol>`)}
@@ -2665,7 +2665,7 @@ el.innerHTML=`
       <div class="cview-section">
         <h3>${esc(window.t("cs.ov_version"))}</h3>
         <div class="gcard" style="max-width:640px">
-          <div class="gcard-top"><span class="gcard-name">Javis OS</span><span class="gcard-tag" id="ovVerTag">…</span></div>
+          <div class="gcard-top"><span class="gcard-name">Rei</span><span class="gcard-tag" id="ovVerTag">…</span></div>
           <div class="gcard-meta" id="ovVerMeta">${esc(window.t("cs.ov_checking"))}</div>
           <div id="ovVerChangelog" style="display:none;margin:8px 0;padding:8px 10px;border-left:3px solid var(--accent,var(--accent));background:rgba(120,140,160,.08);border-radius:6px;font-size:13px;line-height:1.6"></div>
           <div class="js-actions">
@@ -2682,7 +2682,7 @@ el.innerHTML=`
         <div class="cgrid">
           <div class="gcard"><div class="gcard-top"><span class="gcard-name">Engine</span></div><div class="gcard-meta">${esc(eng)}</div></div>
           <div class="gcard"><div class="gcard-top"><span class="gcard-name">Model</span></div><div class="gcard-meta">${esc(curModel)}</div></div>
-          <div class="gcard"><div class="gcard-top"><span class="gcard-name">Workspace</span></div><div class="gcard-meta">${esc(s.workspace_name||"Javis OS")}</div></div>
+          <div class="gcard"><div class="gcard-top"><span class="gcard-name">Workspace</span></div><div class="gcard-meta">${esc(s.workspace_name||"Rei")}</div></div>
           <div class="gcard"><div class="gcard-top"><span class="gcard-name">Telegram</span></div><div class="gcard-meta">${tg.enabled?"● " + esc(window.t("settings.tag_on")):"○ " + esc(window.t("settings.tag_off"))}${tg.chat_id?" · " + esc(tg.chat_id):""}</div></div>
         </div>
       </div>
@@ -2824,7 +2824,7 @@ st.innerHTML=WARN_ICON + " " + esc(resp.error||window.t("cs.upd_failed"))+(resp.
 return;
 }
 st.innerHTML=ic("loader",{cls:"ic-spin"})+ " " + esc(window.t("cs.upd_running_now"));
-window.__javisUpdating=true;
+window.__reiUpdating=true;
 const t0=Date.now();
 let longNote=false;
 const poll=setInterval(async()=>{
@@ -2841,9 +2841,9 @@ const ph=s.state.phase,res=s.state.result;
 const stashNote=s.state.stashed?ic("package")+ " " + window.t("cs.ov_stashed"):"";
 renderProgress(ph,stashNote);
 if(res==="success"){clearInterval(poll);st.innerHTML=OK_ICON + " " + esc(window.t("cs.upd_done_reload"));setTimeout(_taiLaiKhiSan,1500);return;}
-if(res==="rolled_back"){clearInterval(poll);window.__javisUpdating=false;renderProgress("done",stashNote);st.innerHTML="↩ " + esc(window.t("cs.upd_rb_a"))+ " <b>" + esc(window.t("cs.upd_rb_b"))+ "</b>. " + esc(window.t("cs.upd_see"))+ " <code>update.log</code>.";verUpd.disabled=false;return;}
+if(res==="rolled_back"){clearInterval(poll);window.__reiUpdating=false;renderProgress("done",stashNote);st.innerHTML="↩ " + esc(window.t("cs.upd_rb_a"))+ " <b>" + esc(window.t("cs.upd_rb_b"))+ "</b>. " + esc(window.t("cs.upd_see"))+ " <code>update.log</code>.";verUpd.disabled=false;return;}
 if(res==="pull_failed"||res==="rollback_failed"||res==="error"){
-clearInterval(poll);window.__javisUpdating=false;
+clearInterval(poll);window.__reiUpdating=false;
 const pb=document.getElementById("ovVerProgress");if(pb)pb.style.display="none";
 st.innerHTML=WARN_ICON + " " + esc(s.state.error||window.t("cs.upd_err"))+ " " + esc(window.t("cs.upd_see"))+ " <code>update.log</code>.";
 verUpd.disabled=false;return;
@@ -2858,14 +2858,14 @@ clearInterval(poll);st.innerHTML=OK_ICON + " " + esc(window.t("cs.upd_done_reloa
 }
 }catch(e){}
 if(waited >=UPD_WAIT_MS){
-clearInterval(poll);window.__javisUpdating=false;
+clearInterval(poll);window.__reiUpdating=false;
 st.innerHTML=WARN_ICON + " " + esc(window.t("cs.upd_timeout"));
 if(rb&&window._ovVerMode==="docker"){
 const prev=window._ovVerPrev||"";
 rb.style.display="";
 rb.innerHTML="<b>" + esc(window.t("cs.ov_rb_head"))+ "</b><br>" + esc(window.t("cs.ov_rb_pin"))
 + "<br><code>docker compose pull && docker compose up -d</code>"
-+(prev?"<br>" + esc(window.t("cs.ov_rb_img"))+ " <code>ghcr.io/blogminhquy/javis-os:" + esc(prev)+ "</code> " + esc(window.t("cs.upd_pin_b")):"");
++(prev?"<br>" + esc(window.t("cs.ov_rb_img"))+ " <code>ghcr.io/blogminhquy/rei-os:" + esc(prev)+ "</code> " + esc(window.t("cs.upd_pin_b")):"");
 }
 verUpd.disabled=false;
 }
@@ -3002,7 +3002,7 @@ return "sudo mkdir -p /etc/systemd/system/ollama.service.d\n" +
 
 
 
-const OL_LENH_TIM_CONG="docker exec javis ip route | grep default";
+const OL_LENH_TIM_CONG="docker exec rei ip route | grep default";
 
 function olGb(n){return(Math.round((n||0)*10) / 10)+ " GB";}
 
@@ -3430,7 +3430,7 @@ const showOff=ui.set?ui.showOff:!connList.length;
 
 const KEYFIELD={"openrouter":"openrouter_key","anthropic-api":"anthropic_api_key","openai":"openai_api_key","gemini":"gemini_api_key","groq":"groq_api_key","deepseek":"deepseek_api_key","ollama":"ollama_key","openai-compat":"openai_compat_key","anthropic-compat":"anthropic_compat_key"};
 
-const effName=(v)=> t((window.JavisEffortSlider&&window.JavisEffortSlider.LABEL_KEY[v])||"eff.off");
+const effName=(v)=> t((window.ReiEffortSlider&&window.ReiEffortSlider.LABEL_KEY[v])||"eff.off");
 const FAST_BOLT='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>';
 const ORD_GRIP='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
 const ORD_SWAP='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg>';
@@ -3448,8 +3448,8 @@ const ordBadges=(p,ord)=> !ord?"":`<div class="ord-badges-m">${ord.idx===0
 ?`<span class="prov-badge ord-bgb">${ic("workflow")}${esc(t("models.badge_bg"))}</span>`:""}</div>`;
 
 
-const fastOk=(pid,model)=> !!(window.JavisModelBar&&window.JavisModelBar.fastNote
-&&window.JavisModelBar.fastNote(pid,model).supported);
+const fastOk=(pid,model)=> !!(window.ReiModelBar&&window.ReiModelBar.fastNote
+&&window.ReiModelBar.fastNote(pid,model).supported);
 const effChip=(pid,level)=>{
 const model=pid==="__bg"?bgCfg.model:prof(pid).model;
 const prov=pid==="__bg"?bgCfg.provider:pid;
@@ -3557,7 +3557,7 @@ return n > 1?`<div class="ord-pacct" data-p="${esc(p.id)}">
 
 
 const logoTile=(p,on)=>{
-const L=window.JavisProviderLogos,svg=L?L.svg(p.id):"";
+const L=window.ReiProviderLogos,svg=L?L.svg(p.id):"";
 return `<span class="prov-logo${svg?"":" ic-tile"}">${svg||ic("key-round")}<span class="prov-dot${limitedAt[p.id]?" rest":on?" on":""}"></span></span>`;
 };
 
@@ -3687,7 +3687,7 @@ if(p.id==="antigravity-cli"){
 
 
 const dn=p.dang_nhap||{};
-const off=!!p.javis_off;
+const off=!!p.rei_off;
 const st=on
 ?t("models.st_logged_in")+ esc(acctNameTag(p.id))+(p.auth_method?" · " + esc(p.auth_method):"")
 + " · " + p.models.length + " model"
@@ -3780,7 +3780,7 @@ if(p.id==="openai-compat"){
 
 
 return `${cardOpen(p,ord)}
-          ${provHead(p,on,"MCP Javis",(on?t("models.st_connected"):t("models.st_not_connected"))+ " · " + p.models.length + " model",true,ord)}
+          ${provHead(p,on,"MCP Rei",(on?t("models.st_connected"):t("models.st_not_connected"))+ " · " + p.models.length + " model",true,ord)}
           ${infoBody(esc(t("models.oc_note")))}
           <div class="prov-action" style="flex-wrap:wrap">
             <input class="js-input" id="ocLabel" spellcheck="false" style="flex:1 1 100%" placeholder="${esc(t("models.adv_label_ph"))}">
@@ -3798,7 +3798,7 @@ if(p.id==="anthropic-compat"){
 
 const typed=(m.anthropic_compat_models||[]).join(", ");
 return `${cardOpen(p,ord)}
-          ${provHead(p,on,"MCP Javis",(on?t("models.st_connected"):t("models.st_not_connected"))+ " · " + p.models.length + " model",true,ord)}
+          ${provHead(p,on,"MCP Rei",(on?t("models.st_connected"):t("models.st_not_connected"))+ " · " + p.models.length + " model",true,ord)}
           ${infoBody(esc(t("models.ac_note")))}
           <div class="prov-action" style="flex-wrap:wrap">
             <input class="js-input" id="acLabel" spellcheck="false" style="flex:1 1 100%" placeholder="${esc(t("models.adv_label_ph"))}">
@@ -3813,7 +3813,7 @@ return `${cardOpen(p,ord)}
         </div>`;
 }
 return `${cardOpen(p,ord)}
-        ${provHead(p,on,p.kind==="cli"?"MCP/skill":"MCP Javis",(on?t("models.st_connected"):t("models.st_not_connected"))+ " · " + p.models.length + " model",false,ord)}
+        ${provHead(p,on,p.kind==="cli"?"MCP/skill":"MCP Rei",(on?t("models.st_connected"):t("models.st_not_connected"))+ " · " + p.models.length + " model",false,ord)}
         ${ord&&multiKey.indexOf(p.id)>=0?acctList(p):p.needs_key
 ?`<div class="prov-action">${!on&&multiKey.indexOf(p.id)>=0?acctNameField(p.id):""}<input class="js-input" id="pk-${p.id}" type="password" placeholder="${on?esc(t("models.key_change_ph",{duoi:masked})):esc(t("models.key_ph"))}"><button class="gcard-btn" data-pk="${p.id}">${on?esc(t("models.key_change")):esc(t("models.connect"))}</button>${on&&!ord?`<button class="gcard-btn ghost" data-disc="${p.id}">${esc(t("models.disconnect"))}</button>`:""}</div>`
 :`<div class="prov-note">${esc(t("models.no_key_note"))}</div>`}
@@ -3834,8 +3834,8 @@ dung:(useP.label||bgUse.provider)+ " · " +(bgUse.model||defName(bgUse.provider)
 const moreHtml=offList.length?`<div class="cview-section${connList.length?"":" ord-first"}">
         ${connList.length?"":`<div class="prov-note warn">${WARN_ICON} ${esc(t("models.ord_empty"))}</div>`}
         <button type="button" class="ord-more" id="ordMore" aria-controls="ordOff" aria-expanded="${showOff?"true":"false"}">
-          <span class="ord-stack">${offList.filter(p=> window.JavisProviderLogos&&window.JavisProviderLogos.has(p.id)).slice(0,3)
-.map(p=> `<span class="prov-logo mini">${window.JavisProviderLogos.svg(p.id)}</span>`).join("")||`<span class="prov-logo mini ic-tile">${ic("plug")}</span>`}</span>
+          <span class="ord-stack">${offList.filter(p=> window.ReiProviderLogos&&window.ReiProviderLogos.has(p.id)).slice(0,3)
+.map(p=> `<span class="prov-logo mini">${window.ReiProviderLogos.svg(p.id)}</span>`).join("")||`<span class="prov-logo mini ic-tile">${ic("plug")}</span>`}</span>
           <span class="ord-more-t"><b>${esc(t("models.connect_more"))}</b><span>${esc(offList.slice(0,4).map(p=> p.label).join(", ")
 +(offList.length > 4?" " + t("models.connect_more_n",{n:offList.length - 4}):""))}</span></span>
           ${ic("chevron-down",{cls:"ord-more-c"})}
@@ -4099,7 +4099,7 @@ gkc.disabled=false;gkc.textContent=cu3;
 
 
 const mcpTxt2=(r&&r.mcp)
-?(r.mcp.co_javis?" · " + esc(t("models.mcp_ok"))
+?(r.mcp.co_rei?" · " + esc(t("models.mcp_ok"))
 :(r.mcp.hub_bat===false?" · " + esc(t("models.mcp_off"))
 :" · <b>" + esc(t("models.mcp_fail"))+ "</b>"))
 :"";
@@ -4224,7 +4224,7 @@ const defName=(pid)=> MODEL_DEFAULTS[pid]?t("models.mp_default_is",{m:MODEL_DEFA
 :PLAN_CLI.indexOf(pid)>=0?t("models.mp_default_cli"):t("models.mp_default");
 
 function bindOrderCards(el,c){
-const MO=window.JavisModelsOrder;
+const MO=window.ReiModelsOrder;
 const save=async(patch)=>{await saveSetting("model",patch);c.again();};
 const items=(pid)=>(c.accts[pid]||[]).map(a=>({id:a.id,label:a.label,enabled:!!a.enabled}));
 
@@ -4293,7 +4293,7 @@ if(btn)btn.setAttribute("aria-expanded","true");
 };
 const cardOf=(pid)=> c.connList.concat(c.offList||[]).find(p=> p.id===pid)||{id:pid,label:pid};
 const logoOf=(pid)=>{
-const L=window.JavisProviderLogos,s=L?L.svg(pid):"";
+const L=window.ReiProviderLogos,s=L?L.svg(pid):"";
 return `<span class="prov-logo sm${s?"":" ic-tile"}">${s||ic("key-round")}</span>`;
 };
 
@@ -4638,7 +4638,7 @@ step.insertAdjacentHTML("beforeend",`<button type="button" class="ord-btn pri" d
 step.querySelector("[data-open-term]").onclick=()=>{
 delete box.dataset.acc;
 closePop();
-try{window.JavisNav.go("terminal");}catch(e){}
+try{window.ReiNav.go("terminal");}catch(e){}
 };
 };
 opened(btn,sh,null,()=>{
@@ -4700,7 +4700,7 @@ const wrap=btn.closest(".ord-chips"),pid=wrap.dataset.p,isBg=pid==="__bg";
 const cur=isBg?c.bgCfg:c.prof(pid);
 const curProv=isBg?c.bgCfg.provider:pid;
 if(btn.dataset.ordpop==="eff"){
-const S=window.JavisEffortSlider;
+const S=window.ReiEffortSlider;
 const label=isBg?t("models.h_aux"):((c.connList.find(p=> p.id===pid)||{}).label||pid);
 const sh=shell(wrap,"eff-pop",t("models.eff_title"),label);
 sh.pop.setAttribute("role","dialog");
@@ -4709,14 +4709,14 @@ const locked=S.isLocked(curProv,cur.model);
 let tm=0;
 
 
-const fn=(window.JavisModelBar&&window.JavisModelBar.fastNote)?window.JavisModelBar.fastNote(curProv,cur.model)
+const fn=(window.ReiModelBar&&window.ReiModelBar.fastNote)?window.ReiModelBar.fastNote(curProv,cur.model)
 :{supported:false,note:"fast.none"};
 const slider=S.mount(sh.body,{value:cur.reasoning,locked:locked,lockedValue:locked?S.lockedLevel(cur.model):"",
 fast:{supported:fn.supported,on:c.fast,title:()=> "Fast mode\n" + t(fn.note),onToggle:async(on)=>{
 c.fast=on;
 el.querySelectorAll(".ord-echip .ord-fast").forEach(x=>{x.hidden=!(on&&x.dataset.ok==="1");});
 await saveSetting("model",{fast:on});
-window.dispatchEvent(new CustomEvent("javis:fast-changed",{detail:{on:on}}));
+window.dispatchEvent(new CustomEvent("rei:fast-changed",{detail:{on:on}}));
 }},
 onChange:(v)=>{
 cur.reasoning=v;
@@ -4737,7 +4737,7 @@ const pop=sh.pop;
 pop.setAttribute("role","listbox");
 sh.body.innerHTML=`<input class="mb-search" type="search" enterkeyhint="search" placeholder="${esc(t("mpick.search_ph"))}">`
 + `<div class="ord-mlist"></div>`;
-const ML=window.JavisModelList;
+const ML=window.ReiModelList;
 let ids=ML?ML.peek(pid):[],q="";
 const row=(id)=>{
 const on=id===(cur.model||"");
@@ -4778,7 +4778,7 @@ if(!phone())inp.focus();
 
 const auxChg=el.querySelector("#auxChange");
 if(auxChg)auxChg.onclick=()=>{
-if(!window.JavisModelList){
+if(!window.ReiModelList){
 closePop();
 openModelPicker(c.connList,{provider:c.bgCfg.provider,model:c.bgCfg.model},c.again,{
 title:t("models.aux_title"),
@@ -4800,7 +4800,7 @@ const draw=async()=>{
 const o={providers:c.connList,connectedOnly:true,expanded:st.expanded,filter:st.filter,noWait:true,
 selected:c.bgCfg.auto?{provider:"",model:""}:{provider:c.bgCfg.provider,model:c.bgCfg.model},
 searchId:"ordBgSearch"};
-const html=await window.JavisModelList.render(o);
+const html=await window.ReiModelList.render(o);
 if(!openPop||openPop.el !==pop)return;
 const typing=document.activeElement&&document.activeElement.id==="ordBgSearch";
 
@@ -5501,7 +5501,7 @@ return '<div class="prov-card conn-card">'
 
 
 function nhanDanhMuc(x){
-const i=window.JavisI18n;
+const i=window.ReiI18n;
 return i&&typeof i.catLabel==="function"?i.catLabel(x):(x||"");
 }
 
@@ -5680,9 +5680,9 @@ setTimeout(()=>{closeConnModal();renderConnect(el);},1600);
 
 
 async function moiGoiDiKem(el,pack){
-if(pack&&!window.JavisPacks&&window.JavisNapCham)await window.JavisNapCham.cho("packs");
-if(!pack||!window.JavisPacks||typeof window.JavisPacks.caiGoiKho !=="function")return "";
-return window.JavisPacks.caiGoiKho(pack,{batSan:true,sauKhiCai:()=> renderConnect(el)});
+if(pack&&!window.ReiPacks&&window.ReiNapCham)await window.ReiNapCham.cho("packs");
+if(!pack||!window.ReiPacks||typeof window.ReiPacks.caiGoiKho !=="function")return "";
+return window.ReiPacks.caiGoiKho(pack,{batSan:true,sauKhiCai:()=> renderConnect(el)});
 }
 
 function openQrFlow(el,con,isFirst){
@@ -6297,7 +6297,7 @@ el.innerHTML=warn + banMoCoi + banDiKem
 + 'padding:14px 16px;margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:12px">'
 + '<span style="flex:1;min-width:240px">' + esc(window.t("cs.cn_more_services"))+ '</span>'
 + '<button class="mp-btn" id="mcpDiSanCo">' + esc(window.t("cs.cn_tab_sanco"))+ '</button>'
-+ '<button class="mp-btn primary" id="mcpDiKho">Javis Store</button></div>'
++ '<button class="mp-btn primary" id="mcpDiKho">Rei Store</button></div>'
 + '<details class="cview-section amb-details" id="ambWrap"><summary><h3 style="display:inline">◆ ' + esc(window.t("cs.cn_amb_head"))+ ' <span style="opacity:.5">' + esc(window.t("cs.cn_amb_hint"))+ '</span></h3></summary>'
 + '<div class="gcard-meta" style="max-width:740px;margin-top:10px">' + esc(window.t("cs.cn_amb_desc_a"))+ ' <code>codex mcp</code>' + esc(window.t("cs.cn_amb_desc_b"))+ '</div>'
 + '<div class="prov-list" id="mcpAmbient" style="margin-top:12px"><div class="mp-empty">' + esc(window.t("cs.cn_amb_click"))+ '</div></div>'
@@ -6310,8 +6310,8 @@ el.innerHTML=warn + banMoCoi + banDiKem
 + '<div class="cat-grid" id="catGrid">' + catalogCard(byId.custom)+ groupCards(cat,conns)
 
 
-+(window.JavisMessenger&&window.JavisMessenger.catCard
-?window.JavisMessenger.catCard((cat.find(c=> c.id==="zalo")||{}).category||""):"")
++(window.ReiMessenger&&window.ReiMessenger.catCard
+?window.ReiMessenger.catCard((cat.find(c=> c.id==="zalo")||{}).category||""):"")
 + catSolo(cat).map(catalogCard).join("")+ '</div></div>'
 
 
@@ -6335,14 +6335,14 @@ const tabKho=hangTabKho("mcp",[
 ]);
 if(tabKho)el.insertBefore(tabKho,el.firstChild);
 
-window.JavisConnModal={open:connModal,head:mHead,close:closeConnModal};
-if(window.JavisMessenger)window.JavisMessenger.mount(document.getElementById("mcpMessenger"));
-if(window.JavisGithubRepos)window.JavisGithubRepos.mount(document.getElementById("mcpGithub"));
+window.ReiConnModal={open:connModal,head:mHead,close:closeConnModal};
+if(window.ReiMessenger)window.ReiMessenger.mount(document.getElementById("mcpMessenger"));
+if(window.ReiGithubRepos)window.ReiGithubRepos.mount(document.getElementById("mcpGithub"));
 el.querySelectorAll("#catGrid [data-msc-open]").forEach(b=> b.onclick=()=>{
-if(window.JavisMessenger&&window.JavisMessenger.openForm)window.JavisMessenger.openForm(null);
+if(window.ReiMessenger&&window.ReiMessenger.openForm)window.ReiMessenger.openForm(null);
 });
 el.querySelectorAll("#catGrid [data-th-open]").forEach(b=> b.onclick=()=>{
-if(window.JavisMessenger&&window.JavisMessenger.openThreadsForm)window.JavisMessenger.openThreadsForm();
+if(window.ReiMessenger&&window.ReiMessenger.openThreadsForm)window.ReiMessenger.openThreadsForm();
 });
 const nutSanCo=document.getElementById("mcpDiSanCo");
 if(nutSanCo)nutSanCo.onclick=()=> doiTab("sanco");
@@ -6362,15 +6362,15 @@ if(kq==="khong_co"&&note)note.textContent=window.t("cs.cn_companion_unavail",{go
 else if(kq==="da_cai"||kq==="da_tat")renderConnect(el);
 });
 el.querySelectorAll("[data-mocoi]").forEach(b=> b.onclick=()=>{
-if(window.JavisPacks&&window.JavisPacks.moKho){
-window.JavisPacks.moKho("connector","mcp",
+if(window.ReiPacks&&window.ReiPacks.moKho){
+window.ReiPacks.moKho("connector","mcp",
 VIEW_META.mcp?VIEW_META.mcp.label:window.t("page.mcp.label"),b.dataset.mocoi);
 }
 });
 const nutKho=document.getElementById("mcpDiKho");
 if(nutKho)nutKho.onclick=()=>{
-if(window.JavisPacks&&window.JavisPacks.moKho){
-window.JavisPacks.moKho("connector","mcp",VIEW_META.mcp?VIEW_META.mcp.label:window.t("page.mcp.label"));
+if(window.ReiPacks&&window.ReiPacks.moKho){
+window.ReiPacks.moKho("connector","mcp",VIEW_META.mcp?VIEW_META.mcp.label:window.t("page.mcp.label"));
 }
 };
 document.getElementById("mcpStrict").onchange=(e)=> postJson("/mcp/strict",{strict:e.target.checked});
@@ -6380,9 +6380,9 @@ document.getElementById("mcpStrict").onchange=(e)=> postJson("/mcp/strict",{stri
 el.querySelectorAll("[data-coreoff]").forEach(b=> b.onclick=async(ev)=>{
 ev.stopPropagation();
 const con=byId[b.dataset.coreoff]||{};
-if(!window.JavisPacks&&window.JavisNapCham)await window.JavisNapCham.cho("packs");
-if(!window.JavisPacks||!window.JavisPacks.goApp){alert(window.t("cs.cn_reload_retry"));return;}
-const r=await window.JavisPacks.goApp(con.name||b.dataset.coreoff,b.dataset.coreoff);
+if(!window.ReiPacks&&window.ReiNapCham)await window.ReiNapCham.cho("packs");
+if(!window.ReiPacks||!window.ReiPacks.goApp){alert(window.t("cs.cn_reload_retry"));return;}
+const r=await window.ReiPacks.goApp(con.name||b.dataset.coreoff,b.dataset.coreoff);
 if(r.ok)renderConnect(el);
 else if(!r.huy)alert(r.error);
 });
@@ -6498,7 +6498,7 @@ ambWrap._loaded=false;
 
 
 function openMcpForm(el,server){
-const P=window.JavisMcpParse;
+const P=window.ReiMcpParse;
 let editId=server?server.id:"";
 let savedEndpointUrl=server?(server.url||""):"";
 
@@ -6821,9 +6821,9 @@ allowKey:"allow",queue:true,webhook:true},
 
 const DOC_GUIDE={slack:"29-slack-whatsapp.md",whatsapp:"29-slack-whatsapp.md",
 discord:"30-discord-lark.md",lark:"30-discord-lark.md"};
-const docGuideUrl=(k)=> "https://github.com/blogminhquy/javis-os/blob/main/docs/"
-+((window.JavisI18n&&window.JavisI18n.lang()==="vi")?"":"en/")+ DOC_GUIDE[k];
-const ACH_TAB_KEY="javis.adminChannelTab";
+const docGuideUrl=(k)=> "https://github.com/blogminhquy/rei-os/blob/main/docs/"
++((window.ReiI18n&&window.ReiI18n.lang()==="vi")?"":"en/")+ DOC_GUIDE[k];
+const ACH_TAB_KEY="rei.adminChannelTab";
 
 const ACH_PILL={setup:"ach.pill_setup",off:"ach.pill_off",run:"ach.pill_run",
 start:"ach.pill_start",err:"ach.pill_err",stop:"ach.pill_stop"};
@@ -7157,7 +7157,7 @@ el.innerHTML=`
         <h3>Workspace</h3>
         <div class="gcard" style="max-width:560px">
           <label class="js-lbl">${esc(window.t("cs.ac_ws_name"))}</label>
-          <input class="js-input" id="acWs" value="${esc(s.workspace_name||"Javis OS")}">
+          <input class="js-input" id="acWs" value="${esc(s.workspace_name||"Rei")}">
           <button class="gcard-btn" id="acWsSave">${esc(window.t("common.save"))}</button>
           <div class="gcard-meta" id="acWsStatus"></div>
         </div>
@@ -7232,7 +7232,7 @@ document.getElementById("acWsSave").onclick=async()=>{
 wsStatus.textContent=window.t("settings.saving");
 const r=await saveSetting("general",{workspace_name:document.getElementById("acWs").value.trim()});
 wsStatus.innerHTML=r.ok?OK_ICON + " " + esc(window.t("cs.ac_saved")):WARN_ICON + " " + esc(window.t("cs.ac_err_dot"));
-const wn=document.getElementById("workspaceName");if(wn)wn.textContent=document.getElementById("acWs").value.trim()||"Javis OS";
+const wn=document.getElementById("workspaceName");if(wn)wn.textContent=document.getElementById("acWs").value.trim()||"Rei";
 };
 const acStatus=document.getElementById("acStatus");
 
@@ -7282,7 +7282,7 @@ const lo=document.getElementById("acLogout");
 if(lo)lo.onclick=async()=>{
 await fetch("/auth/logout",{method:"POST"});
 
-try{if(window.JavisChatCache)await window.JavisChatCache.clear();}catch(e){}
+try{if(window.ReiChatCache)await window.ReiChatCache.clear();}catch(e){}
 location.reload();
 };
 const dis=document.getElementById("acDisable");
@@ -7292,8 +7292,8 @@ if(dis){
 fetch("/auth/status").then(r=> r.json()).then(a=>{if(a.require_login)dis.hidden=true;}).catch(()=>{});
 dis.onclick=async()=>{
 const curEl=document.getElementById("acCur");
-if(!window.__javisDisableLogin){acStatus.innerHTML=Icons.warn(window.t("cs.ac_err_dot"));return;}
-const r=await window.__javisDisableLogin(curEl?curEl.value:"");
+if(!window.__reiDisableLogin){acStatus.innerHTML=Icons.warn(window.t("cs.ac_err_dot"));return;}
+const r=await window.__reiDisableLogin(curEl?curEl.value:"");
 if(r.ok){renderAccount(el);return;}
 if(r.error)acStatus.innerHTML=Icons.warn(r.error);
 };
@@ -7304,7 +7304,7 @@ renderTfa(el);
 
 
 
-const AC_TAB_KEY="javis.account.tab";
+const AC_TAB_KEY="rei.account.tab";
 const SEC_EVENT_GROUP={
 login_ok:"login",login_new_network:"login",login_fail:"login",login_2fa_fail:"login",
 login_recovery_code:"login",login_locked:"login",logout:"login",sessions_revoked:"login",
@@ -7565,7 +7565,7 @@ function renderTokenPanel(box){
 if(!box)return;
 box.innerHTML=`
       <div class="cview-section">
-        <div class="gcard-meta tk-intro">${infoPair(`${esc(window.t("cs.ac_tk_intro_a"))} <b>Javis CLI</b> ${esc(window.t("cs.ac_tk_intro_b"))}`)}</div>
+        <div class="gcard-meta tk-intro">${infoPair(`${esc(window.t("cs.ac_tk_intro_a"))} <b>Rei CLI</b> ${esc(window.t("cs.ac_tk_intro_b"))}`)}</div>
         <div class="gcard" style="max-width:560px">
           <label class="js-lbl">${esc(window.t("cs.ac_tk_name"))}</label>
           <input class="js-input" id="tkName" placeholder="${esc(window.t("cs.ac_tk_name_ph"))}">
@@ -7579,8 +7579,8 @@ box.innerHTML=`
           <div id="tkNew"></div>
           <div id="tkList" class="tk-list"></div>
           <div class="tk-docs">
-            <a href="https://github.com/blogminhquy/javis-os/blob/main/docs/24-cli-terminal.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_doc_cli"))} ↗</a>
-            <a href="https://github.com/blogminhquy/javis-os/blob/main/docs/14-bao-mat-tai-khoan.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_doc_sec"))} ↗</a>
+            <a href="https://github.com/blogminhquy/rei-os/blob/main/docs/24-cli-terminal.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_doc_cli"))} ↗</a>
+            <a href="https://github.com/blogminhquy/rei-os/blob/main/docs/14-bao-mat-tai-khoan.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_doc_sec"))} ↗</a>
           </div>
         </div>
       </div>
@@ -7608,8 +7608,8 @@ document.getElementById("tkNew").innerHTML=`
             <button class="gcard-btn" id="tkCopy">Copy</button>
             <button class="gcard-btn ghost" id="tkHide">${esc(window.t("cs.ac_tk_hide"))}</button>
           </div>
-          <div class="gcard-meta">${esc(window.t("cs.ac_tk_paste"))} <code>javis login ${esc(location.origin)} --token &lt;token&gt;</code></div>
-          <div class="gcard-meta">${esc(window.t("cs.ac_tk_nocli"))} <code>pip install javis-cli</code> · <a class="tk-doclink" href="https://github.com/blogminhquy/javis-os/blob/main/docs/24-cli-terminal.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_tk_seedoc"))} ↗</a></div>
+          <div class="gcard-meta">${esc(window.t("cs.ac_tk_paste"))} <code>rei login ${esc(location.origin)} --token &lt;token&gt;</code></div>
+          <div class="gcard-meta">${esc(window.t("cs.ac_tk_nocli"))} <code>pip install rei-cli</code> · <a class="tk-doclink" href="https://github.com/blogminhquy/rei-os/blob/main/docs/24-cli-terminal.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_tk_seedoc"))} ↗</a></div>
         </div>`;
 document.getElementById("tkCopy").onclick=()=>{
 const c=document.getElementById("tkCopy");
@@ -7691,7 +7691,7 @@ return res;
 
 
 function forgetModelLists(){
-try{if(window.JavisModelList)window.JavisModelList.clearCache();}catch(e){}
+try{if(window.ReiModelList)window.ReiModelList.clearCache();}catch(e){}
 }
 
 
@@ -7700,9 +7700,9 @@ function refreshModelUi(){
 try{if(window.initModelBar)window.initModelBar();}catch(e){}
 
 
-try{if(window.JavisStudio&&window.JavisStudio.quenForm)window.JavisStudio.quenForm();}catch(e){}
+try{if(window.ReiStudio&&window.ReiStudio.quenForm)window.ReiStudio.quenForm();}catch(e){}
 }
-if(typeof window !=="undefined")window.JavisRefreshModelUi=refreshModelUi;
+if(typeof window !=="undefined")window.ReiRefreshModelUi=refreshModelUi;
 
 
 
@@ -7803,7 +7803,7 @@ st.textContent=t("settings.saving");
 const r=await saveSetting("voice",data);
 st.textContent=r&&r.ok?t("settings.vc_saved"):t("settings.save_failed");
 _settings=null;
-try{if(window.JavisVoiceMode)window.JavisVoiceMode.refresh();}catch(e){}
+try{if(window.ReiVoiceMode)window.ReiVoiceMode.refresh();}catch(e){}
 return r;
 };
 
@@ -7811,7 +7811,7 @@ return r;
 const sel=$("vcVoice"),tryBtn=$("vcTry");
 const edgeSel=$("voiceSel");
 const basic=call.engine==="basic";
-const VC=window.JavisVoiceCatalog||{gioiCua:()=> "n",tenDep:(x)=> x,nhomTheoGioi:(d)=>({f:[],m:[],n:d||[]}),
+const VC=window.ReiVoiceCatalog||{gioiCua:()=> "n",tenDep:(x)=> x,nhomTheoGioi:(d)=>({f:[],m:[],n:d||[]}),
 lechGioi:()=> null,giongCungGioi:()=> ""};
 const tenGioi=(g)=> g==="f"?t("settings.vc_g_f"):g==="m"?t("settings.vc_g_m"):"";
 
@@ -7937,10 +7937,10 @@ if(window._vcSample)window._vcSample.pause();
 if(call.engine==="chatgpt"){
 window._vcSample=new Audio("/static/voices/" + encodeURIComponent(sel.value)+ ".mp3");
 window._vcSample.play().catch(()=>{});
-}else if(window.JavisVoiceSample)window.JavisVoiceSample();
+}else if(window.ReiVoiceSample)window.ReiVoiceSample();
 }catch(e){}
 };
-$("vcReadTry").onclick=()=>{try{if(window.JavisVoiceSample)window.JavisVoiceSample();}catch(e){}};
+$("vcReadTry").onclick=()=>{try{if(window.ReiVoiceSample)window.ReiVoiceSample();}catch(e){}};
 
 
 
@@ -8091,7 +8091,7 @@ async function renderSharePage(el){
 const gen=_renderGen;
 const state={query:"",filter:"all",sort:"new",page:0};
 try{
-const saved=JSON.parse(localStorage.getItem("javis.share.view")||"{}");
+const saved=JSON.parse(localStorage.getItem("rei.share.view")||"{}");
 if(["all","file","chat","unseen"].indexOf(saved.filter)>=0)state.filter=saved.filter;
 if(["new","views","recent"].indexOf(saved.sort)>=0)state.sort=saved.sort;
 }catch(e){}
@@ -8111,7 +8111,7 @@ const num=(n)=> Number(n||0).toLocaleString();
 draw();
 
 function remember(){
-try{localStorage.setItem("javis.share.view",JSON.stringify({filter:state.filter,sort:state.sort}));}catch(e){}
+try{localStorage.setItem("rei.share.view",JSON.stringify({filter:state.filter,sort:state.sort}));}catch(e){}
 }
 
 function plain(x){
@@ -8143,7 +8143,7 @@ el.innerHTML=`<div class="settings-page"><div class="settings-card compact">
           <p>${esc(t("share.empty"))}</p></div></div>`;
 return;
 }
-const JI=window.JavisInfo;
+const JI=window.ReiInfo;
 const infoBtn=()=>(JI?JI.btn(t("info.more")):"");
 const infoBody=(h)=>(JI?JI.body(h):'<div class="info-body">' + h + "</div>");
 const total=links.reduce((s,m)=> s + stats(m).views,0);
@@ -8188,7 +8188,7 @@ const count=el.querySelector("#shareCount");
 if(count)count.textContent=(state.query.trim()||state.filter !=="all")
 ?t("share.count",{so:rows.length,tong:links.length}):"";
 const empty=`<div class="share-empty">${esc(t("share.no_match"))}</div>`;
-const P=(typeof window !=="undefined"&&window.JavisPager)||null;
+const P=(typeof window !=="undefined"&&window.ReiPager)||null;
 if(P){
 P(box,rows,SHARE_PER_PAGE,(page)=> page.map(row).join(""),empty,
 {page:state.page,onPage:(p)=>{state.page=p;}});
@@ -8407,12 +8407,12 @@ el.innerHTML='<div class="settings-page"><div class="settings-group-body pet-pag
 renderPetCard(el.querySelector("#petPageBody"),(s.dashboard||{}).pet);
 
 
-if(window.JavisPetMenu)window.JavisPetMenu.renderSettings(el.querySelector("#petMenuBody"));
+if(window.ReiPetMenu)window.ReiPetMenu.renderSettings(el.querySelector("#petMenuBody"));
 }
 
 function renderPetCard(host,tuMayChu){
 if(!host)return;
-const P=window.JavisPet;
+const P=window.ReiPet;
 if(!P){
 host.innerHTML=`<div class="settings-card compact"><p>${esc(t("settings.pet_missing"))}</p></div>`;
 return;
@@ -8432,7 +8432,7 @@ const cur=P.get();
 
 
 
-const JI=window.JavisInfo;
+const JI=window.ReiInfo;
 const infoBtn=()=>(JI?JI.btn(t("info.more")):"");
 const infoBody=(h)=>(JI?JI.body(h):'<div class="info-body">' + h + "</div>");
 host.innerHTML=`<div class="settings-card"><div class="pet-editor" data-pet-editor>${P.editorHtml(cur,OPTS_ED)}</div></div>
@@ -8484,7 +8484,7 @@ at,
 });
 }
 function renderThemeBox(box){
-const T=window.javisTheme;
+const T=window.reiTheme;
 if(!box||!T||!T.mode)return;
 const mode=T.mode();
 const sch=T.schedule();
@@ -8494,7 +8494,7 @@ const segBtn=(v,lb,d)=> `<button type="button" class="seg-btn ${mode===v?"sel":"
       <span class="seg-d">${esc(d)}</span></button>`;
 const now=mode==="auto"?themeNowText(T):"";
 
-const JI=window.JavisInfo;
+const JI=window.ReiInfo;
 const infoBtn=()=>(JI?JI.btn(t("info.more")):"");
 const infoBody=(h)=>(JI?JI.body(h):'<div class="info-body">' + h + "</div>");
 
@@ -8533,7 +8533,7 @@ if(inD)inD.onchange=saveSch;
 }
 
 
-window.addEventListener("javis-theme-change",()=>{
+window.addEventListener("rei-theme-change",()=>{
 const box=document.getElementById("vpThemeBox");
 if(!box||box.contains(document.activeElement)&&document.activeElement.type==="time")return;
 renderThemeBox(box);
@@ -8614,7 +8614,7 @@ const opt=(val,label,cur)=> `<option value="${esc(val)}"${val===cur?" selected":
 const lc=s.locale||{};
 const langs=(s.lang_list||[]);
 const replyLang=lc.reply_lang||"auto";
-const uiLang=(window.JavisI18n&&JavisI18n.lang())||"vi";
+const uiLang=(window.ReiI18n&&ReiI18n.lang())||"vi";
 
 
 const tzName=lc.tz||(s.locale_fmt&&s.locale_fmt.tz)||"Asia/Ho_Chi_Minh";
@@ -8642,7 +8642,7 @@ const langHtml=`
         <div class="qs-field">
           <label class="qs-lbl" for="vpTz">${esc(t("settings.tz.title"))}${infoBtn()}</label>
           <select class="js-input" id="vpTz">
-            ${window.JavisTz?JavisTz.options(tzName):opt(tzName,tzName,tzName)}
+            ${window.ReiTz?ReiTz.options(tzName):opt(tzName,tzName,tzName)}
           </select>
         </div>
         ${infoBody(esc(t("settings.tz.hint")))}
@@ -8656,7 +8656,7 @@ el.innerHTML=`<div class="settings-page">
           <div class="settings-status-grid">
             <div><span>Engine</span><b>${esc(engine)}</b></div>
             <div><span>Model</span><b>${esc(currentModel)}</b></div>
-            <div><span>Workspace</span><b>${esc(s.workspace_name||"Javis OS")}</b></div>
+            <div><span>Workspace</span><b>${esc(s.workspace_name||"Rei")}</b></div>
             <div><span>Telegram</span><b>${esc(telegram.enabled?t("settings.on"):t("settings.off"))}</b></div>
           </div>
           <div class="settings-links">
@@ -8720,10 +8720,10 @@ if(gen !==_renderGen)return;
 
 
 
-if(window.__javisRefreshAuthRow){try{await window.__javisRefreshAuthRow();}catch(e){}}
+if(window.__reiRefreshAuthRow){try{await window.__reiRefreshAuthRow();}catch(e){}}
 if(gen !==_renderGen)return;
-if(tab==="general"&&qs&&!qs.dataset.generalReady&&window.__javisRefreshExtras){
-try{window.__javisRefreshExtras();qs.dataset.generalReady="true";}catch(e){}
+if(tab==="general"&&qs&&!qs.dataset.generalReady&&window.__reiRefreshExtras){
+try{window.__reiRefreshExtras();qs.dataset.generalReady="true";}catch(e){}
 }
 const langHost=document.getElementById("replyLangHost");
 if(langHost){
@@ -8737,7 +8737,7 @@ toast(r&&r.ok?t("settings.lang.saved"):t("settings.save_failed"),!(r&&r.ok));
 const selTz=document.getElementById("vpTz");
 const tzNow=document.getElementById("vpTzNow");
 const showTzNow=()=>{
-if(tzNow&&selTz&&window.JavisTz)tzNow.textContent=t("tz.now_there").replace("{time}",JavisTz.nowIn(selTz.value));
+if(tzNow&&selTz&&window.ReiTz)tzNow.textContent=t("tz.now_there").replace("{time}",ReiTz.nowIn(selTz.value));
 };
 showTzNow();
 if(selTz)selTz.onchange=async()=>{
@@ -8750,7 +8750,7 @@ if(selUi)selUi.onchange=async()=>{
 
 
 
-try{await JavisI18n.setLang(selUi.value);}catch(e){}
+try{await ReiI18n.setLang(selUi.value);}catch(e){}
 await saveSetting("locale",{ui_lang:uiLangForServer(selUi.value,s)});
 
 
@@ -8909,7 +8909,7 @@ const css=`
     @media (prefers-reduced-motion:reduce){ .cp-conv{ animation:none; } }
     .chatpage-slot{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:10px; }
     /* Mở file từ tab Thư mục (desktop): trình sửa bên TRÁI, khung chat co thành CỘT PHẢI
-       y như màn Javis - hội thoại ở trên, ô nhập dưới đáy cột (chủ chỉnh 27/08: bản xếp
+       y như màn Rei - hội thoại ở trên, ô nhập dưới đáy cột (chủ chỉnh 27/08: bản xếp
        chồng dọc trước đó để chat nằm TRÊN trình sửa theo thứ tự DOM, nhìn ngược). Grid
        đặt chỗ theo ô nên thứ tự DOM không còn quyết định vị trí. Màn hẹp giữ lối cũ:
        trình sửa chiếm chỗ (luật display:none nằm trong khối @media 860px bên dưới),
@@ -8928,8 +8928,8 @@ const css=`
     .cedit-thu-btn svg, .cedit-expand svg{ transform:scaleX(-1); }
     @media (min-width:861px){
       /* Bản 0.47.5 nhét CẢ cụm nhập (file chip + thanh model + ô nhập) vào cột phải 340px
-         nên chật cứng - chủ chỉnh lại: y như màn Javis, các thanh đó phải TRẢI DÀI TOÀN BỀ
-         RỘNG dưới cùng (ở màn Javis chúng nằm NGOÀI .hud-body, vắt ngang đáy), chỉ có
+         nên chật cứng - chủ chỉnh lại: y như màn Rei, các thanh đó phải TRẢI DÀI TOÀN BỀ
+         RỘNG dưới cùng (ở màn Rei chúng nằm NGOÀI .hud-body, vắt ngang đáy), chỉ có
          HỘI THOẠI đứng cột phải. Slot tan vào lưới bằng display:contents để từng con của
          nó tự nhận ô grid riêng. */
       .chatpage-main.edit-on{ display:grid; column-gap:14px;
@@ -8970,11 +8970,11 @@ const css=`
       flex:1 1 auto; min-height:0; min-width:0; border-radius:12px; }
     .chatpage-slot > *{ width:100%; max-width:900px; margin-left:auto; margin-right:auto; }
     .chatpage-slot .transcript{ flex:1 1 auto; min-height:0; max-height:none; background:transparent; }
-    /* Khung nhập giữ NGUYÊN bộ mặt của thanh nhập ở màn Javis (--bg2 + bo 18px). Trước đây
+    /* Khung nhập giữ NGUYÊN bộ mặt của thanh nhập ở màn Rei (--bg2 + bo 18px). Trước đây
        gõ cứng rgba(24,24,34,.6) nên tông sáng lòi ra một dải xám đen giữa nền giấy. */
     .chatpage-slot .hud-voice{ background:var(--bg2); border:1px solid var(--border); border-radius:24px; }
     .chatpage-slot .attach-bar{ flex:none; }
-    /* Màn hẹp: cả hàng tiêu đề phải nằm gọn MỘT dòng. Trước đây tiêu đề "Trò chuyện với Javis"
+    /* Màn hẹp: cả hàng tiêu đề phải nằm gọn MỘT dòng. Trước đây tiêu đề "Trò chuyện với Rei"
        xuống bốn dòng và chữ "Thu nhỏ" xuống hai dòng, đẩy khung chat tụt hẳn xuống - chủ repo
        chụp lại đúng cảnh đó. Nay hàng này nhẹ hẳn: tiêu đề tĩnh và nhãn engine đều đã bỏ, chỉ
        còn hai nút (rút về icon) và chip project ở mép phải (tự cắt, xem style.css). */
@@ -9119,10 +9119,10 @@ return function bat(){
 if(hep()){page.classList.toggle("side-open");return;}
 const thu=!page.classList.contains("side-thu");
 page.classList.toggle("side-thu",thu);
-try{localStorage.setItem("javis_chatside_thu",thu?"1":"0");}catch(e){}
+try{localStorage.setItem("rei_chatside_thu",thu?"1":"0");}catch(e){}
 };
 }
-if(typeof window !=="undefined")window.JavisNeoCotTrai=_neoCotTrai;
+if(typeof window !=="undefined")window.ReiNeoCotTrai=_neoCotTrai;
 
 
 
@@ -9132,7 +9132,7 @@ if(typeof window !=="undefined")window.JavisNeoCotTrai=_neoCotTrai;
 
 function _setSideFolded(page,folded){
 page.classList.toggle("side-thu",folded);
-try{localStorage.setItem("javis_chatside_thu",folded?"1":"0");}catch(e){}
+try{localStorage.setItem("rei_chatside_thu",folded?"1":"0");}catch(e){}
 }
 function _addSideFoldButtons(page,sideEl){
 if(!page||!sideEl)return;
@@ -9155,7 +9155,7 @@ openBtn.innerHTML=ic("panel-left");
 openBtn.onclick=()=> _setSideFolded(page,false);
 sideEl.appendChild(foldBtn);sideEl.appendChild(openBtn);
 }
-if(typeof window !=="undefined")window.JavisSideFoldButtons=_addSideFoldButtons;
+if(typeof window !=="undefined")window.ReiSideFoldButtons=_addSideFoldButtons;
 
 function _borrowNoteEditor(into){
 const ed=document.getElementById("noteEditor");
@@ -9215,7 +9215,7 @@ else s.parent.appendChild(s.node);
 _vaultSlot=null;
 }
 if(typeof window !=="undefined"){
-window.JavisVaultPanel={borrow:_borrowVaultPanel,giveBack:_returnVaultPanel};
+window.ReiVaultPanel={borrow:_borrowVaultPanel,giveBack:_returnVaultPanel};
 
 
 
@@ -9225,7 +9225,7 @@ window.JavisVaultPanel={borrow:_borrowVaultPanel,giveBack:_returnVaultPanel};
 function _navStore(){
 try{return window.Alpine&&window.Alpine.store("nav");}catch(e){return null;}
 }
-window.JavisNav={
+window.ReiNav={
 
 iconName(id){return VIEW_ICON[id]||"";},
 has(id){return Object.prototype.hasOwnProperty.call(VIEW_META,id);},
@@ -9314,25 +9314,25 @@ const slot=el.querySelector("#chatPageSlot");
 _borrowChatNodes(slot);
 
 
-try{if(window.JavisChatSide)window.JavisChatSide.mount(el.querySelector("#chatPageSide"));}catch(e){}
+try{if(window.ReiChatSide)window.ReiChatSide.mount(el.querySelector("#chatPageSide"));}catch(e){}
 
-try{if(window.JavisChatSide)window.JavisChatSide.chip();}catch(e){}
+try{if(window.ReiChatSide)window.ReiChatSide.chip();}catch(e){}
 
 
 
 
 const sideEl=el.querySelector("#chatPageSide");
 const datSideThu=(thu)=> _setSideFolded(page,thu);
-try{if(localStorage.getItem("javis_chatside_thu")==="1")page.classList.add("side-thu");}catch(e){}
+try{if(localStorage.getItem("rei_chatside_thu")==="1")page.classList.add("side-thu");}catch(e){}
 _addSideFoldButtons(page,sideEl);
 
-if(sideEl&&window.JavisColResize){
+if(sideEl&&window.ReiColResize){
 
-const oSide={host:page,varName:"--cp-side-w",key:"javis_cp_side_w",min:220,max:560,edge:"right",
+const oSide={host:page,varName:"--cp-side-w",key:"rei_cp_side_w",min:220,max:560,edge:"right",
 label:"common.resize_chatside",keep:420,total:()=> page.clientWidth,
-collapse:{below:window.JavisColResize.FOLD_AT(220),run:()=> datSideThu(true)}};
-window.JavisColResize.apply(oSide);
-window.JavisColResize.attach(sideEl,oSide);
+collapse:{below:window.ReiColResize.FOLD_AT(220),run:()=> datSideThu(true)}};
+window.ReiColResize.apply(oSide);
+window.ReiColResize.attach(sideEl,oSide);
 }
 el.querySelector(".cp-side-toggle").onclick=_neoCotTrai(page,sideEl,slot);
 
@@ -9341,9 +9341,9 @@ const mainEl=el.querySelector(".chatpage-main");
 if(mainEl&&slot){
 const datEditThu=(thu)=>{
 mainEl.classList.toggle("echat-thu",thu);
-try{localStorage.setItem("javis_editchat_thu",thu?"1":"0");}catch(e){}
+try{localStorage.setItem("rei_editchat_thu",thu?"1":"0");}catch(e){}
 };
-try{if(localStorage.getItem("javis_editchat_thu")==="1")mainEl.classList.add("echat-thu");}catch(e){}
+try{if(localStorage.getItem("rei_editchat_thu")==="1")mainEl.classList.add("echat-thu");}catch(e){}
 const et=document.createElement("button");
 et.className="cedit-thu-btn";et.type="button";
 et.title=window.t("cs.cp_chat_collapse");et.dataset.i18nTitle="cs.cp_chat_collapse";et.innerHTML=ic("panel-left");
@@ -9372,7 +9372,7 @@ Alpine.store("nav",{
 active:"home",
 items:RAIL_ITEMS,
 openGroup:groupLabelOf("home"),
-collapsed:(()=>{try{return localStorage.getItem("javis_rail_collapsed")==="1";}catch(e){return false;}})(),
+collapsed:(()=>{try{return localStorage.getItem("rei_rail_collapsed")==="1";}catch(e){return false;}})(),
 collapseIcon:COLLAPSE_ICON,
 
 
@@ -9384,7 +9384,7 @@ isOpen(label){return this.openGroup===label;},
 toggleGroup(label){this.openGroup=(this.openGroup===label)?null:label;},
 toggleCollapsed(){
 this.collapsed=!this.collapsed;
-try{localStorage.setItem("javis_rail_collapsed",this.collapsed?"1":"0");}catch(e){}
+try{localStorage.setItem("rei_rail_collapsed",this.collapsed?"1":"0");}catch(e){}
 },
 go(id){
 const item=RAIL_ITEMS.find(i=> i.id===id);
@@ -9471,7 +9471,7 @@ if(_vtHome&&revealDir.indexOf(_vtHome + "/")===0)inner=revealDir.slice(_vtHome.l
 else if(!_vtHome)inner=revealDir;
 else inner=(revealDir===_vtHome?"":revealDir);
 
-const pins=window.JavisVaultPins;
+const pins=window.ReiVaultPins;
 pins.chain(inner,pins.current(fbrain()),_vtHome||"").forEach(rel=> want(rel,null));
 }
 
@@ -9526,7 +9526,7 @@ _vtMenu(button,[
 
 
 function _vtPinItems(rel,isDir){
-const pins=window.JavisVaultPins;
+const pins=window.ReiVaultPins;
 const path=isDir?pins.toBrain(rel,_vtHome||""):null;if(!path)return[];
 const prefs=pins.current(fbrain());
 const pinned=pins.has(prefs.pinned,path),keptOpen=pins.has(prefs.open,path);
@@ -9538,7 +9538,7 @@ return[
 }
 
 async function _vtTogglePref(rel,path,field){
-const pins=window.JavisVaultPins,brain=fbrain();
+const pins=window.ReiVaultPins,brain=fbrain();
 const next=pins.toggled(pins.current(brain),field,path);
 const turnedOn=pins.has(next[field],path);
 const saving=pins.save(brain,next);
@@ -9622,7 +9622,7 @@ await _vtRebuildReExpand(null);
 
 
 async function _vtReloadPins(){
-const pins=window.JavisVaultPins,prefs=pins.current(fbrain());
+const pins=window.ReiVaultPins,prefs=pins.current(fbrain());
 if(prefs.pinned.length||prefs.open.length)await pins.load(fbrain(),true);
 }
 
@@ -9631,7 +9631,7 @@ if(prefs.pinned.length||prefs.open.length)await pins.load(fbrain(),true);
 function _vtRowEl(it,parentPath,depth,pinnedFrom){
 const rel=parentPath?parentPath + "/" + it.name:it.name;
 const isDir=it.type==="dir";
-const pins=window.JavisVaultPins;
+const pins=window.ReiVaultPins;
 const brainPath=isDir?pins.toBrain(rel,_vtHome||""):null;
 const pinned=!!brainPath&&pins.has(pins.current(fbrain()).pinned,brainPath);
 const wrap=document.createElement("div");wrap.className="vt-branch";
@@ -9904,7 +9904,7 @@ await fetch("/files/mkdir",{method:"POST",body:fd});_vtCache.clear();renderVault
 const vc=document.getElementById("vtCollapse"),ve=document.getElementById("vtExpand");
 const datVaultThu=(thu)=>{
 document.body.classList.toggle("vault-thu",thu);
-try{localStorage.setItem("javis_vault_thu",thu?"1":"0");}catch(e){}
+try{localStorage.setItem("rei_vault_thu",thu?"1":"0");}catch(e){}
 };
 if(vc)vc.onclick=()=> datVaultThu(true);
 if(ve)ve.onclick=()=> datVaultThu(false);
@@ -9921,7 +9921,7 @@ _vtWire();
 tree.hidden=false;
 const results=document.getElementById("vaultResults");if(results)results.hidden=true;
 tree.innerHTML=`<div class="vt-info pg-loading">${esc(window.t("common.loading"))}</div>`;
-const pins=window.JavisVaultPins,fresh=!(opts&&opts.keepState);
+const pins=window.ReiVaultPins,fresh=!(opts&&opts.keepState);
 const[items,prefs]=await Promise.all([_vtList(null),pins.load(fbrain(),fresh)]);
 tree.innerHTML="";
 if(!items.length){tree.innerHTML=`<div class="vt-info">${esc(window.t("cs.vt_vault_empty"))}</div>`;return;}
@@ -10048,8 +10048,8 @@ const fd=new FormData();fd.append("brain",fbrain());fd.append("path",rel);
 try{await fetch("/files/delete",{method:"POST",body:fd});}catch(e){}
 
 try{
-const p=window.JavisPin&&window.JavisPin.get();
-if(p&&p.rel===rel)window.JavisPin.clear();
+const p=window.ReiPin&&window.ReiPin.get();
+if(p&&p.rel===rel)window.ReiPin.clear();
 }catch(e){}
 
 const truoc=_neLichSu.slice(0,_neViTri + 1).filter(n=> n.rel !==rel).length;
@@ -10072,13 +10072,13 @@ const files=document.getElementById("fmEdit");
 if(workspace){
 
 
-if(window.JavisNav&&window.JavisNav.go){
-window.JavisNav.go("files");
+if(window.ReiNav&&window.ReiNav.go){
+window.ReiNav.go("files");
 await new Promise((r)=> setTimeout(r,350));
 }
 document.body.classList.remove("vault-thu");
 }else if(chat){
-window.JavisChatSide?.tab("files");
+window.ReiChatSide?.tab("files");
 chat.classList.remove("side-thu");
 chat.classList.add("side-open");
 }else if(files){
@@ -10108,7 +10108,7 @@ const ed=document.getElementById("noteEditor");
 
 
 const bSao=mk(ic("copy"),window.t("common.copy_path")+ ": " + rel,
-()=>{if(window.JavisCopy)window.JavisCopy(rel,bSao);});
+()=>{if(window.ReiCopy)window.ReiCopy(rel,bSao);});
 actions.appendChild(bSao);
 const locationButton=mk(ic("folder")+ " " + esc(window.t("cs.ne_file_location")),window.t("cs.ne_file_location"),()=> _neShowLocation(rel));
 locationButton.type="button";
@@ -10118,10 +10118,10 @@ actions.appendChild(mk(ic("trash-2"),window.t("cs.ne_del_file"),()=> _neDeleteCu
 
 
 
-if(window.JavisShareBtn){
+if(window.ReiShareBtn){
 const hop=document.getElementById("neShare");
 if(hop){hop.innerHTML="";hop.hidden=true;}
-actions.appendChild(window.JavisShareBtn(fbrain(),rel,hop,""));
+actions.appendChild(window.ReiShareBtn(fbrain(),rel,hop,""));
 }
 actions.appendChild(mk("↗",window.t("cs.ne_open_tab"),()=> window.open(_vtRaw(rel),"_blank")));
 actions.appendChild(mk("⤓ " + esc(window.t("cs.fm_dl")),window.t("cs.fm_dl_title"),()=> _dlFile(rel)));
@@ -10251,7 +10251,7 @@ return "\n\n```" + lang + "\n" +(pre?pre.textContent:"")+ "\n```\n\n";
 }});
 _td.addRule("jvartifact",{filter:(n)=> n.nodeName==="DIV"&&n.classList.contains("jv-art"),
 replacement:(c,n)=>{
-const art=window.JavisArtifacts&&window.JavisArtifacts.get&&window.JavisArtifacts.get(n.getAttribute("data-art"));
+const art=window.ReiArtifacts&&window.ReiArtifacts.get&&window.ReiArtifacts.get(n.getAttribute("data-art"));
 if(!art)return c;
 return "\n\n```" +(art.lang||(art.type==="code"?"":art.type))+ "\n" + art.code + "\n```\n\n";
 }});
@@ -10265,7 +10265,7 @@ try{return _td.turndown(html);}catch(e){return null;}
 
 function _neBuildToolbar(host,ctx){
 if(!host)return;
-const EC=window.JavisEditorCmds;
+const EC=window.ReiEditorCmds;
 if(!EC){host.innerHTML="";return;}
 host.innerHTML="";
 EC.CMDS.forEach((c)=>{
@@ -10287,16 +10287,16 @@ host.appendChild(b);
 
 
 function _neGanDemTu(host,doc,nguon){
-if(!host||!window.JavisWordCount)return()=>{};
+if(!host||!window.ReiWordCount)return()=>{};
 const el=document.createElement("span");
 el.className="ne-count";
 let lg="vi";
-try{lg=window.JavisI18n.lang();}catch(e){}
+try{lg=window.ReiI18n.lang();}catch(e){}
 const loc=lg==="en"?"en-US":"vi-VN";
 const so=(n)=> Number(n||0).toLocaleString(loc);
 const ve=()=>{
 let r;
-try{const d=doc();r=window.JavisWordCount.dem(d.text,{md:d.md});}catch(e){return;}
+try{const d=doc();r=window.ReiWordCount.dem(d.text,{md:d.md});}catch(e){return;}
 el.textContent=window.t("cs.ne_count",{words:so(r.words),chars:so(r.chars)});
 el.title=window.t("cs.ne_count_title",{nospace:so(r.charsNoSpace)});
 };
@@ -10311,7 +10311,7 @@ return hen;
 
 
 if(typeof window !=="undefined"){
-window.JavisNoteEditor={
+window.ReiNoteEditor={
 ensureTurndown:_ensureTurndown,
 mdFromHtml:_mdFromHtml,
 buildToolbar:_neBuildToolbar,
@@ -10433,7 +10433,7 @@ if(document.body.classList.contains("on-chat"))_borrowNoteEditor();
 else if(document.body.classList.contains("on-files"))_borrowNoteEditor(document.getElementById("fmEdit"));
 document.removeEventListener("keydown",_neKeyHandler,true);
 document.addEventListener("keydown",_neKeyHandler,true);
-try{if(window.__javisGraph&&window.__javisGraph.pause)window.__javisGraph.pause();}catch(e){}
+try{if(window.__reiGraph&&window.__reiGraph.pause)window.__reiGraph.pause();}catch(e){}
 document.getElementById("neTitle").innerHTML=`<span class="vt-ico">${_fileIcon(ext)}</span>${esc(it.name||rel)}`;
 const actions=document.getElementById("neActions");const body=document.getElementById("neBody");
 _neDropPz();
@@ -10444,8 +10444,8 @@ body.innerHTML=`<div class="ne-img"><img src="${_vtRaw(rel)}" alt="${esc(it.name
 
 const pic=body.querySelector(".ne-img img");
 pic.onload=()=>{
-if(!window.JavisPanZoom||!pic.isConnected||!pic.naturalWidth)return;
-_nePz=window.JavisPanZoom.attach(pic.parentNode,pic,{w:pic.naturalWidth,h:pic.naturalHeight});
+if(!window.ReiPanZoom||!pic.isConnected||!pic.naturalWidth)return;
+_nePz=window.ReiPanZoom.attach(pic.parentNode,pic,{w:pic.naturalWidth,h:pic.naturalHeight});
 };
 _neCommonBtns(actions,rel,it);_vtMarkActive(null);return;
 }
@@ -10472,7 +10472,7 @@ if(!resp.ok||d.error||d.content==null){_neRenderDownload(body,actions,rel,it);re
 
 
 
-try{if(window.JavisPin&&d.abs)window.JavisPin.set({name:d.name||it.name||rel,rel,abs:d.abs});}catch(e){}
+try{if(window.ReiPin&&d.abs)window.ReiPin.set({name:d.name||it.name||rel,rel,abs:d.abs});}catch(e){}
 const isMd=ext===".md";
 if(isMd){try{await _ensureTurndown();}catch(e){}}
 const wysOk=isMd&&!!window.TurndownService;
@@ -10528,13 +10528,13 @@ actions.appendChild(seg);
 
 
 try{
-const hlLang=window.JavisCodeHL?window.JavisCodeHL.langFromPath(rel):"";
-if(hlLang)window.JavisCodeHL.attach(ta,hlLang);
+const hlLang=window.ReiCodeHL?window.ReiCodeHL.langFromPath(rel):"";
+if(hlLang)window.ReiCodeHL.attach(ta,hlLang);
 }catch(e){}
 
 _neGanDemTu(actions,()=>({text:ta.value,md:false}),[ta]);
 
-if(window.JavisHtmlPreview&&window.JavisHtmlPreview.isHtmlPath(rel))_neHtmlTabs(body,actions,ta,rel);
+if(window.ReiHtmlPreview&&window.ReiHtmlPreview.isHtmlPath(rel))_neHtmlTabs(body,actions,ta,rel);
 }
 const saveBtn=document.createElement("button");saveBtn.innerHTML=SAVE_ICON + " " + esc(window.t("common.save"));saveBtn.title=window.t("cs.ne_save_title");
 
@@ -10565,8 +10565,8 @@ saveBtn.innerHTML=st==="saved"?CHECK_ICON + " " + esc(window.t("cs.ne_saved"))
 :SAVE_ICON + " " + esc(window.t("common.save"));
 saveBtn.title=window.t(st==="error"?"cs.ne_save_err_title":"cs.ne_save_title");
 };
-if(window.JavisAutosave){
-auto=window.JavisAutosave.attach({
+if(window.ReiAutosave){
+auto=window.ReiAutosave.attach({
 key:fbrain()+ "::" + rel,
 original:d.content||"",
 get:getter,
@@ -10586,8 +10586,8 @@ saveBtn.onclick=()=> _neSaveFn();
 actions.appendChild(saveBtn);
 
 
-if(window.JavisEditorDictate&&(isMd||ext===".txt")){
-_neMic=window.JavisEditorDictate.attach({
+if(window.ReiEditorDictate&&(isMd||ext===".txt")){
+_neMic=window.ReiEditorDictate.attach({
 host:body.querySelector(".ne-fmt")||actions,
 target:micTarget,
 onChange:pokeAuto,
@@ -10605,7 +10605,7 @@ _neRenderDownload(body,actions,rel,it);_vtMarkActive(null);
 
 
 function _neHtmlTabs(body,actions,ta,rel){
-const HP=window.JavisHtmlPreview;
+const HP=window.ReiHtmlPreview;
 const prev=document.createElement("div");
 prev.className="ne-prev ne-html-prev";
 body.appendChild(prev);
@@ -10634,7 +10634,7 @@ draw();
 
 
 
-window.addEventListener("javis:i18n",()=>{
+window.addEventListener("rei:i18n",()=>{
 try{
 const st=window.Alpine&&Alpine.store("nav");
 if(st)st.i18nTick++;
@@ -10645,18 +10645,18 @@ if(st)st.i18nTick++;
 
 try{
 const st=window.Alpine&&Alpine.store("nav");
-if(st&&st.active==="workspace"&&window.JavisWorkspace
-&&window.JavisWorkspace.dungKhiChuaCoTuDien&&window.JavisWorkspace.dungKhiChuaCoTuDien()){
+if(st&&st.active==="workspace"&&window.ReiWorkspace
+&&window.ReiWorkspace.dungKhiChuaCoTuDien&&window.ReiWorkspace.dungKhiChuaCoTuDien()){
 renderPage("workspace");
 }
 }catch(e){}
-try{window.JavisI18n&&JavisI18n.applyDom();}catch(e){}
+try{window.ReiI18n&&ReiI18n.applyDom();}catch(e){}
 
 
 try{
 for(const id of["railLang","vpUiLang"]){
 const sel=document.getElementById(id);
-if(sel&&window.JavisI18n&&sel.value !==JavisI18n.lang())sel.value=JavisI18n.lang();
+if(sel&&window.ReiI18n&&sel.value !==ReiI18n.lang())sel.value=ReiI18n.lang();
 }
 }catch(e){}
 });
@@ -10721,17 +10721,17 @@ function boot(){
 document.body.classList.add("has-rail");
 
 
-try{if(localStorage.getItem("javis_vault_thu")==="1")document.body.classList.add("vault-thu");}catch(e){}
+try{if(localStorage.getItem("rei_vault_thu")==="1")document.body.classList.add("vault-thu");}catch(e){}
 
 
 const cct=document.getElementById("chatColThu"),ccm=document.getElementById("chatColMo");
 const datChatColThu=(thu)=>{
 document.body.classList.toggle("chatcol-thu",thu);
-try{localStorage.setItem("javis_chatcol_thu",thu?"1":"0");}catch(e){}
+try{localStorage.setItem("rei_chatcol_thu",thu?"1":"0");}catch(e){}
 };
 if(cct)cct.onclick=()=> datChatColThu(true);
 if(ccm)ccm.onclick=()=> datChatColThu(false);
-try{if(localStorage.getItem("javis_chatcol_thu")==="1")document.body.classList.add("chatcol-thu");}catch(e){}
+try{if(localStorage.getItem("rei_chatcol_thu")==="1")document.body.classList.add("chatcol-thu");}catch(e){}
 refreshEngineBanner();
 setInterval(refreshEngineBanner,90000);
 
@@ -10742,7 +10742,7 @@ if(ver){
 
 
 let verTam=APP_VERSION;
-try{verTam=JSON.parse(document.getElementById("javis-fresh").textContent).version||APP_VERSION;}catch(e){}
+try{verTam=JSON.parse(document.getElementById("rei-fresh").textContent).version||APP_VERSION;}catch(e){}
 ver.textContent="v" + verTam;
 fetch("/version").then(r=> r.json()).then(d=>{if(d&&d.current)ver.textContent="v" + d.current;}).catch(()=>{});
 }
@@ -10760,7 +10760,7 @@ if(active !=="home")renderPage(active);
 
 _vtCache.clear();_vtIndex=null;_vtActivePath=null;renderVaultTree();
 
-try{if(window.JavisPin)window.JavisPin.clear();}catch(e){}
+try{if(window.ReiPin)window.ReiPin.clear();}catch(e){}
 
 _neLichSu=[];_neViTri=-1;_neVeNutLui();
 });
@@ -10772,10 +10772,10 @@ initRailTooltip();
 
 khoiPhucTrang();
 
-try{if(window.JavisBoot)window.JavisBoot.pageStarted();}catch(e){}
+try{if(window.ReiBoot)window.ReiBoot.pageStarted();}catch(e){}
 
 
-try{if(window.JavisCockpit&&window.JavisCockpit.firstPage)window.JavisCockpit.firstPage(Alpine.store("nav").active);}catch(e){}
+try{if(window.ReiCockpit&&window.ReiCockpit.firstPage)window.ReiCockpit.firstPage(Alpine.store("nav").active);}catch(e){}
 
 freshSettings().then(async s=>{
 
@@ -10784,7 +10784,7 @@ freshSettings().then(async s=>{
 
 
 try{
-const I=window.JavisI18n;
+const I=window.ReiI18n;
 const langs0=s.lang_list||[];
 const srv=String((s.locale&&s.locale.ui_lang)||"");
 
@@ -10810,13 +10810,13 @@ const wrap=document.getElementById("railLangWrap");
 const sel=document.getElementById("railLang");
 const langs=uiLangChoices(s);
 if(wrap&&sel&&langs.length > 1){
-const cur=(window.JavisI18n&&JavisI18n.lang())||"vi";
+const cur=(window.ReiI18n&&ReiI18n.lang())||"vi";
 sel.innerHTML=langs.map(l=>
 `<option value="${esc(l.ma)}"${l.ma===cur?" selected":""}>${esc(l.ten)}</option>`).join("");
 sel.onchange=async()=>{
 
 
-try{await JavisI18n.setLang(sel.value);}catch(e){}
+try{await ReiI18n.setLang(sel.value);}catch(e){}
 saveSetting("locale",{ui_lang:uiLangForServer(sel.value,s)});
 };
 wrap.hidden=false;

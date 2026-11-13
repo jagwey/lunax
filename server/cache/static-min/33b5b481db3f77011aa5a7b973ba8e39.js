@@ -15,7 +15,7 @@
 (function(){
 "use strict";
 
-var RE= /<!--\s*JAVIS_RESONANCE:\s*([\s\S]*?)\s*-->\s*/g;
+var RE= /<!--\s*REI_RESONANCE:\s*([\s\S]*?)\s*-->\s*/g;
 
 function tw(khoa,bien){
 if(typeof window !=="undefined"&&window.t)return window.t(khoa,bien);
@@ -749,6 +749,6 @@ sendReact(row,b.getAttribute("data-ract"),b.getAttribute("data-reason"));
 var api={tach:tach,viewHtml:viewHtml,canChu:canChu,gonHtml:gonHtml,compactHtml:compactHtml,requestFor:requestFor,stateKey:stateKey,wakeLabel:wakeLabel,
 ve:ve,render:render,A3_REACT_ROW:A3_REACT_ROW,reactHtml:reactHtml,reactBody:reactBody,learnHtml:learnHtml,isNotice:isNotice,
 scopeHtml:scopeHtml,teamHtml:teamHtml,noteFor:noteFor,_send:send};
-if(typeof window !=="undefined")window.JavisResonance=api;
+if(typeof window !=="undefined")window.ReiResonance=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

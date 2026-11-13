@@ -13,7 +13,7 @@ import sys
 import tempfile
 from urllib.parse import urlparse, parse_qs
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-oauthtest-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-oauthtest-")
 
 import openai_oauth     # noqa: E402
 

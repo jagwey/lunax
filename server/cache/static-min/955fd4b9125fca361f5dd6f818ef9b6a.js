@@ -35,7 +35,7 @@ var FALLBACK="circle-help";
 
 
 var RIENG={
-"javis-pet":
+"rei-pet":
 '<circle cx="12" cy="12" r="11" fill="none" stroke="#F28C28" stroke-width="1.3" opacity=".55"/>' +
 '<circle cx="12" cy="12" r="8.2" fill="#F28C28" stroke="none"/>' +
 '<ellipse cx="12.1" cy="10.74" rx=".76" ry="1.84" fill="#201E1E" stroke="none"/>' +

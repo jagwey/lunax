@@ -6,7 +6,7 @@
 
 (function(){
 "use strict";
-var KEY="javis.sound";
+var KEY="rei.sound";
 var AC_=null,NOISE_=null;
 function audioCtx(){
 if(AC_===false)return null;
@@ -95,10 +95,10 @@ function init(){
 var b=document.getElementById("soundToggle");
 if(b)b.addEventListener("click",toggle);
 sync();
-window.addEventListener("javis:i18n",sync);
+window.addEventListener("rei:i18n",sync);
 window.addEventListener("storage",function(e){if(e.key===KEY)sync();});
 }
-window.JavisSound={on:on,set:set,play:play,_sfxPlay:sfxPlay};
+window.ReiSound={on:on,set:set,play:play,_sfxPlay:sfxPlay};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
 })();

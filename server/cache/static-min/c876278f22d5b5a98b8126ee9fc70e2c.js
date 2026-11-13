@@ -18,9 +18,9 @@
 
 
 var GOAL_TOI_DA=5;
-var GOAL_RE= /<!--\s*JAVIS_GOAL:\s*([\s\S]*?)\s*-->/g;
+var GOAL_RE= /<!--\s*REI_GOAL:\s*([\s\S]*?)\s*-->/g;
 
-var ROUND_RE= /<!--\s*JAVIS_GOAL_ROUND:\s*(\{[\s\S]*?\})\s*-->/;
+var ROUND_RE= /<!--\s*REI_GOAL_ROUND:\s*(\{[\s\S]*?\})\s*-->/;
 
 
 
@@ -42,7 +42,7 @@ return(bien&&bien[ten]!=null)?String(bien[ten]):m;
 
 function tachMucTieu(text){
 var s=String(text==null?"":text);
-if(s.indexOf("JAVIS_GOAL")< 0)return{clean:s,goal:null};
+if(s.indexOf("REI_GOAL")< 0)return{clean:s,goal:null};
 var goal=null;
 var clean=s.replace(GOAL_RE,function(_m,j){
 goal=null;
@@ -218,19 +218,19 @@ return dong.join("\n");
 
 
 function boKhoiDieuKhien(s){
-return String(s||"").replace(/<!--\s*JAVIS_[A-Z_]+:[\s\S]*?-->/g,"").replace(/\n{3,}/g,"\n\n").trim();
+return String(s||"").replace(/<!--\s*REI_[A-Z_]+:[\s\S]*?-->/g,"").replace(/\n{3,}/g,"\n\n").trim();
 }
 
 function dinhDangXuat(sess,gio,lamSachTinNguoi){
 sess=sess||{};
 var sachNguoi=lamSachTinNguoi||function(x){return x;};
-var dong=["# " +(sess.title||"Javis"),"","_" + tw("lenh.ex_head",{gio:gio||""})+ "_"];
+var dong=["# " +(sess.title||"Rei"),"","_" + tw("lenh.ex_head",{gio:gio||""})+ "_"];
 (sess.messages||[]).forEach(function(m){
 var nguoi=m.role==="user";
 if(!nguoi&&m.role !=="assistant")return;
 var noi=nguoi?sachNguoi(m.content||""):boKhoiDieuKhien(m.content||"");
 if(!String(noi).trim())return;
-dong.push("","## " +(nguoi?tw("lenh.ex_you"):"Javis"),"",String(noi).trim());
+dong.push("","## " +(nguoi?tw("lenh.ex_you"):"Rei"),"",String(noi).trim());
 });
 return dong.join("\n")+ "\n";
 }
@@ -238,7 +238,7 @@ return dong.join("\n")+ "\n";
 function tenFileXuat(title,ngay){
 var slug=String(title||"").normalize("NFD").replace(/[̀-ͯ]/g,"")
 .replace(/[\u0111\u0110]/g,"d").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40);
-return "javis-" +(slug||"hoi-thoai")+ "-" +(ngay||"")+ ".md";
+return "rei-" +(slug||"hoi-thoai")+ "-" +(ngay||"")+ ".md";
 }
 
 
@@ -258,7 +258,7 @@ return["clear","off","stop","tat","xoa","huy"].indexOf(k)!==-1;
 
 
 
-function chatApi(){return(typeof window !=="undefined"&&window.JavisChatApi)||null;}
+function chatApi(){return(typeof window !=="undefined"&&window.ReiChatApi)||null;}
 function ghi(md){var a=chatApi();if(a)a.note(md);}
 
 async function layJson(url,opt){
@@ -280,7 +280,7 @@ return(r.ok&&r.d&&r.d.block)||"";
 }
 
 function lenhHelp(){
-var ds=window.JavisSlash?window.JavisSlash.buildMenu([],[],[]):[];
+var ds=window.ReiSlash?window.ReiSlash.buildMenu([],[],[]):[];
 ds=ds.filter(function(x){return x.kind==="session"||x.kind==="system";});
 var dong=[tw("lenh.help_title")];
 ds.forEach(function(x){dong.push("- `/" + x.cmd + "` - " + x.desc);});
@@ -297,7 +297,7 @@ ghi(dinhDangTrangThai(r.d));
 }
 
 async function lenhModel(arg){
-var mb=window.JavisModelBar;
+var mb=window.ReiModelBar;
 if(!mb)return ghi(tw("lenh.err_net"));
 if(!arg){
 
@@ -332,7 +332,7 @@ if(!k.hit&&!k.nhieu.length)k=khopTen(brains,arg,function(b){return b.name;});
 if(k.hit){
 var v=giaTri(k.hit);
 sel.value=v;
-try{localStorage.setItem("javis.graphSource",v);}catch(e){}
+try{localStorage.setItem("rei.graphSource",v);}catch(e){}
 sel.dispatchEvent(new Event("change"));
 return ghi(tw("lenh.brain_set",{ten:k.hit.label||k.hit.name}));
 }
@@ -426,7 +426,7 @@ ghi(tw("lenh.ex_done",{ten:ten}));
 
 
 function kho(){
-if(typeof window !=="undefined"&&window.JavisGoals)return window.JavisGoals;
+if(typeof window !=="undefined"&&window.ReiGoals)return window.ReiGoals;
 try{return require("./chat-goal.js");}catch(e){return null;}
 }
 var choId=null;
@@ -597,7 +597,7 @@ function goalAct(act,id){
 var k=kho();
 var g=k&&k.theoId(id);
 if(!g)return;
-var s=(typeof window !=="undefined")&&window.JavisSessions;
+var s=(typeof window !=="undefined")&&window.ReiSessions;
 if(act==="del"){
 var cuaChatNay=g.sid===sidHienTai();
 ketThucMucTieu(g);
@@ -674,9 +674,9 @@ ketThucMucTieu:ketThucMucTieu,
 };
 
 if(typeof window !=="undefined"){
-window.JavisLenh=api;
+window.ReiLenh=api;
 
-window.addEventListener("javis:sessions-changed",function(){
+window.addEventListener("rei:sessions-changed",function(){
 var k=kho(),sid=sidHienTai();
 if(k&&sid)thuTiep(k.theoSid(sid));
 });

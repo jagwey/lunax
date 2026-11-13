@@ -11,7 +11,7 @@
 (function(){
 "use strict";
 
-var RE= /<!--\s*JAVIS_DOI:\s*([\s\S]*?)\s*-->\s*/;
+var RE= /<!--\s*REI_DOI:\s*([\s\S]*?)\s*-->\s*/;
 var KINDS=["reminder","loop","agent","workflow","skill"];
 var ACTS={"new":"doi.new",updated:"doi.updated",removed:"doi.removed"};
 var KIND_KEY={reminder:"doi.k_reminder",loop:"doi.k_loop",agent:"doi.k_agent",workflow:"doi.k_workflow",
@@ -96,6 +96,6 @@ return msgEl;
 }
 
 var API={tach:tach,ve:ve,lineHtml:lineHtml,UNDO:UNDO};
-if(typeof window !=="undefined")window.JavisDoi=API;
+if(typeof window !=="undefined")window.ReiDoi=API;
 if(typeof module !=="undefined"&&module.exports)module.exports=API;
 })();

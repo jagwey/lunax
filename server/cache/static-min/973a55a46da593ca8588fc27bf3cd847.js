@@ -92,5 +92,5 @@ var edit=continueList(box.value,box.selectionStart);
 if(edit)apply(box,edit);
 });
 
-window.JavisChatList=pure;
+window.ReiChatList=pure;
 })();

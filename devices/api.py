@@ -1,6 +1,7 @@
 """HTTP and WebSocket surface for Rei devices, the phone, and the PC."""
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from devices import registry
 from devices.reactor_policy import frame
 from devices.state_bus import BUS
 from devices.transports import decode, encode
-from rei import android, guard, metrics, pc, updater, wakeword
+from rei import android, face_embed, face_store, guard, metrics, pc, updater, wakeword
 
 router = APIRouter()
 
@@ -103,6 +104,10 @@ async def rei_device_command(device_id: str, request: Request):
     body = await request.json()
     name = str((body or {}).get("command") or "")
     payload = (body or {}).get("payload") or {}
+    if name != "estop":
+        blocked = face_store.gate("device")
+        if blocked:
+            return blocked
     return registry.command(device_id, name, payload)
 
 
@@ -161,6 +166,9 @@ async def rei_pc(request: Request):
     if denied:
         return denied
     body = await request.json()
+    blocked = face_store.gate(str((body or {}).get("op") or ""))
+    if blocked:
+        return blocked
     return pc.dispatch(body or {})
 
 
@@ -170,6 +178,9 @@ async def rei_phone(request: Request):
     if denied:
         return denied
     body = await request.json()
+    blocked = face_store.gate("phone")
+    if blocked:
+        return blocked
     return android.dispatch(body or {})
 
 
@@ -215,6 +226,84 @@ async def rei_device_ws(socket: WebSocket):
         return
     except Exception:
         return
+
+
+def _publish_face(found: dict) -> dict:
+    privacy = {"identity": found.get("identity") or "absent", "owner": found.get("identity") == "owner"}
+    fields = {"privacy": privacy}
+    if found.get("identity") == "owner" and found.get("x") is not None:
+        fields["pointer"] = {"x": found["x"], "y": found["y"]}
+    try:
+        snap = BUS.publish(**fields)
+        found["reactor"] = frame(snap)
+    except Exception:
+        pass
+    return found
+
+
+@router.get("/rei/face")
+def rei_face_status(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    out = face_store.status()
+    out["engine"] = face_embed.engine_status()
+    return out
+
+
+@router.post("/rei/face/reset")
+def rei_face_reset(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return face_store.reset()
+
+
+@router.post("/rei/face/enroll")
+async def rei_face_enroll(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    body = await request.json()
+    samples = (body or {}).get("samples") or []
+    embeddings = (body or {}).get("embeddings") or []
+    images = []
+    if not embeddings:
+        for frame_in in (body or {}).get("frames") or []:
+            jpeg = str(frame_in.get("jpeg") or "")
+            vector = face_embed.embed_jpeg(jpeg)
+            if vector is None:
+                return {"ok": False, "error": "arcface model is not loaded", "engine": face_embed.engine_status()}
+            embeddings.append(vector)
+            samples.append({"x": frame_in.get("x"), "y": frame_in.get("y"), "ear": frame_in.get("ear")})
+            if (body or {}).get("keep_images") and jpeg:
+                images.append(base64.b64decode(jpeg))
+    return face_store.enroll(
+        embeddings, samples, name=str((body or {}).get("name") or ""),
+        keep_images=bool((body or {}).get("keep_images")), images=images or None,
+    )
+
+
+@router.post("/rei/face/identify")
+async def rei_face_identify(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    body = await request.json()
+    vector = (body or {}).get("embedding")
+    if vector is None and (body or {}).get("jpeg"):
+        vector = face_embed.embed_jpeg(str(body.get("jpeg")))
+        if vector is None:
+            return {"ok": False, "error": "arcface model is not loaded", "engine": face_embed.engine_status()}
+    if (body or {}).get("absent"):
+        vector = None
+    found = face_store.observe(
+        vector,
+        x=(body or {}).get("x"),
+        y=(body or {}).get("y"),
+    )
+    found["ok"] = True
+    return _publish_face(found)
 
 
 def _public_pick(chosen: dict) -> dict:

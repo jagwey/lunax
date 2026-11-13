@@ -17,7 +17,7 @@
 (function(){
 "use strict";
 
-var RE= /<!--\s*JAVIS_VIEC:\s*([\s\S]*?)\s*-->\s*/;
+var RE= /<!--\s*REI_VIEC:\s*([\s\S]*?)\s*-->\s*/;
 
 function tw(khoa,bien){
 if(typeof window !=="undefined"&&window.t)return window.t(khoa,bien);
@@ -184,6 +184,6 @@ return msgEl;
 }
 
 var API={tach:tach,ve:ve,dauThe:dauThe,dongGiao:dongGiao,oTraLoi:oTraLoi,TRANG_THAI:TRANG_THAI};
-if(typeof window !=="undefined")window.JavisViec=API;
+if(typeof window !=="undefined")window.ReiViec=API;
 if(typeof module !=="undefined"&&module.exports)module.exports=API;
 })();

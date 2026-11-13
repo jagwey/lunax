@@ -3,25 +3,27 @@ chcp 65001 >nul
 title Rei
 cd /d "%~dp0"
 
-REM Rei on Windows 11. Binds every interface so the LAN can open the dashboard.
-REM Public IPs are refused unless REI_EXPOSE_PUBLIC=1. Token file: %USERPROFILE%\.rei\token
+REM ============================================================
+REM  REI - mo nhu mot app tren Windows (ban sao cua "REI.app" ben Mac).
+REM  Double-click: server tu chay nen (khong cua so den) roi dashboard tu mo
+REM  thanh CUA SO RIENG (Edge/Chrome che do --app: khong thanh dia chi, co o
+REM  rieng tren taskbar). Tu khoi dong cung may: rei-autostart.bat install.
+REM ============================================================
 
-if not exist "%USERPROFILE%\.rei" mkdir "%USERPROFILE%\.rei"
-if not exist "%USERPROFILE%\.rei\token" powershell -NoProfile -Command "[guid]::NewGuid().ToString('N') | Set-Content -NoNewline -Encoding ascii '%USERPROFILE%\.rei\token'"
-set /p REI_TOKEN=<"%USERPROFILE%\.rei\token"
-set REI_LAN_ONLY=1
-set REI_REQUIRE_TOKEN=1
-set REI_AUTO_UPDATE=1
-set JAVIS_HOST=0.0.0.0
-if "%JAVIS_PORT%"=="" set JAVIS_PORT=7777
-set "URL=http://127.0.0.1:%JAVIS_PORT%/?rei_token=%REI_TOKEN%"
+if "%REI_PORT%"=="" set REI_PORT=7777
+set "URL=http://127.0.0.1:%REI_PORT%"
 
-curl -sf -m 2 -o nul http://127.0.0.1:%JAVIS_PORT%/health 2>nul
+REM Server dang chay roi thi KHONG khoi dong lai (start-rei.vbs se kill instance
+REM cu truoc - double-click lan hai ma restart thi mat het viec dang chay do).
+REM Chi mo cua so.
+curl -sf -m 2 -o nul %URL%/health 2>nul
 if %errorlevel%==0 goto :open
 
-echo Rei basliyor (log: server\javis.log)...
-wscript //nologo start-javis.vbs
+echo Dang bat Rei (chay nen, log o server\rei.log)...
+wscript //nologo start-rei.vbs
 
+REM Cho server len (toi da ~45 giay) roi moi mo - mo som chi thay trang trang.
+REM May thieu curl (Windows cu): khong tham do duoc thi cho 8 giay roi mo dai.
 where curl >nul 2>&1
 if not %errorlevel%==0 (
   timeout /t 8 >nul
@@ -32,10 +34,12 @@ set /a _thu=0
 set /a _thu+=1
 if %_thu% gtr 45 goto :open
 timeout /t 1 >nul
-curl -sf -m 2 -o nul http://127.0.0.1:%JAVIS_PORT%/health 2>nul
+curl -sf -m 2 -o nul %URL%/health 2>nul
 if not %errorlevel%==0 goto :wait
 
 :open
+REM Uu tien cua so app (khong thanh dia chi). Edge co san tren moi Windows 10/11;
+REM khong thay thi thu Chrome; cung khong co thi mo trinh duyet mac dinh.
 set "EDGE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
 if exist "%EDGE%" ( start "" "%EDGE%" --app=%URL% & goto :eof )
 set "EDGE=%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"

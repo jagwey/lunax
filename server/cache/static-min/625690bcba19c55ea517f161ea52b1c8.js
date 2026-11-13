@@ -210,6 +210,6 @@ return out.filter(function(x){return x.length > 0;});
 
 var api={Chunker:Chunker,DEFAULTS:DEFAULTS,countWords:countWords,lastNiceCut:lastNiceCut,
 takeWords:takeWords,splitSentences:splitSentences};
-if(typeof window !=="undefined")window.JavisVoiceChunker=api;
+if(typeof window !=="undefined")window.ReiVoiceChunker=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

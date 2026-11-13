@@ -18,7 +18,7 @@
 (function(){
 "use strict";
 
-var KHOA="javis.pet";
+var KHOA="rei.pet";
 var NGUONG_KEO=16;
 
 
@@ -359,7 +359,7 @@ if(eye==="custom")return hex(mauRieng);
 return(MAU_MAT[eye]||{}).mau||"";
 }
 function noiSuy(a,b,k){return a +(b - a)*k;}
-function sang(){try{return !!(window.javisTheme&&window.javisTheme.isLight());}catch(e){return false;}}
+function sang(){try{return !!(window.reiTheme&&window.reiTheme.isLight());}catch(e){return false;}}
 
 
 
@@ -445,20 +445,20 @@ return c;
 function dung(){
 if(el)return;
 el=document.createElement("div");
-el.id="javisPet";
+el.id="reiPet";
 el.className="pet";
 el.dataset.out="0";
 el.dataset.menu="0";
 el.innerHTML=
-'<button type="button" class="pet-body" aria-label="Javis">' +
+'<button type="button" class="pet-body" aria-label="Rei">' +
 '<svg viewBox="0 0 320 320" aria-hidden="true">' +
-'<defs><clipPath id="javisPetClip"><path class="pet-clip"></path></clipPath></defs>' +
+'<defs><clipPath id="reiPetClip"><path class="pet-clip"></path></clipPath></defs>' +
 '<g class="pet-rig">' +
 '<path class="pet-ring" pathLength="360"></path>' +
 '<path class="pet-face"></path>' +
 
 '<image class="pet-photo" x="54" y="54" width="212" height="212" preserveAspectRatio="xMidYMid slice" ' +
-'clip-path="url(#javisPetClip)" display="none"></image>' +
+'clip-path="url(#reiPetClip)" display="none"></image>' +
 '<g class="pet-eyes"></g>' +
 '</g>' +
 '</svg>' +
@@ -507,7 +507,7 @@ var muc=[
 
 
 
-var PM=window.JavisPetMenu;
+var PM=window.ReiPetMenu;
 if(PM&&PM.menuEntries){
 try{
 
@@ -1000,10 +1000,10 @@ return;
 
 
 if(id==="agent"||id==="workflow"){
-try{if(window.JavisWorkspace){window.JavisWorkspace.openTab(id);return;}}catch(err){}
+try{if(window.ReiWorkspace){window.ReiWorkspace.openTab(id);return;}}catch(err){}
 id="workspace";
 }
-try{window.JavisNav&&window.JavisNav.go(id);}catch(err){}
+try{window.ReiNav&&window.ReiNav.go(id);}catch(err){}
 });
 
 
@@ -1101,7 +1101,7 @@ if(!tam){ghiLocal();ghiServer();}
 if(el){apDung();chay();}
 veDauAn();
 apFavicon();
-try{window.dispatchEvent(new CustomEvent("javis:pet",{detail:Object.assign({},cfg)}));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:pet",{detail:Object.assign({},cfg)}));}catch(e){}
 }
 function setEnabled(on){setCfg({enabled:!!on});}
 
@@ -1119,11 +1119,11 @@ ngoCongDangNhap();
 chay();
 veDauAn();
 apFavicon();
-try{window.javisTheme&&window.javisTheme.on(function(){apDung();veDauAn();});}catch(e){}
-window.addEventListener("javis:i18n",function(){veMenu();});
+try{window.reiTheme&&window.reiTheme.on(function(){apDung();veDauAn();});}catch(e){}
+window.addEventListener("rei:i18n",function(){veMenu();});
 
 
-window.addEventListener("javis:pet-menu",function(){if(el&&el.dataset.menu==="1")moMenu(false);});
+window.addEventListener("rei:pet-menu",function(){if(el&&el.dataset.menu==="1")moMenu(false);});
 
 
 fetch("/settings").then(function(r){return r.json();}).then(function(j){
@@ -1303,7 +1303,7 @@ var h='<div class="settings-card-head pet-ed-head"><b>' + esc(t("settings.pet_im
 '<div class="aa-upload pet-upload"><button type="button" class="gcard-btn ghost" data-pet-upload>' +
 (typeof window.ic==="function"?window.ic("image"):"")+ " " +
 esc(t(coAnh?"settings.pet_image_change":"settings.pet_image_upload","Upload a picture"))+ '</button>' +
-(coAnh?'<button type="button" class="gcard-btn ghost" data-pet-unimg>' + esc(t("settings.pet_image_remove","Use the Javis face"))+ '</button>':"")+
+(coAnh?'<button type="button" class="gcard-btn ghost" data-pet-unimg>' + esc(t("settings.pet_image_remove","Use the Rei face"))+ '</button>':"")+
 '<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-pet-file hidden></div>' +
 '<div class="aa-upload-msg pet-upload-msg" role="status" aria-live="polite"></div>';
 if(coAnh){
@@ -1400,7 +1400,7 @@ var f=inp.files&&inp.files[0];
 inp.value="";
 if(!f)return;
 var nut=host.querySelector("[data-pet-upload]"),msg=host.querySelector(".pet-upload-msg");
-var A=window.JavisAvatar;
+var A=window.ReiAvatar;
 var bao=function(k,loi){if(msg){msg.textContent=k;msg.classList.toggle("loi",!!loi);}};
 if(!A||!A.uploadImage){bao(t("settings.pet_image_fail","Could not upload the picture."),true);return;}
 if(nut)nut.disabled=true;
@@ -1479,7 +1479,7 @@ if(cu.indexOf("/pet-icon")===0)datFavicon("/brand-logo?v=" + Date.now());
 }catch(e){}
 }
 
-window.JavisPet={
+window.ReiPet={
 setState:setState,
 react:react,
 setCfg:setCfg,

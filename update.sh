@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Javis OS - cập nhật lên bản mới nhất từ GitHub.
+# Rei - cập nhật lên bản mới nhất từ GitHub.
 #   ./update.sh            (tự nhận Docker hay native)
 #   ./update.sh docker     (ép chế độ Docker)
 #   ./update.sh native     (ép chế độ native/systemd)
@@ -10,14 +10,14 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 MODE="${1:-auto}"
 SUDO=""; [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1 && SUDO="sudo"
 
-# Tên bản Javis Ở THƯ MỤC NÀY. Nhiều bản trên cùng VPS thì mỗi bản một .env riêng; không đọc
+# Tên bản Rei Ở THƯ MỤC NÀY. Nhiều bản trên cùng VPS thì mỗi bản một .env riêng; không đọc
 # .env ở đây thì `./update.sh` của bản này đi restart container/dịch vụ của bản khác.
-if [ -z "${JAVIS_NAME:-}" ] && [ -f .env ]; then
-  JAVIS_NAME="$(sed -n 's/^[[:space:]]*JAVIS_NAME[[:space:]]*=[[:space:]]*//p' .env | tail -1)"
+if [ -z "${REI_NAME:-}" ] && [ -f .env ]; then
+  REI_NAME="$(sed -n 's/^[[:space:]]*REI_NAME[[:space:]]*=[[:space:]]*//p' .env | tail -1)"
 fi
-NAME="${JAVIS_NAME:-javis}"
+NAME="${REI_NAME:-rei}"
 
-# A root install runs Javis as a regular account that owns this whole folder (install.sh, 2026-11-12). Root then pulls
+# A root install runs Rei as a regular account that owns this whole folder (install.sh, 2026-11-12). Root then pulls
 # and installs AS that account: git refuses a repository owned by someone else, and files left owned by root would
 # lock the service out of its own folder. Only when the folder, .git and .venv all belong to the same account: a
 # `sudo ./install.sh` inside someone's clone left a root-owned .venv, and that install keeps updating as root.
@@ -52,9 +52,9 @@ if [ "$MODE" = "docker" ] || { [ "$MODE" = "auto" ] && is_docker; }; then
   fi
   # Đứng sau proxy dùng chung (nhiều bản, mỗi bản một tên miền) thì giữ luôn override multi,
   # không thì lượt cập nhật này gỡ mất nhãn Caddy và bản đó rơi khỏi proxy.
-  if [ -f docker-compose.multi.yml ] && docker network inspect javis-web >/dev/null 2>&1; then
+  if [ -f docker-compose.multi.yml ] && docker network inspect rei-web >/dev/null 2>&1; then
     HTTPS_ARGS="-f docker-compose.yml -f docker-compose.multi.yml"
-    echo "==> Shared proxy (javis-web) detected → keeping the multi-instance setup."
+    echo "==> Shared proxy (rei-web) detected → keeping the multi-instance setup."
   fi
   # Đã mở cổng 8000 cho đăng nhập Google Workspace (docker-compose.google.yml, issue #855)? Giữ lại.
   if [ -f docker-compose.google.yml ] && docker port "$NAME" 8000 >/dev/null 2>&1; then
@@ -79,16 +79,16 @@ else
     $SUDO systemctl restart "$NAME"
     echo "==> Restarted. Follow the logs:  journalctl -u $NAME -f"
   elif [ "$(uname)" = "Darwin" ] && \
-       launchctl print "gui/$(id -u)/${JAVIS_LAUNCHD_LABEL:-com.javis.os}" >/dev/null 2>&1; then
+       launchctl print "gui/$(id -u)/${REI_LAUNCHD_LABEL:-com.rei.os}" >/dev/null 2>&1; then
     # Mac chạy dưới launchd (KeepAlive): kill PID rồi tự chạy nohup là đua bind cổng với bản
     # launchd respawn ([Errno 48], vụ 14/08/2026). Để launchd tự đổi ca bằng kickstart -k.
-    TARGET="gui/$(id -u)/${JAVIS_LAUNCHD_LABEL:-com.javis.os}"
+    TARGET="gui/$(id -u)/${REI_LAUNCHD_LABEL:-com.rei.os}"
     echo "==> launchd ($TARGET) detected → kickstart -k..."
     launchctl kickstart -k "$TARGET"
-    echo "==> Asked launchd to restart Javis. Logs: server/javis.log"
+    echo "==> Asked launchd to restart Rei. Logs: server/rei.log"
   else
     # Mac / Linux không systemd: kill tiến trình đang giữ cổng rồi chạy lại nền (như install.sh)
-    PORT="${JAVIS_PORT:-7777}"
+    PORT="${REI_PORT:-7777}"
     PIDS="$(lsof -ti tcp:"$PORT" 2>/dev/null || true)"
     if [ -n "$PIDS" ]; then
       echo "==> Stopping the old process (PID: $PIDS)..."
@@ -97,15 +97,15 @@ else
     fi
     if [ -n "$AS_OWNER" ]; then
       # As in install.sh: setsid keeps runuser (the server's parent) out of this terminal's session, and the log
-      # redirect sits inside the owner's own shell so javis.log is not left owned by root.
+      # redirect sits inside the owner's own shell so rei.log is not left owned by root.
       DETACH=""; command -v setsid >/dev/null 2>&1 && DETACH="setsid"
-      ( cd server && export JAVIS_STATE_DIR="$PWD" && exec $DETACH $AS_OWNER bash -c \
-          'exec nohup ../.venv/bin/python -m uvicorn main:app --host "$0" --port "$1" > javis.log 2>&1' \
-          "${JAVIS_HOST:-127.0.0.1}" "$PORT" ) </dev/null >/dev/null 2>&1 &
+      ( cd server && export REI_STATE_DIR="$PWD" && exec $DETACH $AS_OWNER bash -c \
+          'exec nohup ../.venv/bin/python -m uvicorn main:app --host "$0" --port "$1" > rei.log 2>&1' \
+          "${REI_HOST:-127.0.0.1}" "$PORT" ) </dev/null >/dev/null 2>&1 &
     else
-      ( cd server && JAVIS_STATE_DIR="$PWD" nohup ../.venv/bin/python -m uvicorn main:app \
-          --host "${JAVIS_HOST:-127.0.0.1}" --port "$PORT" > javis.log 2>&1 & )
+      ( cd server && REI_STATE_DIR="$PWD" nohup ../.venv/bin/python -m uvicorn main:app \
+          --host "${REI_HOST:-127.0.0.1}" --port "$PORT" > rei.log 2>&1 & )
     fi
-    echo "==> Restarted (nohup). Logs: server/javis.log"
+    echo "==> Restarted (nohup). Logs: server/rei.log"
   fi
 fi

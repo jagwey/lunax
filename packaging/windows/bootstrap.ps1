@@ -1,10 +1,10 @@
 # ============================================================
-# JAVIS OS - what JavisOS-Setup.exe runs after it copies its own few files.
+# REI - what Rei-Setup.exe runs after it copies its own few files.
 #
 #   powershell -ExecutionPolicy Bypass -File bootstrap.ps1 [-Dir <folder>] [-LogFile <path>]
 #
 # Steps: make sure Git exists (winget, else the official Git for Windows installer), clone
-# Javis into %USERPROFILE%\JavisOS (or reuse the clone already there), then hand over to
+# Rei into %USERPROFILE%\Rei (or reuse the clone already there), then hand over to
 # install.ps1 -NoStart, which checks and installs Python, Node, the four CLI brains, the venv,
 # .env and the login auto-start. The setup wizard opens the app itself on its last page.
 #
@@ -13,12 +13,12 @@
 # A plain copy would install fine and then never update. A clone also means the .exe never
 # goes stale: whoever runs it gets the newest release.
 #
-# Why %USERPROFILE%\JavisOS and not Program Files: the brain (notes, memory, settings) lives
+# Why %USERPROFILE%\Rei and not Program Files: the brain (notes, memory, settings) lives
 # inside that folder, so it has to be writable without admin rights, easy to find, and it must
 # survive an uninstall.
 #
 # NO WINDOW OF ITS OWN: the wizard runs this file hidden and shows every line it prints inside
-# the Setup window (javis-setup.iss, ExecAndLogOutput). So nothing here may wait on the
+# the Setup window (rei-setup.iss, ExecAndLogOutput). So nothing here may wait on the
 # keyboard (the wizard passes -NoPause and standard input is empty), and every outside program
 # goes through Invoke-Capped, which waits for that one process and gives up after a time cap.
 # Before this, an error waited for Enter in a black window hidden behind the wizard, and the
@@ -27,8 +27,8 @@
 # ASCII only: Windows PowerShell 5.1 reads a file without BOM in the ANSI codepage.
 # ============================================================
 param(
-  [string]$Dir = (Join-Path $env:USERPROFILE "JavisOS"),
-  [string]$Repo = "https://github.com/blogminhquy/javis-os.git",
+  [string]$Dir = (Join-Path $env:USERPROFILE "Rei"),
+  [string]$Repo = "https://github.com/blogminhquy/rei-os.git",
   [string]$Branch = "main",
   [string]$LogFile = "",
   [switch]$SkipCli,   # passed on to install.ps1: no third-party CLI installers (wizard task unticked)
@@ -43,7 +43,7 @@ $ProgressPreference = "SilentlyContinue"
 # UTF-8 without BOM: the wizard reads these lines as UTF-8, and a BOM would show up as a stray
 # character at the start of its log.
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
-try { $Host.UI.RawUI.WindowTitle = "JAVIS OS - cai dat" } catch { }
+try { $Host.UI.RawUI.WindowTitle = "REI - cai dat" } catch { }
 if ($LogFile) { try { Start-Transcript -Path $LogFile -Force | Out-Null } catch { } }
 
 function Line($t) { Write-Host $t }
@@ -102,11 +102,11 @@ function Finish($code) {
     Line ""
     Err "Cai dat chua xong. Doc cac dong mau do o tren de biet thieu gi."
     if ($LogFile) { Line "    Nhat ky: $LogFile" }
-    Line "    Sua xong thi chay lai JavisOS-Setup.exe, cac buoc da xong se duoc bo qua."
+    Line "    Sua xong thi chay lai Rei-Setup.exe, cac buoc da xong se duoc bo qua."
     if (-not $NoPause) { Read-Host "Nhan Enter de dong cua so nay" | Out-Null }
   } else {
     Line ""
-    Ok "Xong. Lan sau mo Javis bang bieu tuong JAVIS OS tren Desktop hoac Start menu."
+    Ok "Xong. Lan sau mo Rei bang bieu tuong REI tren Desktop hoac Start menu."
     if (-not $NoPause) { Start-Sleep -Seconds 3 }
   }
   exit $code
@@ -114,7 +114,7 @@ function Finish($code) {
 
 Line ""
 Line " =========================================="
-Line "  JAVIS OS - kiem tra va cai nhung gi may con thieu"
+Line "  REI - kiem tra va cai nhung gi may con thieu"
 Line "  Thu muc cai: $Dir"
 Line " =========================================="
 
@@ -149,29 +149,29 @@ if (-not (Have "git")) {
   }
 }
 if (-not (Have "git")) {
-  Err "Chua co Git. Cai Git o https://git-scm.com/download/win roi chay lai JavisOS-Setup.exe."
+  Err "Chua co Git. Cai Git o https://git-scm.com/download/win roi chay lai Rei-Setup.exe."
   Finish 1
 }
 Ok ((git --version) 2>&1)
 
 # ---------------------------------------------------------------- [B] ma nguon
-Step "B" "Tai Javis ve may"
+Step "B" "Tai Rei ve may"
 if (Test-Path (Join-Path $Dir ".git")) {
   # Re-running the setup (repair, or after a failed step) must not touch an existing clone:
   # it holds the user's brain, and updates go through the Update button.
-  Ok "Da co ban Javis o $Dir, giu nguyen (cap nhat bang nut Cap nhat trong app)"
+  Ok "Da co ban Rei o $Dir, giu nguyen (cap nhat bang nut Cap nhat trong app)"
 } else {
   if ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1)) {
-    Err "Thu muc $Dir da co file nhung khong phai ban Javis tai bang git."
-    Line "    Doi ten hoac chuyen thu muc do di cho khac, roi chay lai JavisOS-Setup.exe."
+    Err "Thu muc $Dir da co file nhung khong phai ban Rei tai bang git."
+    Line "    Doi ten hoac chuyen thu muc do di cho khac, roi chay lai Rei-Setup.exe."
     Finish 1
   }
   # blob:none = every commit, file contents fetched only when needed. The updater merges and
   # rolls back on this history, which a --depth clone can refuse to do.
-  Line "    Dang tai ma nguon Javis (1-2 phut)..."
+  Line "    Dang tai ma nguon Rei (1-2 phut)..."
   git clone --filter=blob:none --branch $Branch $Repo $Dir
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $Dir "install.ps1"))) {
-    Err "Khong tai duoc Javis tu $Repo (kiem tra mang Internet)."
+    Err "Khong tai duoc Rei tu $Repo (kiem tra mang Internet)."
     Finish 1
   }
   Ok "Da tai ve $Dir"

@@ -3,7 +3,7 @@
     python tests/run.py transcript_fix
 
 No network: the model call (`transcript_fix._ask_model`) is replaced by fakes. Pins: rules always run (Jarvis ->
-Javis, Groq kept), Groq wins when its key is set, otherwise the background model only when it is an API with a key,
+Rei, Groq kept), Groq wins when its key is set, otherwise the background model only when it is an API with a key,
 a model that rewrites the sentence or fails falls back to the rules, and the route never errors. 2026-11-12: a model
 that turns an English sentence into Vietnamese is refused too.
 """
@@ -12,7 +12,7 @@ import asyncio
 import os
 import tempfile
 
-os.environ.setdefault("JAVIS_STATE_DIR", tempfile.mkdtemp(prefix="javis-fix-"))
+os.environ.setdefault("REI_STATE_DIR", tempfile.mkdtemp(prefix="rei-fix-"))
 
 import main  # noqa: E402
 import transcript_fix  # noqa: E402
@@ -46,7 +46,7 @@ check("background model is Claude Code: rules only",
 
 # ---- rules only ----
 r = fix({"model": {}}, "tôi hỏi Jarvis OS nhé")
-check("rules: Jarvis OS -> Javis OS", r == {"text": "tôi hỏi Javis OS nhé", "source": "rules", "ai": False})
+check("rules: Jarvis OS -> Rei", r == {"text": "tôi hỏi Rei nhé", "source": "rules", "ai": False})
 check("rules: Groq is kept, not turned into Grok", fix({"model": {}}, "tôi dùng Groq")["text"] == "tôi dùng Groq")
 check("empty text stays empty", fix({"model": {}}, "  ")["text"] == "")
 
@@ -55,14 +55,14 @@ seen = []
 
 
 async def fake_ok(pick, sentence, terms):
-    seen.append((pick[0], sentence, "Javis OS" in terms))
+    seen.append((pick[0], sentence, "Rei" in terms))
     return sentence.replace("Clod", "Claude")
 
 
 transcript_fix._ask_model = fake_ok
 r = fix({"model": {"groq_api_key": "gk"}}, "mở Clod giúp Jarvis OS")
-check("model: gets the rules' output and the AI terms", seen and seen[-1] == ("groq", "mở Clod giúp Javis OS", True))
-check("model: its fix is returned", r == {"text": "mở Claude giúp Javis OS", "source": "groq", "ai": True})
+check("model: gets the rules' output and the AI terms", seen and seen[-1] == ("groq", "mở Clod giúp Rei", True))
+check("model: its fix is returned", r == {"text": "mở Claude giúp Rei", "source": "groq", "ai": True})
 n = len(seen)
 fix({"model": {"groq_api_key": "gk"}}, "mở Clod giúp Jarvis OS")
 check("model: the same sentence is answered from the cache", len(seen) == n)
@@ -94,7 +94,7 @@ async def fake_fail(pick, sentence, terms):
 
 transcript_fix._ask_model = fake_fail
 r = fix({"model": {"groq_api_key": "gk"}}, "Jarvis ơi")
-check("model fails: rules kept, no error", r == {"text": "Javis ơi", "source": "rules", "ai": False})
+check("model fails: rules kept, no error", r == {"text": "Rei ơi", "source": "rules", "ai": False})
 check("is_safe_fix: a one-word fix is fine", transcript_fix.is_safe_fix("mở Grox giúp tôi", "mở Grok giúp tôi"))
 check("is_safe_fix: empty is refused", not transcript_fix.is_safe_fix("a b", ""))
 
@@ -102,7 +102,7 @@ check("is_safe_fix: empty is refused", not transcript_fix.is_safe_fix("a b", "")
 main.cfgmod.read_settings = lambda: {"model": {}}
 res = client.post("/stt/fix", json={"text": "Jarvis OS ơi"})
 check("/stt/fix: 200 with the fixed text", res.status_code == 200 and res.json() == {
-    "ok": True, "text": "Javis OS ơi", "source": "rules", "ai": False})
+    "ok": True, "text": "Rei ơi", "source": "rules", "ai": False})
 res = client.post("/stt/fix", content=b"not json", headers={"Content-Type": "application/json"})
 check("/stt/fix: broken body -> ok=false, no error", res.status_code == 200 and res.json()["ok"] is False)
 

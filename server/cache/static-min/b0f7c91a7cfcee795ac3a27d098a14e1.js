@@ -33,16 +33,16 @@ return String(t==null?"":t)
 .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(tw("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(tw("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 
 
 function brain(){
 try{
-if(typeof window !=="undefined"&&window.JavisSessions&&window.JavisSessions.brain)return window.JavisSessions.brain();
+if(typeof window !=="undefined"&&window.ReiSessions&&window.ReiSessions.brain)return window.ReiSessions.brain();
 return(window.currentBrainPath&&window.currentBrainPath())||"brain";
 }catch(e){return "brain";}
 }
@@ -243,7 +243,7 @@ var S={host:null,slug:"",sessionId:"",onNewSession:null,ticket:0};
 
 function currentSession(){
 try{
-var cur=window.JavisSessions&&window.JavisSessions.current&&window.JavisSessions.current();
+var cur=window.ReiSessions&&window.ReiSessions.current&&window.ReiSessions.current();
 if(cur)return String(cur);
 }catch(e){}
 return S.sessionId;
@@ -280,10 +280,10 @@ if(t !==S.ticket)return;
 var goals=(gr.j&&gr.j.goals)||[];
 host.innerHTML=panelHtml(row,session,goals,(res.j&&res.j.agents)||[]);
 wire(host,row);
-if(window.JavisResonance){
+if(window.ReiResonance){
 goals.forEach(function(g){
 var el=host.querySelector('.rsa-card[data-goal="' + g.goal_id + '"]');
-if(el){el._goal=g;el.innerHTML=window.JavisResonance.viewHtml(g);}
+if(el){el._goal=g;el.innerHTML=window.ReiResonance.viewHtml(g);}
 });
 }
 });
@@ -297,7 +297,7 @@ if(t===S.ticket)host.innerHTML='<div class="rsa-sub">' + esc(tw("resonance.unava
 
 function toggleAgent(slug,enabled){
 function done(out){
-try{window.dispatchEvent(new CustomEvent("javis:resonance-agents-changed"));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:resonance-agents-changed"));}catch(e){}
 return out;
 }
 return postJson("/resonance/agents/toggle?brain=" + q(brain()),{slug:slug,enabled:!!enabled})
@@ -311,7 +311,7 @@ return done({ok:false,error:String((res.j&&res.j.error)||tw("resonance.failed"))
 
 function confirmPack(packId){
 function done(out){
-try{window.dispatchEvent(new CustomEvent("javis:resonance-agents-changed"));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:resonance-agents-changed"));}catch(e){}
 return out;
 }
 return postJson("/resonance/agents/confirm?brain=" + q(brain()),{pack:packId,same:true})
@@ -335,7 +335,7 @@ if(!same&&!window.confirm(tw("resonance.a1_confirm_new_q")))return;
 
 postJson("/resonance/agents/confirm?brain=" + q(brain()),{agent_key:row.agent_key,same:same})
 .then(function(){
-try{window.dispatchEvent(new CustomEvent("javis:resonance-agents-changed"));}catch(e){}
+try{window.dispatchEvent(new CustomEvent("rei:resonance-agents-changed"));}catch(e){}
 refresh();
 },function(){refresh();});
 });
@@ -364,8 +364,8 @@ var go=ev.target&&ev.target.closest&&ev.target.closest(".rsa-goto-ws");
 
 if(go){
 try{
-if(window.JavisWorkspace&&window.JavisWorkspace.openTab)window.JavisWorkspace.openTab("agent");
-else window.JavisNav.go("workspace");
+if(window.ReiWorkspace&&window.ReiWorkspace.openTab)window.ReiWorkspace.openTab("agent");
+else window.ReiNav.go("workspace");
 }catch(e){}
 return;
 }
@@ -385,7 +385,7 @@ sync();
 block.addEventListener("mouseenter",sync);
 block.addEventListener("focusin",function(ev){if(!host.contains(ev.target))sync();});
 
-window.addEventListener("javis:resonance-agents-changed",sync);
+window.addEventListener("rei:resonance-agents-changed",sync);
 sync();
 }
 
@@ -395,11 +395,11 @@ else settingsInit();
 }
 
 if(typeof window !=="undefined"&&window.addEventListener){
-window.addEventListener("javis:sessions-changed",function(){
+window.addEventListener("rei:sessions-changed",function(){
 if(S.host&&S.host.isConnected&&currentSession()!==S.lastSid)refresh();
 });
 
-window.addEventListener("javis:resonance-agents-changed",function(){
+window.addEventListener("rei:resonance-agents-changed",function(){
 if(S.host&&S.host.isConnected)refresh();
 });
 }
@@ -408,6 +408,6 @@ var api={mount:mount,refresh:refresh,panelHtml:panelHtml,
 rowToggleHtml:rowToggleHtml,stateKey:stateKey,offConfirmText:offConfirmText,toggleAgent:toggleAgent,
 missingByPack:missingByPack,packConfirmHtml:packConfirmHtml,confirmPack:confirmPack,
 settingsHtml:settingsHtml,toggleNoteKey:toggleNoteKey,supportHtml:supportHtml};
-if(typeof window !=="undefined")window.JavisResonanceAgent=api;
+if(typeof window !=="undefined")window.ReiResonanceAgent=api;
 if(typeof module !=="undefined"&&module.exports)module.exports=api;
 })();

@@ -26,15 +26,15 @@
 "use strict";
 
 var CHU_KY_MS=5*60*1000;
-var KHOA_DA_TAI="javis-fresh-reloaded";
+var KHOA_DA_TAI="rei-fresh-reloaded";
 
 
 
 
-var KHOA_DA_DO="javis-fresh-checked";
+var KHOA_DA_DO="rei-fresh-checked";
 
 function moc(){
-var el=document.getElementById("javis-fresh");
+var el=document.getElementById("rei-fresh");
 if(!el)return null;
 try{return JSON.parse(el.textContent||"{}");}catch(e){return null;}
 }
@@ -93,29 +93,29 @@ return crc32(new Uint8Array(buf))===m.assets[rel]?null:rel;
 
 
 function veDai(tieuDe,chiTiet,nhanNut,khiBam){
-if(document.getElementById("javis-fresh-bar"))return;
+if(document.getElementById("rei-fresh-bar"))return;
 var css=document.createElement("style");
 css.textContent=
-"#javis-fresh-bar{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:99999;" +
+"#rei-fresh-bar{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:99999;" +
 "display:flex;align-items:center;gap:12px;width:min(92vw,720px);box-sizing:border-box;padding:12px 16px;" +
 "border-radius:12px;border:1px solid var(--yellow,#e0a800);background:var(--bg2,#1b1f2a);" +
 "color:var(--text,#e8eaf0);font-size:16px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.4)}" +
-"#javis-fresh-bar .jf-txt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}" +
-"#javis-fresh-bar .jf-sub{display:block;margin-top:3px;font-size:14px;opacity:.8}" +
+"#rei-fresh-bar .jf-txt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}" +
+"#rei-fresh-bar .jf-sub{display:block;margin-top:3px;font-size:14px;opacity:.8}" +
 
 
 
-"#javis-fresh-bar button{flex:none;cursor:pointer;border-radius:8px;font-size:16px;line-height:1.25;" +
+"#rei-fresh-bar button{flex:none;cursor:pointer;border-radius:8px;font-size:16px;line-height:1.25;" +
 "padding:8px 16px;min-height:40px;font-family:inherit;font-weight:600;" +
 "border:1px solid var(--btn-line,rgba(140,140,160,.5))}" +
-"#javis-fresh-bar .jf-ok{background:var(--yellow,#e0a800);border-color:var(--yellow,#e0a800);" +
+"#rei-fresh-bar .jf-ok{background:var(--yellow,#e0a800);border-color:var(--yellow,#e0a800);" +
 "color:var(--on-accent,#1a1a1a);font-weight:700}" +
-"#javis-fresh-bar .jf-x{background:var(--btn-fill,transparent);color:var(--text,#e8eaf0)}" +
-"#javis-fresh-bar .jf-x:hover{background:var(--btn-fill-hover,transparent)}" +
-"@media(max-width:600px){#javis-fresh-bar{flex-wrap:wrap;gap:10px;top:max(12px,env(safe-area-inset-top))}" +
-"#javis-fresh-bar .jf-txt{flex:1 0 100%}#javis-fresh-bar button{white-space:nowrap}}";
+"#rei-fresh-bar .jf-x{background:var(--btn-fill,transparent);color:var(--text,#e8eaf0)}" +
+"#rei-fresh-bar .jf-x:hover{background:var(--btn-fill-hover,transparent)}" +
+"@media(max-width:600px){#rei-fresh-bar{flex-wrap:wrap;gap:10px;top:max(12px,env(safe-area-inset-top))}" +
+"#rei-fresh-bar .jf-txt{flex:1 0 100%}#rei-fresh-bar button{white-space:nowrap}}";
 var bar=document.createElement("div");
-bar.id="javis-fresh-bar";
+bar.id="rei-fresh-bar";
 bar.setAttribute("role","status");
 var txt=document.createElement("div");
 txt.className="jf-txt";
@@ -184,7 +184,7 @@ setTimeout(thu,1000);
 }
 thu();
 }
-window.JavisReloadWhenReady=choSanRoiTaiLai;
+window.ReiReloadWhenReady=choSanRoiTaiLai;
 
 
 var m=moc();
@@ -196,12 +196,12 @@ if(!m)return;
 
 
 
-var LAST_VERSION_KEY="javis-fresh-version";
+var LAST_VERSION_KEY="rei-fresh-version";
 function clearVersionCaches(){
 try{
 for(var i=localStorage.length - 1;i >=0;i--){
 var k=localStorage.key(i);
-if(k&&k.indexOf("javis.batch.")===0)localStorage.removeItem(k);
+if(k&&k.indexOf("rei.batch.")===0)localStorage.removeItem(k);
 }
 }catch(e){}
 }
@@ -235,7 +235,7 @@ if(!ds.length){
 try{sessionStorage.removeItem(KHOA_DA_TAI);}catch(e){}
 return;
 }
-console.warn("[javis fresh] running a stale copy of:",ds.join(", "));
+console.warn("[rei fresh] running a stale copy of:",ds.join(", "));
 baoChayBanCu(ds,daThu);
 });
 }
@@ -257,7 +257,7 @@ if(!d||!d.version||d.version===m.version)return;
 daBao=true;
 
 
-if(window.__javisUpdating){choSanRoiTaiLai();return;}
+if(window.__reiUpdating){choSanRoiTaiLai();return;}
 baoCoBanMoi(d.version);
 })
 .catch(function(){});
@@ -268,7 +268,7 @@ setInterval(kiemPhienBan,CHU_KY_MS);
 
 
 
-var batDau=Date.now(),KHOA_TU_TAI="javis-fresh-autoreload";
+var batDau=Date.now(),KHOA_TU_TAI="rei-fresh-autoreload";
 function kiemSom(lan){
 fetch("/app-version",{credentials:"same-origin",cache:"no-store"})
 .then(function(r){return r.ok?r.json():null;})

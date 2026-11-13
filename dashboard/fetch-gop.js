@@ -58,7 +58,7 @@
   // answered at once from the copy the last visit left (up to SWR_MAX_AGE_MS old) while the server is asked again;
   // console.js draws the page again when the answer differs. Later reads on the same visit (polling, a refresh button)
   // go to the server as before, so nothing stays one step behind. Any write clears every copy (except the bookkeeping
-  // posts in NO_CHANGE_POSTS), and so does the end of every chat turn (app.js): Javis may have just changed a skill, a
+  // posts in NO_CHANGE_POSTS), and so does the end of every chat turn (app.js): Rei may have just changed a skill, a
   // connection or a setting.
   var SWR_MAX_AGE_MS = 10 * 60 * 1000;
   var SWR = new RegExp("^/(settings|agents|skills|workflows|brains|plugins|tools/optional|packs|logins|share/list|"
@@ -154,7 +154,7 @@
   // Mã trả về cho thấy máy chủ CHƯA tới được (đang khởi động, đường hầm chập chờn), không phải lỗi của chính yêu cầu.
   function maTam(status) { return status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 530); }
 
-  // Lời gọi này có được tự thử lại không: GET tới chính máy chủ Javis, không phải file tĩnh, không tự lo việc chờ.
+  // Lời gọi này có được tự thử lại không: GET tới chính máy chủ Rei, không phải file tĩnh, không tự lo việc chờ.
   function thuLaiDuoc(input, init, goc) {
     if (typeof input !== "string") return false;
     if (laGet(init) !== "GET" || (init && init.body)) return false;
@@ -167,7 +167,7 @@
 
   // A session that expires while the tab is open (2026-11-10): chat keeps running over the WebSocket opened earlier,
   // but every HTTP call gets 401, so chat images turn into blank boxes and lists stop loading with no visible sign.
-  // A 401 from this server outside /auth/* raises "javis:unauthorized"; app.js asks /auth/status and shows sign-in.
+  // A 401 from this server outside /auth/* raises "rei:unauthorized"; app.js asks /auth/status and shows sign-in.
   function isSessionLost(status, input, origin) {
     if (status !== 401) return false;
     var u;
@@ -196,7 +196,7 @@
       if (hien) {
         if (!dai) {
           dai = document.createElement("div");
-          dai.id = "javisKetNoiLai";
+          dai.id = "reiKetNoiLai";
           dai.setAttribute("role", "status");
           dai.style.cssText = "position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);"
             + "z-index:99998;padding:8px 16px;border-radius:999px;font-size:15px;line-height:1.4;"
@@ -215,7 +215,7 @@
 
   function reportSessionLost(input, r) {
     if (!r || !isSessionLost(r.status, input, location.origin)) return;
-    try { window.dispatchEvent(new Event("javis:unauthorized")); } catch (e) { /* never break the call */ }
+    try { window.dispatchEvent(new Event("rei:unauthorized")); } catch (e) { /* never break the call */ }
   }
 
   function ngu(ms) { return new Promise(function (xong) { setTimeout(xong, ms); }); }
@@ -264,7 +264,7 @@
   var pending = {};         // path -> { at, p: Promise<{s, t, b} | null>, res }
   var recs = [];            // moments being recorded: { kind, vars, until, paths, timer }
 
-  function manifestKey(kind) { return "javis.batch." + kind; }
+  function manifestKey(kind) { return "rei.batch." + kind; }
   function readManifest(kind) {
     try { var a = JSON.parse(localStorage.getItem(manifestKey(kind)) || "[]"); return Array.isArray(a) ? a : []; }
     catch (e) { return []; }
@@ -396,7 +396,7 @@
       var c0 = copies[key];
       copies[key] = { at: Date.now(), text: text, status: r.status, ct: r.headers.get("Content-Type") || "application/json" };
       if (c0 && c0.text !== text && page && readThisVisit[key]) {
-        try { window.dispatchEvent(new CustomEvent("javis:page-data", { detail: { page: page, key: key } })); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent("rei:page-data", { detail: { page: page, key: key } })); } catch (e) {}
       }
       return r;
     }, function () { return r; });
@@ -433,7 +433,7 @@
     page = String(id || ""); readThisVisit = {}; visitAt = Date.now();
     api.visit("page:" + page);
   };
-  // Forget every kept copy (a chat turn ended: Javis may have changed what the pages show).
+  // Forget every kept copy (a chat turn ended: Rei may have changed what the pages show).
   api.forget = function () { copies = {}; nho = {}; };
 
   window.fetch = function (input, init) {
@@ -455,7 +455,7 @@
     }
     return e.p.then(function (r) { return r.clone(); });
   };
-  window.JavisFetchGop = api;
+  window.ReiFetchGop = api;
   // The app's start is a moment too: its reads leave in one batch from the second start on.
   api.visit("boot");
 })();

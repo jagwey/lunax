@@ -19,9 +19,9 @@ function el(html){var d=document.createElement("div");d.innerHTML=html.trim();re
 function tt(k,v){return window.t(k,v);}
 function ic(name){return window.Icons?window.Icons.ic(name):"";}
 
-function infoBtn(){var J=typeof window !=="undefined"&&window.JavisInfo;return J?J.btn(tt("info.more")):"";}
+function infoBtn(){var J=typeof window !=="undefined"&&window.ReiInfo;return J?J.btn(tt("info.more")):"";}
 function infoBody(html){
-var J=typeof window !=="undefined"&&window.JavisInfo;
+var J=typeof window !=="undefined"&&window.ReiInfo;
 return J?J.body(html):'<div class="info-body">' + html + "</div>";
 }
 
@@ -33,7 +33,7 @@ telegram_privacy:"try.note_tg",
 };
 
 function reasonOf(d){
-var RP=window.JavisReplyPolicy;
+var RP=window.ReiReplyPolicy;
 var code=d.stage==="judge"&&RP?RP.codeLabel(d.code):"";
 var why=[code,d.reason].filter(Boolean).join(": ");
 if(d.score !=null){
@@ -131,5 +131,5 @@ if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();run();}
 inp.focus();
 }
 
-window.JavisTryBot={open:open};
+window.ReiTryBot={open:open};
 })();

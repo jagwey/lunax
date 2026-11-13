@@ -207,7 +207,7 @@ var cu=document.getElementById("fpModal");
 if(cu&&cu.parentNode)cu.parentNode.removeChild(cu);
 }
 
-W.JavisFolderPicker={open:open,dong:dong};
+W.ReiFolderPicker={open:open,dong:dong};
 
 
 if(typeof module !=="undefined"&&module.exports){

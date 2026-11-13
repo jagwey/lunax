@@ -2,7 +2,7 @@
 
     python tests/python/test_open_local.py
 
-Owner request 2026-11-09: Javis builds teaching decks in ~/Documents and names them in chat, but the
+Owner request 2026-11-09: Rei builds teaching decks in ~/Documents and names them in chat, but the
 chat only linked brain files, so the name was dead text. POST /files/open-local asks the OS to open
 the file. These checks pin the guard rails: no tunnel or proxy, only inside the home folder, only
 document types are opened, programs and scripts are only revealed. No network, nothing is launched.
@@ -12,7 +12,7 @@ import os
 import tempfile
 from pathlib import Path
 
-os.environ["JAVIS_STATE_DIR"] = tempfile.mkdtemp(prefix="javis-openlocal-")
+os.environ["REI_STATE_DIR"] = tempfile.mkdtemp(prefix="rei-openlocal-")
 
 import main  # noqa: E402
 import local_open  # noqa: E402
@@ -27,8 +27,8 @@ def check(name, cond, extra=""):
         _fails.append(name)
 
 
-home = Path(tempfile.mkdtemp(prefix="javis-home-")).resolve()
-outside = Path(tempfile.mkdtemp(prefix="javis-outside-")).resolve()
+home = Path(tempfile.mkdtemp(prefix="rei-home-")).resolve()
+outside = Path(tempfile.mkdtemp(prefix="rei-outside-")).resolve()
 (home / "Documents").mkdir()
 deck = home / "Documents" / "06 Vocab.html"
 deck.write_text("<h1>x</h1>")
