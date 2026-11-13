@@ -5,7 +5,7 @@ Kişisel asistan. Ayrıntılı sürüm notu [CHANGELOG.md](CHANGELOG.md) içinde
 ## Bu sürümde yapılanlar
 
 - Eski AionUi masaüstü kabuğu bırakıldı. `legacy-2.0.1` etiketi ve `legacy/aionui` dalı duruyor.
-- Açık kaynak asistanın sunucusu ve panosu içeri alındı. Ürün adı Rei. Eski ad NOTICE, LICENSE ve native yeterlilik pinine kilitli `server/claude_sdk_engine.py` dosyasında kalır.
+- Açık kaynak asistanın sunucusu ve panosu içeri alındı. Ürün adı Rei. Eski ad yalnızca NOTICE ve LICENSE kredi satırında.
 - Kamera açılışta açık. El modeli lite, 15 fps, CPU. `Ctrl+Shift+H` kamera, `Ctrl+Shift+M` kamera ve mikrofon.
 - El hareketi: avuç veya "Rei" dinlemeyi açar. Yumruk iptal, sıkıştırma tıklama, işaret parmağı imleç. One Euro yumuşatma, baskın el, iki el pinch zoom, kaydırma sesi, daire geri al, 3 örnekli kNN kaydı, güven çubuğu ve ışık/mesafe kalibrasyon hesabı kodda.
 - Cihaz köprüsü: arc reactor ve masa robotu sürücüleri, taklitler, durum hattı. Motorlar yalnızca "Rei dur" ve yumruk ya da E-stop ile durur. Firmware çizimleri `firmware/` altında, CI derlemez.
@@ -35,4 +35,3 @@ Kaynak dalı `main`e alınmaya hazırlanıyor. Sürüm numarası 3.0.0. Destekle
 - Yüz kaydı yaklaşık 20 kare ve bir göz kırpma ister. Düz fotoğraf kabul edilmez.
 - `owner_only_mode` açık ve kayıt varsa, sahip görünmeden kabuk, telefon ve donanım kapalıdır. Kayıt yokken kilit yok.
 - Inno kurulum sihirbazı ince bir bootstrap'tir. İlk çalıştırmada kaynakları kurar. Taşınabilir zip başlatıcıları içerir.
-- `server/claude_sdk_engine.py` bayt pinini bozmamak için eski ürün adını taşır. Çalışma zamanı `REI_*` ortam değişkenlerini eski ada da bağlar.

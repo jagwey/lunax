@@ -203,7 +203,7 @@ asyncio.run(main())
 
 import hashlib  # noqa: E402
 import json  # noqa: E402
-pin = json.loads((ROOT / "docs/superpowers/evidence/2026-10-25-m5-native-qualification-cli310.json").read_text())
+pin = json.loads((ROOT / "docs/superpowers/evidence/2026-10-26-m8-native-qualification-cli310.json").read_text())
 check("claude_sdk_engine.py stays byte for byte the qualified source (the wait lives in claude_bg_wait.py)",
       hashlib.sha256((ROOT / "server/claude_sdk_engine.py").read_bytes()).hexdigest()
       == pin["source_hashes"]["claude_sdk_engine.py"])

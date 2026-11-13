@@ -39,7 +39,7 @@ _DISCOVERY_CODE = {
     "_state_dir": "50d07dbfba034057beba4160865120628f24fea58b186f58fb1c875b9d81343a",
     "_doc_bin_nho": "df04b8ed0929d15f74cbce87f7a9c803c071a1f7447d53f542874e1dbbb24979",
     "_binary_da_nho": "0a70eeed3ebe4623019425b374f3ce20acec9d539f36c882dbd8d38e50b9dcbc",
-    "ClaudeSDK._options": "278718fd845cc87cd8c1c7a10285349fbb5fad1fbefea770f3be910f678c380a",
+    "ClaudeSDK._options": "771ceffb9dff4f4dddd4582547411857e55def30e1277b1fee65c151eb0bfe50",
 }
 
 

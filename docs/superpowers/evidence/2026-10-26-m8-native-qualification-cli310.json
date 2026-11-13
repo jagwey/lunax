@@ -7,14 +7,14 @@
   "cli_hash": "f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61",
   "sdk_version": "0.2.116",
   "profile_version": "claude-isolated-roles-v2",
-  "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
+  "profile_hash": "1adc88872eb75ae2c61aa2b69ed02533ad68582a8adb6cce156411d784d9203f",
   "source_base_commit": "53b4b2cdb98e5865f2f9db60de7ac8f5f1ad5333",
   "source_pins_authoritative": true,
   "source_hashes": {
     "improvement_claude.py": "f399b5a359a879f4f1c4b851e6cb572a054155fae4f43253d38640f0f6c3c58d",
     "improvement_sandbox.py": "0eb2955c9a2332fe972ea957164e38e861973b101ce5af76422bfb417e180a57",
     "improvement_worker.py": "42fc4d4a452972d054af3032db222a6ae9955d6ac11773fb975b5a76ebea0b8e",
-    "claude_sdk_engine.py": "eb989026088b4344c09c520b961cdcac168d76b5df010a786be233b4cf735ff9",
+    "claude_sdk_engine.py": "b709a6932220f03edbcb4071e2ab015d0faf67fd6699017bf208f1171bb6a151",
     "improvement_native_transport.py": "0816041d385791ab2daa2cdf9e221a3d35a0851cdc491ee9d999961d080e8db5",
     "improvement_operation_adapter.py": "5bba123910675589f1b0e147b01df608fa80c45f30fcfce58746183f2008451e",
     "improvement_operation_worker.py": "df25c05e3a92a2901005023318327c04d6388c87c3fd3f27df77c030346e5dec",
@@ -68,7 +68,7 @@
     "improvement_trial_sql_context.py": "1079187f392478ead14ebf05c45c1681415c7d6317eea9d04a055629bb88e4ca",
     "improvement_trial_dashboard.py": "d44e78ad01d036b6a3c3d6520477153010a7695e3036703e060b7f5dda8a1726",
     "improvement_trial_file_sources.py": "df07158a0c97a789ef1f5f2dee064fcba276c3179ddb9a5264d6cc28735e755e",
-    "improvement_trial_selection.py": "c14452698e9a3cfc88c6cdaace16ea64fb179c169baa2d62aab698930fadb74f",
+    "improvement_trial_selection.py": "985dc67e670e6c3f923ae3d7ff13aabe0133b845f3ba08ee00e4614c0f278f97",
     "improvement_trial_service.py": "a60c0682b901d564dfb78a932a3ee83cceddf4b0f64c35780051f26697c6bbf8",
     "improvement_trial_associations.py": "c3d59f5d0b4edd4b965e026bb221238f6dc55ca7111ea30bc2fe39a064fdbfcc",
     "improvement_trial_runner.py": "3181274126c4c05124d7a3eeb967c1e5354077e11d753ef35acedea7e8876e92",
@@ -219,7 +219,7 @@
       "scenario": "actual-v3-view-native-local-enforcement",
       "variant": "candidate",
       "production_billing": false,
-      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
+      "profile_hash": "1adc88872eb75ae2c61aa2b69ed02533ad68582a8adb6cce156411d784d9203f",
       "seconds": 6.204,
       "view": {
         "binding_hash": "2f849265f8794fcd4faf58fe9d17ab753b37871a56ac2a39afe86520b04b11c5",
@@ -258,7 +258,7 @@
       "scenario": "actual-v3-view-native-local-enforcement",
       "variant": "baseline",
       "production_billing": false,
-      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
+      "profile_hash": "1adc88872eb75ae2c61aa2b69ed02533ad68582a8adb6cce156411d784d9203f",
       "seconds": 5.438,
       "view": {
         "binding_hash": "2f849265f8794fcd4faf58fe9d17ab753b37871a56ac2a39afe86520b04b11c5",
@@ -453,7 +453,7 @@
       "cache_path_lengths": [
         306
       ],
-      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
+      "profile_hash": "1adc88872eb75ae2c61aa2b69ed02533ad68582a8adb6cce156411d784d9203f",
       "runtime": {
         "version": "2.1.310",
         "sha256": "f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61",
@@ -531,7 +531,7 @@
       "cache_path_lengths": [
         305
       ],
-      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
+      "profile_hash": "1adc88872eb75ae2c61aa2b69ed02533ad68582a8adb6cce156411d784d9203f",
       "runtime": {
         "version": "2.1.310",
         "sha256": "f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61",
@@ -609,7 +609,7 @@
       "cache_path_lengths": [
         307
       ],
-      "profile_hash": "01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da",
+      "profile_hash": "1adc88872eb75ae2c61aa2b69ed02533ad68582a8adb6cce156411d784d9203f",
       "runtime": {
         "version": "2.1.310",
         "sha256": "f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61",

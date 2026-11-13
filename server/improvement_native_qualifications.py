@@ -107,8 +107,8 @@ QUALIFIED_PROFILES = {('win32', '2.1.308',
     # docs/superpowers/evidence/2026-10-26-m8-native-qualification-cli310.json
     ('win32', '2.1.310',
     'f9a3920634ae3b961ee92c2eb58d0051f5f8852b120983d0a4f57b6a5efeba61', '0.2.116',
-    'claude-isolated-roles-v2', '01f4e5c11071be4778840ec690007488f41d426d63fa2d4b9983b00c64e4d4da'):
-    '32ecabae522fd75d3e798d27364012ace683f6b5fb9c0900d424ab9efbd0dbc4'}
+    'claude-isolated-roles-v2', '1adc88872eb75ae2c61aa2b69ed02533ad68582a8adb6cce156411d784d9203f'):
+    '77bb4df6d90b38961f69bd212bc4152f758867a2ba6ca9c5c700bdd524afa3e7'}
 
 
 def profile_qualification(pin, platform):
