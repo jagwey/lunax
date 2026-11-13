@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
+import socket
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
@@ -30,6 +33,36 @@ def _deny(request: Request):
     if not guard.token_ok(request.headers, request.url.query):
         return JSONResponse({"ok": False, "error": "token required"}, status_code=401)
     return None
+
+
+def _lan_host() -> str:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.connect(("192.0.2.1", 9))
+        return sock.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        sock.close()
+
+
+@router.get("/rei/pair")
+def rei_pair(request: Request):
+    """QR payload for the phone. The dashboard on this PC asks for it."""
+    denied = _deny(request)
+    if denied:
+        return denied
+    host = _lan_host()
+    port = request.url.port or 7777
+    payload = "rei://pair?host=%s&port=%s&token=%s" % (host, port, quote(guard.token(), safe=""))
+    try:
+        import segno
+        buf = io.BytesIO()
+        segno.make(payload, error="m").save(buf, kind="svg", scale=6, border=2)
+        svg = buf.getvalue().decode("utf-8")
+    except Exception:
+        svg = ""
+    return {"ok": True, "payload": payload, "host": host, "port": port, "svg": svg}
 
 
 @router.get("/rei/health")
