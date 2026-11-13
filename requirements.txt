@@ -95,3 +95,8 @@ yt-dlp>=2026.8.19
 # 6.21.4 (2026-11-10): 6.18.1 had 21 advisories, all of the same kind: a crafted PDF sends the parser into an endless
 # loop or makes it allocate without bound. Rei reads PDFs that strangers control (web pages, files customers send).
 pypdf==6.21.4
+
+# ArcFace (buffalo_sc) for the owner face gate. CUDA provider is used when this
+# install is the GPU wheel; the default wheel is CPU and still runs the same file.
+onnxruntime>=1.17
+Pillow>=10.0
