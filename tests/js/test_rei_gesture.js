@@ -89,4 +89,30 @@ const swipe = L.createSwipe(0.18, 700);
 assert.equal(swipe("two", 0.8, 0), "");
 assert.equal(swipe("two", 0.5, 200), "swipe_left");
 
-console.log("rei gesture: classify, debounce, either-trigger, estop, latency");
+const euro = L.createOneEuro(1, 0);
+const a = euro(0, 0, 0);
+const b = euro(1, 0, 100);
+assert.ok(b.x > 0 && b.x < 1, "one euro does not jump to the raw point");
+assert.equal(L.cursorGain(0.1), 0.55);
+assert.equal(L.cursorGain(2), 1.6);
+assert.equal(L.pointerFromHand([{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0.2,y:0.3}], true, "right").x, 0.8);
+const zoom = L.twoHand({name:"pinch", x:0.2}, {name:"pinch", x:0.8}, 0.2);
+assert.equal(zoom.name, "pinch_zoom_out");
+const ring = [];
+for (let i = 0; i < 12; i++) ring.push({x: Math.cos(i / 12 * Math.PI * 2), y: Math.sin(i / 12 * Math.PI * 2)});
+assert.ok(Math.abs(L.circleTurns(ring)) > 0.5);
+const lib = [
+  {name:"hi", points:[{x:0,y:0},{x:1,y:0}]},
+  {name:"hi", points:[{x:0.1,y:0},{x:1,y:0.1}]},
+  {name:"hi", points:[{x:0,y:0.1},{x:0.9,y:0}]},
+  {name:"no", points:[{x:1,y:1},{x:0,y:1}]}
+];
+assert.equal(L.knnMatch([{x:0,y:0},{x:1,y:0}], lib, 3).name, "hi");
+assert.equal(L.EXTRA.swipe_up, "volume_up");
+assert.equal(L.EXTRA.circle, "undo");
+assert.equal(L.EXTRA.palm_push, "pause_media");
+assert.equal(L.calibrationHint(180, 0.2).ok, true);
+assert.equal(L.calibrationHint(10, 0.2).light, false);
+assert.equal(L.calibrationHint(180, 0.02).distance, false);
+
+console.log("rei gesture: classify, debounce, either-trigger, estop, latency, euro, knn");

@@ -124,7 +124,13 @@
   function tick() {
     var face = detect();
     if (!face) {
-      if (Date.now() - state.lastFace > 60000) state.paused = true;
+      if (Date.now() - state.lastFace > 60000) {
+        if (!state.paused) {
+          var btn = document.getElementById("voiceBtn");
+          if (btn && (btn.classList.contains("handsfree") || btn.classList.contains("in-call"))) btn.click();
+        }
+        state.paused = true;
+      }
       post("/rei/face/identify", { absent: true }).then(apply).catch(function () {});
       return;
     }

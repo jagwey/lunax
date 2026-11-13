@@ -5,6 +5,7 @@ Kiến trúc: Voice (browser) ⇄ FastAPI WebSocket ⇄ Claude Code CLI subproce
 Rei KHÔNG gọi Anthropic API trực tiếp. Mọi reasoning + tool calling đi qua
 `claude` CLI đã cài trên máy → tự kế thừa MCP, skills, auth.
 """
+import rei_env_alias  # noqa: F401  REI_* and the previous prefix
 import brain_seed_i18n   # file hạt giống của brain mới theo ngôn ngữ người dùng
 import brain_label   # tên hiển thị của brain, tách khỏi thư mục (0.219.0)
 import brain_export   # xuất/nhập cả bộ não thành một file .zip (2026-11-09)
@@ -18018,7 +18019,7 @@ def _release_plain(value: str) -> str:
 
 
 async def _load_community_announcements():
-    """Local làm fallback; bản trên GitHub main ghi đè cùng id để phát tin không cần release."""
+    """Only the local announcements file. Nothing is downloaded from the upstream author."""
     by_id, err = {}, None
     local_path = PROJECT_ROOT / "ANNOUNCEMENTS.json"
     try:
@@ -18027,18 +18028,8 @@ async def _load_community_announcements():
                 by_id[item["id"]] = item
     except Exception:
         pass
-    try:
-        import httpx
-        url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/ANNOUNCEMENTS.json"
-        async with httpx.AsyncClient(timeout=8) as client:
-            response = await client.get(url)
-            if response.status_code == 200:
-                for item in _parse_announcements(response.text):
-                    by_id[item["id"]] = item
-            else:
-                err = f"HTTP {response.status_code}"
-    except Exception as e:
-        err = type(e).__name__
+    # Upstream author announcements are not fetched. Rei is a single-user app;
+    # the only items are the local ANNOUNCEMENTS.json shipped with this install.
     return list(by_id.values()), err
 
 

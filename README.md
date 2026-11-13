@@ -2,7 +2,7 @@
 
 Jagwey'in kişisel asistanı. Arayüz [Rei](https://github.com/blogminhquy/rei-os) panosunun aynısıdır ve her yerde **Rei** yazar. Eski AionUi masaüstü arayüzü bu dalda yoktur; `legacy-2.0.1` etiketi ve `legacy/aionui` dalı 2.0.1 ağacını tutar.
 
-Based on REI by blogminhquy (MIT). See [NOTICE](NOTICE) and [LICENSE](LICENSE).
+Based on the imported assistant (MIT). See [NOTICE](NOTICE) and [LICENSE](LICENSE). Durum ve sıradaki iş: [PROGRESS.md](PROGRESS.md).
 
 ## Windows 11
 

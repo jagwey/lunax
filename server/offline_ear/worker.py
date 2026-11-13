@@ -23,7 +23,14 @@ def say(**kw):
 def load(lib, model, model_dir, threads=0):
     sys.path.insert(0, lib)
     from faster_whisper import WhisperModel
-    return WhisperModel(model, device="cpu", compute_type="int8", download_root=model_dir, cpu_threads=threads or 0)
+    common = dict(download_root=model_dir, cpu_threads=threads or 0)
+    forced = os.environ.get("REI_WHISPER_DEVICE", "").strip().lower()
+    if forced != "cpu":
+        try:
+            return WhisperModel(model, device="cuda", compute_type="int8", **common)
+        except Exception:
+            pass
+    return WhisperModel(model, device="cpu", compute_type="int8", **common)
 
 
 def install(lib, model, model_dir):
@@ -48,7 +55,8 @@ def transcribe(lib, model, model_dir, path, lang, threads):
     except (AttributeError, OSError):
         pass
     m = load(lib, model, model_dir, threads)
-    segments, info = m.transcribe(path, language=lang or None, vad_filter=True, beam_size=5)
+    # Turkish first. An explicit --lang still wins; empty means tr, not a cloud guess.
+    segments, info = m.transcribe(path, language=lang or "tr", vad_filter=True, beam_size=5)
     text = " ".join(s.text.strip() for s in segments if s.text and s.text.strip())
     say(ok=True, text=text, language=getattr(info, "language", "") or "")
     return 0

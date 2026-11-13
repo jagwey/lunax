@@ -134,16 +134,121 @@
     return { x: x, y: landmarks[8].y };
   }
 
+  function createOneEuro(minCutoff, beta) {
+    var prev = null;
+    var prevT = 0;
+    minCutoff = minCutoff || 1.2;
+    beta = beta == null ? 0.04 : beta;
+    function alpha(cutoff, dt) {
+      var tau = 1 / (2 * Math.PI * cutoff);
+      return 1 / (1 + tau / dt);
+    }
+    return function (x, y, now) {
+      if (!prev) { prev = { x: x, y: y }; prevT = now; return { x: x, y: y }; }
+      var dt = Math.max(0.001, (now - prevT) / 1000);
+      var dx = (x - prev.x) / dt;
+      var dy = (y - prev.y) / dt;
+      var speed = Math.sqrt(dx * dx + dy * dy);
+      var cutoff = minCutoff + beta * speed;
+      var a = alpha(cutoff, dt);
+      prev = { x: prev.x + a * (x - prev.x), y: prev.y + a * (y - prev.y) };
+      prevT = now;
+      return { x: prev.x, y: prev.y, speed: speed };
+    };
+  }
+
+  function cursorGain(speed) {
+    var s = speed || 0;
+    if (s < 0.4) return 0.55;
+    if (s < 1.5) return 1;
+    return 1.6;
+  }
+
+  function pointerFromHand(landmarks, mirror, dominant) {
+    var point = pointerFrom(landmarks, mirror);
+    if (!point) return null;
+    if (dominant === "left") point.x = 1 - point.x;
+    return point;
+  }
+
+  function twoHand(a, b, prevDist) {
+    if (!a || !b) return { name: "", dist: 0 };
+    var bothPinch = a.name === "pinch" && b.name === "pinch";
+    var d = Math.abs((a.x || 0) - (b.x || 0));
+    if (!bothPinch) return { name: "", dist: d };
+    if (prevDist && d - prevDist > 0.06) return { name: "pinch_zoom_out", dist: d };
+    if (prevDist && prevDist - d > 0.06) return { name: "pinch_zoom_in", dist: d };
+    return { name: "two_pinch", dist: d };
+  }
+
+  function circleTurns(points) {
+    if (!points || points.length < 8) return 0;
+    var area = 0;
+    for (var i = 0; i < points.length; i++) {
+      var p = points[i];
+      var q = points[(i + 1) % points.length];
+      area += p.x * q.y - q.x * p.y;
+    }
+    return area / 2;
+  }
+
+  function knnMatch(sample, library, k) {
+    k = k || 3;
+    if (!sample || !library || !library.length) return { name: "", distance: 1 };
+    var scored = library.map(function (item) {
+      var d = 0;
+      var n = Math.min(sample.length, item.points.length);
+      for (var i = 0; i < n; i++) {
+        var dx = sample[i].x - item.points[i].x;
+        var dy = sample[i].y - item.points[i].y;
+        d += dx * dx + dy * dy;
+      }
+      return { name: item.name, distance: n ? d / n : 1 };
+    }).sort(function (p, q) { return p.distance - q.distance; });
+    var top = scored.slice(0, k);
+    var votes = {};
+    top.forEach(function (row) { votes[row.name] = (votes[row.name] || 0) + 1; });
+    var best = "";
+    var count = 0;
+    Object.keys(votes).forEach(function (name) {
+      if (votes[name] > count) { best = name; count = votes[name]; }
+    });
+    return { name: best, distance: top[0] ? top[0].distance : 1, votes: count };
+  }
+
+  function calibrationHint(brightness, faceSize) {
+    var light = brightness >= 40 && brightness <= 220;
+    var distance = faceSize >= 0.12 && faceSize <= 0.55;
+    return { ok: light && distance, light: light, distance: distance };
+  }
+
+  var EXTRA = {
+    swipe_up: "volume_up",
+    swipe_down: "volume_down",
+    palm_push: "pause_media",
+    circle: "undo",
+    pinch_zoom_in: "zoom_in",
+    pinch_zoom_out: "zoom_out"
+  };
+
   return {
     DEFAULT_MAP: DEFAULT_MAP,
+    EXTRA: EXTRA,
     classifyHand: classifyHand,
     createDebouncer: createDebouncer,
     createSwipe: createSwipe,
+    createOneEuro: createOneEuro,
+    cursorGain: cursorGain,
     actionFor: actionFor,
     voiceTrigger: voiceTrigger,
     estop: estop,
     judgeLatency: judgeLatency,
     pointerFrom: pointerFrom,
+    pointerFromHand: pointerFromHand,
+    twoHand: twoHand,
+    circleTurns: circleTurns,
+    knnMatch: knnMatch,
+    calibrationHint: calibrationHint,
     dist: dist
   };
 });

@@ -12,7 +12,7 @@ from devices import registry
 from devices.reactor_policy import frame
 from devices.state_bus import BUS
 from devices.transports import decode, encode
-from rei import android, face_embed, face_store, guard, metrics, pc, updater, wakeword
+from rei import android, assistant, face_embed, face_store, guard, metrics, pc, updater, wakeword
 
 router = APIRouter()
 
@@ -226,6 +226,52 @@ async def rei_device_ws(socket: WebSocket):
         return
     except Exception:
         return
+
+
+@router.get("/rei/assistant/profile")
+def rei_profile(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    low = request.query_params.get("low") == "1"
+    return assistant.low_power_profile(low)
+
+
+@router.post("/rei/assistant/hear")
+async def rei_hear(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    body = await request.json()
+    text = str((body or {}).get("text") or "")
+    flags = wakeword.phrase_flags(text)
+    dev = assistant.dev_action(text)
+    part = "morning" if "günaydın" in text.lower() or "gunaydin" in text.lower() else ""
+    if "iyi akşam" in text.lower() or "iyi aksam" in text.lower():
+        part = "evening"
+    return {
+        "ok": True,
+        "wake": flags["wake"],
+        "estop_phrase": flags["estop_phrase"],
+        "dev": dev,
+        "briefing": assistant.briefing(part) if part else "",
+    }
+
+
+@router.post("/rei/assistant/notifications")
+async def rei_notes(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    body = await request.json()
+    dump = str((body or {}).get("dumpsys") or "")
+    if not dump:
+        blocked = face_store.gate("phone")
+        if blocked:
+            return blocked
+        found = android.dispatch({"op": "notifications", "serial": (body or {}).get("serial") or ""})
+        dump = found.get("stdout") or ""
+    return {"ok": True, "speech": assistant.readout(dump)}
 
 
 def _publish_face(found: dict) -> dict:

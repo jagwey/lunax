@@ -85,3 +85,4 @@ html.rei-focus .notification-badge { display: none !important; }
 }
 .rei-face-hud.owner { color: #8ee0b0; }
 .rei-face-hud.unknown { color: #e0a106; }
+.rei-bar { display: inline-block; height: 6px; background: #8ee0b0; border-radius: 4px; }

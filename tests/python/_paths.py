@@ -34,6 +34,7 @@ SYSTEM = ROOT / "system"
 
 if str(SERVER) not in sys.path:
     sys.path.insert(0, str(SERVER))
+import rei_env_alias  # noqa: E402,F401
 
 # Chốt chung cho MỌI test Python (T3 phần J, 0.156.0): máy chủ không bao giờ dựng engine phán xử thật trong lúc test.
 # Từ 0.156.0 mỗi tin nhóm có thể mở một lô phán xử chạy model việc nền; harness đi qua main.py chỉ thay engine của lượt

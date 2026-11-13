@@ -21,6 +21,11 @@
   var debouncer = L.createDebouncer(cfg.holdMs);
   var swiper = L.createSwipe(0.18, 700);
   var lastWake = 0;
+  var smooth = L.createOneEuro ? L.createOneEuro(1.2, 0.04) : null;
+  var dominant = "right";
+  try { dominant = localStorage.getItem("rei.hand") || "right"; } catch (e) {}
+  var trail = [];
+  var prevHandDist = 0;
 
   function label(key, en, tr) {
     if (window.t) {
@@ -47,6 +52,14 @@
     el.classList.toggle("mute", hardMute);
     el.querySelector(".rei-hud-text").textContent = text;
     el.querySelector(".rei-gesture").textContent = gesture || "";
+    var bar = el.querySelector(".rei-bar");
+    if (!bar) {
+      bar = document.createElement("i");
+      bar.className = "rei-bar";
+      el.appendChild(bar);
+    }
+    var conf = (typeof gesture === "object" && gesture) ? 0 : (window._reiConf || 0);
+    bar.style.width = Math.round(conf * 48) + "px";
   }
 
   function token() {
@@ -166,10 +179,30 @@
     var pose = sample;
     if (pose.confidence < cfg.confidence) pose = { name: "none", confidence: 0 };
     lastGesture = pose.name;
+    window._reiConf = pose.confidence || 0;
     var now = Date.now();
     var pointer = null;
-    if (sample.landmarks) pointer = L.pointerFrom(sample.landmarks, true);
+    if (sample.landmarks) {
+      pointer = L.pointerFromHand ? L.pointerFromHand(sample.landmarks, true, dominant) : L.pointerFrom(sample.landmarks, true);
+      if (pointer && smooth) {
+        var sm = smooth(pointer.x, pointer.y, now);
+        var gain = L.cursorGain ? L.cursorGain(sm.speed) : 1;
+        pointer = { x: sm.x, y: sm.y, gain: gain };
+      }
+      trail.push({ x: pointer ? pointer.x : 0, y: pointer ? pointer.y : 0 });
+      if (trail.length > 16) trail.shift();
+    }
     var swipe = swiper(pose.name, pointer ? pointer.x : 0, now);
+    if (pose.name === "two" && pointer) {
+      var vertical = L.createSwipe ? null : null;
+      if (sample.dy && Math.abs(sample.dy) > 0.18) swipe = sample.dy < 0 ? "swipe_up" : "swipe_down";
+    }
+    if (L.circleTurns && L.circleTurns(trail) > 0.02) swipe = swipe || "circle";
+    if (sample.other && L.twoHand) {
+      var pair = L.twoHand(pose, sample.other, prevHandDist);
+      prevHandDist = pair.dist;
+      if (pair.name && pair.name !== "two_pinch") swipe = pair.name;
+    }
     var debounced = debouncer(pose.name, now);
     var name = swipe || (debounced.fire ? pose.name : "");
     if (pose.name === "point" || pose.name === "two") {
@@ -180,7 +213,7 @@
       return;
     }
     if (name === "open_palm" && L.voiceTrigger({ gesture: "open_palm", wake: (now - lastWake) < 4000 }, cfg)) startVoice();
-    var action = L.actionFor(name, cfg.map);
+    var action = L.actionFor(name, cfg.map) || (L.EXTRA && L.EXTRA[name]) || "";
     if (action && action !== "pointer") runAction(action, pointer);
     paint(label("rei.camera_on", "Camera on", "Kamera açık"), name);
     publish({ state: name === "open_palm" ? "listening" : "gesture", gesture: name, pointer: pointer || {} });
@@ -198,7 +231,7 @@
           delegate: "CPU"
         },
         runningMode: "VIDEO",
-        numHands: 1,
+        numHands: 2,
         minHandDetectionConfidence: 0.5,
         minTrackingConfidence: 0.5
       });
@@ -219,9 +252,18 @@
       consider({ name: "none", confidence: 0, landmarks: null });
       return;
     }
-    var lm = hands[0].map(function (p) { return { x: p.x, y: p.y, z: p.z || 0 }; });
+    function pack(hand) { return hand.map(function (p) { return { x: p.x, y: p.y, z: p.z || 0 }; }); }
+    var lm = pack(hands[0]);
     var pose = L.classifyHand(lm);
     pose.landmarks = lm;
+    if (hands[1]) {
+      var otherLm = pack(hands[1]);
+      var other = L.classifyHand(otherLm);
+      other.x = otherLm[8] ? otherLm[8].x : otherLm[0].x;
+      pose.x = lm[8] ? lm[8].x : lm[0].x;
+      pose.other = other;
+    }
+    if (lm[8] && trail.length) pose.dy = lm[8].y - trail[trail.length - 1].y;
     consider(pose);
   }
 
