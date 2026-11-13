@@ -1,6 +1,0 @@
-[submodule "upstream/AionUi"]
-	path = upstream/AionUi
-	url = https://github.com/iOfficeAI/AionUi.git
-[submodule "upstream/AionCore"]
-	path = upstream/AionCore
-	url = https://github.com/iOfficeAI/AionCore.git

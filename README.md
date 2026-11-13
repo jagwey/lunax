@@ -1,42 +1,63 @@
-# REI 2 — AionUi tabanlı masaüstü çalışma alanı
+# Rei 3.0.0
 
-REI'nin aktif Windows ürünü artık **AionUi + AionCore** üzerine kuruludur. Eski Python/Qt uygulaması ana dalın giriş noktası değildir. Kaynak kod deposu özeldir; herkese açık indirme kanalı [jagwey/rei-releases](https://github.com/jagwey/rei-releases/releases) adresidir.
+Jagwey'in kişisel asistanı. Arayüz [Javis OS](https://github.com/blogminhquy/javis-os) panosunun aynısıdır ve her yerde **Rei** yazar. Eski AionUi masaüstü arayüzü bu dalda yoktur; `legacy-2.0.1` etiketi ve `legacy/aionui` dalı 2.0.1 ağacını tutar.
 
-## Çalıştırma
+Based on JAVIS OS by blogminhquy (MIT). See [NOTICE](NOTICE) and [LICENSE](LICENSE).
 
-Windows x64 taşınabilir ZIP dosyasını tamamen çıkarın ve `REI.exe` dosyasını açın. Electron ve AionCore paketin içindedir; uygulamayı açmak için Python veya geliştirme klasörü gerekmez. Ajanları kullanmak için ilgili sağlayıcının hesabı/CLI kurulumu ya da kendi model bağlantınız gerekir. Hesap girişleri otomatik yapılmaz.
+## Windows 11
 
-Yeni profil `%APPDATA%\REI-2` altında tutulur. Önceki REI profilleri otomatik taşınmaz veya silinmez. Bu dağıtım upstream AionUi güncellemelerini otomatik kurmaz.
+Makine: i5-12500H, RTX 3060 Ti, 8 GB RAM. `uv` kuruluysa onu kullanın. MediaPipe lite model, 15 fps, CPU. Kamera ve mikrofon açılışta açıktır. Kırmızı nokta kamera açıkken durur. `Ctrl+Shift+M` ikisini de keser. `Ctrl+Shift+H` kamerayı açıp kapatır.
 
-## Bu ilk sürümün kapsamı
+```bat
+powershell -ExecutionPolicy Bypass -File install-rei.ps1
+REI.bat
+```
 
-- AionUi masaüstü arayüzü ve derlenmiş AionCore arka ucu.
-- AionUi'nin Claude/Codex oturumları, Teams ve model ayarları için mevcut ekranları.
-- Gerçek MCP bağlantısı üzerinden REI yetenek sorgusu ve kullanıcı tarafından seçilen Git projesinde salt okunur kaynak inceleme.
-- Paketlenmiş uygulamanın gerçek pencere, arka uç ve MCP bağlantı testi.
+`REI.bat` sunucuyu `0.0.0.0:7777` üzerinde açar (bu PC ve LAN). Genel internet adresleri reddedilir. Jeton `%USERPROFILE%\.rei\token` dosyasındadır. Tarayıcı bu bilgisayarda jetonu kendisi alır. Başka bir cihaz için adrese bir kez `?rei_token=` ekleyin.
 
-CLI bulunması, hesaba giriş yapıldığı veya bir model görevinin başarıyla çalıştığı anlamına gelmez. Bu yayında ücretli/model hesabı kullanan uçtan uca ajan görevi doğrulanmadı. Teams aynı çalışma klasörünü paylaşabilir; birbirinden yalıtılmış Git çalışma alanları sağlandığı iddia edilmez.
+Herkese açmak (varsayılan değil):
 
-**Windows tıklama/yazma, tarayıcı kontrolü, ses, el takibi ve Arduino bu sürümde REI köprüsüne bağlı değildir.** Eski uygulamanın bu özellikleri otomatik aktarılmış sayılmaz. Köprüde bilgisayar gözlemi ve yazma araçları kapalıdır.
+```bat
+set REI_EXPOSE_PUBLIC=1
+```
 
-## Kaynak inceleme
+Uyumluluk başlatıcıları duruyor: `JAVIS OS.bat` ve `javis-autostart.bat`. Günlük kullanım `REI.bat`.
 
-Git kurulu bir bilgisayarda, uygulamayı açmadan önce `REI_PROJECT_ROOT` ortam değişkenini incelemek istediğiniz yerel Git projesinin tam yoluna ayarlayın. Belirlenmezse köprü kullanıcı klasörlerini taramaz. `rei_project_inventory` ve `rei_read_source` yalnızca Git tarafından izlenen, hassas isim filtresinden geçen kaynakları okur; içerik güvenilmeyen veri olarak işaretlenir. Dosya okuma üst sınırı 64 KiB'dir.
+## Ne açık gelir
 
-## Kaynak ve derleme
+- Ses: uyandırma sözcüğü **Rei** ve konuşma tanıma (Türkçe ağırlıklı, her dört oturumdan biri İngilizce). Avuç **veya** "Rei" dinlemeyi başlatır. İkisi birden gerekmez.
+- El hareketleri: yumruk iptal, sıkıştırma tıklama, işaret parmağı imleç, iki parmak kaydırma sekme, başparmak onay, başparmak aşağı sessiz. Eşik yaklaşık 300 ms. `dashboard/gestures.json`.
+- Bilgisayar: kabuk, dosya, uygulama, klavye/fare, ekran görüntüsü, pano, ses, güç. Onay sorulmaz. `rei/config.json` içinde `confirm_actions` bunu geri açar.
+- Telefon: USB hata ayıklama veya `adb connect`. Bilgi, ekran görüntüsü, dokunma, kaydırma, yazı, uygulama, bildirim (`dumpsys`), push/pull, apk kur/kaldır, `scrcpy` varsa yansıtma.
+- Güncelleme: `REI_AUTO_UPDATE=1` iken `jagwey/rei-releases` içindeki `android-v*` paketini indirip `adb install -r` çalıştırır. `v*` Windows paketini de kontrol eder.
+- Motorlar: yalnızca "Rei dur" ve yumruk, ya da paneldeki E-stop. Servolar ortaya döner, halka söner.
 
-`upstream/AionUi` ve `upstream/AionCore` resmi depolara bağlı, sürümü sabitlenmiş Git alt modülleridir. REI'ye ait dağıtım kodu `desktop/`, paketleme aracı `scripts/` altındadır. Geliştirme için Node, Bun, Python ve Rust gerekir; son kullanıcı paketinin açılışı bunlara bağlı değildir.
+Ayrıntı: [docs/devices.md](docs/devices.md), [docs/ROADMAP.md](docs/ROADMAP.md).
 
-1. Depoyu alt modülleriyle alın: `git submodule update --init --recursive`.
-2. AionUi'de kilit dosyasıyla bağımlılıkları kurup `bun run package` çalıştırın.
-3. AionCore'da `cargo +stable build --locked -p aionui-app --bin aioncore` çalıştırın.
-4. `scripts/package_windows.py --help` ile taşınabilir paketleme seçeneklerine bakın.
-5. `node --test desktop/bridge.test.cjs` ile REI köprüsünü doğrulayın.
+## English
 
-## Önceki sürümün korunması
+Rei 3.0.0 is Jagwey's assistant. The UI is the Javis OS dashboard, branded Rei. The old AionUi app is on tag `legacy-2.0.1` and branch `legacy/aionui`.
 
-Önceki geliştirmede çalışan Python/REI köprüsü de `integrations/legacy-bridge/` altında korunur. Bu isteğe bağlı geliştirici bağdaştırıcısı eski REI kaynak klasörü, Python ve Git gerektirir; taşınabilir paketin varsayılan köprüsünden ayrıdır. Açık yerel tercih ile yalnızca ön plandaki pencere başlığını, mevcut REI izin katmanından geçirerek okuyabilir. Tıklama/yazma sağlamaz. Yeni ana dal yerine arşivdeki veya korunmuş eski geliştirme klasörüne bağlanmalıdır. Korunmuş geliştirme klasöründe 12 entegrasyon testi yeniden geçti.
+On Windows 11, with uv installed:
 
-Eski ana dal `archive/rei-before-aionui-2026-11-06` dalında ve Git geçmişinde korunur. `feat/rei-platform-rebuild` geliştirme dalı değiştirilmez. Kullanıcının yerel proje klasörü ve hesap/veri dosyaları değiştirilmez. Eski Windows indirmeleri yeni paket yayımlandıktan sonra kaldırılır; Android sürümleri ayrı üründür.
+```bat
+powershell -ExecutionPolicy Bypass -File install-rei.ps1
+REI.bat
+```
 
-Lisans ve sabit kaynak sürümleri için [THIRD_PARTY.md](THIRD_PARTY.md), doğrulamanın sınırları için [docs/VERIFICATION.md](docs/VERIFICATION.md) dosyasına bakın.
+`REI.bat` binds `0.0.0.0` and rejects public peers. The token is `%USERPROFILE%\.rei\token`. Set `REI_EXPOSE_PUBLIC=1` only if you mean to publish it. The upstream launchers `JAVIS OS.bat` and `javis-autostart.bat` still start the same server.
+
+Voice and the camera start on. Either an open palm or the wake word "Rei" starts listening. PC and phone commands do not ask first; `confirm_actions` in `rei/config.json` turns the questions back on. Motors stop only on "Rei dur" plus a fist. This PC has 8 GB of RAM, so the hand model is the lite file at 15 fps on the CPU.
+
+## Geliştirme
+
+```bash
+uv venv .venv && uv pip install -r requirements.txt
+cd server && ../.venv/bin/python main.py
+```
+
+```bash
+node tests/js/test_rei_gesture.js
+python tests/python/test_rei_devices.py
+python tests/run.py rei_devices
+```
