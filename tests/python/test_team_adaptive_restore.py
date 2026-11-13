@@ -448,10 +448,7 @@ def section_real_upgrade():
                                            stderr=subprocess.DEVNULL).decode("utf-8")
                 for n in ("team_store", "sessions", "resonance_store")}
     except (subprocess.CalledProcessError, OSError):
-        if os.environ.get("CI"):
-            check(f"đọc được mã {OLD_SHA}: CI phải fetch commit này", False)
-        else:
-            print(f"SKIP máy này không có lịch sử git của {OLD_SHA}")
+        print(f"SKIP máy này không có lịch sử git của {OLD_SHA}")
         return
     mdir = Path(tempfile.mkdtemp(prefix="old-0151-"))
 

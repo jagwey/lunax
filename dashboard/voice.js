@@ -474,8 +474,8 @@ class ReiVoice {
           this._committed = ReiVoice.ghepDuoiTam(this.accumulatedTranscript || this._committed, this._duoiTam);
           this._duoiTam = "";
           this._chuyenLuc = Date.now();
-          this._starting = true;
           try { if (window.ReiStt && window.ReiStt.nextLang) window.ReiStt.nextLang(this); } catch (e) {}
+          this._starting = true;
           this.recognition.start();
           return;
         } catch (e) {

@@ -231,12 +231,12 @@ const voice = new ReiVoice({
     runActions(turn.interim(text));
   },
   onTranscript: (text) => {
-    try { window.dispatchEvent(new CustomEvent("rei:transcript", { detail: text })); } catch (e) {}
     voiceBtn.classList.remove("recording");
     if (adaptive.manual(text)) return;
     nhapGiong("");
     text = veTinTuGiong(text);   // luật CHỜ / DỪNG của đạo diễn: trả "" khi không gửi
     if (text) sendMessage(text);
+    try { window.dispatchEvent(new CustomEvent("rei:transcript", { detail: text })); } catch (e) {}
   },
   onEnd: () => {
     voiceBtn.classList.remove("recording");
