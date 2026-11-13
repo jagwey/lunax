@@ -1,0 +1,11 @@
+{
+  "_meta.name": "Türkçe",
+  "_meta.number_locale": "tr-TR",
+  "rei.devices": "Cihazlar",
+  "rei.phone": "Telefon",
+  "rei.camera_on": "Kamera açık",
+  "rei.camera_off": "Kamera kapalı",
+  "rei.muted": "Sessiz",
+  "rei.focus": "Odak",
+  "rei.wake": "Rei"
+}

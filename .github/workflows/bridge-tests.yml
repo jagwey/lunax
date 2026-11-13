@@ -1,17 +1,19 @@
-name: REI bridge checks
+name: REI launcher checks
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  bridge:
-    runs-on: windows-latest
+  launchers:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: node --test desktop/bridge.test.cjs
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: python scripts/package_windows.py --help
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python tests/python/test_windows_launcher.py
+      - run: python tests/python/test_rei_assistant.py
+      - run: python tests/python/test_rei_no_legacy_name.py
+      - run: node tests/js/test_rei_gesture.js

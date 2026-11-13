@@ -1,0 +1,19 @@
+{
+  "enabled": true,
+  "fps": 15,
+  "model": "lite",
+  "holdMs": 300,
+  "confidence": 0.72,
+  "voiceOnEither": true,
+  "facePresence": false,
+  "gestures": {
+    "open_palm": "wake",
+    "fist": "cancel",
+    "pinch": "click",
+    "point": "pointer",
+    "swipe_left": "panel_prev",
+    "swipe_right": "panel_next",
+    "thumbs_up": "confirm",
+    "thumb_down": "privacy_mute"
+  }
+}
