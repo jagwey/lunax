@@ -32,5 +32,5 @@ public class MonitorService extends Service {
     @Override public int onStartCommand(Intent intent,int flags,int id){return START_NOT_STICKY;}
     @Override public IBinder onBind(Intent intent){return null;}
     @Override public void onDestroy(){if(timer!=null)timer.shutdownNow();super.onDestroy();}
-    @Override public void onTimeout(int startId,int foregroundServiceType){stopSelf();}
+    @Override public void onTimeout(int startId){stopSelf();}
 }
