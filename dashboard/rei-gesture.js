@@ -7,8 +7,8 @@
   if (!L) return;
 
   var cfg = {
-    enabled: true, fps: 60, holdMs: 220, confidence: 0.72,
-    sensitivity: 1.25, deadzone: 0.004, fastMode: true, extrapolate: true,
+    enabled: true, fps: 20, holdMs: 220, confidence: 0.72,
+    sensitivity: 1.25, deadzone: 0.004, fastMode: false, extrapolate: true,
     voiceOnEither: true, voiceEnabled: true, facePresence: false, map: L.DEFAULT_MAP
   };
   var video = null;
@@ -19,6 +19,8 @@
   var lastVideoTime = -1;
   var landmarker = null;
   var loading = false;
+  var modelError = "";
+  var lastInference = 0;
   var hardMute = false;
   var lastGesture = "none";
   var debouncer = L.createDebouncer(cfg.holdMs);
@@ -311,6 +313,7 @@
     if (landmarker || loading) return landmarker;
     loading = true;
     try {
+      modelError = "";
       var vision = await import("/static/vendor/mediapipe/vision_bundle.mjs");
       var files = await vision.FilesetResolver.forVisionTasks("/static/vendor/mediapipe/wasm");
       landmarker = await vision.HandLandmarker.createFromOptions(files, {
@@ -325,6 +328,8 @@
       });
     } catch (e) {
       landmarker = null;
+      modelError = "El modeli yüklenemedi: " + (e.message || String(e));
+      console.warn(modelError);
     }
     loading = false;
     return landmarker;
@@ -333,11 +338,14 @@
   function loop() {
     if (!video || video.readyState < 2 || !landmarker) return;
     if (video.currentTime === lastVideoTime) return;
-    lastVideoTime = video.currentTime;
+
     var t0 = performance.now();
+    if (t0 - lastInference < 1000 / cfg.fps) return;
+    lastInference = t0;
+    lastVideoTime = video.currentTime;
     var result;
     try { result = landmarker.detectForVideo(video, t0); }
-    catch (e) { return; }
+    catch (e) { paint("El algılama hatası", e.message || String(e)); return; }
     metrics.lastLatencyMs = Math.round(performance.now() - t0);
     fpsFrames += 1;
     var elapsed = performance.now() - fpsWindowStart;
@@ -367,7 +375,8 @@
   }
 
   function startCamera() {
-    if (hardMute || stream) return Promise.resolve();
+    if (hardMute) return Promise.resolve();
+    if (stream) return loadModel().then(function () { startLoop(); });
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       paint(label("rei.camera_off", "Camera off", "Kamera kapalı"), "no-camera");
       return Promise.resolve();
@@ -400,7 +409,7 @@
       })
       .then(function () { return loadModel(); })
       .then(function () {
-        paint(label("rei.camera_on", "Camera on", "Kamera açık"), landmarker ? ("lite " + cfg.fps + "fps") : "model");
+        paint(label("rei.camera_on", "Camera on", "Kamera açık"), landmarker ? ("lite " + cfg.fps + "fps") : modelError);
         publish({ privacy: { camera: true, hard_mute: false } });
         startLoop();
       })
@@ -447,7 +456,7 @@
       .then(function (j) {
         if (!j) return;
         cfg.enabled = j.enabled !== false;
-        cfg.fps = j.fps || 60;
+        cfg.fps = j.fps || 20;
         cfg.holdMs = j.holdMs || 220;
         cfg.confidence = j.confidence || 0.72;
         cfg.voiceOnEither = j.voiceOnEither !== false;
@@ -470,7 +479,7 @@
     consider: consider,
     setConfig: setConfig,
     getConfig: function () { return Object.assign({}, cfg, { dominant: dominant }); },
-    getMetrics: function () { return Object.assign({}, metrics, { running: !!stream, muted: hardMute }); },
+    getMetrics: function () { return Object.assign({}, metrics, { running: !!stream && !!landmarker, muted: hardMute, modelError: modelError }); },
     isRunning: function () { return !!stream && !hardMute; },
     config: function () { return cfg; }
   };

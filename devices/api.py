@@ -214,7 +214,8 @@ async def rei_phone(request: Request):
     blocked = face_store.gate("phone")
     if blocked:
         return blocked
-    return android.dispatch(body or {})
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(android.dispatch, body or {})
 
 
 @router.post("/rei/update/check")

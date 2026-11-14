@@ -35,3 +35,27 @@ Sürüm numarası 3.0.1. Desteklenen açılış Windows'ta `REI.bat`, geliştirm
 - Yüz kaydı yaklaşık 20 kare ve bir göz kırpma ister. Düz fotoğraf kabul edilmez.
 - `owner_only_mode` açık ve kayıt varsa, sahip görünmeden kabuk, telefon ve donanım kapalıdır. Kayıt yokken kilit yok.
 - 3.0.1 kurulum EXE ve tasinabilir zip sunucu, pano, baslaticilar ve requirements tasir. EXE ayrica uv varsa onu calistirir. Android APK `com.jagwey.rei.companion` 3.0.1, imzasiz yayinlanir.
+
+## 2026-11-14 — El algılama, hareketli Kazuha ve telefon bağlantısı
+
+### Tamamlanan ve kurulan
+- El modeli yüklenmiyordu: canlı sunucu `.mjs` dosyasını `text/plain` gönderiyordu. JavaScript ve WASM MIME türleri düzeltildi. Canlı `.mjs` cevabı artık `text/javascript`.
+- El modelinin yüklenme hatası artık görünür. Varsayılan 20 FPS; hızlı döngüde bile seçilen FPS sınırı uygulanıyor. Gerçek el/poz testi henüz yapılmadı; kamera görüntüsü tek başına başarı sayılmaz.
+- Web Kazuha 16–24 saniyede bir kısa yürüyüş yapar; azaltılmış hareket tercihini korur, panel açıkken görünmez. Önceki yüksek çözünürlüklü atlas, yavaş düşüş ve masaüstü zamanlama düzeltmeleri bu commit'e dahil.
+- ADB artık Android SDK klasöründe de bulunuyor; eksik araç/zaman aşımı anlaşılır hata verir. Telefon komutları ana sunucu döngüsünü kilitlemez. Koyu temada QR beyaz zeminli.
+- Android eşleştirme anahtarı web oturum kapısında reddediliyordu. Yalnızca izinli companion uçları için mevcut anahtar + yerel ağ kontrolü eklendi. Web paneli, dosyalar, token alma ve yüz sıfırlama bu istisnaya dahil değil.
+- Kurulu `C:\Users\Osman\Rei` güncellendi ve yeniden açıldı. Yalnızca kurulumdaki `.env` için `REI_HOST=0.0.0.0` ayarlandı; özel ayarlar Git'e alınmadı. Genel panelin oturum koruması korunuyor.
+
+### Doğrulama
+- El hareketi sınıflandırma JS testi, maskot dinlenme/resim/menü testleri, 5 masaüstü hareket testi, cihaz test paketi ve 4 yeni ADB/companion kimlik testi geçti.
+- `127.0.0.1` ve `192.168.0.21` üzerinde yetkili `/rei/state` HTTP 200. Canlı `/rei/phone` devices çağrısı artık HTTP 200 / ok=true.
+- ADB cihaz listesi BOŞ. Telefonda kurulum veya gerçek uçtan uca bağlantı doğrulanmadı. Aynı bilgisayardan LAN adresini test etmek telefon üzerinden erişimi kanıtlamaz; mevcut ağ profili Public, güvenlik duvarı kontrolü gerekebilir.
+- Canlı kamera ile gerçek el algılaması ve yürüyüşün görsel kabulü henüz yapılmadı. Tam depo test paketi çalıştırılmadı.
+
+### Antigravity için sonraki somut işler
+1. Telefon USB'de görünür olduğunda `adb devices -l`; yetkili cihazda `adb reverse tcp:7777 tcp:7777` ile USB bağlantısını doğrula. Wi-Fi için mevcut QR ile aynı ağdan dene; gerekirse yalnızca yerel alt ağ/7777 için güvenlik duvarı kuralı ekle. Token'ı loglama.
+2. Kamera panelinde gerçek FPS ve model hatasına bak; avuç, işaret, pinch ve yumruk hareketlerini kullanıcıyla doğrula. Karanlık ışıkta ve iki el için test et. Sahip/yüz güvenlik kapılarını kaldırma.
+3. Maskotun yürüyüşünü, sürüklemeyi ve panel açılmasını gerçek arayüzde test et. Tam ekran uygulamalarda/oyunda düşük güç veya gizlenme seçeneği ekle.
+4. Jarvis için sonraki ürün işleri (henüz uygulanmadı): tek bağlantı sağlık ekranı + yeniden bağlan, telefon/PC görev devamlılığı, kullanıcının düzenleyebildiği kalıcı hafıza, sabah brifingi, bildirim önem filtreleri, görev iptali/geri alma ve işlem günlüğü. Önce bu turdaki gerçek cihaz kabulünü bitir.
+
+Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, build/, output/, Android Gradle önbelleği commit'e alınmamalı. Yeni release/APK üretilmedi.

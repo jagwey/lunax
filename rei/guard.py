@@ -114,3 +114,11 @@ def presented_token(headers, query: str = "") -> str:
 def token_ok(headers, query: str = "") -> bool:
     got = presented_token(headers, query)
     return bool(got) and secrets.compare_digest(got, token())
+
+def companion_request_allowed(path: str, headers, ip: str) -> bool:
+    """Pairing credentials authenticate only the companion API, never the dashboard."""
+    endpoints = {"/rei/health", "/rei/state", "/rei/metrics", "/rei/devices", "/rei/estop",
+                 "/rei/focus", "/rei/privacy/mute", "/rei/wake", "/rei/pc", "/rei/phone",
+                 "/rei/assistant/profile", "/rei/assistant/hear", "/rei/assistant/notifications"}
+    device_command = path.startswith("/rei/devices/") and path.endswith("/command")
+    return (path in endpoints or device_command) and client_allowed(ip) and token_ok(headers)

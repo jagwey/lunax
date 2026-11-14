@@ -40,8 +40,8 @@
   <!-- Biến --ic-* cho icon dùng trong content: của CSS. Phải đứng TRƯỚC style.css
        vì style.css tham chiếu các biến này. -->
   <link rel="stylesheet" href="/static/vendor/lucide-icons.css?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=177">
-  <link rel="stylesheet" href="/static/rei.css?v=2">
+  <link rel="stylesheet" href="/static/style.css?v=178">
+  <link rel="stylesheet" href="/static/rei.css?v=3">
   <link rel="stylesheet" href="/static/console.css?v=141">
   <!-- Áp tông đã lưu TRƯỚC khi vẽ để không nháy tối rồi mới đổi sang sáng.
        Giá trị cũ "dim" (tông tối-nhạt, gỡ ở 0.9.250) quy về tối; theme.js sẽ ghi đè lại.
@@ -1245,14 +1245,14 @@
        (setOrbState -> ReiPet.setState), và sau console.js để trang Cài đặt vẽ được thẻ chọn. -->
   <!-- Mascot menu the owner arranges (Settings > Mascot): load BEFORE pet.js, which builds its menu from it. -->
   <script src="/static/pet-menu.js?v=4"></script>
-  <script src="/static/pet.js?v=5"></script>
+  <script src="/static/pet.js?v=7"></script>
   <script src="/static/agent-avatar.js?v=4"></script>
   <!-- (Nút đổi tông TỐI ↔ SÁNG: theme.js đã nạp ở đầu khối script phía trên) -->
   <!-- Alpine self-host (dashboard/vendor): bản unpkg đo được 2.1s lúc first load + chết khi offline -->
   <script defer src="/static/vendor/alpinejs-3.14.1.min.js?v=1"></script>
   <script src="/static/rei-gesture-logic.js?v=2"></script>
-  <script src="/static/rei-gesture.js?v=2"></script>
+  <script src="/static/rei-gesture.js?v=3"></script>
   <script src="/static/rei-face.js?v=2"></script>
-  <script src="/static/rei-panel.js?v=2"></script>
+  <script src="/static/rei-panel.js?v=3"></script>
 </body>
 </html>

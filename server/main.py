@@ -448,7 +448,9 @@ async def _auth_guard(request: Request, call_next):
             # Client ngoài trình duyệt (CLI, script, cron) không có cookie. Nhánh token là
             # đường DUY NHẤT của chúng - xem docs/dev/2026-08-cli-spec.md. Đặt SAU nhánh
             # cookie để dashboard không phải đọc file token mỗi request.
-            if not _token_ok(request, path):
+            from rei.guard import companion_request_allowed
+            companion_ok = companion_request_allowed(path, request.headers, request.client.host if request.client else "")
+            if not companion_ok and not _token_ok(request, path):
                 return JSONResponse({"error": "unauthorized", "auth_required": True,
                                      "setup_required": not cfgmod.auth_enabled()},
                                     status_code=401)
@@ -500,6 +502,8 @@ _PROCESS_STARTED = time.time()   # when this server process started (start-up sc
 # Windows/mimetypes không biết .webp -> StaticFiles trả text/plain; khai rõ để logo webp đúng kiểu ảnh.
 import mimetypes
 mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("application/wasm", ".wasm")
 # Office files (#898): a slim image without /etc/mime.types does not know .xlsx/.docx/.pptx, so /files/raw sent them as
 # application/octet-stream and the browser could not tell what it was saving.
 for _mt, _ext in (("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx"),

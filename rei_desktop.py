@@ -60,8 +60,8 @@ from PySide6.QtWidgets import (
 
 APP_NAME = "REI"
 IPC_SERVER_NAME = "REI_Desktop_SingleInstance_v3_Default"
-DEFAULT_MASCOT_SIZE = 240
-MIN_MASCOT_SIZE = 160
+DEFAULT_MASCOT_SIZE = 128
+MIN_MASCOT_SIZE = 96
 MAX_MASCOT_SIZE = 384
 
 ANIMATION_LABELS_TR: dict[str, str] = {
@@ -81,9 +81,9 @@ ANIMATION_LABELS_TR: dict[str, str] = {
 }
 
 SIZE_PRESETS: tuple[tuple[str, int], ...] = (
-    ("Küçük (160 px)", 160),
-    ("Orta (200 px)", 200),
-    ("Varsayılan (240 px)", 240),
+    ("Küçük (96 px)", 96),
+    ("Varsayılan (128 px)", 128),
+    ("Orta (192 px)", 192),
     ("Büyük (288 px)", 288),
     ("Çok Büyük (352 px)", 352),
 )
@@ -195,8 +195,9 @@ def load_desktop_config(cfg_path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError):
         return defaults
     merged = {**defaults, **loaded}
-    if not loaded.get("size_upgraded_v3") and int(merged.get("mascot_size") or 0) < 200:
+    if not loaded.get("size_refined_v4") and merged.get("mascot_size") == 240:
         merged["mascot_size"] = DEFAULT_MASCOT_SIZE
+    merged["size_refined_v4"] = True
     merged["mascot_size"] = clamp_mascot_size(merged.get("mascot_size"))
     merged["mascot_visible"] = bool(merged.get("mascot_visible", True))
     merged["autonomous"] = bool(merged.get("autonomous", True))
@@ -250,10 +251,18 @@ class KazuhaSpriteBank:
                 continue
             files = list(spec.get("files") or [])
             durations = [max(30, int(d)) for d in (spec.get("duration_ms") or [])]
+            if name == "wind_jump":
+                durations = [100, 120, 90, 130, 100, 280, 300, 300]
             start_idx = spec.get("combined_start")
             pixmaps: list[QPixmap] = []
 
-            if sheet_pixmap is not None and isinstance(start_idx, int):
+            # Prefer original resolution frames; the atlas is only a 128px export.
+            native_files = [self.mascot_dir / str(f).replace('.png', '-native.png') for f in files]
+            if native_files and all(f.exists() for f in native_files):
+                pixmaps = [QPixmap(str(f)) for f in native_files]
+                if any(p.isNull() for p in pixmaps):
+                    pixmaps = []
+            if not pixmaps and sheet_pixmap is not None and isinstance(start_idx, int):
                 count = max(len(files), len(durations), 1)
                 for offset in range(count):
                     idx = start_idx + offset
@@ -536,8 +545,7 @@ class KazuhaDesktopOverlay(QWidget):
 
     def _wind_jump_dy(self, elapsed_ms: float) -> int:
         """5-phase Chihayaburu E skill vertical trajectory: prepare -> ascend -> apex -> descend -> land."""
-        # Frame timeline from manifest: [100, 120, 70, 90, 90, 120, 140, 300] (1030ms total)
-        # Scale slightly to 1120ms for readable desktop leap without hovering forever.
+        # 1420ms total, with 580ms of readable descent and 300ms landing.
         if elapsed_ms < 220.0:
             # Phase 1: prepare (crouch slightly on ground)
             return 0
@@ -551,9 +559,9 @@ class KazuhaDesktopOverlay(QWidget):
             t = (elapsed_ms - 410.0) / 130.0
             bob = math.sin(t * math.pi) * 4.0
             return -int(round(self.jump_height + bob))
-        if elapsed_ms < 820.0:
+        if elapsed_ms < 1120.0:
             # Phase 4: gravity descent
-            t = (elapsed_ms - 540.0) / 280.0
+            t = (elapsed_ms - 540.0) / 580.0
             eased = 1.0 - (t * t)
             return -int(round(self.jump_height * max(0.0, eased)))
         # Phase 5: crisp landing frame on floor
@@ -575,16 +583,17 @@ class KazuhaDesktopOverlay(QWidget):
             target_y = max(top_y, min(floor_y, self.jump_base_y + dy))
             if self.y() != target_y:
                 self.move(self.x(), target_y)
-            if self.phys_elapsed >= 1120.0:
-                self.move(self.x(), floor_y)
-                self.phys_mode = "ground"
-                self.set_animation("idle", reset=True)
+            if self.phys_elapsed >= 1420.0:
+                # A jump started in midair must continue falling, never teleport to the floor.
+                self.phys_mode = "fall" if self.y() < floor_y else "ground"
+                self.vy = 0.0
+                self.set_animation("fall" if self.phys_mode == "fall" else "idle", reset=True)
                 self._save_position()
                 self._schedule_next_tick(force_fast=False)
             return
 
         if self.phys_mode == "fall":
-            self.vy = min(1400.0, self.vy + 2200.0 * dt_sec)
+            self.vy = min(300.0, self.vy + 650.0 * dt_sec)
             ny = int(round(self.y() + self.vy * dt_sec))
             if ny >= floor_y:
                 self.move(self.x(), floor_y)
@@ -692,12 +701,14 @@ class KazuhaDesktopOverlay(QWidget):
 
     def _on_tick(self) -> None:
         now = time.monotonic()
-        dt_sec = max(0.0, min(0.08, now - self._last_tick))
+        # Idle timers can sleep 250ms: do not lose that time from frame durations.
+        elapsed_sec = max(0.0, min(0.5, now - self._last_tick))
+        dt_sec = min(0.05, elapsed_sec)
         self._last_tick = now
 
         spec = self.bank.animations.get(self.current_anim) or self.bank.animations["idle"]
         durations = spec["duration_ms"]
-        self.frame_elapsed_ms += dt_sec * 1000.0
+        self.frame_elapsed_ms += elapsed_sec * 1000.0
         cur_dur = durations[self.frame_idx % len(durations)]
         if self.frame_elapsed_ms >= cur_dur:
             self.frame_elapsed_ms -= cur_dur
@@ -1129,6 +1140,7 @@ class ReiDesktopApp:
             return
         self.page.runJavaScript(
             "(() => { const p = document.querySelector('.pet'); return p ? (p.dataset.state || '') : ''; })()",
+            0,
             self._on_web_state,
         )
 
@@ -1198,14 +1210,14 @@ def run_smoke_test() -> int:
     tmp_cfg = resolve_data_dir() / "_smoke_mascot.json"
     try:
         cfg = load_desktop_config(tmp_cfg)
-        assert cfg["mascot_size"] == DEFAULT_MASCOT_SIZE == 240
+        assert cfg["mascot_size"] == DEFAULT_MASCOT_SIZE == 128
         overlay = KazuhaDesktopOverlay(bank, cfg, tmp_cfg)
-        assert overlay.width() == 240 and overlay.height() == 240
+        assert overlay.width() == 128 and overlay.height() == 128
 
         # Verify Chihayaburu (wind_jump) is a finite 5-phase jump that lifts and lands
         overlay.play_action("wind_jump", manual=True)
         ys = []
-        for _ in range(30):
+        for _ in range(36):
             overlay.step_physics(0.045)
             ys.append(overlay.y())
         assert min(ys) < overlay.jump_base_y - 40, "wind_jump must lift Kazuha upward"

@@ -67,7 +67,16 @@ def screenshot_argv(serial: str | None) -> list[str]:
 
 
 def _default_runner(cmd, capture_output=True, text=True, timeout=60, shell=False):
-    return subprocess.run(cmd, capture_output=capture_output, text=text, timeout=timeout, shell=shell)
+    if cmd and cmd[0] == "adb":
+        tool = which_adb()
+        if not tool:
+            return subprocess.CompletedProcess(cmd, 127, "", "ADB bulunamadı. Android platform-tools kurulmalı.")
+        cmd = [tool, *cmd[1:]]
+    try:
+        return subprocess.run(cmd, capture_output=capture_output, text=text, timeout=timeout, shell=shell,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(cmd, 124, "", "Telefon yanıt vermedi. USB bağlantısını ve telefon iznini kontrol et.")
 
 
 def _done(proc, op: str, extra: dict | None = None) -> dict:
@@ -142,7 +151,7 @@ def dispatch(args: dict | None, runner=None) -> dict:
             Path(dest).write_bytes(data)
             out = _done(proc, "screenshot", {"path": dest})
             return out
-        proc = subprocess.run(screenshot_argv(serial), capture_output=True, timeout=30)
+        proc = _default_runner(screenshot_argv(serial), capture_output=True, text=False, timeout=30)
         Path(dest).write_bytes(proc.stdout or b"")
         return {"ok": proc.returncode == 0 and bool(proc.stdout), "op": "screenshot", "path": dest,
                 "code": proc.returncode, "stderr": (proc.stderr or b"").decode("utf-8", "replace")}
@@ -160,4 +169,14 @@ def dispatch(args: dict | None, runner=None) -> dict:
 
 
 def which_adb() -> str:
-    return shutil.which("adb") or ""
+    found = shutil.which("adb")
+    if found:
+        return found
+    roots = [os.environ.get("ANDROID_SDK_ROOT"), os.environ.get("ANDROID_HOME"),
+             str(Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Android" / "Sdk")]
+    for root in roots:
+        if root:
+            candidate = Path(root) / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
+            if candidate.is_file():
+                return str(candidate)
+    return ""

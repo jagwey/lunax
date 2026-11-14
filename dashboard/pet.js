@@ -143,7 +143,7 @@
   // Mặc định là LINH VẬT CHÍNH THỨC: ngôi sao màu cam, trùng logo (chủ dự án chốt 24/09, 0.64.47).
   // `image`: the owner's own picture (a name from the /avatars store, "" = the drawn face). `favicon`: also use that
   // picture as the browser tab icon, so several Rei open side by side tell apart at a glance (owner, 2026-11-07).
-  var MAC_DINH = { enabled: true, shape: "star", palette: "cam", side: "right", pos: 0.62, size: 200, eye: "den", eyeSize: 1, color: "#fd6100", eyeColor: "#2a62b0", image: "", favicon: true };
+  var MAC_DINH = { enabled: true, shape: "star", palette: "cam", side: "right", pos: 0.62, size: 128, eye: "den", eyeSize: 1, color: "#fd6100", eyeColor: "#2a62b0", image: "", favicon: true };
   // Same name rule as server/avatar_upload.py: 20 hex characters of a content hash plus the real image type.
   var ANH_TEN = /^[0-9a-f]{20}\.(png|jpg|webp|gif)$/;
   function anhHopLe(v) { return typeof v === "string" && ANH_TEN.test(v); }
@@ -156,13 +156,13 @@
     think:      { label: "Düşünme", frames: [12, 13, 14, 15], durations: [500, 500, 500, 500], loop: true, next: "think" },
     sleep:      { label: "Uyuma", frames: [16, 17, 18, 19], durations: [800, 800, 800, 800], loop: true, next: "sleep" },
     glide:      { label: "Planörle süzülme", frames: [20, 21, 22, 23], durations: [180, 180, 180, 180], loop: true, next: "glide" },
-    fall:       { label: "Serbest düşme", frames: [24, 25, 26, 27], durations: [140, 140, 140, 140], loop: false, next: "idle" },
+    fall:       { label: "Serbest düşme", frames: [24, 25, 26, 27], durations: [220, 260, 260, 300], loop: false, next: "idle" },
     plunge:     { label: "Midare Ranzan dalışı", frames: [28, 29, 30, 31], durations: [120, 100, 180, 300], loop: false, next: "idle" },
     run:        { label: "Koşma", frames: [32, 33, 34, 35], durations: [90, 90, 90, 90], loop: true, next: "run" },
     burst:      { label: "Kazuha Slash", frames: [36, 37, 38, 39], durations: [180, 100, 160, 300], loop: false, next: "idle" },
     climb:      { label: "Tırmanma", frames: [40, 41, 42, 43], durations: [200, 200, 200, 200], loop: false, next: "idle" },
     leaf_flute: { label: "Yaprakla çalma", frames: [44, 45, 46, 47], durations: [700, 700, 700, 700], loop: true, next: "leaf_flute" },
-    wind_jump:  { label: "Chihayaburu (E Yeteneği)", frames: [48, 49, 50, 51, 52, 53, 54, 55], durations: [100, 120, 70, 90, 90, 120, 140, 300], loop: false, next: "idle" }
+    wind_jump:  { label: "Chihayaburu (E Yeteneği)", frames: [48, 49, 50, 51, 52, 53, 54, 55], durations: [100, 120, 90, 130, 100, 280, 300, 300], loop: false, next: "idle" }
   };
   // Chihayaburu 5-phase offset arc: hazirlik -> hizli yukselis -> tepe -> dusus -> inis
   var WIND_JUMP_ARC = [
@@ -292,6 +292,7 @@
   var el = null, svg = null, nutBody = null, menu = null, pKazuha = null;
   var pRing = null, pFace = null, gEyes = null, gRig = null, pClip = null, pPhoto = null;
   var cfg = Object.assign({}, MAC_DINH);
+  var roamAt = 10000, roamUntil = 0, roamLast = 0, roamX = 0, roamDir = -1;
   var kAnim = "idle", kManual = "", kIdx = 0, kNextAt = 0, kFlavorUntil = 0, kFlip = 1;
   var kManualTimer = 0;
   var state = "idle", mood = "neutral", dangChop = false;
@@ -385,6 +386,21 @@
   }
   function stepKazuha(now) {
     if (!el || cfg.image) return;
+    var reduced = giamChuyenDong && giamChuyenDong.matches;
+    var blocked = document.hidden || reduced || (keo && keo.di) || state !== "idle" || (document.querySelector && document.querySelector(".rei-panel:not([hidden])"));
+    var dt = Math.min(0.2, Math.max(0, (now - (roamLast || now)) / 1000));
+    roamLast = now;
+    if (!blocked && now > roamAt && !kManual) {
+      roamUntil = now + 3500;
+      roamAt = now + 16000 + Math.random() * 8000;
+      roamDir = roamX < -80 ? 1 : -1;
+      playKazuha("walk", 3500);
+    }
+    if (!blocked && now < roamUntil && kManual === "walk") {
+      roamX = Math.max(-Math.min(180, window.innerWidth * 0.2), Math.min(0, roamX + roamDir * 24 * dt));
+      el.style.marginLeft = (cfg.side === "left" ? -roamX : 0) + "px";
+      el.style.marginRight = (cfg.side === "right" ? -roamX : 0) + "px";
+    }
     var want = kazuhaWantAnim(now);
     if (want !== kAnim) {
       kAnim = want;

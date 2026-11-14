@@ -91,3 +91,7 @@ html.rei-focus .notification-badge { display: none !important; }
 .rei-cam-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 12px; }
 .rei-cam-field input[type="range"] { width: 100%; accent-color: #2f8f7c; }
 .rei-cam-check { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 12px; cursor: pointer; }
+
+/* Keep pairing readable on dark themes and mascot below control panels. */
+.rei-qr svg { background: white; padding: 12px; max-width: 100%; height: auto; border-radius: 12px; }
+body:has(.rei-panel:not([hidden])) .pet { visibility: hidden; }

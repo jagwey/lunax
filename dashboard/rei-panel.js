@@ -32,14 +32,14 @@
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Rei-Token": tok },
         body: JSON.stringify(body || {})
-      }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+      }).then(function (r) { return r.json().catch(function () { return { ok: false, error: "Sunucu yanıtı okunamadı (HTTP " + r.status + ")." }; }); });
     });
   }
 
   function get(path) {
     return token().then(function (tok) {
       return fetch(path, { headers: { "X-Rei-Token": tok } })
-        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+        .then(function (r) { return r.json().catch(function () { return { ok: false, error: "Sunucu yanıtı okunamadı (HTTP " + r.status + ")." }; }); });
     });
   }
 
@@ -125,8 +125,11 @@
     var out = note(body);
     function run(op, extra) {
       var bodyArgs = Object.assign({ op: op }, extra || {});
-      call("/rei/phone", bodyArgs).then(function (res) { out.textContent = JSON.stringify(res, null, 2); });
+      call("/rei/phone", bodyArgs).then(function (res) { out.textContent = res.ok ? (res.stdout || "İşlem tamamlandı.") : (res.error || res.stderr || "Telefon işlemi başarısız.");
+        if (op === "devices" && res.ok && !(res.stdout || "").match(/\s(device|unauthorized|offline)\b/)) out.textContent = "Bağlı telefon bulunamadı. USB kablosunu bağla ve telefondaki USB hata ayıklama iznini onayla. Wi-Fi bağlantısı için iki cihaz aynı ağda olmalı.";
+      }).catch(function () { out.textContent = "REI sunucusuna ulaşılamadı. Bağlantıyı tekrar dene."; });
     }
+    run("devices");
     row(body, label("rei.adb_devices", "adb devices", "Cihazları listele (ADB)"), function () { run("devices"); });
     row(body, label("rei.phone_info", "info", "Telefon bilgisi"), function () { run("info"); });
     row(body, label("rei.phone_notifs", "notifications", "Bildirimler"), function () { run("notifications"); });
@@ -171,7 +174,7 @@
     body.appendChild(stats);
     function paintStats() {
       var m = (G && G.getMetrics) ? G.getMetrics() : { targetFps: c.fps, actualFps: 0, lastLatencyMs: 0, extrapolated: 0, running: false, muted: false };
-      var st = m.muted ? "Acil sessiz" : (m.running ? "Aktif" : "Kapalı");
+      var st = m.modelError || (m.muted ? "Acil sessiz" : (m.running ? "Aktif" : "Kapalı"));
       stats.textContent = "Durum: " + st + " | Hedef: " + m.targetFps + " FPS | Gerçek: " + m.actualFps + " FPS | Gecikme: " + m.lastLatencyMs + " ms | Tahmin: " + m.extrapolated;
     }
     paintStats();
