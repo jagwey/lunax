@@ -7,13 +7,16 @@
   if (!L) return;
 
   var cfg = {
-    enabled: true, fps: 15, holdMs: 300, confidence: 0.72,
+    enabled: true, fps: 60, holdMs: 220, confidence: 0.72,
+    sensitivity: 1.25, deadzone: 0.004, fastMode: true, extrapolate: true,
     voiceOnEither: true, voiceEnabled: true, facePresence: false, map: L.DEFAULT_MAP
   };
   var video = null;
   var stream = null;
   var hud = null;
   var timer = null;
+  var rafId = 0;
+  var lastVideoTime = -1;
   var landmarker = null;
   var loading = false;
   var hardMute = false;
@@ -21,11 +24,52 @@
   var debouncer = L.createDebouncer(cfg.holdMs);
   var swiper = L.createSwipe(0.18, 700);
   var lastWake = 0;
-  var smooth = L.createOneEuro ? L.createOneEuro(1.2, 0.04) : null;
+  var smooth = L.createOneEuro ? L.createOneEuro(1.35, 0.25) : null;
   var dominant = "right";
   try { dominant = localStorage.getItem("rei.hand") || "right"; } catch (e) {}
   var trail = [];
   var prevHandDist = 0;
+  var lastPt = null;
+  var lastPtTime = 0;
+  var vx = 0, vy = 0;
+  var missedFrames = 0;
+  var fpsFrames = 0, fpsWindowStart = 0;
+  var metrics = { targetFps: 60, actualFps: 0, lastLatencyMs: 0, extrapolated: 0 };
+
+  function loadLocalCfg() {
+    try {
+      var raw = localStorage.getItem("rei.gesture.cfg");
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== "object") return;
+      if (typeof saved.fps === "number") cfg.fps = Math.max(10, Math.min(60, Math.round(saved.fps)));
+      if (typeof saved.holdMs === "number") cfg.holdMs = Math.max(100, Math.min(800, Math.round(saved.holdMs)));
+      if (typeof saved.confidence === "number") cfg.confidence = Math.max(0.45, Math.min(0.95, saved.confidence));
+      if (typeof saved.sensitivity === "number") cfg.sensitivity = Math.max(0.6, Math.min(2.2, saved.sensitivity));
+      if (typeof saved.deadzone === "number") cfg.deadzone = Math.max(0, Math.min(0.02, saved.deadzone));
+      if (typeof saved.fastMode === "boolean") cfg.fastMode = saved.fastMode;
+      if (typeof saved.extrapolate === "boolean") cfg.extrapolate = saved.extrapolate;
+      if (typeof saved.enabled === "boolean") cfg.enabled = saved.enabled;
+      if (saved.dominant === "left" || saved.dominant === "right") dominant = saved.dominant;
+    } catch (e) {}
+  }
+
+  function saveLocalCfg() {
+    try {
+      localStorage.setItem("rei.gesture.cfg", JSON.stringify({
+        enabled: cfg.enabled,
+        fps: cfg.fps,
+        holdMs: cfg.holdMs,
+        confidence: cfg.confidence,
+        sensitivity: cfg.sensitivity,
+        deadzone: cfg.deadzone,
+        fastMode: cfg.fastMode,
+        extrapolate: cfg.extrapolate,
+        dominant: dominant
+      }));
+      localStorage.setItem("rei.hand", dominant);
+    } catch (e) {}
+  }
 
   function label(key, en, tr) {
     if (window.t) {
@@ -98,10 +142,32 @@
     if (video) video.srcObject = null;
   }
 
+  function stopLoop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  function startLoop() {
+    stopLoop();
+    metrics.targetFps = cfg.fps;
+    fpsFrames = 0;
+    fpsWindowStart = performance.now();
+    if (cfg.fps >= 45 || cfg.fastMode) {
+      var step = function () {
+        if (!stream || hardMute) { rafId = 0; return; }
+        loop();
+        rafId = requestAnimationFrame(step);
+      };
+      rafId = requestAnimationFrame(step);
+    } else {
+      timer = setInterval(loop, Math.round(1000 / Math.max(5, cfg.fps)));
+    }
+  }
+
   function hardMuteNow() {
     hardMute = true;
     stopTracks();
-    if (timer) { clearInterval(timer); timer = null; }
+    stopLoop();
     var btn = document.getElementById("voiceBtn");
     if (btn && (btn.classList.contains("handsfree") || btn.classList.contains("in-call"))) btn.click();
     paint(label("rei.muted", "Muted", "Sessiz"), "");
@@ -183,14 +249,36 @@
     var now = Date.now();
     var pointer = null;
     if (sample.landmarks) {
+      missedFrames = 0;
       pointer = L.pointerFromHand ? L.pointerFromHand(sample.landmarks, true, dominant) : L.pointerFrom(sample.landmarks, true);
       if (pointer && smooth) {
         var sm = smooth(pointer.x, pointer.y, now);
-        var gain = L.cursorGain ? L.cursorGain(sm.speed) : 1;
-        pointer = { x: sm.x, y: sm.y, gain: gain };
+        var stepped = L.cursorStep ? L.cursorStep(sm.x, sm.y, lastPt ? lastPt.x : null, lastPt ? lastPt.y : null, cfg.deadzone, cfg.sensitivity) : { x: sm.x, y: sm.y };
+        var gain = L.cursorGain ? L.cursorGain(sm.speed, cfg.sensitivity) : 1;
+        if (lastPt && lastPtTime) {
+          var dtS = Math.max(0.008, (now - lastPtTime) / 1000);
+          vx = (stepped.x - lastPt.x) / dtS;
+          vy = (stepped.y - lastPt.y) / dtS;
+        }
+        lastPt = { x: stepped.x, y: stepped.y };
+        lastPtTime = now;
+        pointer = { x: stepped.x, y: stepped.y, gain: gain };
       }
       trail.push({ x: pointer ? pointer.x : 0, y: pointer ? pointer.y : 0 });
       if (trail.length > 16) trail.shift();
+    } else {
+      missedFrames += 1;
+      if (cfg.extrapolate && lastPt && missedFrames <= 2 && Math.hypot(vx, vy) > 0.35 && L.predictPoint) {
+        var dtMiss = Math.min(0.05, Math.max(0.008, (now - lastPtTime) / 1000));
+        var pred = L.predictPoint(lastPt, vx, vy, dtMiss, 0.82);
+        if (pred) {
+          lastPt = pred;
+          lastPtTime = now;
+          metrics.extrapolated += 1;
+          pointer = { x: pred.x, y: pred.y, gain: L.cursorGain ? L.cursorGain(Math.hypot(vx, vy), cfg.sensitivity) : 1, predicted: true };
+          publish({ state: "gesture", gesture: lastGesture === "two" ? "two" : "point", pointer: pointer, privacy: { camera: true, mic: true, hard_mute: false } });
+        }
+      }
     }
     var swipe = swiper(pose.name, pointer ? pointer.x : 0, now);
     if (pose.name === "two" && pointer) {
@@ -244,9 +332,20 @@
 
   function loop() {
     if (!video || video.readyState < 2 || !landmarker) return;
+    if (video.currentTime === lastVideoTime) return;
+    lastVideoTime = video.currentTime;
+    var t0 = performance.now();
     var result;
-    try { result = landmarker.detectForVideo(video, performance.now()); }
+    try { result = landmarker.detectForVideo(video, t0); }
     catch (e) { return; }
+    metrics.lastLatencyMs = Math.round(performance.now() - t0);
+    fpsFrames += 1;
+    var elapsed = performance.now() - fpsWindowStart;
+    if (elapsed >= 1000) {
+      metrics.actualFps = Math.round((fpsFrames * 1000) / elapsed);
+      fpsFrames = 0;
+      fpsWindowStart = performance.now();
+    }
     var hands = result && result.landmarks;
     if (!hands || !hands.length) {
       consider({ name: "none", confidence: 0, landmarks: null });
@@ -273,7 +372,20 @@
       paint(label("rei.camera_off", "Camera off", "Kamera kapalı"), "no-camera");
       return Promise.resolve();
     }
-    return navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false })
+    var desiredFps = cfg.fps >= 45 ? 60 : 30;
+    var constraints = {
+      video: {
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: desiredFps, min: 24 },
+        facingMode: "user"
+      },
+      audio: false
+    };
+    return navigator.mediaDevices.getUserMedia(constraints)
+      .catch(function () {
+        return navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
+      })
       .then(function (s) {
         stream = s;
         if (!video) {
@@ -288,10 +400,9 @@
       })
       .then(function () { return loadModel(); })
       .then(function () {
-        paint(label("rei.camera_on", "Camera on", "Kamera açık"), landmarker ? "lite 15fps" : "model");
+        paint(label("rei.camera_on", "Camera on", "Kamera açık"), landmarker ? ("lite " + cfg.fps + "fps") : "model");
         publish({ privacy: { camera: true, hard_mute: false } });
-        if (timer) clearInterval(timer);
-        timer = setInterval(loop, Math.round(1000 / cfg.fps));
+        startLoop();
       })
       .catch(function () {
         paint(label("rei.camera_off", "Camera off", "Kamera kapalı"), "denied");
@@ -299,7 +410,7 @@
   }
 
   function stopCamera() {
-    if (timer) { clearInterval(timer); timer = null; }
+    stopLoop();
     stopTracks();
     paint(label("rei.camera_off", "Camera off", "Kamera kapalı"), "");
     publish({ privacy: { camera: false } });
@@ -312,20 +423,40 @@
     if (key === "h") { e.preventDefault(); if (stream) stopCamera(); else { clearMute(); startCamera(); } }
   });
 
+  function setConfig(patch) {
+    if (!patch || typeof patch !== "object") return cfg;
+    if (typeof patch.fps === "number") cfg.fps = Math.max(10, Math.min(60, Math.round(patch.fps)));
+    if (typeof patch.holdMs === "number") {
+      cfg.holdMs = Math.max(100, Math.min(800, Math.round(patch.holdMs)));
+      debouncer = L.createDebouncer(cfg.holdMs);
+    }
+    if (typeof patch.confidence === "number") cfg.confidence = Math.max(0.45, Math.min(0.95, patch.confidence));
+    if (typeof patch.sensitivity === "number") cfg.sensitivity = Math.max(0.6, Math.min(2.2, patch.sensitivity));
+    if (typeof patch.deadzone === "number") cfg.deadzone = Math.max(0, Math.min(0.02, patch.deadzone));
+    if (typeof patch.fastMode === "boolean") cfg.fastMode = patch.fastMode;
+    if (typeof patch.extrapolate === "boolean") cfg.extrapolate = patch.extrapolate;
+    if (typeof patch.enabled === "boolean") cfg.enabled = patch.enabled;
+    if (patch.dominant === "left" || patch.dominant === "right") dominant = patch.dominant;
+    saveLocalCfg();
+    if (stream && !hardMute) startLoop();
+    return cfg;
+  }
+
   function boot() {
     fetch("/static/gestures.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j) return;
         cfg.enabled = j.enabled !== false;
-        cfg.fps = j.fps || 15;
-        cfg.holdMs = j.holdMs || 300;
+        cfg.fps = j.fps || 60;
+        cfg.holdMs = j.holdMs || 220;
         cfg.confidence = j.confidence || 0.72;
         cfg.voiceOnEither = j.voiceOnEither !== false;
         cfg.facePresence = !!j.facePresence;
         if (j.gestures) cfg.map = j.gestures;
+        loadLocalCfg();
         debouncer = L.createDebouncer(cfg.holdMs);
       })
-      .catch(function () {})
+      .catch(function () { loadLocalCfg(); })
       .then(function () {
         if (cfg.enabled) startCamera();
         else paint(label("rei.camera_off", "Camera off", "Kamera kapalı"), "");
@@ -333,10 +464,14 @@
   }
 
   window.ReiGesture = {
-    start: startCamera,
+    start: function () { clearMute(); return startCamera(); },
     stop: stopCamera,
     mute: hardMuteNow,
     consider: consider,
+    setConfig: setConfig,
+    getConfig: function () { return Object.assign({}, cfg, { dominant: dominant }); },
+    getMetrics: function () { return Object.assign({}, metrics, { running: !!stream, muted: hardMute }); },
+    isRunning: function () { return !!stream && !hardMute; },
     config: function () { return cfg; }
   };
 

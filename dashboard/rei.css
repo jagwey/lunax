@@ -86,3 +86,8 @@ html.rei-focus .notification-badge { display: none !important; }
 .rei-face-hud.owner { color: #8ee0b0; }
 .rei-face-hud.unknown { color: #e0a106; }
 .rei-bar { display: inline-block; height: 6px; background: #8ee0b0; border-radius: 4px; }
+.rei-cam-stats { font-size: 12px; opacity: 0.88; padding: 6px 8px; border-radius: 8px; background: var(--surface-2, #f4f5f7); margin-bottom: 8px; }
+.rei-cam-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.rei-cam-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 12px; }
+.rei-cam-field input[type="range"] { width: 100%; accent-color: #2f8f7c; }
+.rei-cam-check { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 12px; cursor: pointer; }

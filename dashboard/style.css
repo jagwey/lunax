@@ -4315,7 +4315,7 @@ div.cb-quyen > svg { flex: none; margin-top: 2px; }
    .modal-overlay (400) và mọi hộp thoại cao hơn. Pet không bao giờ được che một câu
    hỏi đang chờ người dùng trả lời, kể cả màn đăng nhập. */
 .pet {
-  position: fixed; z-index: 390; width: var(--pet-size, 72px); height: var(--pet-size, 72px);
+  position: fixed; z-index: 390; width: var(--pet-size, 200px); height: var(--pet-size, 200px);
   transform: translateY(-50%); pointer-events: none;
 }
 /* [hidden] của trình duyệt là display:none, nhưng luật display:flex của .pet-menu bên dưới
@@ -4534,12 +4534,40 @@ div.cb-quyen > svg { flex: none; margin-top: 2px; }
    90 ở máy này 99 ở máy kia. Máy tính vẫn kéo được tới CO_MAX (150px) như thường; thanh trượt
    dùng chung một cấu hình cho mọi máy, nên đặt 130px thì điện thoại hiện 100px. */
 @media (max-width: 700px) {
-  .pet { width: min(var(--pet-size, 72px), 100px); height: min(var(--pet-size, 72px), 100px); }
+  .pet { width: min(var(--pet-size, 200px), 140px); height: min(var(--pet-size, 200px), 140px); }
   .pet-menu button { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pet-body, .pet-menu, .pet-body svg { transition: none !important; animation: none !important; }
+  .pet-body, .pet-menu, .pet-body svg, .pet-kazuha { transition: none !important; animation: none !important; }
 }
+
+/* Kaedehara Kazuha pixel-art mascot overlay (2.5x default size, 56-frame atlas) */
+.pet-kazuha { display: none; width: 100%; height: 100%; pointer-events: none; }
+.pet[data-kazuha="1"] .pet-body > svg { display: none; }
+.pet[data-kazuha="1"] .pet-body { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .42)); }
+.pet[data-kazuha="1"][data-out="0"][data-side="right"] .pet-body { transform: translateX(18%); }
+.pet[data-kazuha="1"][data-out="0"][data-side="left"] .pet-body { transform: translateX(-18%); }
+.pet[data-kazuha="1"] .pet-kazuha {
+  display: block;
+  background-image: url("/static/mascot/combined-56-frames.png");
+  background-size: 800% 700%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  transform: translate(var(--kazuha-jump-x, 0px), var(--kazuha-jump-y, 0px)) scaleX(var(--kazuha-flip, 1));
+  transition: transform 95ms cubic-bezier(.22, .8, .36, 1);
+}
+.pet-menu-anims {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; padding-top: 6px;
+  border-top: 1px solid var(--hairline); max-width: 248px;
+}
+.pet-menu-anims button {
+  min-height: 28px; width: auto; padding: 4px 8px; font-size: 12px; border-radius: 8px;
+  background: var(--surface-1); color: var(--text2); flex: 1 1 auto; justify-content: center;
+}
+.pet-menu-anims button:hover { background: var(--accent-wash-2); color: var(--accent); }
+.pet-kazuha-anims { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pet-anim-chip { padding: 6px 11px; font-size: 13px; width: auto !important; margin: 0 !important; }
 
 /* Ô dấu ấn khi nó đang mang khuôn mặt linh vật (pet.js -> veDauAn). Ảnh logo cũ là
    <img> vuông bo góc; dấu ấn là SVG khuôn mặt nên bỏ quầng sáng cam của .brand-mark đi,

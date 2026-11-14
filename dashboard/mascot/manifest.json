@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "character": "Kaedehara Kazuha",
+  "integration": "standalone asset pack; not installed",
+  "recommended_cell_px": 128,
+  "recommended_character_display_height_px": [
+    72,
+    96
+  ],
+  "notes": [
+    "wind_jump is a one-shot, not a hover loop.",
+    "glide is a separate glider action, not the E skill.",
+    "Use jump.png for Chihayaburu.",
+    "Durations are mascot timing choices, not game frame data."
+  ],
+  "animations": {
+    "idle": {
+      "label_tr": "Bekleme",
+      "files": [
+        "frames/idle/00.png",
+        "frames/idle/01.png",
+        "frames/idle/02.png",
+        "frames/idle/03.png"
+      ],
+      "duration_ms": [
+        1800,
+        100,
+        120,
+        1400
+      ],
+      "loop": true,
+      "next": "idle",
+      "combined_start": 0
+    },
+    "walk": {
+      "label_tr": "Yürüme",
+      "files": [
+        "frames/walk/00.png",
+        "frames/walk/01.png",
+        "frames/walk/02.png",
+        "frames/walk/03.png"
+      ],
+      "duration_ms": [
+        130,
+        130,
+        130,
+        130
+      ],
+      "loop": true,
+      "next": "walk",
+      "combined_start": 4
+    },
+    "talk": {
+      "label_tr": "Konuşma",
+      "files": [
+        "frames/talk/00.png",
+        "frames/talk/01.png",
+        "frames/talk/02.png",
+        "frames/talk/03.png"
+      ],
+      "duration_ms": [
+        140,
+        140,
+        140,
+        140
+      ],
+      "loop": true,
+      "next": "talk",
+      "combined_start": 8
+    },
+    "think": {
+      "label_tr": "Düşünme",
+      "files": [
+        "frames/think/00.png",
+        "frames/think/01.png",
+        "frames/think/02.png",
+        "frames/think/03.png"
+      ],
+      "duration_ms": [
+        500,
+        500,
+        500,
+        500
+      ],
+      "loop": true,
+      "next": "think",
+      "combined_start": 12
+    },
+    "sleep": {
+      "label_tr": "Uyuma",
+      "files": [
+        "frames/sleep/00.png",
+        "frames/sleep/01.png",
+        "frames/sleep/02.png",
+        "frames/sleep/03.png"
+      ],
+      "duration_ms": [
+        800,
+        800,
+        800,
+        800
+      ],
+      "loop": true,
+      "next": "sleep",
+      "combined_start": 16
+    },
+    "glide": {
+      "label_tr": "Planörle süzülme",
+      "files": [
+        "frames/glide/00.png",
+        "frames/glide/01.png",
+        "frames/glide/02.png",
+        "frames/glide/03.png"
+      ],
+      "duration_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "loop": true,
+      "next": "glide",
+      "combined_start": 20
+    },
+    "fall": {
+      "label_tr": "Serbest düşme",
+      "files": [
+        "frames/fall/00.png",
+        "frames/fall/01.png",
+        "frames/fall/02.png",
+        "frames/fall/03.png"
+      ],
+      "duration_ms": [
+        140,
+        140,
+        140,
+        140
+      ],
+      "loop": false,
+      "next": "idle",
+      "combined_start": 24
+    },
+    "plunge": {
+      "label_tr": "Midare Ranzan dalışı",
+      "files": [
+        "frames/plunge/00.png",
+        "frames/plunge/01.png",
+        "frames/plunge/02.png",
+        "frames/plunge/03.png"
+      ],
+      "duration_ms": [
+        120,
+        100,
+        180,
+        300
+      ],
+      "loop": false,
+      "next": "idle",
+      "combined_start": 28
+    },
+    "run": {
+      "label_tr": "Koşma",
+      "files": [
+        "frames/run/00.png",
+        "frames/run/01.png",
+        "frames/run/02.png",
+        "frames/run/03.png"
+      ],
+      "duration_ms": [
+        90,
+        90,
+        90,
+        90
+      ],
+      "loop": true,
+      "next": "run",
+      "combined_start": 32
+    },
+    "burst": {
+      "label_tr": "Kazuha Slash",
+      "files": [
+        "frames/burst/00.png",
+        "frames/burst/01.png",
+        "frames/burst/02.png",
+        "frames/burst/03.png"
+      ],
+      "duration_ms": [
+        180,
+        100,
+        160,
+        300
+      ],
+      "loop": false,
+      "next": "idle",
+      "combined_start": 36
+    },
+    "climb": {
+      "label_tr": "Tırmanma",
+      "files": [
+        "frames/climb/00.png",
+        "frames/climb/01.png",
+        "frames/climb/02.png",
+        "frames/climb/03.png"
+      ],
+      "duration_ms": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "loop": false,
+      "next": "idle",
+      "combined_start": 40
+    },
+    "leaf_flute": {
+      "label_tr": "Yaprakla çalma",
+      "files": [
+        "frames/leaf_flute/00.png",
+        "frames/leaf_flute/01.png",
+        "frames/leaf_flute/02.png",
+        "frames/leaf_flute/03.png"
+      ],
+      "duration_ms": [
+        700,
+        700,
+        700,
+        700
+      ],
+      "loop": true,
+      "next": "leaf_flute",
+      "combined_start": 44
+    },
+    "wind_jump": {
+      "label_tr": "Chihayaburu kısa yükseliş ve iniş",
+      "files": [
+        "frames/wind_jump/00.png",
+        "frames/wind_jump/01.png",
+        "frames/wind_jump/02.png",
+        "frames/wind_jump/03.png",
+        "frames/wind_jump/04.png",
+        "frames/wind_jump/05.png",
+        "frames/wind_jump/06.png",
+        "frames/wind_jump/07.png"
+      ],
+      "duration_ms": [
+        100,
+        120,
+        70,
+        90,
+        90,
+        120,
+        140,
+        300
+      ],
+      "loop": false,
+      "next": "idle",
+      "combined_start": 48
+    }
+  },
+  "combined_atlas": {
+    "file": "sheets/combined-56-frames.png",
+    "columns": 8,
+    "rows": 7,
+    "cell_px": 128,
+    "frames": 56
+  }
+}

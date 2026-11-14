@@ -16,5 +16,10 @@ Get-NetTCPConnection -LocalPort 7777 -State Listen -ErrorAction SilentlyContinue
   Write-Host "  - Da tat PID $($_.OwningProcess) (chu port 7777)"
   $killed = $true
 }
+Get-Process -Name "REI" -ErrorAction SilentlyContinue | ForEach-Object {
+  Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+  Write-Host "  - Da tat REI.exe PID $($_.Id)"
+  $killed = $true
+}
 if (-not $killed) { Write-Host '  (Khong thay server nao dang chay)' }
 exit 0

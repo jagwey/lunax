@@ -28,7 +28,7 @@
 # ============================================================
 param(
   [string]$Dir = (Join-Path $env:USERPROFILE "Rei"),
-  [string]$Repo = "https://github.com/blogminhquy/rei-os.git",
+  [string]$Repo = "https://github.com/jagwey/rei.git",
   [string]$Branch = "main",
   [string]$LogFile = "",
   [switch]$SkipCli,   # passed on to install.ps1: no third-party CLI installers (wizard task unticked)
@@ -119,7 +119,7 @@ Line "  Thu muc cai: $Dir"
 Line " =========================================="
 
 # ---------------------------------------------------------------- [A] Git
-Step "A" "Kiem tra Git (de nut Cap nhat trong app hoat dong)"
+Step "A" "Git kontrol ediliyor (uygulama ici guncelleme icin)"
 Refresh-Path
 if (-not (Have "git")) {
   if (Have "winget") {
@@ -155,19 +155,35 @@ if (-not (Have "git")) {
 Ok ((git --version) 2>&1)
 
 # ---------------------------------------------------------------- [B] ma nguon
-Step "B" "Tai Rei ve may"
+Step "B" "REI dosyalari hazirlaniyor"
+$bundled = Join-Path $PSScriptRoot "app"
+$haveBundle = Test-Path (Join-Path $bundled "server\main.py")
 if (Test-Path (Join-Path $Dir ".git")) {
   # Re-running the setup (repair, or after a failed step) must not touch an existing clone:
   # it holds the user's brain, and updates go through the Update button.
-  Ok "Da co ban Rei o $Dir, giu nguyen (cap nhat bang nut Cap nhat trong app)"
+  Ok "Mevcut Rei kurulumu ($Dir) giu nguyen (veriler ve beyin korundu)"
+  if (Test-Path (Join-Path $bundled "REI.exe")) {
+    Copy-Item -Path (Join-Path $bundled "REI.exe") -Destination $Dir -Force
+    if (Test-Path (Join-Path $bundled "_internal")) {
+      Copy-Item -Path (Join-Path $bundled "_internal") -Destination $Dir -Recurse -Force
+    }
+    Ok "Masaustu uygulamasi REI.exe guncellendi"
+  }
 } elseif (Test-Path (Join-Path $Dir "server\main.py")) {
-  Ok "Da co Rei dosyalari: $Dir"
+  if ($haveBundle) {
+    Get-ChildItem -Path $bundled -Force | Where-Object {
+      $_.Name -notin @("brains", "vault", ".venv", ".env", "data")
+    } | ForEach-Object {
+      Copy-Item -Path $_.FullName -Destination (Join-Path $Dir $_.Name) -Recurse -Force
+    }
+    Ok "Mevcut Rei surumu ve REI.exe guncellendi: $Dir"
+  } else {
+    Ok "Rei dosyalari hazir: $Dir"
+  }
 } else {
-  $bundled = Join-Path $PSScriptRoot "app"
-  $haveBundle = Test-Path (Join-Path $bundled "server\main.py")
   if ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1) -and -not $haveBundle) {
-    Err "Thu muc $Dir da co file nhung khong phai ban Rei tai bang git."
-    Line "    Doi ten hoac chuyen thu muc do di cho khac, roi chay lai Rei-Setup.exe."
+    Err "$Dir klasoru bos degil ama khong phai ban Rei tai bang git."
+    Line "    Klasor adini degistirip Rei-Setup.exe dosyasini tekrar calistirin."
     Finish 1
   }
   if ($haveBundle -and -not ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1))) {
@@ -196,7 +212,7 @@ if (Test-Path (Join-Path $Dir ".git")) {
 }
 
 # ---------------------------------------------------------------- [C] cai dat
-Step "C" "Cai Python, Node, cac bo nao AI va thu vien (vai phut, lan dau lau hon)"
+Step "C" "Python, Node.js, kutuphaneler ve araclari kurma (ilk seferde birkaz dakika surer)"
 $inst = Join-Path $Dir "install.ps1"
 $instArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$inst`" -NoStart"
 if ($SkipCli) { $instArgs += " -SkipCli" }

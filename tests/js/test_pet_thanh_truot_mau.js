@@ -66,12 +66,12 @@ function hsl(h6) {
   const { P } = napPet("dark");
   P.hydrate({ size: "rat_lon", eyeSize: "to", eye: "nau", palette: "cam" });
   const c = P.get();
-  check("cỡ cũ 'rat_lon' quy về đúng 124px", c.size === 124, c.size);
+  check("cỡ cũ 'rat_lon' quy về đúng 300px", c.size === 300, c.size);
   check("cỡ mắt cũ 'to' quy về hệ số 1.25", c.eyeSize === 1.25, c.eyeSize);
   check("mắt nâu cũ thành ô tự chọn mang đúng mã cũ", c.eye === "custom" && c.eyeColor === "#5a3a28", c.eye + " " + c.eyeColor);
   P.hydrate({ size: "khong-co", eyeSize: "la", eye: "<script>", palette: "khong-co" });
   const d = P.get();
-  check("giá trị rác rơi về mặc định", d.size === 72 && d.eyeSize === 1 && d.eye === "den" && d.palette === "cam" && d.shape === "star",
+  check("giá trị rác rơi về mặc định", d.size === 200 && d.eyeSize === 1 && d.eye === "den" && d.palette === "cam" && d.shape === "star",
     JSON.stringify(d));
 }
 
@@ -82,7 +82,7 @@ function hsl(h6) {
   P.setCfg({ size: 999 }, true);
   P.setCfg({ eyeSize: 7 }, true);
   check("lúc kéo (tam) không ghi máy chủ", goiMang.length === truoc, goiMang.length - truoc + " request");
-  check("cỡ kẹp ở trần 150px", P.get().size === 150, P.get().size);
+  check("cỡ kẹp ở trần 320px", P.get().size === 320, P.get().size);
   check("cỡ mắt kẹp ở trần 1.5", P.get().eyeSize === 1.5, P.get().eyeSize);
   P.setCfg({ size: 3, eyeSize: 0.1 });
   check("thả tay (không tam) thì ghi máy chủ", goiMang.some(g => g[0] === "/settings" && g[1] === "POST"));
@@ -118,7 +118,7 @@ function hsl(h6) {
 {
   const { P } = napPet("dark");
   const h = P.editorHtml({ shape: "star", palette: "custom", color: "#00ff00", eye: "trang", eyeSize: 1.3, size: 96 }, { size: true, vanh: true });
-  check("có thanh trượt cỡ với đúng giá trị", /data-pet-size min="44" max="150" step="2" value="96"/.test(h));
+  check("có thanh trượt cỡ với đúng giá trị", /data-pet-size min="44" max="320" step="2" value="96"/.test(h));
   check("có thanh trượt cỡ mắt với đúng giá trị", /data-pet-eye-size min="0.8" max="1.5" step="0.05" value="1.3"/.test(h));
   check("ô màu thân tự chọn đang được đánh dấu", /data-pet-custom="palette" aria-pressed="true"/.test(h));
   check("ô gõ mã màu hiện đúng mã đang dùng", /data-pet-color-hex value="#00FF00"/.test(h));

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="tr">
 <head>
   <meta charset="UTF-8">
   <!-- maximum-scale=1 + user-scalable=no: tắt pinch/double-tap zoom trên mobile theo yêu cầu
@@ -40,8 +40,8 @@
   <!-- Biến --ic-* cho icon dùng trong content: của CSS. Phải đứng TRƯỚC style.css
        vì style.css tham chiếu các biến này. -->
   <link rel="stylesheet" href="/static/vendor/lucide-icons.css?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=176">
-  <link rel="stylesheet" href="/static/rei.css?v=1">
+  <link rel="stylesheet" href="/static/style.css?v=177">
+  <link rel="stylesheet" href="/static/rei.css?v=2">
   <link rel="stylesheet" href="/static/console.css?v=141">
   <!-- Áp tông đã lưu TRƯỚC khi vẽ để không nháy tối rồi mới đổi sang sáng.
        Giá trị cũ "dim" (tông tối-nhạt, gỡ ở 0.9.250) quy về tối; theme.js sẽ ghi đè lại.
@@ -584,8 +584,8 @@
               <div id="domainGuide" class="dom-guide" style="display:none"></div>
               <div class="opt-sub" id="domainStatus"></div>
               <div class="dom-docs">
-                <a href="https://github.com/blogminhquy/rei-os/blob/main/docs/15-thuong-hieu-ten-mien.md" target="_blank" rel="noopener" data-i18n="qs.domain_docs">Hướng dẫn cài tên miền ↗</a>
-                <a href="https://github.com/blogminhquy/rei-os/blob/main/DEPLOY.md" target="_blank" rel="noopener" data-i18n="qs.deploy_docs">Hướng dẫn deploy/SSL ↗</a>
+                <a href="https://github.com/jagwey/rei/blob/main/docs/15-thuong-hieu-ten-mien.md" target="_blank" rel="noopener" data-i18n="qs.domain_docs">Alan adı kurulum kılavuzu ↗</a>
+                <a href="https://github.com/jagwey/rei/blob/main/DEPLOY.md" target="_blank" rel="noopener" data-i18n="qs.deploy_docs">Yayınlama / SSL kılavuzu ↗</a>
               </div>
             </div>
 
@@ -1070,7 +1070,7 @@
 }</script>
   <script src="/static/nap-cham.js?v=1"></script>
   <script src="/static/auto-domain.js?v=1"></script>
-  <script src="/static/i18n/index.js?v=2"></script>
+  <script src="/static/i18n/index.js?v=3"></script>
   <!-- Start-up screen logic (2026-11-09): right after the dictionary, before the page modules. -->
   <script src="/static/boot-splash.js?v=1"></script>
   <script src="/static/vendor/lucide-icons.js?v=19"></script>
@@ -1239,20 +1239,20 @@
   <script src="/static/install-nudge.js?v=2"></script>
   <!-- Mời tặng sao GitHub (0.324.0): thẻ hiện ở khoảnh khắc vui, xem server/star_nudge.py. -->
   <link rel="stylesheet" href="/static/star-nudge.css?v=3">
-  <script src="/static/star-nudge.js?v=2"></script>
+  <script src="/static/star-nudge.js?v=3"></script>
   <script src="/static/notifications.js?v=11"></script>
   <!-- Linh vật ở mép màn hình. Nạp SAU app.js vì nó chỉ được app.js gọi vào
        (setOrbState -> ReiPet.setState), và sau console.js để trang Cài đặt vẽ được thẻ chọn. -->
   <!-- Mascot menu the owner arranges (Settings > Mascot): load BEFORE pet.js, which builds its menu from it. -->
   <script src="/static/pet-menu.js?v=4"></script>
-  <script src="/static/pet.js?v=4"></script>
+  <script src="/static/pet.js?v=5"></script>
   <script src="/static/agent-avatar.js?v=4"></script>
   <!-- (Nút đổi tông TỐI ↔ SÁNG: theme.js đã nạp ở đầu khối script phía trên) -->
   <!-- Alpine self-host (dashboard/vendor): bản unpkg đo được 2.1s lúc first load + chết khi offline -->
   <script defer src="/static/vendor/alpinejs-3.14.1.min.js?v=1"></script>
-  <script src="/static/rei-gesture-logic.js?v=1"></script>
-  <script src="/static/rei-gesture.js?v=1"></script>
-  <script src="/static/rei-face.js?v=1"></script>
-  <script src="/static/rei-panel.js?v=1"></script>
+  <script src="/static/rei-gesture-logic.js?v=2"></script>
+  <script src="/static/rei-gesture.js?v=2"></script>
+  <script src="/static/rei-face.js?v=2"></script>
+  <script src="/static/rei-panel.js?v=2"></script>
 </body>
 </html>

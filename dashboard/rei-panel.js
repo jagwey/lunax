@@ -72,7 +72,7 @@
     return p;
   }
 
-  var devices, phone, soundWas;
+  var devices, phone, cameraPanel, soundWas;
 
   function showDevices() {
     devices.hidden = false;
@@ -87,7 +87,7 @@
         line.className = "rei-dev";
         line.textContent = (d.mock ? "sim " : "") + d.kind + " · " + d.id + (d.connected ? " · bağlı" : "");
         body.insertBefore(line, out);
-        row(body, "test " + d.id, function () {
+        row(body, "Test et: " + d.id, function () {
           var cmd = d.kind === "desk_robot" ? "look_at" : "set_mode";
           var payload = d.kind === "desk_robot" ? { x: 0.2, y: 0.4 } : { mode: "listening" };
           call("/rei/devices/" + encodeURIComponent(d.id) + "/command", { command: cmd, payload: payload })
@@ -95,13 +95,13 @@
         });
       });
     });
-    row(body, label("rei.focus", "Focus 25 min", "Odak 25 dk"), function () {
+    row(body, label("rei.focus", "Focus 25 min", "Odak modu (25 dk)"), function () {
       call("/rei/focus", { minutes: 25 }).then(function () { setFocus(true); });
     });
-    row(body, "Focus off", function () {
+    row(body, label("rei.focus_off", "Focus off", "Odak modunu kapat"), function () {
       call("/rei/focus", { stop: true }).then(function () { setFocus(false); });
     });
-    row(body, "E-stop", function () {
+    row(body, label("rei.estop", "E-stop", "Acil durdur (E-stop)"), function () {
       call("/rei/estop", {}).then(function (res) { out.textContent = JSON.stringify(res, null, 2); });
     });
   }
@@ -127,16 +127,16 @@
       var bodyArgs = Object.assign({ op: op }, extra || {});
       call("/rei/phone", bodyArgs).then(function (res) { out.textContent = JSON.stringify(res, null, 2); });
     }
-    row(body, "adb devices", function () { run("devices"); });
-    row(body, "info", function () { run("info"); });
-    row(body, "notifications", function () { run("notifications"); });
-    row(body, "screenshot", function () { run("screenshot"); });
-    row(body, "scrcpy", function () { run("scrcpy"); });
+    row(body, label("rei.adb_devices", "adb devices", "Cihazları listele (ADB)"), function () { run("devices"); });
+    row(body, label("rei.phone_info", "info", "Telefon bilgisi"), function () { run("info"); });
+    row(body, label("rei.phone_notifs", "notifications", "Bildirimler"), function () { run("notifications"); });
+    row(body, label("rei.phone_shot", "screenshot", "Ekran görüntüsü"), function () { run("screenshot"); });
+    row(body, label("rei.phone_mirror", "scrcpy", "Ekranı yansıt (scrcpy)"), function () { run("scrcpy"); });
     var host = document.createElement("input");
-    host.placeholder = "Phone 192.168.1.20";
+    host.placeholder = label("rei.phone_ip", "Phone 192.168.1.20", "Telefon IP (örn. 192.168.1.20)");
     host.className = "rei-input";
     body.appendChild(host);
-    row(body, "adb connect", function () { run("connect", { host: host.value }); });
+    row(body, label("rei.adb_connect", "adb connect", "Kablosuz bağlan (ADB)"), function () { run("connect", { host: host.value }); });
     var qr = document.createElement("div");
     qr.className = "rei-qr";
     body.appendChild(qr);
@@ -157,9 +157,132 @@
     });
   }
 
+  function showCameraPanel() {
+    cameraPanel.hidden = false;
+    var body = cameraPanel.querySelector(".rei-body");
+    body.innerHTML = "";
+    var G = window.ReiGesture;
+    var c = (G && G.getConfig) ? G.getConfig() : {
+      fps: 60, holdMs: 220, confidence: 0.72, sensitivity: 1.25, fastMode: true, extrapolate: true, dominant: "right"
+    };
+
+    var stats = document.createElement("div");
+    stats.className = "rei-cam-stats";
+    body.appendChild(stats);
+    function paintStats() {
+      var m = (G && G.getMetrics) ? G.getMetrics() : { targetFps: c.fps, actualFps: 0, lastLatencyMs: 0, extrapolated: 0, running: false, muted: false };
+      var st = m.muted ? "Acil sessiz" : (m.running ? "Aktif" : "Kapalı");
+      stats.textContent = "Durum: " + st + " | Hedef: " + m.targetFps + " FPS | Gerçek: " + m.actualFps + " FPS | Gecikme: " + m.lastLatencyMs + " ms | Tahmin: " + m.extrapolated;
+    }
+    paintStats();
+    var statTimer = setInterval(function () {
+      if (cameraPanel.hidden) { clearInterval(statTimer); return; }
+      paintStats();
+    }, 500);
+
+    var actRow = document.createElement("div");
+    actRow.className = "rei-cam-actions";
+    body.appendChild(actRow);
+    row(actRow, "Kamerayı Aç", function () {
+      if (G && G.start) G.start().then(paintStats);
+    });
+    row(actRow, "Kamerayı Kapat", function () {
+      if (G && G.stop) { G.stop(); paintStats(); }
+    });
+    row(actRow, "Acil Sustur", function () {
+      if (G && G.mute) { G.mute(); paintStats(); }
+    });
+
+    function addSelect(lblText, options, currentVal, onChange) {
+      var grp = document.createElement("label");
+      grp.className = "rei-cam-field";
+      grp.innerHTML = "<span></span><select class='rei-input'></select>";
+      grp.querySelector("span").textContent = lblText;
+      var sel = grp.querySelector("select");
+      options.forEach(function (opt) {
+        var o = document.createElement("option");
+        o.value = String(opt[0]);
+        o.textContent = opt[1];
+        if (String(opt[0]) === String(currentVal)) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.onchange = function () { onChange(sel.value); paintStats(); };
+      body.appendChild(grp);
+    }
+
+    function addSlider(lblText, min, max, step, val, unit, onInput) {
+      var grp = document.createElement("label");
+      grp.className = "rei-cam-field";
+      grp.innerHTML = "<span></span><input type='range'>";
+      var sp = grp.querySelector("span");
+      var inp = grp.querySelector("input");
+      inp.min = String(min);
+      inp.max = String(max);
+      inp.step = String(step);
+      inp.value = String(val);
+      sp.textContent = lblText + ": " + val + unit;
+      inp.oninput = function () {
+        var v = Number(inp.value);
+        sp.textContent = lblText + ": " + v + unit;
+        onInput(v);
+        paintStats();
+      };
+      body.appendChild(grp);
+    }
+
+    addSelect("Kamera ve Takip Hızı", [
+      [60, "60 FPS Hızlı El Takibi (Önerilen)"],
+      [30, "30 FPS Dengeli Mod"],
+      [15, "15 FPS Güç Tasarrufu"]
+    ], c.fps >= 45 ? 60 : (c.fps >= 24 ? 30 : 15), function (val) {
+      var n = Number(val);
+      if (G && G.setConfig) G.setConfig({ fps: n, fastMode: n >= 45 });
+    });
+
+    addSlider("İmleç Hassasiyeti", 0.8, 2.0, 0.05, c.sensitivity || 1.25, "x", function (v) {
+      if (G && G.setConfig) G.setConfig({ sensitivity: v });
+    });
+
+    addSlider("Komut Bekleme Süresi", 140, 400, 10, c.holdMs || 220, " ms", function (v) {
+      if (G && G.setConfig) G.setConfig({ holdMs: v });
+    });
+
+    addSlider("Hareket Güven Eşiği", 0.55, 0.90, 0.01, c.confidence || 0.72, "", function (v) {
+      if (G && G.setConfig) G.setConfig({ confidence: v });
+    });
+
+    addSelect("Baskın El", [
+      ["right", "Sağ El"],
+      ["left", "Sol El"]
+    ], c.dominant || "right", function (val) {
+      if (G && G.setConfig) G.setConfig({ dominant: val });
+    });
+
+    var extRow = document.createElement("label");
+    extRow.className = "rei-cam-check";
+    extRow.innerHTML = "<input type='checkbox'> <span>Hızlı savurmada 1-2 kare kayıp tahmini kullan</span>";
+    var cb = extRow.querySelector("input");
+    cb.checked = c.extrapolate !== false;
+    cb.onchange = function () {
+      if (G && G.setConfig) G.setConfig({ extrapolate: cb.checked });
+      paintStats();
+    };
+    body.appendChild(extRow);
+
+    var tips = document.createElement("div");
+    tips.className = "rei-note";
+    tips.textContent = "Hız optimizasyon ipuçları:\n"
+      + "1. Hızlı el hareketlerinde kamerayı 60 FPS modunda tutun (OneEuro 1.35 / 0.25 adaptif filtre).\n"
+      + "2. Kameranın yüz ve eli doğrudan karşıdan aydınlatması MediaPipe algılama süresini düşürür.\n"
+      + "3. İmleç geride kalırsa İmleç Hassasiyetini 1.4x-1.6x aralığına çıkarın.\n"
+      + "4. Kısayollar: Ctrl+Shift+M (Acil sustur) | Ctrl+Shift+H (Kamerayı aç/kapat).";
+    body.appendChild(tips);
+  }
+
   function boot() {
     devices = panel("reiDevices", label("rei.devices", "Devices", "Cihazlar"));
     phone = panel("reiPhone", label("rei.phone", "Phone", "Telefon"));
+    cameraPanel = panel("reiCameraPanel", label("rei.camera_panel", "Camera & Hand", "Kamera ve El"));
     var bar = document.querySelector(".hud-top-right");
     if (!bar) return;
     var wrap = document.createElement("div");
@@ -167,15 +290,24 @@
     var a = document.createElement("button");
     a.type = "button";
     a.className = "rei-nav-btn";
+    a.dataset.reiPanel = "devices";
     a.textContent = label("rei.devices", "Devices", "Cihazlar");
-    a.onclick = function () { phone.hidden = true; if (devices.hidden) showDevices(); else devices.hidden = true; };
+    a.onclick = function () { phone.hidden = true; cameraPanel.hidden = true; if (devices.hidden) showDevices(); else devices.hidden = true; };
     var b = document.createElement("button");
     b.type = "button";
     b.className = "rei-nav-btn";
+    b.dataset.reiPanel = "phone";
     b.textContent = label("rei.phone", "Phone", "Telefon");
-    b.onclick = function () { devices.hidden = true; if (phone.hidden) showPhone(); else phone.hidden = true; };
+    b.onclick = function () { devices.hidden = true; cameraPanel.hidden = true; if (phone.hidden) showPhone(); else phone.hidden = true; };
+    var cBtn = document.createElement("button");
+    cBtn.type = "button";
+    cBtn.className = "rei-nav-btn";
+    cBtn.dataset.reiPanel = "camera";
+    cBtn.textContent = label("rei.camera_panel", "Camera & Hand", "Kamera ve El");
+    cBtn.onclick = function () { devices.hidden = true; phone.hidden = true; if (cameraPanel.hidden) showCameraPanel(); else cameraPanel.hidden = true; };
     wrap.appendChild(a);
     wrap.appendChild(b);
+    wrap.appendChild(cBtn);
     bar.insertBefore(wrap, bar.firstChild);
     window.ReiStt = {
       n: 0,
@@ -200,8 +332,13 @@
   }
 
   window.addEventListener("rei:i18n", function () {
-    var a = document.querySelector(".rei-nav-btn");
-    if (a) a.textContent = label("rei.devices", "Devices", "Cihazlar");
+    var btns = document.querySelectorAll(".rei-nav-btn");
+    btns.forEach(function (btn) {
+      var k = btn.dataset.reiPanel;
+      if (k === "devices") btn.textContent = label("rei.devices", "Devices", "Cihazlar");
+      else if (k === "phone") btn.textContent = label("rei.phone", "Phone", "Telefon");
+      else if (k === "camera") btn.textContent = label("rei.camera_panel", "Camera & Hand", "Kamera ve El");
+    });
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

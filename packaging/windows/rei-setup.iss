@@ -34,9 +34,9 @@ AppId={{8F3C2A51-5D7E-4C0B-9E61-6A2D4B7C9E10}
 AppName=REI
 AppVersion={#AppVersion}
 AppVerName=REI
-AppPublisher=Nguyen Minh Quy
-AppPublisherURL=https://github.com/blogminhquy/rei-os
-AppSupportURL=https://github.com/blogminhquy/rei-os/issues
+AppPublisher=Jagwey
+AppPublisherURL=https://github.com/jagwey/rei
+AppSupportURL=https://github.com/jagwey/rei/issues
 DefaultDirName={localappdata}\Programs\REI
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -60,8 +60,8 @@ ShowLanguageDialog=auto
 WizardImageFile=..\assets\wizard-100.bmp,..\assets\wizard-125.bmp,..\assets\wizard-150.bmp,..\assets\wizard-175.bmp,..\assets\wizard-200.bmp,..\assets\wizard-225.bmp,..\assets\wizard-250.bmp
 WizardSmallImageFile=..\assets\wizard-small-100.bmp,..\assets\wizard-small-125.bmp,..\assets\wizard-small-150.bmp,..\assets\wizard-small-175.bmp,..\assets\wizard-small-200.bmp,..\assets\wizard-small-225.bmp,..\assets\wizard-small-250.bmp
 WizardImageStretch=no
-VersionInfoCompany=Nguyen Minh Quy
-VersionInfoDescription=REI Setup
+VersionInfoCompany=Jagwey
+VersionInfoDescription=REI Kurulumu
 VersionInfoProductName=REI
 VersionInfoVersion={#AppVersion}
 ; Code signing, only when CI has a certificate (desktop-installers.yml passes /DSign and the
@@ -72,12 +72,32 @@ SignedUninstaller=yes
 #endif
 
 [Languages]
+#if FileExists(AddBackslash(CompilerPath) + "Languages\Turkish.isl")
+Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"; InfoBeforeFile: "before-install.en.txt"
+#endif
 Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "before-install.en.txt"
 #if FileExists(AddBackslash(SourcePath) + "Vietnamese.isl")
 Name: "vi"; MessagesFile: "Vietnamese.isl"; InfoBeforeFile: "before-install.vi.txt"
 #endif
 
 [CustomMessages]
+tr.DesktopIconTask=Masaüstüne REI simgesi ekle
+tr.AutostartTask=Windows oturum açılışında REI'yi otomatik başlat
+tr.BrainsTask=Yapay zekâ komut satırı araçlarını kur (Claude Code, Codex, Antigravity, Grok)
+tr.LaunchNow=REI'yi şimdi aç
+tr.StopApp=REI'yi durdur
+tr.Bootstrapping=Bu bilgisayar denetleniyor ve eksik bileşenler kuruluyor. Bu işlem birkaç dakika sürebilir.
+tr.StepGit=Adım 1/5: Git denetleniyor
+tr.StepClone=Adım 2/5: Rei hazırlanıyor veya indiriliyor
+tr.StepPython=Adım 3/5: Python denetleniyor
+tr.StepLibs=Adım 4/5: Python kütüphaneleri kuruluyor (en uzun adım)
+tr.StepBrains=Adım 5/5: Yapay zekâ motorları kuruluyor (Claude Code, Codex, Antigravity, Grok)
+tr.StepFinish=Neredeyse bitti: kurulum tamamlanıyor
+tr.BootstrapFailed=Kurulum tamamlanamadı:%n%n%1%n%nSorunu giderip Rei-Setup.exe dosyasını yeniden çalıştırın; tamamlanan adımlar atlanır.%n%nTam günlük: %2
+tr.BootstrapNoDetail=Kurulum adımlarından biri hata bildirdi.
+tr.NotFinishedTitle=REI henüz tam kurulmadı
+tr.NotFinishedText=Bir kurulum adımı tamamlanamadı. Rei-Setup.exe dosyasını yeniden çalıştırın; tamamlanan adımlar atlanır.%n%nGünlük: %1
+tr.DataKept=REI bu bilgisayardan kaldırıldı.%n%nBeyniniz (notlar, hafıza, ayarlar) şu klasörde korundu:%n%1%n%nHer şeyi kalıcı olarak silmek isterseniz bu klasörü elle silebilirsiniz.
 en.DesktopIconTask=Put a REI icon on the Desktop
 en.AutostartTask=Start REI when I sign in to Windows
 en.BrainsTask=Install the AI command-line tools from their vendors (Claude Code, Codex, Antigravity, Grok)

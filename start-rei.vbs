@@ -29,6 +29,10 @@ End If
 
 Sub MoDashboard()
   Dim port, url, i, http, ok, cands, c
+  If fso.FileExists(root & "\REI.exe") Then
+    sh.Run """" & root & "\REI.exe""", 1, False
+    Exit Sub
+  End If
   port = sh.ExpandEnvironmentStrings("%REI_PORT%")
   If port = "%REI_PORT%" Or port = "" Then port = "7777"
   url = "http://127.0.0.1:" & port

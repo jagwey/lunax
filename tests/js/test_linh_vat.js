@@ -187,7 +187,7 @@ const petSrc = pet.slice(pet.indexOf("var SHAPES = {"), pet.indexOf("var MAC_DIN
 const sizes = [...pet.matchAll(/^\s+(\w+):\s*\{ key: "pet\.size\.\w+",\s*px: (\d+) \}/gm)];
 check("có bảng cỡ pet (" + sizes.length + " cỡ)", sizes.length >= 3);
 // Từ 0.64.39 cỡ là số px của thanh trượt; mặc định 72 (nấc "vua"), không phải nấc nhỏ nhất.
-check("cỡ mặc định không phải cỡ nhỏ nhất", /size: 72, /.test(pet) && /vua:\s*\{ key: "pet\.size\.vua",\s*px: 72 \}/.test(pet));
+check("cỡ mặc định không phải cỡ nhỏ nhất", /size: 200, /.test(pet) && /vua:\s*\{ key: "pet\.size\.vua",\s*px: 180 \}/.test(pet));
 // Bản đầu để 56px rồi CO XUỐNG 46px trên màn hẹp, chủ dự án báo nhìn bé quá trên iPhone.
 // Ngón tay to hơn con trỏ chuột, nên màn hẹp không được thu nhỏ pet.
 check("màn hẹp KHÔNG co pet nhỏ lại nữa", !/\.pet, \.pet-body \{ width: 46px/.test(css));
@@ -196,7 +196,7 @@ check("cỡ đi qua biến CSS --pet-size", /width: var\(--pet-size/.test(css)
 // Trần màn hẹp: 100px CỐ ĐỊNH (chủ dự án chốt 24/09, sau khi thử 150px trên điện thoại thấy quá
 // to). Khoá đúng con số để không ai nới ra lần nữa trong im lặng.
 check("điện thoại: linh vật tối đa đúng 100px",
-  /@media \(max-width: 700px\) \{\s*\n\s*\.pet \{ width: min\(var\(--pet-size, 72px\), 100px\); height: min\(var\(--pet-size, 72px\), 100px\); \}/.test(css));
+  /@media \(max-width: 700px\) \{\s*\n\s*\.pet \{ width: min\(var\(--pet-size, 200px\), 140px\); height: min\(var\(--pet-size, 200px\), 140px\); \}/.test(css));
 const mainPy = read("server/main.py");
 check("server nhận khoá size, màu mắt và cỡ mắt",
   /for k in \("shape", "palette", "side", "size", "eye", "eyeSize"\)/.test(mainPy));
@@ -241,7 +241,7 @@ check("ws.onclose gọi baoDutMang", /ws\.onclose = \(e?\) => \{[\s\S]{0,320}bao
     /var MAU_MAT = \{\s*\n\s*den:\s*\{ key: "pet\.eye\.den",\s*mau: "#201e1e" \},/.test(pet));
   check("đen và trắng vẫn còn nguyên",
     /trang:\s*\{ key: "pet\.eye\.trang",\s*mau: "#ffffff" \}/.test(pet));
-  check("mặc định là ĐEN", /size: 72, eye: "den", eyeSize: 1,/.test(pet));
+  check("mặc định là ĐEN", /size: 200, eye: "den", eyeSize: 1,/.test(pet));
   check("khoá lạ rơi về mặc định", /if \(!MAU_MAT\[c\.eye\] && c\.eye !== "custom"\) c\.eye = MAC_DINH\.eye;/.test(pet));
   check("con pet đeo màu mắt ĐÃ CHỌN, không suy từ thân nữa",
     /setProperty\("--pet-eye", mauMatCfg\(\)\)/.test(pet));

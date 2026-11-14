@@ -3,6 +3,11 @@ chcp 65001 >nul
 title Rei
 cd /d "%~dp0"
 
+if exist "%~dp0REI.exe" (
+  start "" "%~dp0REI.exe"
+  goto :eof
+)
+
 REM ============================================================
 REM  REI - mo nhu mot app tren Windows (ban sao cua "REI.app" ben Mac).
 REM  Double-click: server tu chay nen (khong cua so den) roi dashboard tu mo

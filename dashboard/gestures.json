@@ -1,8 +1,8 @@
 {
   "enabled": true,
-  "fps": 15,
+  "fps": 60,
   "model": "lite",
-  "holdMs": 300,
+  "holdMs": 220,
   "confidence": 0.72,
   "voiceOnEither": true,
   "facePresence": false,

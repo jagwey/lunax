@@ -137,8 +137,8 @@
   function createOneEuro(minCutoff, beta) {
     var prev = null;
     var prevT = 0;
-    minCutoff = minCutoff || 1.2;
-    beta = beta == null ? 0.04 : beta;
+    minCutoff = minCutoff || 1.35;
+    beta = beta == null ? 0.25 : beta;
     function alpha(cutoff, dt) {
       var tau = 1 / (2 * Math.PI * cutoff);
       return 1 / (1 + tau / dt);
@@ -157,11 +157,41 @@
     };
   }
 
-  function cursorGain(speed) {
+  function cursorGain(speed, sensitivity) {
     var s = speed || 0;
-    if (s < 0.4) return 0.55;
-    if (s < 1.5) return 1;
-    return 1.6;
+    var mult = sensitivity == null ? 1 : Math.max(0.4, Math.min(2.5, Number(sensitivity) || 1));
+    if (s < 0.4) return 0.55 * mult;
+    if (s < 1.5) return 1 * mult;
+    return 1.6 * mult;
+  }
+
+  function predictPoint(prev, vx, vy, dtSec, damping) {
+    if (!prev) return null;
+    var dt = Math.max(0, Math.min(0.08, Number(dtSec) || 0));
+    var damp = damping == null ? 0.82 : damping;
+    return {
+      x: Math.max(0, Math.min(1, prev.x + (vx || 0) * dt * damp)),
+      y: Math.max(0, Math.min(1, prev.y + (vy || 0) * dt * damp))
+    };
+  }
+
+  function cursorStep(nx, ny, prevX, prevY, deadzone, sensitivity) {
+    if (prevX == null || prevY == null) return { x: nx, y: ny, moved: true };
+    var dx = nx - prevX;
+    var dy = ny - prevY;
+    var d = Math.hypot(dx, dy);
+    var dz = deadzone == null ? 0.004 : Math.max(0, Number(deadzone) || 0);
+    // Fast sweeps bypass small-jitter deadzone cleanly
+    if (d < dz) return { x: prevX, y: prevY, moved: false };
+    var mult = sensitivity == null ? 1 : Math.max(0.5, Math.min(2.2, Number(sensitivity) || 1));
+    if (d > dz * 3.5) {
+      return {
+        x: Math.max(0, Math.min(1, prevX + dx * Math.min(1.35, mult))),
+        y: Math.max(0, Math.min(1, prevY + dy * Math.min(1.35, mult))),
+        moved: true
+      };
+    }
+    return { x: nx, y: ny, moved: true };
   }
 
   function pointerFromHand(landmarks, mirror, dominant) {
@@ -249,6 +279,8 @@
     circleTurns: circleTurns,
     knnMatch: knnMatch,
     calibrationHint: calibrationHint,
+    predictPoint: predictPoint,
+    cursorStep: cursorStep,
     dist: dist
   };
 });

@@ -8435,7 +8435,17 @@
       const JI = window.ReiInfo;
       const infoBtn = () => (JI ? JI.btn(t("info.more")) : "");
       const infoBody = (h) => (JI ? JI.body(h) : '<div class="info-body">' + h + "</div>");
+      const anims = typeof P.animations === "function" ? P.animations() : {};
+      const animBtns = Object.keys(anims).map((k) => {
+        const a = anims[k] || {};
+        return `<button type="button" class="gcard-btn ghost pet-anim-chip" data-pet-play="${esc(k)}">${esc(a.label || k)}</button>`;
+      }).join("");
       host.innerHTML = `<div class="settings-card"><div class="pet-editor" data-pet-editor>${P.editorHtml(cur, OPTS_ED)}</div></div>
+      ${animBtns ? `<div class="settings-card pet-kazuha-card">
+        <div class="settings-card-head"><b>Kaedehara Kazuha Animasyonları (13 Grup Önizleme)</b><span class="gcard-tag" id="setPetAnimCur">Bekleme</span></div>
+        <p class="pm-desc">Chihayaburu E yeteneği (hazırlık, yükseliş, tepe, düşüş, iniş) tek seferlik rüzgâr sıçramasıdır; planörle süzülme ayrıdır.</p>
+        <div class="pet-kazuha-anims">${animBtns}</div>
+      </div>` : ""}
       <div class="settings-card">
         <div class="settings-card-head"><b>${esc(t(cur.enabled ? "settings.pet_state_on" : "settings.pet_state_off"))}${infoBtn()}</b></div>
         ${infoBody(esc(t("settings.pet_desc")) + "<br>" + esc(t("settings.pet_hint")))}
@@ -8446,6 +8456,14 @@
         </div>
         <div class="gcard-meta" id="setPetStatus"></div>
       </div>`;
+      host.querySelectorAll("[data-pet-play]").forEach((btn) => {
+        btn.onclick = () => {
+          const key = btn.getAttribute("data-pet-play");
+          if (typeof P.play === "function") P.play(key);
+          const tag = host.querySelector("#setPetAnimCur");
+          if (tag && anims[key]) tag.textContent = anims[key].label || key;
+        };
+      });
       // Nút Lưu. Mỗi cú bấm chọn hình/cỡ/màu đã tự gửi lên máy chủ rồi, nên nút này KHÔNG
       // phải chỗ duy nhất để lưu - nó là chỗ NÓI RA kết quả: đã vào máy chủ thật hay chưa.
       // Trước đây không có gì trả lời câu đó, nên một khoá bị bộ lọc phía server bỏ qua thì
@@ -8463,7 +8481,7 @@
         stt.innerHTML = Icons.warn(t("settings.pet_save_fail") + (r.lech.length ? " (" + r.lech.join(", ") + ")" : ""));
       };
       host.querySelector("#setPetToggle").onclick = () => { P.setEnabled(!cur.enabled); ve(); };
-      host.querySelector("#setPetReset").onclick = () => { P.setCfg({ shape: "star", palette: "cam", size: 72, side: "right", pos: 0.62, eye: "den", eyeSize: 1, enabled: true, image: "", favicon: true }); ve(); };
+      host.querySelector("#setPetReset").onclick = () => { P.setCfg({ shape: "star", palette: "cam", size: 200, side: "right", pos: 0.62, eye: "den", eyeSize: 1, enabled: true, image: "", favicon: true }); ve(); };
       P.editorBind(host.querySelector("[data-pet-editor]"), cur, (patch, tam) => P.setCfg(patch, tam), OPTS_ED);
     };
     ve();

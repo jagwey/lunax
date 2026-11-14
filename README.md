@@ -1,8 +1,8 @@
 <div align="center">
 
-Rei 3.0.1 is Jagwey's personal assistant. Status and the next steps are in [PROGRESS.md](PROGRESS.md). After adding a CLI, restart Rei.
+Rei 3.0.2 is Jagwey's personal assistant. Status and the next steps are in [PROGRESS.md](PROGRESS.md). After adding a CLI, restart Rei.
 
-Rei 3.0.1, Jagwey'in kisisel asistanidir. Durum ve siradaki is [PROGRESS.md](PROGRESS.md) dosyasindadir.
+Rei 3.0.2, Jagwey'in kisisel asistanidir. Durum ve siradaki is [PROGRESS.md](PROGRESS.md) dosyasindadir.
 
 
 <a href="https://rei.local"><img src="docs/assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI. Open source, self-hosted, rei.local"></a>
@@ -12,6 +12,16 @@ Rei 3.0.1, Jagwey'in kisisel asistanidir. Durum ve siradaki is [PROGRESS.md](PRO
 ### Your AI workforce. Never miss the best AI.
 
 Rei turns **Claude, ChatGPT, Gemini, Grok** and the models you choose into one 24/7 workforce on your own machine or server. Each coworker has a role, shares the same memory and tools, and keeps working in the background. When a better model ships, switch and keep everything they learned.
+
+<details open>
+<summary><b>REI v3.0.2 - Native Desktop (REI.exe), Kaedehara Kazuha Maskotu, 60 FPS Kamera Kontrolu & Tam Turkce</b></summary>
+
+- **Native Masaustu Penceresi (`REI.exe`)**: Chrome/Edge gereksinimi olmadan `PySide6 + QWebEngineView + QSystemTrayIcon` tabanli yerlesik Windows masaustu uygulamasi; yerel arka ucu (`127.0.0.1:7777`) otomatik baslatir.
+- **Kaedehara Kazuha Maskotu & Simgeler (`240 px` masaustu / `200 px` web)**: `manifest.json` ve `combined-56-frames.png` (8x7, 128x128 piksel) uzerinden 13 animasyonun tamami (bekleme, yurume, kosma, konusma, dusunme, uyuma, 5 asamali `Chihayaburu` E yetenegi ruzgar yukselisi/inisi, serbest dusme, Midare Ranzan dalisi, planorle suzulme, tirmanma, Kazuha Slash Q ve yaprakla calma). Nearest-neighbor olcekleme (`Qt.FastTransformation` / `image-rendering: pixelated`) sayesinde pikseller net kalir.
+- **60 FPS Kamera ve El Takibi**: Adaptif `OneEuro(1.35, 0.25)` filtresi, hizli supurme deadzone bypass, 1-2 kare hiz ekstrapolasyonu ve ust bardaki **Kamera ve El** kontrol paneli (`60/30/15 FPS`, hassasiyet, baskin el, tutma suresi, canli FPS/gecikme).
+- **%100 Turkce Arayuz ve Kurulum**: Tum `7.455` arayuz anahtari Turkce (`dashboard/i18n/tr.json`), varsayilan dil `tr`, Inno Setup sihirbazi (`Rei-Setup-3.0.2.exe`) Turkce (`Turkish.isl`).
+
+</details>
 
 **🌐 Website: [rei.local](https://rei.local)** · Open source · Self-hosted · 14 AI providers
 

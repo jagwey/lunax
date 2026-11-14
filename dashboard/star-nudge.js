@@ -78,17 +78,12 @@
       + 'd="M0 9C-3-1-15-1-13 -7C-11.5-12-4-12 0-5C4-12 11.5-12 13-7C15-1 3-1 0 9Z"/>';
   }
   function linhVat(mat) {
-    var mat_ = mat === "thuong"
-      ? timTai(134.5, 163) + timTai(185.2, 163)
+    var src = mat === "thuong"
+      ? "/static/mascot/frames/45-leaf-flute-01.png"
       : mat === "mong"
-        ? '<g class="sn-mat"><ellipse cx="141" cy="152" rx="7.2" ry="15"/><ellipse cx="179" cy="152" rx="7.2" ry="15"/></g>'
-        : '<path class="sn-cuoi" d="M119.5 168.7 Q134.5 147.1 149.6 168.7 M170.2 168.7 Q185.2 147.1 200.1 168.7"/>';
-    return '<svg class="sn-sao" viewBox="36 30 248 248" aria-hidden="true">'
-      + '<g class="sn-lap"><path d="M60 70l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/>'
-      + '<path d="M262 56l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M268 214l3.5 8 8 3.5-8 3.5-3.5 8-3.5-8-8-3.5 8-3.5z"/></g>'
-      + '<g class="sn-than">'
-      + '<path class="sn-vien" d="' + SAO_REI + '" transform="translate(160 160) scale(1.12) translate(-160 -160)"/>'
-      + '<path class="sn-hinh" d="' + SAO_REI + '"/>' + mat_ + "</g></svg>";
+        ? "/static/mascot/frames/13-think-01.png"
+        : "/static/mascot/portrait.png";
+    return '<img class="sn-sao sn-kazuha" src="' + src + '" alt="Rei" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:12px;">';
   }
 
   // ── Hình minh hoạ: đúng chỗ nút Star trên trang GitHub ───────────────────────────────────
@@ -98,12 +93,12 @@
       + (laDienThoai() ? '<span class="sn-gh-cham" aria-hidden="true"></span>' : CON_TRO) + "</span>";
     if (laDienThoai()) {
       return '<div class="sn-gh sn-gh-dt" aria-hidden="true">'
-        + '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>blogminhquy / <b>rei-os</b></div>'
+        + '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>jagwey / <b>rei</b></div>'
         + '<div class="sn-gh-mota">Rei</div>'
         + '<div class="sn-gh-hang">' + nutStar + '<span class="sn-gh-nut">' + ic("git-branch") + " Fork</span></div></div>";
     }
     return '<div class="sn-gh" aria-hidden="true">'
-      + '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>blogminhquy / <b>rei-os</b> <span class="sn-gh-pub">Public</span></div>'
+      + '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>jagwey / <b>rei</b> <span class="sn-gh-pub">Public</span></div>'
       + '<div class="sn-gh-hang"><span class="sn-gh-nut">' + ic("eye") + ' Watch</span><span class="sn-gh-nut">' + ic("git-branch")
       + " Fork</span>" + nutStar + "</div></div>";
   }
@@ -183,14 +178,14 @@
     the = el;
 
     var mo = function () {
-      try { window.open(d.url || "https://github.com/blogminhquy/rei-os", "_blank", "noopener"); } catch (e) {}
+      try { window.open(d.url || "https://github.com/jagwey/rei", "_blank", "noopener"); } catch (e) {}
       post("/star-nudge/action", { action: "opened" });
       el.querySelector(".sn-moi").hidden = true;
       el.querySelector(".sn-cho").hidden = false;
     };
     el.querySelector(".sn-go").onclick = mo;
     el.querySelector(".sn-molai").onclick = function () {
-      try { window.open(d.url || "https://github.com/blogminhquy/rei-os", "_blank", "noopener"); } catch (e) {}
+      try { window.open(d.url || "https://github.com/jagwey/rei", "_blank", "noopener"); } catch (e) {}
     };
     el.querySelector(".sn-xong").onclick = function () {
       post("/star-nudge/action", { action: "done" });

@@ -20,6 +20,11 @@ port = sh.ExpandEnvironmentStrings("%REI_PORT%")
 If port = "%REI_PORT%" Or port = "" Then port = "7777"
 url = "http://127.0.0.1:" & port
 
+If fso.FileExists(root & "\REI.exe") Then
+  sh.Run """" & root & "\REI.exe""", 1, False
+  WScript.Quit 0
+End If
+
 If ServerUp() Then
   OpenWindow
 Else

@@ -48,8 +48,8 @@
       document.body.appendChild(el);
     }
     if (state.identity === "owner") el.textContent = state.name || "Jagwey";
-    else if (state.identity === "unknown") el.textContent = "unknown";
-    else el.textContent = state.enrolled ? "no face" : "face";
+    else if (state.identity === "unknown") el.textContent = "tanınmayan yüz";
+    else el.textContent = state.enrolled ? "yüz yok" : "yüz bekleniyor";
     el.className = "rei-face-hud " + (state.identity || "absent");
   }
 

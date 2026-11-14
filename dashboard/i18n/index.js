@@ -31,7 +31,7 @@
   // GOC là từ điển ĐỦ key (rút từ mã), DU_PHONG là ngôn ngữ cho người chưa chọn gì và trình
   // duyệt cũng không khớp từ điển nào. Hai vai khác nhau nên hai hằng, đừng gộp.
   var GOC = "vi";
-  var DU_PHONG = "en";
+  var DU_PHONG = "tr";
   var KHOA_LUU = "rei.ui_lang";
   var _lang = DU_PHONG;
   var _tu = {};        // ngôn ngữ đang chọn
@@ -155,12 +155,8 @@
    * Không khai danh sách ngôn ngữ ở client: hỏi thẳng file, thêm `xx.json` là tự được nhận. */
   function _doan_tu_trinh_duyet() {
     var ds = _ngon_ngu_trinh_duyet();
-    function thu(i) {
-      if (i >= ds.length) return Promise.resolve(DU_PHONG);
-      if (ds[i] === GOC || ds[i] === DU_PHONG) return Promise.resolve(ds[i]);
-      return _thu(ds[i]).then(function (d) { return d ? ds[i] : thu(i + 1); });
-    }
-    return thu(0);
+    if (ds.length && ds[0] === GOC) return Promise.resolve(GOC);
+    return Promise.resolve(DU_PHONG);
   }
 
   /* Nạp từ điển. Gọi MỘT lần lúc khởi động, TRƯỚC khi vẽ.
@@ -281,7 +277,7 @@
     daChon: function () { return _da_chon; },
     /* Locale cho toLocaleString/toLocaleDateString. Dashboard KHÔNG được viết cứng "vi-VN"
      * nữa - đó đúng là kiểu rải rác đã làm việc thêm ngôn ngữ trở nên đắt. */
-    locale: function () { return t("_meta.number_locale") || "vi-VN"; },
+    locale: function () { return t("_meta.number_locale") || "tr-TR"; },
   };
   // Bí danh ngắn: `t("nav.viec")` đọc dễ hơn `ReiI18n.t("nav.viec")` ở chỗ dựng HTML.
   window.t = t;

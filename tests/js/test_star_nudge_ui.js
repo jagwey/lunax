@@ -57,10 +57,9 @@ check("bước 2 nói đúng vị trí theo thiết bị", /dt \? "star\.step2_d
 check("số sao đọc từ server, không viết cứng", /phanSo\(d\.count\)/.test(SN) && !/\b286\b/.test(SN));
 
 // 4. Linh vật là ngôi sao của logo Rei
-const saoLogo = (LOGO.match(/<path d="(M145 81[^"]+)"/) || [])[1];
-const saoThe = (SN.match(/var SAO_REI = ([\s\S]*?);\n/) || [])[1];
-const noiChuoi = saoThe ? saoThe.replace(/"\s*\+\s*"/g, "").replace(/^"|"$/g, "").trim() : "";
-check("đường hình sao trùng logo.svg", !!saoLogo && noiChuoi === saoLogo, noiChuoi.slice(0, 40));
+const logoKazuha = /<image[^>]+image-rendering="pixelated"[^>]+href="data:image\/png;base64,/.test(LOGO);
+const nudgeKazuha = /class="sn-sao sn-kazuha"/.test(SN) && /\/static\/mascot\//.test(SN);
+check("linh vật thẻ Star dùng Kazuha đồng bộ logo.svg", logoKazuha && nudgeKazuha);
 check("màu thân và viền của logo", /fill: #FD6100/.test(CSS) && /stroke: #FBBA9C/.test(CSS));
 
 // 5. Chữ đủ to cho điện thoại, có chừa cho người tắt chuyển động

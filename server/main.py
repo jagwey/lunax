@@ -7746,7 +7746,7 @@ async def settings_set(section: str = Form(...), data: str = Form("{}")):
                 # nhánh chuỗi bên dưới cho client cũ. bool là con của int nên loại riêng.
                 if k in ("size", "eyeSize") and isinstance(v, (int, float)) and not isinstance(v, bool):
                     if k == "size":
-                        pet[k] = int(max(44, min(150, round(v))))
+                        pet[k] = int(max(44, min(384, round(v))))
                     else:
                         pet[k] = round(max(0.8, min(1.5, float(v))), 2)
                     continue

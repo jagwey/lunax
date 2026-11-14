@@ -90,12 +90,12 @@
   // nhật; và thanh trượt đọc tên nấc gần nhất ra làm nhãn.
   // Mặc định 72 (nấc "vua") chứ không phải nấc nhỏ nhất: bản đầu để 56px và trên điện thoại
   // còn co xuống 46px, chủ dự án báo nhìn bé quá, nhất là trên iPhone.
-  var CO_MIN = 44, CO_MAX = 150;
+  var CO_MIN = 44, CO_MAX = 320;
   var SIZES = {
-    nho:  { key: "pet.size.nho",  px: 52 },
-    vua:  { key: "pet.size.vua",  px: 72 },
-    lon:  { key: "pet.size.lon",  px: 96 },
-    rat_lon: { key: "pet.size.rat_lon", px: 124 },
+    nho:  { key: "pet.size.nho",  px: 120 },
+    vua:  { key: "pet.size.vua",  px: 180 },
+    lon:  { key: "pet.size.lon",  px: 240 },
+    rat_lon: { key: "pet.size.rat_lon", px: 300 },
   };
   // Màn hẹp KHÔNG thu nhỏ nữa. Ngược lại: ngón tay to hơn con trỏ chuột, và màn hình bé thì
   // một chấm 52px còn khó thấy hơn trên màn rộng. Giữ nguyên cỡ đã chọn.
@@ -143,10 +143,36 @@
   // Mặc định là LINH VẬT CHÍNH THỨC: ngôi sao màu cam, trùng logo (chủ dự án chốt 24/09, 0.64.47).
   // `image`: the owner's own picture (a name from the /avatars store, "" = the drawn face). `favicon`: also use that
   // picture as the browser tab icon, so several Rei open side by side tell apart at a glance (owner, 2026-11-07).
-  var MAC_DINH = { enabled: true, shape: "star", palette: "cam", side: "right", pos: 0.62, size: 72, eye: "den", eyeSize: 1, color: "#fd6100", eyeColor: "#2a62b0", image: "", favicon: true };
+  var MAC_DINH = { enabled: true, shape: "star", palette: "cam", side: "right", pos: 0.62, size: 200, eye: "den", eyeSize: 1, color: "#fd6100", eyeColor: "#2a62b0", image: "", favicon: true };
   // Same name rule as server/avatar_upload.py: 20 hex characters of a content hash plus the real image type.
   var ANH_TEN = /^[0-9a-f]{20}\.(png|jpg|webp|gif)$/;
   function anhHopLe(v) { return typeof v === "string" && ANH_TEN.test(v); }
+
+  // ---- Kaedehara Kazuha 13 Animation Groups (manifest.json / combined-56-frames.png 8x7) ----
+  var KAZUHA_ANIMS = {
+    idle:       { label: "Bekleme", frames: [0, 1, 2, 3], durations: [1800, 100, 120, 1400], loop: true, next: "idle" },
+    walk:       { label: "Yürüme", frames: [4, 5, 6, 7], durations: [130, 130, 130, 130], loop: true, next: "walk" },
+    talk:       { label: "Konuşma", frames: [8, 9, 10, 11], durations: [140, 140, 140, 140], loop: true, next: "talk" },
+    think:      { label: "Düşünme", frames: [12, 13, 14, 15], durations: [500, 500, 500, 500], loop: true, next: "think" },
+    sleep:      { label: "Uyuma", frames: [16, 17, 18, 19], durations: [800, 800, 800, 800], loop: true, next: "sleep" },
+    glide:      { label: "Planörle süzülme", frames: [20, 21, 22, 23], durations: [180, 180, 180, 180], loop: true, next: "glide" },
+    fall:       { label: "Serbest düşme", frames: [24, 25, 26, 27], durations: [140, 140, 140, 140], loop: false, next: "idle" },
+    plunge:     { label: "Midare Ranzan dalışı", frames: [28, 29, 30, 31], durations: [120, 100, 180, 300], loop: false, next: "idle" },
+    run:        { label: "Koşma", frames: [32, 33, 34, 35], durations: [90, 90, 90, 90], loop: true, next: "run" },
+    burst:      { label: "Kazuha Slash", frames: [36, 37, 38, 39], durations: [180, 100, 160, 300], loop: false, next: "idle" },
+    climb:      { label: "Tırmanma", frames: [40, 41, 42, 43], durations: [200, 200, 200, 200], loop: false, next: "idle" },
+    leaf_flute: { label: "Yaprakla çalma", frames: [44, 45, 46, 47], durations: [700, 700, 700, 700], loop: true, next: "leaf_flute" },
+    wind_jump:  { label: "Chihayaburu (E Yeteneği)", frames: [48, 49, 50, 51, 52, 53, 54, 55], durations: [100, 120, 70, 90, 90, 120, 140, 300], loop: false, next: "idle" }
+  };
+  // Chihayaburu 5-phase offset arc: hazirlik -> hizli yukselis -> tepe -> dusus -> inis
+  var WIND_JUMP_ARC = [
+    [0, 4], [0, 8],
+    [0, -48], [0, -96],
+    [0, -112],
+    [0, -64], [0, -18],
+    [0, 2]
+  ];
+  var PLUNGE_ARC = [[0, -64], [0, -90], [0, -24], [0, 4]];
 
   // DÁNG LIẾC - chữ ký của nhân vật. Linh vật KHÔNG nhìn thẳng lúc nghỉ: nó liếc chéo lên
   // phía trên bên phải, đúng như hình logo tĩnh. Nhìn thẳng thì ra một cái mặt cười vô hồn;
@@ -263,9 +289,11 @@
   // Ngồi yên bao lâu thì ngủ gật (ms). Chỉ khi ĐANG NGHỈ: đang nghe, nghĩ, nói thì không ngủ.
   var NGU_SAU = 90000;
 
-  var el = null, svg = null, nutBody = null, menu = null;
+  var el = null, svg = null, nutBody = null, menu = null, pKazuha = null;
   var pRing = null, pFace = null, gEyes = null, gRig = null, pClip = null, pPhoto = null;
   var cfg = Object.assign({}, MAC_DINH);
+  var kAnim = "idle", kManual = "", kIdx = 0, kNextAt = 0, kFlavorUntil = 0, kFlip = 1;
+  var kManualTimer = 0;
   var state = "idle", mood = "neutral", dangChop = false;
   var raf = 0, truoc = 0, gocRing = 0, tocDo = STATES.idle.ring, tocDoDich = STATES.idle.ring;
   var chopLuc = 0, liecLuc = 0, vuiDen = 0;
@@ -308,6 +336,96 @@
     if (typeof v === "string" && SIZES[v]) return SIZES[v].px;
     var n = Number(v);
     return isFinite(n) && n > 0 ? Math.round(kep(n, CO_MIN, CO_MAX)) : MAC_DINH.size;
+  }
+
+  function datKazuhaJump(x, y) {
+    if (!el || !el.style || !el.style.setProperty) return;
+    el.style.setProperty("--kazuha-jump-x", (x || 0) + "px");
+    el.style.setProperty("--kazuha-jump-y", (y || 0) + "px");
+  }
+  function veKazuhaFrame(frameIdx) {
+    if (!pKazuha || !pKazuha.style) return;
+    var f = Math.max(0, Math.min(55, frameIdx | 0));
+    var col = f % 8;
+    var row = Math.floor(f / 8);
+    pKazuha.style.backgroundPosition = (col * 100 / 7).toFixed(4) + "% " + (row * 100 / 6).toFixed(4) + "%";
+  }
+  function kazuhaWantAnim(now) {
+    if (kManual && KAZUHA_ANIMS[kManual]) return kManual;
+    if (keo && keo.di) return "glide";
+    if (nguGat || state === "paused") return "sleep";
+    if (state === "speaking") return "talk";
+    if (state === "thinking" || state === "writing" || state === "waiting") return "think";
+    if (state === "idle" && kFlavorUntil && now < kFlavorUntil) return "leaf_flute";
+    return "idle";
+  }
+  function kazuhaResetJumpIfIdle() {
+    if (kAnim !== "wind_jump" && kAnim !== "plunge") datKazuhaJump(0, 0);
+  }
+  function playKazuha(name, holdMs) {
+    if (!KAZUHA_ANIMS[name]) return false;
+    var now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    clearTimeout(kManualTimer);
+    kManual = name;
+    kAnim = name;
+    kIdx = 0;
+    var a = KAZUHA_ANIMS[name];
+    veKazuhaFrame(a.frames[0]);
+    if (name === "wind_jump") datKazuhaJump(WIND_JUMP_ARC[0][0], WIND_JUMP_ARC[0][1]);
+    else if (name === "plunge") datKazuhaJump(PLUNGE_ARC[0][0], PLUNGE_ARC[0][1]);
+    else datKazuhaJump(0, 0);
+    kNextAt = now + (a.durations[0] || 140);
+    if (a.loop && name !== "idle") {
+      kManualTimer = setTimeout(function () {
+        if (kManual === name) { kManual = ""; kAnim = "idle"; kIdx = 0; veKazuhaFrame(0); datKazuhaJump(0, 0); }
+      }, holdMs || 3600);
+    }
+    chay();
+    return true;
+  }
+  function stepKazuha(now) {
+    if (!el || cfg.image) return;
+    var want = kazuhaWantAnim(now);
+    if (want !== kAnim) {
+      kAnim = want;
+      kIdx = 0;
+      kNextAt = 0;
+      kazuhaResetJumpIfIdle();
+    }
+    var a = KAZUHA_ANIMS[kAnim] || KAZUHA_ANIMS.idle;
+    if (!kNextAt || now >= kNextAt) {
+      if (kNextAt) {
+        if (kIdx + 1 < a.frames.length) {
+          kIdx += 1;
+        } else if (a.loop) {
+          kIdx = 0;
+        } else {
+          kManual = "";
+          var nx = KAZUHA_ANIMS[a.next] ? a.next : "idle";
+          kAnim = nx;
+          a = KAZUHA_ANIMS[nx];
+          kIdx = 0;
+          datKazuhaJump(0, 0);
+        }
+      }
+      var f = a.frames[kIdx] || 0;
+      veKazuhaFrame(f);
+      if (kAnim === "wind_jump" && WIND_JUMP_ARC[kIdx]) {
+        datKazuhaJump(WIND_JUMP_ARC[kIdx][0], WIND_JUMP_ARC[kIdx][1]);
+      } else if (kAnim === "plunge" && PLUNGE_ARC[kIdx]) {
+        datKazuhaJump(PLUNGE_ARC[kIdx][0], PLUNGE_ARC[kIdx][1]);
+      }
+      if (el.style && el.style.setProperty) {
+        el.style.setProperty("--kazuha-flip", String(cfg.side === "right" ? -1 : 1));
+      }
+      var dur = a.durations[kIdx] || 180;
+      kNextAt = now + dur;
+      if (kAnim === "idle" && kIdx === 0 && !kFlavorUntil && Math.random() < 0.08) {
+        kFlavorUntil = now + 2800;
+      } else if (kAnim === "leaf_flute" && kFlavorUntil && now >= kFlavorUntil) {
+        kFlavorUntil = 0;
+      }
+    }
   }
   // Cỡ mắt: nhận hệ số hoặc tên nấc cũ ("to"...), trả về hệ số đã kẹp, làm tròn 2 chữ số để
   // so sánh với bản máy chủ đọc lại không lệch vì sai số dấu phẩy động.
@@ -451,6 +569,7 @@
     el.dataset.menu = "0";
     el.innerHTML =
       '<button type="button" class="pet-body" aria-label="Rei">' +
+        '<div class="pet-kazuha" aria-hidden="true"></div>' +
         '<svg viewBox="0 0 320 320" aria-hidden="true">' +
           '<defs><clipPath id="reiPetClip"><path class="pet-clip"></path></clipPath></defs>' +
           '<g class="pet-rig">' +
@@ -467,6 +586,7 @@
     document.body.appendChild(el);
     svg = el.querySelector("svg");
     nutBody = el.querySelector(".pet-body");
+    pKazuha = el.querySelector(".pet-kazuha");
     menu = el.querySelector(".pet-menu");
     gRig = el.querySelector(".pet-rig");
     pRing = el.querySelector(".pet-ring");
@@ -514,13 +634,22 @@
         muc = PM.menuEntries({ mic: mic }).map(function (m) { return { id: m.id, ic: m.icon, nhan: m.label, why: m.why }; });
       } catch (e) {}
     }
+    var animBar = (!cfg.image && muc.length)
+      ? '<div class="pet-menu-anims" role="group" aria-label="Kazuha hareketleri">' +
+          '<button type="button" data-pet-anim="wind_jump" title="Chihayaburu E">E Yetenek</button>' +
+          '<button type="button" data-pet-anim="plunge" title="Midare Ranzan">Dalış</button>' +
+          '<button type="button" data-pet-anim="burst" title="Kazuha Slash">Slash</button>' +
+          '<button type="button" data-pet-anim="glide" title="Planörle süzülme">Süzül</button>' +
+          '<button type="button" data-pet-anim="leaf_flute" title="Yaprakla çalma">Yaprak</button>' +
+        '</div>'
+      : "";
     menu.innerHTML = muc.map(function (m) {
       return '<button type="button" data-pet-go="' + esc(m.id) + '"' + (m.why ? ' disabled aria-disabled="true"' : "") +
              '><span aria-hidden="true">' + m.ic + '</span>' +
              '<b></b>' + (m.why ? '<small></small>' : "") + '</button>';
-    }).join("");
+    }).join("") + animBar;
     // Nhãn gán bằng textContent chứ không nối chuỗi: nó tới từ từ điển, và từ điển là dữ liệu.
-    menu.querySelectorAll("button").forEach(function (b, i) {
+    menu.querySelectorAll("button[data-pet-go]").forEach(function (b, i) {
       b.querySelector("b").textContent = muc[i].nhan;
       var lyDo = b.querySelector("small");
       if (lyDo) { lyDo.textContent = muc[i].why; b.title = muc[i].why; }
@@ -542,6 +671,7 @@
     }
     if (gEyes) gEyes.style.display = cfg.image ? "none" : "";
     el.dataset.photo = cfg.image ? "1" : "0";
+    el.dataset.kazuha = cfg.image ? "0" : "1";
     var tone = toneCua(cfg.palette, cfg.color);
     el.style.setProperty("--pet-face", tone[0]);
     el.style.setProperty("--pet-ring", tone[1]);
@@ -648,7 +778,7 @@
     // 15) nhìn không khác; có chuột, có cú gật hay đang làm việc thì vẫn đủ 60.
     var khoang = nguGat ? 66 : (state === "idle" && now - chuotLuc > 1600 && gatLuc <= now ? 33 : 0);
     if (khoang && truoc && now - truoc < khoang) { raf = requestAnimationFrame(nhip); return; }
-    var dt = Math.min((now - (truoc || now)) / 1000, 0.1);
+    var dt = truoc ? Math.min(Math.max(0, (now - truoc) / 1000), 0.1) : 0.033;
     truoc = now;
 
     if (giamChuyenDong && giamChuyenDong.matches) {
@@ -722,6 +852,7 @@
       chopLuc = now + 2800 + Math.random() * 3200;
     }
     if (vuiDen && now > vuiDen) { vuiDen = 0; apDungTrangThai(); }
+    stepKazuha(now);
 
     if (coTheNghi(now)) { vaoNghi(now); return; }
     raf = requestAnimationFrame(nhip);
@@ -744,7 +875,7 @@
   var nghiYen = false, nghiHen = [];
 
   function coTheNghi(now) {
-    return state === "idle" && !phanUngTen && !vuiDen && !dangChop && !keo && now - chuotLuc > 1600 && gatLuc <= now
+    return state === "idle" && !phanUngTen && !vuiDen && !dangChop && !keo && !kManual && now - chuotLuc > 1600 && gatLuc <= now
       && Math.abs(px) < 0.01 && Math.abs(py) < 0.01 && Math.abs(tocDo - tocDoDich) < 0.5
       && Math.abs(liecX - liecDichX) < 0.02 && Math.abs(liecY - liecDichY) < 0.02   // mắt đã liếc tới nơi, không giật
       && el.dataset.menu !== "1" && !(giamChuyenDong && giamChuyenDong.matches);
@@ -820,6 +951,14 @@
         el.dataset.ngu = "1";
         spinRingRest();
       }, Math.max(0, hoatDongLuc + NGU_SAU - now));
+    }
+    if (pKazuha && !cfg.image) {
+      (function kStep() {
+        if (!nghiYen || !pKazuha || cfg.image) return;
+        stepKazuha(clockMs());
+        var d = Math.max(90, Math.min(2000, Math.round(kNextAt - clockMs())));
+        hen(kStep, d);
+      })();
     }
   }
 
@@ -960,6 +1099,7 @@
         // phải một số px cứng, để trên màn hẹp (pet 46px) không phải ném chính xác hơn.
         var mep = Math.min(x, window.innerWidth - x);
         raNgoai(mep > el.getBoundingClientRect().width * 0.5);
+        if (!cfg.image && pKazuha) playKazuha("fall");
         ghiLocal(); ghiServer();
         return;
       }
@@ -984,6 +1124,12 @@
     nutBody.addEventListener("pointercancel", thaKeo);
 
     menu.addEventListener("click", function (e) {
+      var ab = e.target.closest("[data-pet-anim]");
+      if (ab) {
+        playKazuha(ab.getAttribute("data-pet-anim"));
+        moMenu(false);
+        return;
+      }
       var b = e.target.closest("[data-pet-go]");
       if (!b || b.disabled) return;
       var id = b.dataset.petGo;
@@ -1130,7 +1276,15 @@
       _logoRieng = !!((j.branding || {}).logo_ext);
       var petMayChu = (j.dashboard || {}).pet;
       if (petMayChu) {
+        var migKey = "rei.pet.kazuha_v2";
+        var migrated = false;
+        try { migrated = localStorage.getItem(migKey) === "1"; } catch (e) {}
         cfg = chuanHoa(Object.assign({}, cfg, petMayChu));
+        if (!migrated && cfg.size < 120) {
+          cfg.size = MAC_DINH.size;
+          try { localStorage.setItem(migKey, "1"); } catch (e) {}
+          ghiServer();
+        }
         ghiLocal(); apDung(); apDungTrangThai(); chay();
       }
       veDauAn();
@@ -1441,7 +1595,11 @@
       if (o.dataset.brandGoc === undefined) o.dataset.brandGoc = o.innerHTML;
       if (dung) {
         o.classList.add("brand-pet");
-        o.innerHTML = chanDung(cfg.shape, cfg.palette, optsCfg());
+        if (!cfg.image) {
+          o.innerHTML = '<img class="brand-kazuha-mark" src="/static/mascot/portrait.png" alt="Rei" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:6px;display:block">';
+        } else {
+          o.innerHTML = chanDung(cfg.shape, cfg.palette, optsCfg());
+        }
       } else if (o.classList.contains("brand-pet")) {
         o.classList.remove("brand-pet");
         o.innerHTML = o.dataset.brandGoc;
@@ -1525,6 +1683,8 @@
     luu: luu,
     // Tab icon the mascot picture asks for, "" when the logo should stay (branding.js asks before it sets the logo).
     faviconHref: faviconHref,
+    play: playKazuha,
+    animations: function () { return KAZUHA_ANIMS; },
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
