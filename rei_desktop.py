@@ -14,6 +14,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -58,7 +59,7 @@ from PySide6.QtWidgets import (
 
 
 APP_NAME = "REI"
-IPC_SERVER_NAME = "REI_Desktop_SingleInstance_v3"
+IPC_SERVER_NAME = "REI_Desktop_SingleInstance_v3_Default"
 DEFAULT_MASCOT_SIZE = 240
 MIN_MASCOT_SIZE = 160
 MAX_MASCOT_SIZE = 384
@@ -92,12 +93,49 @@ def resolve_app_root() -> Path:
     """Return the REI installation directory containing server/ and dashboard/."""
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
-        if (exe_dir / "dashboard" / "mascot").is_dir():
-            return exe_dir
-        if (exe_dir.parent / "dashboard" / "mascot").is_dir():
-            return exe_dir.parent
+        for candidate in (exe_dir, exe_dir.parent, exe_dir / "app", Path.home() / "Rei"):
+            if (candidate / "dashboard" / "mascot").is_dir():
+                return candidate
         return exe_dir
     return Path(__file__).resolve().parent
+
+
+def get_win32_desktop_name() -> str:
+    """Return the current Win32 thread desktop name (e.g. 'Default' or 'exebox-...')."""
+    if sys.platform != "win32":
+        return "Default"
+    try:
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+        user32.GetThreadDesktop.argtypes = [wintypes.DWORD]
+        user32.GetThreadDesktop.restype = wintypes.HANDLE
+        user32.GetUserObjectInformationW.argtypes = [
+            wintypes.HANDLE,
+            ctypes.c_int,
+            wintypes.LPVOID,
+            wintypes.DWORD,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        user32.GetUserObjectInformationW.restype = wintypes.BOOL
+
+        hdesk = user32.GetThreadDesktop(kernel32.GetCurrentThreadId())
+        if not hdesk:
+            return ""
+        buf = ctypes.create_unicode_buffer(256)
+        needed = wintypes.DWORD(0)
+        ok = user32.GetUserObjectInformationW(hdesk, 2, buf, ctypes.sizeof(buf), ctypes.byref(needed))
+        return buf.value if ok else ""
+    except Exception:
+        return ""
+
+
+def get_ipc_server_name() -> str:
+    """Scope the single-instance pipe to the active Win32 desktop."""
+    desk = re.sub(r"[^A-Za-z0-9_.-]", "_", get_win32_desktop_name() or "Default")
+    return f"REI_Desktop_SingleInstance_v3_{desk}"
 
 
 def find_asset(*parts: str) -> Path:
@@ -825,6 +863,29 @@ class ReiWebPage(QWebEnginePage):
                 QWebEnginePage.PermissionPolicy.PermissionDeniedByUser,
             )
 
+    def javaScriptAlert(self, _security_origin: QUrl, msg: str) -> None:
+        safe_msg = json.dumps(str(msg or ""))
+        self.runJavaScript(
+            f"""(() => {{
+                const id = '__rei_desktop_toast';
+                let el = document.getElementById(id);
+                if (!el) {{
+                    el = document.createElement('div');
+                    el.id = id;
+                    el.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:2147483647;'
+                        + 'max-width:380px;background:rgba(17,19,24,0.96);color:#f3f4f6;'
+                        + 'border:1px solid rgba(255,255,255,0.16);border-radius:10px;'
+                        + 'padding:10px 14px;font:13px/1.45 "Segoe UI",sans-serif;'
+                        + 'box-shadow:0 10px 30px rgba(0,0,0,0.45);transition:opacity .25s ease;';
+                    document.body && document.body.appendChild(el);
+                }}
+                el.textContent = {safe_msg};
+                el.style.opacity = '1';
+                clearTimeout(window.__reiToastTimer);
+                window.__reiToastTimer = setTimeout(() => {{ if (el) el.style.opacity = '0'; }}, 4200);
+            }})();"""
+        )
+
     def createWindow(self, _win_type: QWebEnginePage.WebWindowType) -> QWebEnginePage:
         popup = ReiExternalRedirectPage(self.profile(), self)
         return popup
@@ -949,9 +1010,10 @@ class ReiDesktopApp:
             self.show_window()
 
     def _setup_single_instance(self) -> None:
-        QLocalServer.removeServer(IPC_SERVER_NAME)
+        ipc_name = get_ipc_server_name()
+        QLocalServer.removeServer(ipc_name)
         self._ipc = QLocalServer(self.app)
-        if self._ipc.listen(IPC_SERVER_NAME):
+        if self._ipc.listen(ipc_name):
             self._ipc.newConnection.connect(self._on_second_instance)
 
     def _on_second_instance(self) -> None:
@@ -969,7 +1031,11 @@ class ReiDesktopApp:
         event.accept()
 
     def show_window(self) -> None:
-        self.window.showNormal()
+        self.window.setWindowState(
+            (self.window.windowState() & ~Qt.WindowState.WindowMinimized)
+            | Qt.WindowState.WindowActive
+        )
+        self.window.show()
         self.window.raise_()
         self.window.activateWindow()
 
@@ -1104,7 +1170,7 @@ class ReiDesktopApp:
 
 def notify_running_instance() -> bool:
     sock = QLocalSocket()
-    sock.connectToServer(IPC_SERVER_NAME)
+    sock.connectToServer(get_ipc_server_name())
     if sock.waitForConnected(250):
         sock.write(b"SHOW")
         sock.flush()
