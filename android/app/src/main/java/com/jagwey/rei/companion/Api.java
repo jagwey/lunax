@@ -7,6 +7,7 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -31,20 +32,31 @@ final class Api {
     }
 
     static void applyLink(Context context, String address, String token) throws Exception {
-        if (address == null || address.isEmpty()) address = BASE;
+        address = address == null ? "" : address.trim();
+        token = token == null ? "" : token.trim();
+        if (address.isEmpty()) address = BASE;
         if (address.startsWith("rei://")) {
             Uri uri = Uri.parse(address);
             String host = uri.getQueryParameter("host");
             String port = uri.getQueryParameter("port");
-            if (token == null || token.isEmpty()) token = uri.getQueryParameter("token");
-            if (host == null || host.isEmpty()) throw new Exception("QR has no host.");
-            address = "http://" + host + ":" + (port == null || port.isEmpty() ? "7777" : port);
+            if (token.isEmpty()) token = uri.getQueryParameter("token");
+            if (token != null) token = token.trim();
+            if (host == null || host.trim().isEmpty()) throw new Exception("QR icinde bilgisayar IP adresi yok.");
+            String cleanPort = (port == null || port.trim().isEmpty()) ? "7777" : port.trim();
+            address = "http://" + host.trim() + ":" + cleanPort;
+        } else {
+            if (!address.contains("://")) address = "http://" + address;
         }
         URL url = new URL(address);
         String protocol = url.getProtocol();
         if (!protocol.equals("http") && !protocol.equals("https")) throw new Exception("Only http or https.");
         if (url.getUserInfo() != null) throw new Exception("No user info in the address.");
-        SharedPreferences.Editor edit = context.getSharedPreferences("rei", 0).edit().putString("server_url", address);
+        String hostPart = url.getHost();
+        if (hostPart == null || hostPart.isEmpty()) throw new Exception("Sunucu adresi gecersiz.");
+        if (hostPart.contains(":")) hostPart = "[" + hostPart + "]";
+        int portNum = url.getPort();
+        String normalized = protocol + "://" + hostPart + ":" + (portNum == -1 ? (protocol.equals("https") ? 443 : 7777) : portNum);
+        SharedPreferences.Editor edit = context.getSharedPreferences("rei", 0).edit().putString("server_url", normalized);
         edit.apply();
         if (token != null && !token.isEmpty()) saveToken(context, token);
     }
@@ -101,10 +113,10 @@ final class Api {
     }
 
     static JSONObject request(Context context, String path, JSONObject body, boolean pairing) throws Exception {
-        String endpoint = base(context);
+        String endpoint = base(context).trim().replaceAll("/+$", "");
         if (!endpoint.startsWith("http://") && !endpoint.startsWith("https://")) throw new Exception("Unsafe server address.");
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint + path).openConnection();
-        connection.setConnectTimeout(4000);
+        connection.setConnectTimeout(4500);
         connection.setReadTimeout(12000);
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Accept", "application/json");
@@ -139,6 +151,8 @@ final class Api {
             JSONObject value = new JSONObject(text);
             if (status >= 400) throw new ApiError(status, value.optString("error", "Request failed."));
             return value;
+        } catch (IOException io) {
+            throw new IOException("Baglanti hatasi (" + endpoint + "): " + io.getMessage(), io);
         } finally {
             connection.disconnect();
         }

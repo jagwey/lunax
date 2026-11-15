@@ -7,8 +7,11 @@ import hashlib
 import io
 import json
 import os
+import re
 import secrets
 import socket
+import subprocess
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
@@ -51,6 +54,66 @@ def _lan_host() -> str:
         sock.close()
 
 
+def _all_lan_hosts() -> list[str]:
+    primary = _lan_host()
+    found: list[str] = []
+    if primary and primary != "127.0.0.1":
+        found.append(primary)
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if not ip or ip.startswith("127.") or ip.startswith("169.254."):
+                continue
+            if ip not in found:
+                found.append(ip)
+    except OSError:
+        pass
+    return found or [primary]
+
+
+def _network_diag(port: int = 7777) -> dict:
+    """Fast read-only Windows firewall / network-profile check for phone LAN pairing."""
+    if os.environ.get("REI_TEST") == "1" or sys.platform != "win32":
+        return {"wifi_public": False, "firewall_ok": True, "profiles": [], "firewall_cmd": ""}
+    exe = os.path.normcase(os.path.abspath(sys.executable))
+    fw_cmd = (
+        f"New-NetFirewallRule -DisplayName 'REI TCP {int(port)}' "
+        f"-Direction Inbound -Protocol TCP -LocalPort {int(port)} -Action Allow -Profile Any"
+    )
+    ps_script = (
+        "$ErrorActionPreference='SilentlyContinue';"
+        "$profs=@(Get-NetConnectionProfile | Select-Object Name,NetworkCategory);"
+        f"$exe='{exe.replace(chr(39), chr(39)*2)}';"
+        f"$port='{int(port)}';"
+        "$appOk=@(Get-NetFirewallApplicationFilter | Where-Object { $_.Program -and $_.Program.ToLower() -eq $exe } | "
+        "ForEach-Object { $_ | Get-NetFirewallRule | Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' } }).Count -gt 0;"
+        "$portOk=@(Get-NetFirewallPortFilter | Where-Object { $_.Protocol -eq 'TCP' -and ($_.LocalPort -eq $port -or $_.LocalPort -contains $port) } | "
+        "ForEach-Object { $_ | Get-NetFirewallRule | Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' } }).Count -gt 0;"
+        "@{profiles=$profs; firewall_ok=($appOk -or $portOk)} | ConvertTo-Json -Compress"
+    )
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", ps_script],
+            capture_output=True, text=True, timeout=2.5,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        raw = (proc.stdout or "").strip()
+        data = json.loads(raw) if raw.startswith("{") else {}
+    except Exception:
+        return {"wifi_public": False, "firewall_ok": True, "profiles": [], "firewall_cmd": fw_cmd}
+    profs = data.get("profiles") or []
+    if isinstance(profs, dict):
+        profs = [profs]
+    wifi_public = any(str(p.get("NetworkCategory", "")).lower() == "public" for p in profs if isinstance(p, dict))
+    firewall_ok = bool(data.get("firewall_ok", False))
+    return {
+        "wifi_public": wifi_public,
+        "firewall_ok": firewall_ok,
+        "profiles": profs,
+        "firewall_cmd": fw_cmd,
+    }
+
+
 _COMPANION_JOBS: list[dict] = []
 
 
@@ -66,6 +129,7 @@ def rei_pair(request: Request):
     if denied:
         return denied
     host = _lan_host()
+    hosts = _all_lan_hosts()
     port = request.url.port or 7777
     payload = "rei://pair?host=%s&port=%s&token=%s" % (host, port, quote(guard.token(), safe=""))
     try:
@@ -75,7 +139,16 @@ def rei_pair(request: Request):
         svg = buf.getvalue().decode("utf-8")
     except Exception:
         svg = ""
-    return {"ok": True, "payload": payload, "host": host, "port": port, "code": _pair_pin(), "svg": svg}
+    return {
+        "ok": True,
+        "payload": payload,
+        "host": host,
+        "hosts": hosts,
+        "port": port,
+        "code": _pair_pin(),
+        "svg": svg,
+        "network": _network_diag(port),
+    }
 
 
 @router.post("/pair")
@@ -87,7 +160,7 @@ async def rei_pair_code(request: Request):
         body = await request.json()
     except Exception:
         body = {}
-    code = str((body or {}).get("code") or "").strip()
+    code = re.sub(r"\s+", "", str((body or {}).get("code") or ""))
     if not code or not secrets.compare_digest(code, _pair_pin()):
         return JSONResponse({"ok": False, "error": "invalid pairing code"}, status_code=401)
     return {

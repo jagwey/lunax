@@ -30,7 +30,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ReiActivity extends Activity {
-    public static final String VERSION="3.0.1";
+    public static final String VERSION="3.0.3";
     final int BG=Color.BLACK, CARD=Color.rgb(10,10,10), RAISED=Color.rgb(20,20,20), BORDER=Color.argb(26,255,255,255), INK=Color.rgb(236,236,236), MUTED=Color.rgb(138,138,138), ACCENT=Color.WHITE, WARN=Color.rgb(255,184,107), GOOD=Color.rgb(120,220,150);
     final ExecutorService worker=Executors.newFixedThreadPool(3);
     final Handler main=new Handler();
@@ -128,11 +128,18 @@ public class ReiActivity extends Activity {
     LinearLayout connectionCard(LinearLayout parent){
         LinearLayout box=card(parent,online?"Bilgisayarın bağlı":"Rei’ye bağlan");
         connectionHint=label(online?"Bilgisayar bağlantısı hazır. Eşleştirme kayıtlı.":"USB veya güvenli kablosuz bağlantıyı ayarla. Bilgisayardaki Rei açık olmalı.",14,MUTED);box.addView(connectionHint);
-        EditText server=new EditText(this);server.setTextColor(INK);server.setSingleLine(true);server.setText(Api.base(this));server.setHint("http://192.168.1.20:7777");box.addView(server);
+        EditText server=new EditText(this);server.setTextColor(INK);server.setSingleLine(true);server.setText(Api.base(this));server.setHint("http://192.168.1.38:7777");box.addView(server);
         EditText tokenBox=new EditText(this);tokenBox.setTextColor(INK);tokenBox.setSingleLine(true);tokenBox.setHintTextColor(MUTED);tokenBox.setHint("Pano jetonu veya rei://pair");box.addView(tokenBox);
         button(box,"QR ile eşleştir",true,v->startActivityForResult(new Intent(this, QrScanActivity.class), 404));
-        button(box,"Adres ve jetonu kaydet",false,v->{try{Api.applyLink(this,tokenBox.getText().toString().startsWith("rei://")?tokenBox.getText().toString().trim():server.getText().toString().trim(), tokenBox.getText().toString().startsWith("rei://")?null:tokenBox.getText().toString().trim());online=false;toast("Kaydedildi.");refresh(true);}catch(Exception e){toast("Adres veya jeton okunamadı.");}});
-        button(box,"USB (127.0.0.1:7777)",false,v->{try{Api.applyLink(this,Api.BASE,tokenBox.getText().toString().trim());online=false;showPage("settings");refresh(true);}catch(Exception ignored){}});
+        button(box,"Adres ve jetonu kaydet",false,v->{try{
+            String srv=server.getText().toString().trim();
+            String tok=tokenBox.getText().toString().trim();
+            if(tok.startsWith("rei://")){Api.applyLink(this,tok,null);}
+            else if(srv.startsWith("rei://")){Api.applyLink(this,srv,tok.isEmpty()?null:tok);}
+            else{Api.applyLink(this,srv,tok);}
+            server.setText(Api.base(this));online=false;toast("Kaydedildi: "+Api.base(this));refresh(true);
+        }catch(Exception e){toast("Adres veya jeton okunamadı: "+e.getMessage());}});
+        button(box,"USB (127.0.0.1:7777)",false,v->{try{Api.applyLink(this,Api.BASE,tokenBox.getText().toString().trim());server.setText(Api.BASE);online=false;showPage("settings");refresh(true);}catch(Exception ignored){}});
         button(box,"Telefon ajanı izinlerini ayarla",false,v->{
             new AlertDialog.Builder(this).setTitle("REI telefon ajanı")
               .setMessage("Ekrandaki uygulama kontrolleri bilgisayardaki REI’ye iletilebilir. Şifre alanları okunmaz. Dokunma, metin girme ve uygulama açma işlemleri telefonda ayrıca onaylanır. Android Erişilebilirlik ayarında REI’yi kendin açmalısın. Devam edilsin mi?")
@@ -140,8 +147,8 @@ public class ReiActivity extends Activity {
               .setNegativeButton("Vazgeç",null).show();
         });
         button(box,"Telefon ajanını kapat",false,v->{getSharedPreferences("rei",0).edit().putBoolean("phone_agent_enabled",false).apply();toast("Telefon ajanı komutları kapatıldı. Android ayarından hizmeti de kapatabilirsin.");});
-        code=input(box,"6 haneli eşleştirme kodu");code.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        button(box,"Kodu kullanarak eşleştir",true,v->pair(code.getText().toString().trim()));button(box,"Bağlantıyı yeniden dene",false,v->refresh(true));
+        code=input(box,"6 haneli eşleştirme kodu");code.setInputType(InputType.TYPE_CLASS_NUMBER);
+        button(box,"Kodu kullanarak eşleştir",true,v->pair(server.getText().toString().trim(), code.getText().toString().trim()));button(box,"Bağlantıyı yeniden dene",false,v->refresh(true));
         box.addView(label("QR: bilgisayarda Rei panosu, Telefon sekmesi. USB için adb reverse tcp:7777 tcp:7777.",12,MUTED));return box;
     }
     void setConnection(boolean connected,boolean needsPair,String detail){
@@ -158,10 +165,28 @@ public class ReiActivity extends Activity {
             subtitle.setText(ready?"Ajan hazır • "+provider:"Bilgisayar bağlı • Model hazırlanıyor");
             if(!lastSession.isEmpty()&&!lastSession.equals(session)&&!activeJob.isEmpty()){activeJob="";getSharedPreferences("rei",0).edit().remove("active_job").apply();addHistory("REI","Bilgisayar bağlantısı yeniden başladı. Önceki görevin sonucu doğrulanamadı; görevi otomatik tekrar çalıştırmadım.");if(screen.equals("chat"))showPage("chat");}
             lastSession=session;getSharedPreferences("rei",0).edit().putString("server_session",session).apply();setConnection(true,false,ready?"Bilgisayar ve ajan hazır.":"Bağlantı hazır; bilgisayarda Rei ana uygulamasını aç.");if(manual)toast("Bağlantı kontrol edildi.");});
-    }catch(Exception e){main.post(()->{checking=false;boolean auth=e instanceof Api.ApiError&&((Api.ApiError)e).status==401;setConnection(false,auth,auth?"Eşleştirme gerekli. Bilgisayarda yeni kod oluşturup buraya gir.":"Bağlantı kesildi. USB kablosunu ve bilgisayardaki Rei’yi kontrol et. Sohbetin korunuyor; yeniden bağlanmayı deniyorum.");});}});}
-    void pair(String pin){if(!pin.matches("[0-9]{6}")){toast("6 haneli kodu gir.");return;}pill.setText("EŞLEŞİYOR");worker.execute(()->{try{
-        JSONObject body=new JSONObject();body.put("code",pin);JSONObject result=Api.request(this,"/pair",body,true);Api.saveToken(this,result.getString("token"));main.post(()->{if(code!=null)code.setText("");toast("Eşleştirme tamamlandı.");refresh(true);startMonitor();});
-    }catch(Exception e){main.post(()->{setConnection(false,true,"Eşleştirme tamamlanmadı. Kodu ve bilgisayar bağlantısını kontrol et.");toast("Eşleştirme kodu geçersiz veya süresi dolmuş olabilir.");});}});}
+    }catch(Exception e){main.post(()->{checking=false;boolean auth=e instanceof Api.ApiError&&((Api.ApiError)e).status==401;setConnection(false,auth,auth?"Eşleştirme gerekli ("+Api.base(this)+"). QR okutun veya 6 haneli kodu girin.":"Sunucuya ulaşılamadı ("+Api.base(this)+"). Bilgisayarda REI açık olmalı; Wi-Fi için Güvenlik Duvarı 7777 izni veya USB kablosuyla adb reverse gerekir.");});}});}
+    void pair(String rawPin){pair(null,rawPin);}
+    void pair(String targetServer,String rawPin){
+        String pin=rawPin==null?"":rawPin.replaceAll("\\s+","");
+        if(!pin.matches("[0-9]{6}")){toast("6 haneli kodu gir.");return;}
+        pill.setText("EŞLEŞİYOR");
+        worker.execute(()->{try{
+            if(targetServer!=null&&!targetServer.trim().isEmpty()) Api.applyLink(this,targetServer.trim(),null);
+            JSONObject body=new JSONObject();body.put("code",pin);
+            JSONObject result=Api.request(this,"/pair",body,true);
+            Api.saveToken(this,result.getString("token"));
+            main.post(()->{if(code!=null)code.setText("");toast("Eşleştirme tamamlandı.");refresh(true);startMonitor();});
+        }catch(Exception e){main.post(()->{
+            boolean badCode=e instanceof Api.ApiError&&((Api.ApiError)e).status==401;
+            boolean denied=e instanceof Api.ApiError&&((Api.ApiError)e).status==403;
+            String msg=badCode?"Eşleştirme kodu geçersiz veya süresi dolmuş ("+Api.base(this)+")."
+                :denied?"Bilgisayar erişimi reddetti (yalnızca aynı yerel ağ / LAN)."
+                :"Bilgisayara ulaşılamadı ("+Api.base(this)+"). IP adresini, aynı Wi-Fi ağını ve Windows Güvenlik Duvarı port 7777 iznini kontrol et.";
+            setConnection(false,badCode,msg);
+            toast(msg);
+        });}});
+    }
     void addHistory(String role,String text){try{JSONObject item=new JSONObject();item.put("role",role);item.put("text",text);history.put(item);while(history.length()>30)history.remove(0);saveHistory();}catch(Exception ignored){}}
     void saveHistory(){try{Api.saveEncrypted(this,"history",history.toString());}catch(Exception ignored){toast("Sohbet geçmişi kaydedilemedi.");}}
     void renderHistory(){for(int i=0;i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item!=null)bubble(item.optString("role"),item.optString("text"),item.optString("role").equals("Sen"));}}

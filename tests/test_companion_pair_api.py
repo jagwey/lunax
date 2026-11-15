@@ -67,10 +67,16 @@ class CompanionPairAndMinifyTests(unittest.TestCase):
             pin = str(pdata.get("code") or "")
             self.assertRegex(pin, r"^\d{6}$")
             self.assertTrue(pdata.get("svg"))
+            self.assertIsInstance(pdata.get("hosts"), list)
+            self.assertIsInstance(pdata.get("network"), dict)
 
             bad_pair = client.post("/pair", json={"code": "000000"})
             if pin != "000000":
                 self.assertIn(bad_pair.status_code, (401, 403))
+
+            spaced_pair = client.post("/pair", json={"code": f"{pin[:3]} {pin[3:]}"})
+            self.assertEqual(spaced_pair.status_code, 200, spaced_pair.text)
+            self.assertTrue(spaced_pair.json().get("token"))
 
             good_pair = client.post("/pair", json={"code": pin})
             self.assertEqual(good_pair.status_code, 200, good_pair.text)
@@ -123,6 +129,24 @@ class CompanionPairAndMinifyTests(unittest.TestCase):
             self.assertEqual(len(wasm_js.content), orig_size)
         finally:
             main.cfgmod.gate_active = orig_gate_active
+
+    def test_which_adb_finds_custom_roots(self):
+        from unittest import mock
+        from rei import android
+
+        with tempfile.TemporaryDirectory() as tmp:
+            adb_bin = Path(tmp) / "rei" / "connections" / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
+            adb_bin.parent.mkdir(parents=True, exist_ok=True)
+            adb_bin.write_text("stub", encoding="utf-8")
+            with mock.patch("shutil.which", return_value=None), mock.patch.dict(
+                os.environ,
+                {"APPDATA": tmp, "LOCALAPPDATA": tmp, "ANDROID_SDK_ROOT": "", "ANDROID_HOME": ""},
+                clear=False,
+            ):
+                resolved = android.which_adb()
+            self.assertTrue(resolved)
+            if os.name == "nt":
+                self.assertTrue(Path(resolved).is_file())
 
 
 if __name__ == "__main__":

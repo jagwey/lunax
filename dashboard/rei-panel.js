@@ -10,12 +10,16 @@
     return (document.documentElement.lang || "").toLowerCase().indexOf("tr") === 0 ? tr : en;
   }
 
-  function token() {
+  function token(forceRefresh) {
     try {
-      var saved = sessionStorage.getItem("rei_token");
-      if (saved) return Promise.resolve(saved);
+      if (forceRefresh) {
+        sessionStorage.removeItem("rei_token");
+      } else {
+        var saved = sessionStorage.getItem("rei_token");
+        if (saved) return Promise.resolve(saved);
+      }
       var q = new URLSearchParams(location.search).get("rei_token");
-      if (q) { sessionStorage.setItem("rei_token", q); return Promise.resolve(q); }
+      if (q && !forceRefresh) { sessionStorage.setItem("rei_token", q); return Promise.resolve(q); }
     } catch (e) {}
     return fetch("/rei/token").then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
       if (j && j.token) {
@@ -26,20 +30,36 @@
     }).catch(function () { return ""; });
   }
 
+  function _jsonWithRetry(path, buildOpts) {
+    return token(false).then(function (tok) {
+      return fetch(path, buildOpts(tok)).then(function (r) {
+        if (r.status === 401) {
+          return token(true).then(function (fresh) {
+            return fetch(path, buildOpts(fresh));
+          });
+        }
+        return r;
+      });
+    }).then(function (r) {
+      return r.json().catch(function () {
+        return { ok: false, error: "Sunucu yanıtı okunamadı (HTTP " + r.status + ")." };
+      });
+    });
+  }
+
   function call(path, body) {
-    return token().then(function (tok) {
-      return fetch(path, {
+    return _jsonWithRetry(path, function (tok) {
+      return {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Rei-Token": tok },
         body: JSON.stringify(body || {})
-      }).then(function (r) { return r.json().catch(function () { return { ok: false, error: "Sunucu yanıtı okunamadı (HTTP " + r.status + ")." }; }); });
+      };
     });
   }
 
   function get(path) {
-    return token().then(function (tok) {
-      return fetch(path, { headers: { "X-Rei-Token": tok } })
-        .then(function (r) { return r.json().catch(function () { return { ok: false, error: "Sunucu yanıtı okunamadı (HTTP " + r.status + ")." }; }); });
+    return _jsonWithRetry(path, function (tok) {
+      return { headers: { "X-Rei-Token": tok } };
     });
   }
 
@@ -126,11 +146,13 @@
     function run(op, extra) {
       var bodyArgs = Object.assign({ op: op }, extra || {});
       call("/rei/phone", bodyArgs).then(function (res) { out.textContent = res.ok ? (res.stdout || "İşlem tamamlandı.") : (res.error || res.stderr || "Telefon işlemi başarısız.");
+        if (op === "reverse" && res.ok) out.textContent = "USB tüneli açıldı (adb reverse tcp:7777 -> tcp:7777). Telefondaki REI uygulamasında http://127.0.0.1:7777 adresiyle bağlanabilirsin.";
         if (op === "devices" && res.ok && !(res.stdout || "").match(/\s(device|unauthorized|offline)\b/)) out.textContent = "Bağlı telefon bulunamadı. USB kablosunu bağla ve telefondaki USB hata ayıklama iznini onayla. Wi-Fi bağlantısı için iki cihaz aynı ağda olmalı.";
       }).catch(function () { out.textContent = "REI sunucusuna ulaşılamadı. Bağlantıyı tekrar dene."; });
     }
     run("devices");
     row(body, label("rei.adb_devices", "adb devices", "Cihazları listele (ADB)"), function () { run("devices"); });
+    row(body, label("rei.adb_reverse", "USB tunnel (adb reverse 7777)", "USB Tüneli Aç (adb reverse 7777)"), function () { run("reverse", { port: 7777 }); });
     row(body, label("rei.phone_info", "info", "Telefon bilgisi"), function () { run("info"); });
     row(body, label("rei.phone_notifs", "notifications", "Bildirimler"), function () { run("notifications"); });
     row(body, label("rei.phone_shot", "screenshot", "Ekran görüntüsü"), function () { run("screenshot"); });
@@ -150,24 +172,54 @@
     var qr = document.createElement("div");
     qr.className = "rei-qr";
     body.appendChild(qr);
+    function copyText(btn, originalText, textToCopy) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy).then(function () {
+          btn.textContent = "Kopyalandı!";
+          setTimeout(function () { btn.textContent = originalText; }, 1800);
+        }).catch(function () { out.textContent = textToCopy; });
+      } else {
+        out.textContent = textToCopy;
+      }
+    }
     get("/rei/pair").then(function (res) {
-      if (!res || !res.payload) return;
-      pairInfo.textContent = "Bilgisayar LAN Adresi: http://" + res.host + ":" + res.port
-        + "\n6 Haneli Eşleştirme Kodu: " + (res.code || "------");
-      var copyBtn = row(body, "Eşleştirme Bağlantısını Kopyala (rei://pair)", function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(res.payload).then(function () {
-            copyBtn.textContent = "Kopyalandı!";
-            setTimeout(function () { copyBtn.textContent = "Eşleştirme Bağlantısını Kopyala (rei://pair)"; }, 1800);
-          }).catch(function () { out.textContent = res.payload; });
-        } else {
-          out.textContent = res.payload;
-        }
-      });
+      if (!res || !res.payload) {
+        pairInfo.textContent = "Eşleştirme bilgisi alınamadı. Sunucuyu yeniden başlat veya sayfayı yenile.";
+        return;
+      }
+      var primaryUrl = "http://" + res.host + ":" + res.port;
+      var lines = [
+        "Bilgisayar LAN Adresi: " + primaryUrl,
+        "6 Haneli Eşleştirme Kodu: " + (res.code || "------")
+      ];
+      if (Array.isArray(res.hosts) && res.hosts.length > 1) {
+        lines.push("Diğer Ağ IP'leri: " + res.hosts.map(function (h) { return "http://" + h + ":" + res.port; }).join(", "));
+      }
+      pairInfo.textContent = lines.join("\n");
+      var copyUrlLabel = "LAN Adresini Kopyala (" + primaryUrl + ")";
+      var copyUrlBtn = row(body, copyUrlLabel, function () { copyText(copyUrlBtn, copyUrlLabel, primaryUrl); });
+      body.insertBefore(copyUrlBtn, qr);
+      var copyLinkLabel = "Eşleştirme Bağlantısını Kopyala (rei://pair)";
+      var copyBtn = row(body, copyLinkLabel, function () { copyText(copyBtn, copyLinkLabel, res.payload); });
       body.insertBefore(copyBtn, qr);
+      if (res.network && (!res.network.firewall_ok || res.network.wifi_public)) {
+        var fwNote = document.createElement("div");
+        fwNote.className = "rei-note";
+        var warnParts = [];
+        if (res.network.wifi_public) warnParts.push("Wi-Fi ağı şu an 'Ortak (Public)' profilinde görünüyor.");
+        if (!res.network.firewall_ok) warnParts.push("Windows Güvenlik Duvarında TCP " + res.port + " için gelen izin kuralı yok.");
+        warnParts.push("Wi-Fi ile bağlanmak için ağı 'Özel (Private)' yapın veya Yönetici PowerShell ile port " + res.port + " izni verin (alternatif: USB kablosu + 'USB Tüneli Aç').");
+        fwNote.textContent = warnParts.join(" ");
+        body.insertBefore(fwNote, qr);
+        if (res.network.firewall_cmd) {
+          var fwBtnLabel = "Güvenlik Duvarı Komutunu Kopyala (Yönetici PowerShell)";
+          var fwBtn = row(body, fwBtnLabel, function () { copyText(fwBtn, fwBtnLabel, res.network.firewall_cmd); });
+          body.insertBefore(fwBtn, qr);
+        }
+      }
       qr.textContent = "";
       var title = document.createElement("p");
-      title.textContent = label("rei.pair", "Scan this QR in the Rei phone app", "Rei telefon uygulamasinda bu QR kodu okut");
+      title.textContent = label("rei.pair", "Scan this QR in the Rei phone app", "Rei telefon uygulamasında bu QR kodu okut");
       qr.appendChild(title);
       if (res.svg) {
         var holder = document.createElement("div");

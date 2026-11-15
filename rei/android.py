@@ -180,11 +180,22 @@ def which_adb() -> str:
     found = shutil.which("adb")
     if found:
         return found
-    roots = [os.environ.get("ANDROID_SDK_ROOT"), os.environ.get("ANDROID_HOME"),
-             str(Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Android" / "Sdk")]
+    appdata = os.environ.get("APPDATA", "")
+    localappdata = os.environ.get("LOCALAPPDATA", str(Path.home()))
+    roots = [
+        os.environ.get("ANDROID_SDK_ROOT"),
+        os.environ.get("ANDROID_HOME"),
+        str(Path(localappdata) / "Android" / "Sdk"),
+        r"C:\Program Files (x86)\Android\android-sdk",
+        r"C:\Program Files\Android\android-sdk",
+        str(Path(appdata) / "rei" / "connections") if appdata else "",
+    ]
+    exe = "adb.exe" if os.name == "nt" else "adb"
     for root in roots:
-        if root:
-            candidate = Path(root) / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
+        if not root:
+            continue
+        base = Path(root)
+        for candidate in (base / "platform-tools" / exe, base / exe):
             if candidate.is_file():
                 return str(candidate)
     return ""

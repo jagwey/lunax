@@ -4,14 +4,15 @@ plugins {
 
 android {
     namespace "com.jagwey.rei.companion"
-    compileSdk 34
+    compileSdk 35
+    buildToolsVersion "36.0.0"
 
     defaultConfig {
         applicationId "com.jagwey.rei.companion"
         minSdk 26
         targetSdk 34
-        versionCode providers.gradleProperty("reiCode").getOrElse("30002").toInteger()
-        versionName providers.gradleProperty("reiVersion").getOrElse("3.0.2")
+        versionCode providers.gradleProperty("reiCode").getOrElse("30003").toInteger()
+        versionName providers.gradleProperty("reiVersion").getOrElse("3.0.3")
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
         }
