@@ -160,8 +160,14 @@ def classify_hand(
             name = "thumb_down"
             confidence = 0.86
     elif index and middle and not ring and not pinky:
-        name = "two"
-        confidence = 0.85
+        idx_reach = _dist2d(landmarks[8], landmarks[0])
+        mid_reach = _dist2d(landmarks[12], landmarks[0])
+        if mid_reach < idx_reach * 0.78:
+            name = "point"
+            confidence = 0.84
+        else:
+            name = "two"
+            confidence = 0.85
     elif index and not middle and not ring and not pinky:
         name = "point"
         confidence = 0.86
@@ -729,6 +735,8 @@ class VisionService:
             "in_rei_window": self._metrics["in_rei_window"],
             "active_window": self._metrics["active_window"],
             "os_control": self.cfg["os_control"],
+            "os_input_blocked": not bool(getattr(self.os_input, "last_send_ok", True)),
+            "os_input_error": int(getattr(self.os_input, "last_error", 0) or 0),
             "config": dict(self.cfg),
             "face_present": self._face_present,
             "face": st_face,
@@ -1049,6 +1057,19 @@ class VisionService:
         assigned = self._assign_hands(hands, handedness)
         lm = assigned.get("pointer")
         action_lm = assigned.get("action") if two_hand_on else None
+        valid_hands = [h for h in (hands or []) if isinstance(h, list) and len(h) == 21]
+        if len(valid_hands) == 1 and lm is None and assigned.get("action") is not None:
+            sole_lm = assigned["action"]
+            sole_pose = classify_hand(sole_lm)["name"]
+            two_hand_recent = (
+                two_hand_on
+                and self._last_pt_t > 0
+                and (now_s - self._last_pt_t) < 0.6
+                and self._left_last_seen >= self._last_pt_t - 0.15
+            )
+            if sole_pose == "point" or not two_hand_recent:
+                lm = sole_lm
+                action_lm = None
 
         pointer_out = None
         right_pose = "none"

@@ -139,13 +139,21 @@ class OsInputController:
             dry_run = (sys.platform != "win32") or (os.environ.get("REI_TEST") == "1")
         self.dry_run = bool(dry_run)
         self.events: list[dict] = []
+        self.last_send_ok: bool = True
+        self.last_error: int = 0
 
     def _send(self, *items) -> bool:
         if self.dry_run or _USER32 is None or INPUT is None:
+            self.last_send_ok = True
+            self.last_error = 0
             return True
+        ctypes.set_last_error(0)
         arr = (INPUT * len(items))(*items)
         sent = _USER32.SendInput(len(items), arr, ctypes.sizeof(INPUT))
-        return sent == len(items)
+        ok = sent == len(items)
+        self.last_send_ok = ok
+        self.last_error = 0 if ok else int(ctypes.get_last_error() or 0)
+        return ok
 
     def _mouse_input(self, flags: int, dx: int = 0, dy: int = 0, data: int = 0):
         if INPUT is None:

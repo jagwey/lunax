@@ -408,8 +408,13 @@
     }
     if (typeof s.event_seq === "number" && s.event_seq > lastEventSeq) lastEventSeq = s.event_seq;
 
-    if (s.pointer && nativeRunning && metrics.inReiWindow && !metrics.osControl) {
-      updateCursor(s.pointer, metrics.rawPose === "pinch");
+    var osInputBlocked = !!s.os_input_blocked;
+    var osInputError = s.os_input_error || 0;
+    metrics.osInputBlocked = osInputBlocked;
+    metrics.osInputError = osInputError;
+
+    if (s.pointer && nativeRunning && ((metrics.inReiWindow && !metrics.osControl) || osInputBlocked)) {
+      updateCursor(s.pointer, metrics.rawPose === "pinch" || metrics.leftDragging);
     } else {
       updateCursor(null, false);
     }
@@ -417,7 +422,10 @@
     if (hardMute) {
       paint(label("rei.muted", "Muted", "Sessiz"), "");
     } else if (nativeRunning) {
-      var hudPose = poseLabel(metrics.rawPose) || (metrics.handCount > 0 ? "El algılandı" : "");
+      var blockedMsg = osInputBlocked
+        ? ("Windows fare engelli" + (osInputError ? (" (hata " + osInputError + ")") : "") + " — REI'yi Masaüstünden açın")
+        : "";
+      var hudPose = blockedMsg || poseLabel(metrics.rawPose) || (metrics.handCount > 0 ? "El algılandı" : "");
       paint(label("rei.camera_on", "Camera on", "Kamera açık"), hudPose || modelError);
     } else {
       paint(label("rei.camera_off", "Camera off", "Kamera kapalı"), modelError);

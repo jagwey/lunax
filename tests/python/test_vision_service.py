@@ -82,6 +82,13 @@ def test_pose_classification_and_hysteresis() -> None:
     _extend(point, "index", x=0.6, y=0.22)
     assert classify_hand(point)["name"] == "point"
 
+    # Relaxed pointing with a slightly loose/half-curled middle finger stays "point"
+    point_relaxed = _base_hand()
+    _extend(point_relaxed, "index", x=0.55, y=0.20)
+    point_relaxed[10] = {"x": 0.50, "y": 0.50, "z": 0.0}
+    point_relaxed[12] = {"x": 0.50, "y": 0.42, "z": 0.0}
+    assert classify_hand(point_relaxed)["name"] == "point"
+
     two = _base_hand()
     _extend(two, "index", x=0.45, y=0.22)
     _extend(two, "middle", x=0.55, y=0.22)
@@ -297,10 +304,37 @@ def test_vision_api_routes() -> None:
     assert r_enr.status_code == 200 and r_enr.json()["total"] == 20
 
 
+def test_single_hand_fallback_and_os_block_status() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["REI_FACES_DIR"] = tmp
+        face_store.reset()
+
+        ctrl = OsInputController(dry_run=True)
+        svc = VisionService(os_input=ctrl)
+        svc._fg_cache = {"title": "Google Chrome", "is_rei": False}
+        svc._fg_cache_at = 10_000.0
+
+        # Single hand mislabeled as opposite handedness still steers OS cursor
+        point = _base_hand()
+        _extend(point, "index", x=0.64, y=0.34)
+        st = svc.process_landmarks([point], None, now_s=1.0, handedness=["Left"])
+        assert st["pointer"] is not None
+        assert st["right_pose"] == "point"
+        assert any(e["kind"] == "move" for e in ctrl.events)
+
+        # Simulated SendInput failure propagates into status()
+        ctrl.last_send_ok = False
+        ctrl.last_error = 5
+        st_blocked = svc.status()
+        assert st_blocked["os_input_blocked"] is True
+        assert st_blocked["os_input_error"] == 5
+
+
 if __name__ == "__main__":
     test_pose_classification_and_hysteresis()
     test_one_euro_and_os_mapping()
     test_face_geometry_and_crop()
     test_global_os_input_and_owner_gate()
     test_vision_api_routes()
+    test_single_hand_fallback_and_os_block_status()
     print("ok   all native vision service tests passed")
