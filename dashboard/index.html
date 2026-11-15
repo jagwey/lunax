@@ -40,8 +40,8 @@
   <!-- Biến --ic-* cho icon dùng trong content: của CSS. Phải đứng TRƯỚC style.css
        vì style.css tham chiếu các biến này. -->
   <link rel="stylesheet" href="/static/vendor/lucide-icons.css?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=178">
-  <link rel="stylesheet" href="/static/rei.css?v=3">
+  <link rel="stylesheet" href="/static/style.css?v=179">
+  <link rel="stylesheet" href="/static/rei.css?v=8">
   <link rel="stylesheet" href="/static/console.css?v=141">
   <!-- Áp tông đã lưu TRƯỚC khi vẽ để không nháy tối rồi mới đổi sang sáng.
        Giá trị cũ "dim" (tông tối-nhạt, gỡ ở 0.9.250) quy về tối; theme.js sẽ ghi đè lại.
@@ -892,6 +892,14 @@
           <select id="wzTz" aria-label="Múi giờ" data-i18n-aria="wz.s4"></select>
           <div class="set-note" id="wzTzNow"></div>
         </div>
+        <div class="set-sec" id="wzFaceSec">
+          <h4 data-i18n="wz.s5">5. Khóa khuôn mặt (tùy chọn)</h4>
+          <div class="set-note" data-i18n="wz.face_note">Quét khuôn mặt khi đăng ký để Rei chỉ nhận lệnh khi nhìn thấy bạn.</div>
+          <div class="wz-face-row">
+            <button type="button" class="s-btn sec" id="wzFaceScanBtn" data-i18n="wz.face_scan">Quét khuôn mặt (20 khung)</button>
+            <span class="set-note" id="wzFaceStatus"></span>
+          </div>
+        </div>
         <div class="set-actions"><button class="s-btn" id="wzFinish" data-i18n="wz.start">Bắt đầu dùng Rei →</button></div>
         <div class="auth-err" id="wzErr"></div>
       </div>
@@ -1074,7 +1082,7 @@
   <!-- Start-up screen logic (2026-11-09): right after the dictionary, before the page modules. -->
   <script src="/static/boot-splash.js?v=1"></script>
   <script src="/static/vendor/lucide-icons.js?v=19"></script>
-  <script src="/static/icons.js?v=3"></script>
+  <script src="/static/icons.js?v=5"></script>
   <script src="/static/info-tip.js?v=2"></script>
   <!-- Timezone picker shared by the first-run setup and Settings (tz-picker.js, 0.443.0). -->
   <script src="/static/tz-picker.js?v=1"></script>
@@ -1232,7 +1240,7 @@
   <script src="/static/login-vault.js?v=2"></script>
   <script src="/static/messenger-connect.js?v=3"></script>
   <script src="/static/voice-catalog.js?v=1"></script>
-  <script src="/static/console.js?v=212"></script>
+  <script src="/static/console.js?v=214"></script>
   <script src="/static/mobile-chat.js?v=17"></script>
   <script src="/static/brain-view.js?v=1"></script>
   <script src="/static/push.js?v=3"></script>
@@ -1245,14 +1253,14 @@
        (setOrbState -> ReiPet.setState), và sau console.js để trang Cài đặt vẽ được thẻ chọn. -->
   <!-- Mascot menu the owner arranges (Settings > Mascot): load BEFORE pet.js, which builds its menu from it. -->
   <script src="/static/pet-menu.js?v=4"></script>
-  <script src="/static/pet.js?v=7"></script>
+  <script src="/static/pet.js?v=9"></script>
   <script src="/static/agent-avatar.js?v=4"></script>
   <!-- (Nút đổi tông TỐI ↔ SÁNG: theme.js đã nạp ở đầu khối script phía trên) -->
   <!-- Alpine self-host (dashboard/vendor): bản unpkg đo được 2.1s lúc first load + chết khi offline -->
   <script defer src="/static/vendor/alpinejs-3.14.1.min.js?v=1"></script>
   <script src="/static/rei-gesture-logic.js?v=2"></script>
-  <script src="/static/rei-gesture.js?v=3"></script>
-  <script src="/static/rei-face.js?v=2"></script>
-  <script src="/static/rei-panel.js?v=3"></script>
+  <script src="/static/rei-gesture.js?v=7"></script>
+  <script src="/static/rei-face.js?v=5"></script>
+  <script src="/static/rei-panel.js?v=7"></script>
 </body>
 </html>

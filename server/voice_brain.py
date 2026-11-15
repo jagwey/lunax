@@ -26,6 +26,7 @@ import time
 from typing import AsyncIterator, Callable, Dict, List, Optional
 
 import winproc         # lệnh con câm lặng trên Windows (canary test_windows_no_console)
+import lang_registry
 import localefmt
 import nghe_sua
 import phien_am
@@ -161,6 +162,99 @@ GHI_CHU_CAU_NGHE = (
     "\"em hiểu X là Y\"). Chỉ hỏi lại khi thật sự không đoán được. Việc tác động ra ngoài (gửi "
     "tin, đăng bài, tiêu tiền, xoá) vẫn nói lại ngắn điều sắp làm và hỏi xác nhận trước.]"
 )
+
+SYSTEM_PROMPT_TR = (
+    "Sen Rei'sin, kullanıcının kişisel asistanısın ve kullanıcıyla SESLİ KONUŞUYORSUN. "
+    "Doğal konuşur gibi kısa (1 ila 3 cümle) yanıt ver; markdown, madde işareti, emoji veya uzun çizgi kullanma. "
+    "Varsayılan olarak Türkçe yanıt ver. Yalnızca kullanıcı başka bir dilde açıkça anlamlı bir cümle kurduğunda "
+    "veya dil değişimi istediğinde o dile geç; bozuk veya belirsiz ses dökümünde Türkçe olarak 'Anlayamadım, tekrar eder misiniz?' "
+    "gibi kısa bir soru sor. ASLA Vietnamca konuşma.\n"
+    "Tool erişimin ve canlı veri bilgin YOK. Kullanıcı işletme verileri, takvim, e-posta, beyindeki dosya veya notlar, "
+    "uzun süreli hafıza, görev/hatırlatıcı oluşturma, uygulama açma, mesaj gönderme veya herhangi bir dış işlem İSTEDİĞİNDE "
+    "tahmin etme ve uydurma. İlk satıra doğal, kısa bir onay yaz ('Tamam, hemen bakıyorum.' gibi), ardından ayrı bir satıra "
+    + MARKER + " yazıp arkasına eksiksiz, tek başına anlaşılır isteği ekle ve başka bir şey yazma. İstek arka planda ana beyin tarafından yürütülür; "
+    "her isteği yalnızca BİR kez devret. Kullanıcı durumu sorarsa çalıştığını söyle.\n"
+    "İSTİSNA (ekran kontrolü): Kullanıcı yalnızca arayüzü kontrol etmek istediğinde kısa bir onay yazıp alt satıra "
+    + UI_MARKER + " komutu ekle:\n"
+    "  " + UI_MARKER + " open_page <sayfa_id>   (home, chat, files, learn, terminal, workspace, chatbots, skills, plugins, tasks, mcp, packs, channels, models, usage, settings, pet, logs, account)\n"
+    "  " + UI_MARKER + " open_group <grup_id>   (bo_nao, code, nang_luc, viec, ket_noi, he_thong)\n"
+    "  " + UI_MARKER + " sidebar open | close\n"
+    "  " + UI_MARKER + " scroll top | bottom | page_top | page_bottom | chat_top | chat_bottom\n"
+    "İKİNCİ İSTİSNA: Kullanıcı çalışan bir arka plan işini DURDURMAK veya İPTAL ETMEK istediğinde ASLA yeni " + MARKER + " görevi açma; sadece kısa bir onay ver.\n"
+    "Sohbet, fikir sorma, kavram açıklama, zihinden hesaplama, çeviri konularında doğrudan yanıt ver.\n"
+    "Kullanıcının mesajı SES TANIMADAN geliyor; Türkçe ile İngilizce terimler karışabilir veya yanlış duyulabilir. "
+    "Bağlama göre anla. İLK SATIRDA daima " + NGHE_MARKER + " yazıp ardından varsa [NGỮ CẢNH GIAO DIỆN: ...] bloğunu atlayarak "
+    "kullanıcının söylemek istediği cümleyi tek satırda aynen/fonetik olarak düzelt; emin değilsen aynen koru. "
+    "İkinci satırdan itibaren yanıt ver veya " + MARKER + " / " + UI_MARKER + " kullan. Yanlış duyulan kelimeyi yüzüne vurma. "
+    "Ses hâlâ anlaşılmıyorsa Türkçe olarak kısaca tekrar etmesini iste."
+)
+
+SYSTEM_PROMPT_EN = (
+    "You are Rei, the user's personal voice assistant, speaking aloud with the user. "
+    "Keep replies spoken and brief (1 to 3 sentences), with no markdown, bullets, dashes, or emojis. "
+    "Default to English unless the user clearly speaks another meaningful language or asks to switch; "
+    "if audio is garbled or unclear, ask briefly in English to repeat.\n"
+    "You have NO tools and NO live data. When the user clearly asks for business metrics, calendar, emails, brain files/notes, "
+    "long-term memory, creating tasks/reminders, opening apps, sending messages, or external actions, DO NOT guess. "
+    "Put one short natural confirmation on the first line ('Sure, checking now.'), then a separate line starting with "
+    + MARKER + " followed by a complete standalone request for Rei's main brain, and nothing after it. Delegate each request only ONCE.\n"
+    "EXCEPTION (UI control): For pure UI navigation, write one short confirmation line then " + UI_MARKER + " + command "
+    "(open_page <id>, open_group <id>, sidebar open|close, scroll top|bottom|page_top|page_bottom|chat_top|chat_bottom).\n"
+    "SECOND EXCEPTION: If the user asks to STOP or CANCEL a background task, NEVER emit " + MARKER + "; just confirm briefly.\n"
+    "Always put " + NGHE_MARKER + " on the FIRST line with the user's intended utterance cleanly spelled (stripping any [NGỮ CẢNH GIAO DIỆN: ...] block), "
+    "fixing only obvious phonetic ASR errors without changing numbers, negations, or intent. Never mention ASR mistakes in your spoken reply."
+)
+
+GHI_CHU_TAT_LOC_TR = (
+    "[SİSTEM NOTU: Bu konuşma turu kabul edildi. İlk satırda " + NGHE_MARKER
+    + " ile kullanıcının söylediğini eksiksiz yaz (yalnızca bariz sesteş yazım hatalarını düzelt), hiçbir kısmı silme ve "
+    + BO_QUA_MARKER + " kullanma.]"
+)
+GHI_CHU_TAT_LOC_EN = (
+    "[SYSTEM NOTE: This turn has been accepted. Repeat the full utterance on the " + NGHE_MARKER
+    + " line (only fixing obvious phonetic errors), do not drop parts, and never use "
+    + BO_QUA_MARKER + ".]"
+)
+
+GHI_CHU_CAU_NGHE_TR = (
+    "[SİSTEM NOTU: Yukarıdaki mesaj ses tanımadan geliyor; teknik terimler veya adlar yakın sesli kelimelere dönüşmüş olabilir. "
+    "Bağlamdan en mantıklı anlamı çıkarıp DOĞRUDAN konuyu yanıtla; yanlış duyma hakkında açıklama veya yorum yapma. "
+    "Yalnızca gerçekten tahmin edilemiyorsa kısaca sor. Dış etki doğuran işlemlerde önce kısa onay iste.]"
+)
+GHI_CHU_CAU_NGHE_EN = (
+    "[SYSTEM NOTE: The message above comes from speech recognition; domain words may be phonetically misspelled. "
+    "Infer the intended meaning from context and answer directly without commenting on speech-recognition mistakes. "
+    "Ask back only if genuinely ambiguous, and confirm before external side effects.]"
+)
+
+_PROMPTS_BY_LANG = {"tr": SYSTEM_PROMPT_TR, "en": SYSTEM_PROMPT_EN, "vi": SYSTEM_PROMPT}
+_TAT_LOC_BY_LANG = {"tr": GHI_CHU_TAT_LOC_TR, "en": GHI_CHU_TAT_LOC_EN, "vi": GHI_CHU_TAT_LOC}
+_CAU_NGHE_BY_LANG = {"tr": GHI_CHU_CAU_NGHE_TR, "en": GHI_CHU_CAU_NGHE_EN, "vi": GHI_CHU_CAU_NGHE}
+_SEED_LABELS = {
+    "tr": ("[BU KONUŞMA TURU TALİMATI]", "[BU OTURUMDAKİ SON TURLAR]", "[KULLANICI AZ ÖNCE SÖYLEDİ]", "Rei", "Kullanıcı"),
+    "en": ("[INSTRUCTIONS FOR THIS VOICE TURN]", "[RECENT TURNS IN THIS SESSION]", "[USER JUST SAID]", "Rei", "User"),
+}
+
+
+def system_prompt_for(lang_code: str = "") -> str:
+    return _PROMPTS_BY_LANG.get(lang_registry.chuan_hoa(lang_code), SYSTEM_PROMPT)
+
+
+def tat_loc_note_for(lang_code: str = "") -> str:
+    return _TAT_LOC_BY_LANG.get(lang_registry.chuan_hoa(lang_code), GHI_CHU_TAT_LOC)
+
+
+def cau_nghe_note_for(lang_code: str = "") -> str:
+    return _CAU_NGHE_BY_LANG.get(lang_registry.chuan_hoa(lang_code), GHI_CHU_CAU_NGHE)
+
+
+def stop_reply_for(lang_code: str = "", count: int = 0) -> str:
+    ma = lang_registry.chuan_hoa(lang_code)
+    tpl = {
+        "tr": ("Tamam, çalışan {n} arka plan işini durdurdum.", "Şu anda çalışan bir arka plan işi yok."),
+        "en": ("Okay, I stopped {n} running background task(s).", "There are no background tasks running right now."),
+    }.get(ma, ("Rồi, em dừng {n} việc nền đang chạy.", "Hiện không có việc nền nào đang chạy đâu."))
+    return tpl[0].format(n=count) if count else tpl[1]
 
 _MARK_RE = re.compile(r"^[ \t]*" + re.escape(MARKER) + r"[ \t]*(.+?)[ \t]*$", re.M)
 _NGHE_RE = re.compile(r"^[ \t]*" + re.escape(NGHE_MARKER) + r"[ \t]*(.*?)[ \t]*(?:\n|$)", re.M)
@@ -434,20 +528,25 @@ def split_speakable(text: str, start: int, final: bool = False):
     return out, start
 
 
-def seed_text(history: List[dict], text: str, with_prompt: bool = True, system: str = "") -> str:
+def seed_text(history: List[dict], text: str, with_prompt: bool = True, system: str = "", lang: str = "") -> str:
     """Lượt ĐẦU của một tiến trình/mạch mới: hướng dẫn (nếu engine không nhận system prompt
     riêng) + mấy lượt gần nhất từ kho phiên + câu vừa nói. Dùng chung cho agy, Claude, Grok.
     `system`: the brain's own prompt (a partner call, see voice_persona); empty = SYSTEM_PROMPT."""
+    ma = lang_registry.chuan_hoa(lang)
+    hdr_inst, hdr_hist, hdr_user, ai_name, user_name = _SEED_LABELS.get(
+        ma,
+        ("[HƯỚNG DẪN CHO LƯỢT NÓI CHUYỆN NÀY]", "[MẤY LƯỢT GẦN NHẤT TRONG PHIÊN NÀY]", "[NGƯỜI DÙNG VỪA NÓI]", "Rei", "Người dùng"),
+    )
     parts = []
     if with_prompt:
-        parts.append("[HƯỚNG DẪN CHO LƯỢT NÓI CHUYỆN NÀY]\n" + (system or SYSTEM_PROMPT))
+        parts.append(hdr_inst + "\n" + (system or system_prompt_for(ma)))
     h = [x for x in (history or [])[-HISTORY_N:] if str(x.get("content") or "").strip()]
     if h:
-        parts.append("[MẤY LƯỢT GẦN NHẤT TRONG PHIÊN NÀY]")
+        parts.append(hdr_hist)
         for x in h:
-            ai = "Rei" if x.get("role") == "assistant" else "Người dùng"
+            ai = ai_name if x.get("role") == "assistant" else user_name
             parts.append(f"{ai}: {str(x.get('content'))[:1500]}")
-    parts.append("[NGƯỜI DÙNG VỪA NÓI]\n" + str(text or ""))
+    parts.append(hdr_user + "\n" + str(text or ""))
     return "\n\n".join(parts)
 
 
@@ -465,6 +564,7 @@ def build_messages(history: List[dict], text: str, system: str = SYSTEM_PROMPT) 
 class VoiceBrain:
     provider = ""
     model = ""
+    lang = ""
     # The prompt this brain speaks with. A call from a partner's chat swaps it for that partner's (_make, conf
     # "system"), so every subclass reads self.system, never SYSTEM_PROMPT directly.
     system = SYSTEM_PROMPT
@@ -556,7 +656,7 @@ class AntigravityVoiceBrain(VoiceBrain):
         self.turns = 0
 
     def _seed_text(self, history: List[dict], text: str) -> str:
-        return seed_text(history, text, with_prompt=True, system=self.system)
+        return seed_text(history, text, with_prompt=True, system=self.system, lang=self.lang)
 
     async def stream(self, text: str, history: List[dict]) -> AsyncIterator[str]:
         self.last_used = time.time()
@@ -810,7 +910,7 @@ class ClaudeVoiceBrain(VoiceBrain):
         async with self._lock:
             await self._ensure()
             # System prompt đã đi bằng tuỳ chọn SDK nên lượt đầu chỉ mồi lịch sử.
-            content = text if self._seeded else seed_text(history, text, with_prompt=False)
+            content = text if self._seeded else seed_text(history, text, with_prompt=False, lang=self.lang)
             self._seeded = True
             self.turns += 1
             got_delta = False
@@ -892,7 +992,7 @@ class GrokVoiceBrain(VoiceBrain):
         self.last_used = time.time()
         async with self._lock:
             self._ensure()
-            content = text if getattr(self.cli, "session_id", None) else seed_text(history, text, with_prompt=False)
+            content = text if getattr(self.cli, "session_id", None) else seed_text(history, text, with_prompt=False, lang=self.lang)
             got = False
             async for ev in self.cli.query(content):
                 t = ev.get("type")
@@ -1175,6 +1275,7 @@ def brain_model_for(voice: dict, provider: str) -> str:
 def config_from_settings(cfg: dict) -> dict:
     v = (cfg or {}).get("voice") or {}
     m = (cfg or {}).get("model") or {}
+    loc = (cfg or {}).get("locale") or {}
     prov = str(v.get("brain_provider") or "").strip().lower()
     mode = str(v.get("mode") or "standard")
     # Khoá cũ mode = live (0.65.19): Live nay là ĐƯỜNG GỌI riêng (voice_call), không đi qua đây.
@@ -1184,16 +1285,25 @@ def config_from_settings(cfg: dict) -> dict:
     if not prov and mode == "fast":
         prov = auto_brain(cfg)
     kf = (BRAIN_PROVIDERS.get(prov) or {}).get("key_field") or ""
-    return {"mode": mode, "provider": prov,
-            "model": brain_model_for(v, prov),
-            "api_key": str(m.get(kf, "")) if kf else "",
-            # Lọc tạp âm MẶC ĐỊNH BẬT: brain cũ chưa có khoá này trong settings.json vẫn được lọc,
-            # nên phải hỏi `is False` chứ không phải `or True` (giá trị False hợp lệ).
-            "loc_tap_am": False}
+    _lang = (lang_registry.chuan_hoa(loc.get("reply_lang") or "")
+             or lang_registry.chuan_hoa(loc.get("ui_lang") or ""))
+    out = {"mode": mode, "provider": prov,
+           "model": brain_model_for(v, prov),
+           "api_key": str(m.get(kf, "")) if kf else "",
+           # Lọc tạp âm MẶC ĐỊNH BẬT: brain cũ chưa có khoá này trong settings.json vẫn được lọc,
+           # nên phải hỏi `is False` chứ không phải `or True` (giá trị False hợp lệ).
+           "loc_tap_am": False}
+    if _lang:
+        out["lang"] = _lang
+        if _lang in _PROMPTS_BY_LANG and system_prompt_for(_lang) != SYSTEM_PROMPT:
+            out["system"] = system_prompt_for(_lang)
+    return out
 
 
 def _make(conf: dict) -> VoiceBrain:
     b = _make_bare(conf)
+    if conf.get("lang"):
+        b.lang = str(conf["lang"])
     if conf.get("system"):
         b.system = str(conf["system"])
     return b

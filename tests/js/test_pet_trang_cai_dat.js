@@ -98,30 +98,32 @@ check("VẼ ĐƯỢC, không ném lỗi giữa chừng", noRender === null,
 const html = host.innerHTML;
 check("trang KHÔNG rỗng (đúng cái ảnh báo lỗi 18/09)", html.length > 1000, html.length + " ký tự");
 
-// ---- Đủ năm hàng chọn ----
+// ---- Kaedehara Kazuha Maskot Ayarları: eski yıldız şekil/renk/göz ayarları gizlenir, Kazuha kontrolleri çizilir ----
 for (const [ten, dau] of [
-  ["hình dáng", "data-pet-shape="], ["thanh trượt cỡ", 'type="range" class="pet-range" data-pet-size '],
-  ["màu thân", "data-pet-palette="], ["màu thân tự chọn", 'type="color" data-pet-color '],
-  ["ô gõ mã màu thân", "data-pet-color-hex"], ["màu mắt", "data-pet-eye="],
-  ["màu mắt tự chọn", 'type="color" data-pet-eye-color '], ["ô gõ mã màu mắt", "data-pet-eye-color-hex"],
-  ["thanh trượt cỡ mắt", 'type="range" class="pet-range" data-pet-eye-size '],
-]) check("có hàng chọn " + ten, html.includes(dau));
+  ["Kazuha kahraman kartı", "pet-kazuha-hero"],
+  ["özel resim yükle", "data-pet-upload"],
+  ["boyut kaydırıcısı", 'type="range" class="pet-range" data-pet-size '],
+  ["ekran konumu (sol/sağ)", "data-pet-side="],
+  ["Kazuha animasyon çipleri", "data-pet-play="],
+]) check("có kontrol " + ten, html.includes(dau));
 
-// ---- Mọi màu đều ra ô, và mọi nhãn đều dịch được ----
-const soO = (dau) => (html.match(new RegExp(dau.replace(/[-[\]{}()*+?.\\^$|]/g, "\\$&"), "g")) || []).length;
-check("vẽ đủ ô cho MỌI màu thân", soO("data-pet-palette=") === Object.keys(P.palettes()).length,
-  `${soO("data-pet-palette=")} ô / ${Object.keys(P.palettes()).length} màu`);
-check("vẽ đủ ô cho MỌI màu mắt", soO("data-pet-eye=") === Object.keys(P.eyeColors()).length,
-  `${soO("data-pet-eye=")} ô / ${Object.keys(P.eyeColors()).length} màu`);
+for (const [ten, dau] of [
+  ["yıldız şekli", "data-pet-shape="],
+  ["renk paleti", "data-pet-palette="],
+  ["göz rengi", "data-pet-eye="],
+  ["göz boyutu", "data-pet-eye-size"],
+]) check("Kazuha modunda eski " + ten + " gizli", !html.includes(dau));
+
 check("không nhãn nào thiếu bản dịch", !html.includes("!!THIEU:"),
   (html.match(/!!THIEU:[^!]+!!/g) || []).slice(0, 4).join(", "));
 
-// ---- Mỗi màu mắt mang ĐÚNG tên của nó, không phải cùng một tên ----
-// Đây là lỗi 0.59.36 đã sửa: bản cũ viết cứng "trắng thì Trắng, còn lại Đen".
+// ---- Partner avatarları (agent-avatar.js) halen şekil/palet/göz düzenleyicisini kullanabilir ----
+const avatarHtml = P.editorHtml({}, {});
+check("asistan avatar düzenleyicisi tüm renkleri çizer", (avatarHtml.match(/data-pet-palette=/g) || []).length === Object.keys(P.palettes()).length);
+check("asistan avatar düzenleyicisi tüm göz renklerini çizer", (avatarHtml.match(/data-pet-eye=/g) || []).length === Object.keys(P.eyeColors()).length);
 const tenMat = Object.keys(P.eyeColors()).map(k => vi["pet.eye." + k]);
-const thieuTen = tenMat.filter(n => !html.includes(`title="${n}"`));
-check("mỗi màu mắt hiện ĐÚNG tên riêng của nó", thieuTen.length === 0, thieuTen.join(", "));
-check("và các tên đó khác nhau thật", new Set(tenMat).size === tenMat.length);
+const thieuTen = tenMat.filter(n => !avatarHtml.includes(`title="${n}"`));
+check("asistan avatar göz adları doğru", thieuTen.length === 0 && new Set(tenMat).size === tenMat.length);
 
 console.log(fails.length ? "\nFAIL: " + fails.join(", ") : "\nTat ca OK");
 process.exit(fails.length ? 1 : 0);

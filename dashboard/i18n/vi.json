@@ -94,9 +94,11 @@
   "page.settings.sub": "",
   "settings.tab.general": "Chung",
   "settings.tab.voice": "Giọng nói",
+  "settings.tab.camera": "Camera",
   "settings.tab.pet": "Linh vật",
   "settings.tab.usage": "Mức dùng",
   "settings.tab.updates": "Cập nhật",
+  "settings.link_camera_sub": "Nhận diện tay & mặt, chế độ camera lớn, điều khiển hai tay",
   "page.workspace.label": "Cộng sự",
   "page.workspace.title": "Cộng sự (Agents & Workflows)",
   "page.workspace.sub": "Trò chuyện với từng trợ lý, chạy quy trình, xem lại lịch sử",
@@ -7436,5 +7438,9 @@
   "sec.d_wrong_pw": "sai mật khẩu",
   "sec.d_pw": "bằng mật khẩu",
   "sec.d_pw_2fa": "mật khẩu + 2FA",
-  "sec.d_setup": "lần đầu tạo"
+  "sec.d_setup": "lần đầu tạo",
+  "wz.s5": "5. Khóa khuôn mặt (tùy chọn)",
+  "wz.face_note": "Quét khuôn mặt khi đăng ký để Rei chỉ nhận lệnh khi nhìn thấy bạn.",
+  "wz.face_scan": "Quét khuôn mặt (20 khung)",
+  "wz.face_missing": "Mô-đun khuôn mặt chưa sẵn sàng."
 }

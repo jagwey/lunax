@@ -693,6 +693,7 @@
     el.style.setProperty("--pet-ring", tone[1]);
     el.style.setProperty("--pet-eye", mauMatCfg());
     el.dataset.side = cfg.side;
+    if (cfg.side === "left") cfg.pos = Math.min(0.66, cfg.pos);
     // Cỡ đi bằng BIẾN CSS chứ không phải style.width trực tiếp: menu, viền focus và luật màn
     // hẹp đều ăn theo cùng một con số, khai một chỗ thì không có chỗ nào lệch.
     el.style.setProperty("--pet-size", cfg.size + "px");
@@ -1093,9 +1094,10 @@
       if (e.buttons === 0) { keo = null; delete el.dataset.dragging; return; }
       if (!keo.di && Math.abs(e.clientX - keo.x0) + Math.abs(e.clientY - keo.y0) < NGUONG_KEO) return;
       if (!keo.di) { keo.di = true; el.dataset.dragging = "1"; moMenu(false); raNgoai(true); }
-      var y = kep((e.clientY - keo.dy) / Math.max(window.innerHeight, 1), 0.06, 0.94);
+      var nextSide = e.clientX < window.innerWidth / 2 ? "left" : "right";
+      var y = kep((e.clientY - keo.dy) / Math.max(window.innerHeight, 1), 0.06, nextSide === "left" ? 0.66 : 0.94);
       cfg.pos = y;
-      cfg.side = e.clientX < window.innerWidth / 2 ? "left" : "right";
+      cfg.side = nextSide;
       el.style.top = (y * 100).toFixed(2) + "%";
       // Sang mép khác là đổi luôn hướng liếc; chờ hết nhịp đảo mắt (3,6 đến 6,8 giây) thì
       // vừa thả tay ra con pet còn nhìn trổ ra ngoài màn hình một lúc lâu.
@@ -1436,12 +1438,42 @@
         '<span>' + esc(nhanCuoi) + '</span></div>';
     };
     var h = "";
+    if (o.mascot && !v.image) {
+      h += '<div class="pet-kazuha-hero">' +
+        '<img class="pet-kazuha-portrait" src="/static/mascot/portrait.png" alt="Kaedehara Kazuha">' +
+        '<div class="pet-kazuha-meta">' +
+          '<b>Kaedehara Kazuha</b>' +
+          '<span>56 karelik animasyon · ekran kenarında canlı tepki</span>' +
+        '</div>' +
+      '</div>';
+      h += anhHtml(v);
+      h += dau(t("settings.pet_size", "Size"), "size", nhanCo(v.size)) +
+        truot("data-pet-size", CO_MIN, CO_MAX, 2, v.size, t("pet.size.nho", "Small"), t("pet.size.rat_lon", "Extra large"), t("settings.pet_size", "Size"));
+      h += '<div class="settings-card-head pet-ed-head"><b>Ekran Konumu</b>' +
+        '<span class="gcard-tag" data-pet-tag="side">' + (v.side === "left" ? "Sol Kenar" : "Sağ Kenar") + '</span></div>' +
+        '<div class="pet-side-row" role="group">' +
+          '<button type="button" class="gcard-btn ' + (v.side === "left" ? "" : "ghost") + '" data-pet-side="left" aria-pressed="' + (v.side === "left") + '">Sol Kenar</button>' +
+          '<button type="button" class="gcard-btn ' + (v.side !== "left" ? "" : "ghost") + '" data-pet-side="right" aria-pressed="' + (v.side !== "left") + '">Sağ Kenar</button>' +
+        '</div>';
+      return h;
+    }
     if (o.image) h += anhHtml(v);
-    h += dau(t("settings.pet_shape", "Shape")) +
-      '<div class="pet-picker" role="group" data-pet-part="shapes">' + hinhHtml(v, o) + '</div>';
+    if (!o.mascot) {
+      h += dau(t("settings.pet_shape", "Shape")) +
+        '<div class="pet-picker" role="group" data-pet-part="shapes">' + hinhHtml(v, o) + '</div>';
+    }
     if (o.size) {
       h += dau(t("settings.pet_size", "Size"), "size", nhanCo(v.size)) +
         truot("data-pet-size", CO_MIN, CO_MAX, 2, v.size, t("pet.size.nho", "Small"), t("pet.size.rat_lon", "Extra large"), t("settings.pet_size", "Size"));
+    }
+    if (o.mascot) {
+      h += '<div class="settings-card-head pet-ed-head"><b>Ekran Konumu</b>' +
+        '<span class="gcard-tag" data-pet-tag="side">' + (v.side === "left" ? "Sol Kenar" : "Sağ Kenar") + '</span></div>' +
+        '<div class="pet-side-row" role="group">' +
+          '<button type="button" class="gcard-btn ' + (v.side === "left" ? "" : "ghost") + '" data-pet-side="left" aria-pressed="' + (v.side === "left") + '">Sol Kenar</button>' +
+          '<button type="button" class="gcard-btn ' + (v.side !== "left" ? "" : "ghost") + '" data-pet-side="right" aria-pressed="' + (v.side !== "left") + '">Sağ Kenar</button>' +
+        '</div>';
+      return h;
     }
     var nhanTuChon = t("pet.color.custom", "Custom");
     h += dau(t("settings.pet_color", "Palette"), "palette", nhanMau(v)) +
@@ -1505,7 +1537,7 @@
     if (o4 && o4 !== dangGo) o4.value = (mauMatCua(v.eye, v.eyeColor) || MAU_MAT.den.mau).toUpperCase();
   }
   var THUOC_TINH_ED = ["data-pet-shape", "data-pet-palette", "data-pet-eye", "data-pet-size", "data-pet-eye-size",
-    "data-pet-color", "data-pet-eye-color", "data-pet-color-hex", "data-pet-eye-color-hex"];
+    "data-pet-color", "data-pet-eye-color", "data-pet-color-hex", "data-pet-eye-color-hex", "data-pet-side"];
   // Gắn bộ chỉnh vào `host` (chỗ đã đổ editorHtml vào). `onChange(patch, tam)`: `tam` = đang
   // kéo / đang rê trong bảng chọn màu, chưa phải lựa chọn cuối (xem setCfg).
   // Nghe bằng ỦY QUYỀN trên host chứ không gắn từng nút: phần hình dáng được vẽ lại liên tục
@@ -1544,11 +1576,12 @@
     host.addEventListener("click", function (e) {
       if (e.target.closest("[data-pet-upload]")) { var f = host.querySelector("[data-pet-file]"); if (f) f.click(); return; }
       if (e.target.closest("[data-pet-unimg]")) { doi({ image: "" }); return; }
-      var b = e.target.closest("[data-pet-shape], [data-pet-palette], [data-pet-eye]");
+      var b = e.target.closest("[data-pet-shape], [data-pet-palette], [data-pet-eye], [data-pet-side]");
       if (!b || !host.contains(b)) return;
       if (b.dataset.petShape) doi({ shape: b.dataset.petShape });
       else if (b.dataset.petPalette) doi({ palette: b.dataset.petPalette });
       else if (b.dataset.petEye) doi({ eye: b.dataset.petEye });
+      else if (b.dataset.petSide) doi({ side: b.dataset.petSide });
     });
     function nghe(e, tam) {
       var x = e.target;

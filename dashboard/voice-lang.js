@@ -16,6 +16,7 @@
   var VOICES = {
     vi: "vi-VN-HoaiMyNeural",
     en: "en-US-EmmaMultilingualNeural",
+    tr: "tr-TR-EmelNeural",
     ja: "ja-JP-NanamiNeural",
     zh: "zh-CN-XiaoxiaoNeural",
     ko: "ko-KR-SunHiNeural",
@@ -41,6 +42,14 @@
     return latin + Math.ceil(dense / 2);
   }
 
+  var TR_ONLY = /[ğĞşŞıİ]/;
+  var TR_WORDS = {};
+  ("merhaba selam nasılsın nasilsin günaydın gunaydin teşekkürler tesekkurler " +
+   "lütfen lutfen evet hayır hayir tamam bugün bugun yarın yarin dün şimdi simdi " +
+   "neden niçin nerede nasıl nasil benim senin bizim sizin için icin ama fakat " +
+   "değil degil çok cok daha güzel guzel nedir kimdir")
+    .split(" ").forEach(function (w) { TR_WORDS[w] = 1; });
+
   function detect(text) {
     text = String(text || "");
     if (count(/[぀-ヿ]/g, text)) return "ja";            // kana only exists in Japanese
@@ -49,6 +58,9 @@
     if (count(/[㐀-鿿]/g, text)) return "zh";
     if (count(/[Ѐ-ӿ]/g, text) > count(/[A-Za-z]/g, text)) return "ru";
     if (VI_ONLY.test(text)) return "vi";
+    if (TR_ONLY.test(text)) return "tr";
+    var toks = text.toLowerCase().match(/[a-z\u00c0-\u024f]+/g) || [];
+    for (var i = 0; i < toks.length; i++) if (TR_WORDS[toks[i]]) return "tr";
     var letters = count(/[A-Za-z\u00c0-\u024f\u1e00-\u1eff]/g, text);
     if (letters && !NOT_VI.test(text) && count(VI_SHARED, text) / letters >= 0.06) return "vi";
     if (letters) return "en";

@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "fps": 20,
+  "fps": 60,
   "model": "lite",
   "holdMs": 220,
   "confidence": 0.72,
@@ -11,6 +11,7 @@
     "fist": "cancel",
     "pinch": "click",
     "point": "pointer",
+    "two": "pointer",
     "swipe_left": "panel_prev",
     "swipe_right": "panel_next",
     "thumbs_up": "confirm",

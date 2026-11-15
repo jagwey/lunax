@@ -138,13 +138,33 @@
     var host = document.createElement("input");
     host.placeholder = label("rei.phone_ip", "Phone 192.168.1.20", "Telefon IP (örn. 192.168.1.20)");
     host.className = "rei-input";
+    try { host.value = localStorage.getItem("rei.phone_ip") || "192.168.0.20"; } catch (e) { host.value = "192.168.0.20"; }
     body.appendChild(host);
-    row(body, label("rei.adb_connect", "adb connect", "Kablosuz bağlan (ADB)"), function () { run("connect", { host: host.value }); });
+    row(body, label("rei.adb_connect", "adb connect", "Kablosuz bağlan (ADB)"), function () {
+      try { if (host.value.trim()) localStorage.setItem("rei.phone_ip", host.value.trim()); } catch (e) {}
+      run("connect", { host: host.value });
+    });
+    var pairInfo = document.createElement("div");
+    pairInfo.className = "rei-note";
+    body.appendChild(pairInfo);
     var qr = document.createElement("div");
     qr.className = "rei-qr";
     body.appendChild(qr);
     get("/rei/pair").then(function (res) {
       if (!res || !res.payload) return;
+      pairInfo.textContent = "Bilgisayar LAN Adresi: http://" + res.host + ":" + res.port
+        + "\n6 Haneli Eşleştirme Kodu: " + (res.code || "------");
+      var copyBtn = row(body, "Eşleştirme Bağlantısını Kopyala (rei://pair)", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(res.payload).then(function () {
+            copyBtn.textContent = "Kopyalandı!";
+            setTimeout(function () { copyBtn.textContent = "Eşleştirme Bağlantısını Kopyala (rei://pair)"; }, 1800);
+          }).catch(function () { out.textContent = res.payload; });
+        } else {
+          out.textContent = res.payload;
+        }
+      });
+      body.insertBefore(copyBtn, qr);
       qr.textContent = "";
       var title = document.createElement("p");
       title.textContent = label("rei.pair", "Scan this QR in the Rei phone app", "Rei telefon uygulamasinda bu QR kodu okut");
@@ -172,16 +192,69 @@
     var stats = document.createElement("div");
     stats.className = "rei-cam-stats";
     body.appendChild(stats);
+    var liveBox = document.createElement("div");
+    liveBox.className = "rei-hand-live idle";
+    body.appendChild(liveBox);
+    var guide = document.createElement("div");
+    guide.className = "rei-gesture-guide";
+    var COMMANDS = [
+      ["point", "Sağ İşaret Parmağı", "İmleci masaüstünde akıcı yönet"],
+      ["clutch", "Sağ Yumruk · Debriyaj", "İmleci olduğu yerde dondur (elini yeniden konumla)"],
+      ["pinch", "Sol Başparmak + İşaret", "Sol tık (basılı tut = sol sürükle)"],
+      ["middle_pinch", "Sol Başparmak + Orta", "Sağ tık"],
+      ["left_fist", "Sol Yumruk", "Çift sol tık"],
+      ["two", "Sağ İki Parmak (V)", "Kaydır + hızlı savurarak sekme değiştir"],
+      ["open_palm", "Açık Avuç", "Rei sesli dinlemeyi uyandır"],
+      ["thumb_down", "Başparmak Aşağı", "Acil gizlilik (kamera + mikrofonu sustur)"]
+    ];
+    guide.innerHTML = "<div class='rei-gesture-guide-title'>İki Elli Komutlar Rehberi</div><div class='rei-cmd-grid'></div>";
+    var cmdGrid = guide.querySelector(".rei-cmd-grid");
+    var cmdRows = {};
+    COMMANDS.forEach(function (item) {
+      var r = document.createElement("div");
+      r.className = "rei-cmd-item" + (item[0] === "clutch" ? " clutch" : "");
+      r.dataset.pose = item[0];
+      r.innerHTML = "<b></b><span></span>";
+      r.querySelector("b").textContent = item[1];
+      r.querySelector("span").textContent = item[2];
+      cmdGrid.appendChild(r);
+      cmdRows[item[0]] = r;
+    });
+    var largeBtn = null;
+    function syncLargeBtn() {
+      if (!largeBtn) return;
+      var on = !!(G && G.isLargeMode && G.isLargeMode());
+      largeBtn.textContent = on ? "Büyük Kamerayı Küçült" : "Büyük Kamera Modu";
+    }
     function paintStats() {
-      var m = (G && G.getMetrics) ? G.getMetrics() : { targetFps: c.fps, actualFps: 0, lastLatencyMs: 0, extrapolated: 0, running: false, muted: false };
-      var st = m.modelError || (m.muted ? "Acil sessiz" : (m.running ? "Aktif" : "Kapalı"));
-      stats.textContent = "Durum: " + st + " | Hedef: " + m.targetFps + " FPS | Gerçek: " + m.actualFps + " FPS | Gecikme: " + m.lastLatencyMs + " ms | Tahmin: " + m.extrapolated;
+      var m = (G && G.getMetrics) ? G.getMetrics() : { targetFps: c.fps, actualFps: 0, lastLatencyMs: 0, extrapolated: 0, running: false, muted: false, handCount: 0, rawPose: "none", rightPose: "none", leftPose: "none", clutchActive: false, leftDragging: false, rawConfidence: 0, lastAction: "", native: false, cameraBackend: "", captureFps: 0, osControl: false, inReiWindow: true, largeMode: false };
+      var st = m.modelError || (m.muted ? "Acil sessiz" : (m.running ? (m.native ? "Aktif (Arka Plan · " + (m.cameraBackend || "Yerel") + ")" : "Aktif (Tarayıcı)") : "Kapalı"));
+      stats.textContent = "Durum: " + st + " | Kamera: " + (m.captureFps || m.actualFps) + " FPS | İşlem: " + m.actualFps + " FPS | Gecikme: " + m.lastLatencyMs + " ms | Mod: " + (m.twoHandMode === false ? "Tek El" : "İki El") + " (" + (m.osControl ? (m.inReiWindow ? "Masaüstü + Rei" : "Dış Uygulama") : "Rei") + ")";
+      var rPose = m.rightPose && m.rightPose !== "none" ? m.rightPose : "";
+      var lPose = m.leftPose && m.leftPose !== "none" && m.leftPose !== "other" ? m.leftPose : "";
+      var activePose = (m.clutchActive ? "clutch" : "") || lPose || rPose || (m.rawPose && m.rawPose !== "none" ? m.rawPose : "");
+      if (m.handCount > 0) {
+        liveBox.classList.remove("idle");
+        var parts = ["Algılanan El: " + m.handCount];
+        if (rPose) parts.push("Sağ: " + ((G && G.poseLabel && G.poseLabel(rPose)) || rPose));
+        if (lPose) parts.push("Sol: " + ((G && G.poseLabel && G.poseLabel(lPose)) || lPose));
+        if (m.lastAction) parts.push("Son: " + ((G && G.poseLabel && G.poseLabel(m.lastAction)) || m.lastAction));
+        liveBox.textContent = parts.join(" | ");
+      } else {
+        liveBox.classList.add("idle");
+        liveBox.textContent = "El bekleniyor — elinizi kamera kadrajına getirin." + (m.lastAction ? " Son: " + ((G && G.poseLabel && G.poseLabel(m.lastAction)) || m.lastAction) : "");
+      }
+      Object.keys(cmdRows).forEach(function (k) {
+        var hit = (k === activePose) || (k === rPose) || (k === lPose) || (k === "pinch" && lPose === "left_drag");
+        cmdRows[k].classList.toggle("active", !!hit);
+      });
+      syncLargeBtn();
     }
     paintStats();
     var statTimer = setInterval(function () {
       if (cameraPanel.hidden) { clearInterval(statTimer); return; }
       paintStats();
-    }, 500);
+    }, 250);
 
     var actRow = document.createElement("div");
     actRow.className = "rei-cam-actions";
@@ -192,9 +265,19 @@
     row(actRow, "Kamerayı Kapat", function () {
       if (G && G.stop) { G.stop(); paintStats(); }
     });
+    row(actRow, "Büyük Kamera Modu", function () {
+      if (G && G.setLargeMode) G.setLargeMode(!G.isLargeMode());
+      paintStats();
+    });
+    largeBtn = actRow.lastElementChild;
+    syncLargeBtn();
     row(actRow, "Acil Sustur", function () {
       if (G && G.mute) { G.mute(); paintStats(); }
     });
+    row(actRow, "El Modelini Yeniden Yükle", function () {
+      if (G && G.reloadModel) G.reloadModel().then(paintStats);
+    });
+    body.appendChild(guide);
 
     function addSelect(lblText, options, currentVal, onChange) {
       var grp = document.createElement("label");
@@ -254,12 +337,34 @@
       if (G && G.setConfig) G.setConfig({ confidence: v });
     });
 
-    addSelect("Baskın El", [
-      ["right", "Sağ El"],
-      ["left", "Sol El"]
+    addSelect("Baskın (İmleç) El", [
+      ["right", "Sağ El (İmleç + Debriyaj) / Sol El (Tık)"],
+      ["left", "Sol El (İmleç + Debriyaj) / Sağ El (Tık)"]
     ], c.dominant || "right", function (val) {
       if (G && G.setConfig) G.setConfig({ dominant: val });
     });
+
+    var twoRow = document.createElement("label");
+    twoRow.className = "rei-cam-check";
+    twoRow.innerHTML = "<input type='checkbox'> <span>İki el modu (Sol el tık/sağ tık/çift tık, Sağ yumruk debriyaj)</span>";
+    var twoCb = twoRow.querySelector("input");
+    twoCb.checked = c.twoHandMode !== false;
+    twoCb.onchange = function () {
+      if (G && G.setConfig) G.setConfig({ twoHandMode: twoCb.checked });
+      paintStats();
+    };
+    body.appendChild(twoRow);
+
+    var osRow = document.createElement("label");
+    osRow.className = "rei-cam-check";
+    osRow.innerHTML = "<input type='checkbox'> <span>Uygulama dışında da sistem faresi ve kısayolları yönet</span>";
+    var osCb = osRow.querySelector("input");
+    osCb.checked = c.osControl !== false;
+    osCb.onchange = function () {
+      if (G && G.setConfig) G.setConfig({ osControl: osCb.checked });
+      paintStats();
+    };
+    body.appendChild(osRow);
 
     var extRow = document.createElement("label");
     extRow.className = "rei-cam-check";
@@ -282,6 +387,12 @@
     body.appendChild(tips);
   }
 
+  function closeOtherPanels(keep) {
+    document.querySelectorAll(".rei-panel").forEach(function (el) {
+      if (el !== keep) el.hidden = true;
+    });
+  }
+
   function boot() {
     devices = panel("reiDevices", label("rei.devices", "Devices", "Cihazlar"));
     phone = panel("reiPhone", label("rei.phone", "Phone", "Telefon"));
@@ -295,22 +406,24 @@
     a.className = "rei-nav-btn";
     a.dataset.reiPanel = "devices";
     a.textContent = label("rei.devices", "Devices", "Cihazlar");
-    a.onclick = function () { phone.hidden = true; cameraPanel.hidden = true; if (devices.hidden) showDevices(); else devices.hidden = true; };
+    a.onclick = function () { closeOtherPanels(devices); if (devices.hidden) showDevices(); else devices.hidden = true; };
     var b = document.createElement("button");
     b.type = "button";
     b.className = "rei-nav-btn";
     b.dataset.reiPanel = "phone";
     b.textContent = label("rei.phone", "Phone", "Telefon");
-    b.onclick = function () { devices.hidden = true; cameraPanel.hidden = true; if (phone.hidden) showPhone(); else phone.hidden = true; };
+    b.onclick = function () { closeOtherPanels(phone); if (phone.hidden) showPhone(); else phone.hidden = true; };
     var cBtn = document.createElement("button");
     cBtn.type = "button";
     cBtn.className = "rei-nav-btn";
     cBtn.dataset.reiPanel = "camera";
     cBtn.textContent = label("rei.camera_panel", "Camera & Hand", "Kamera ve El");
-    cBtn.onclick = function () { devices.hidden = true; phone.hidden = true; if (cameraPanel.hidden) showCameraPanel(); else cameraPanel.hidden = true; };
+    cBtn.onclick = function () { closeOtherPanels(cameraPanel); if (cameraPanel.hidden) showCameraPanel(); else cameraPanel.hidden = true; };
     wrap.appendChild(a);
     wrap.appendChild(b);
     wrap.appendChild(cBtn);
+    var faceBtn = document.getElementById("reiFaceBtn");
+    if (faceBtn) wrap.appendChild(faceBtn);
     bar.insertBefore(wrap, bar.firstChild);
     window.ReiStt = {
       n: 0,
@@ -322,6 +435,7 @@
       }
     };
     function voiceOn() {
+      if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return;
       var btn = document.getElementById("voiceBtn");
       if (btn && !btn.classList.contains("handsfree") && !btn.classList.contains("in-call")) btn.click();
     }

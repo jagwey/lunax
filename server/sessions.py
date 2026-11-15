@@ -1499,7 +1499,7 @@ class SessionStore:
             SELECT s.id, s.title, s.brain, s.engine, s.model, s.channel, s.cli_session_id,
                    s.created_at, s.updated_at, s.msg_count,
                    s.pinned, s.project_id, s.pinned_provider, s.pinned_model, s.archived,
-                   (SELECT substr(content, 1, 80) FROM messages
+                   (SELECT substr(content, 1, 800) FROM messages
                     WHERE session_id = s.id AND role = 'user'
                     ORDER BY ts, id LIMIT 1) AS preview,
                    {UNREAD_SQL} AS unread
@@ -1518,7 +1518,14 @@ class SessionStore:
             """,
             tuple(params),
         )
-        return [{**dict(r), "unread": bool(r["unread"]), "archived": bool(r["archived"])} for r in rows]
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["preview"] = title_from_message(d.get("preview") or "")
+            d["unread"] = bool(r["unread"])
+            d["archived"] = bool(r["archived"])
+            out.append(d)
+        return out
 
     def count_archived(self, brain: Any = None, project: Optional[str] = None, channel: Optional[str] = None,
                        also_channels: Optional[List[str]] = None) -> int:

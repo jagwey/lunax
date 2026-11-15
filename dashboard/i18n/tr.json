@@ -94,9 +94,11 @@
   "page.settings.sub": "",
   "settings.tab.general": "Genel",
   "settings.tab.voice": "Ses",
+  "settings.tab.camera": "Kamera",
   "settings.tab.pet": "Maskot",
   "settings.tab.usage": "Kullanım",
   "settings.tab.updates": "Güncellemeler",
+  "settings.link_camera_sub": "Canlı el & yüz algılama, Büyük Kamera Modu, iki elli komutlar",
   "page.workspace.label": "Ortaklar",
   "page.workspace.title": "Ortaklar (Ajanlar ve İş Akışları)",
   "page.workspace.sub": "Her ajanla sohbet edin, iş akışlarını çalıştırın, çalıştırma geçmişini inceleyin",
@@ -7453,5 +7455,9 @@
   "rei.phone_shot": "Ekran görüntüsü",
   "rei.phone_mirror": "Ekranı yansıt",
   "rei.phone_ip": "Wi-Fi IP",
-  "rei.adb_connect": "Kablosuz ADB bağlan"
+  "rei.adb_connect": "Kablosuz ADB bağlan",
+  "wz.s5": "5. Yüz Kilidi (İsteğe Bağlı)",
+  "wz.face_note": "Kayıt olurken yüzünüzü okutarak yalnızca size yanıt veren Yüz Kilidi özelliğini hemen etkinleştirebilirsiniz.",
+  "wz.face_scan": "Yüzümü Okut (20 kare)",
+  "wz.face_missing": "Yüz modülü henüz hazır değil."
 }

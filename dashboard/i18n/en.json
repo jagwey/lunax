@@ -94,9 +94,11 @@
   "page.settings.sub": "",
   "settings.tab.general": "General",
   "settings.tab.voice": "Voice",
+  "settings.tab.camera": "Camera",
   "settings.tab.pet": "Mascot",
   "settings.tab.usage": "Usage",
   "settings.tab.updates": "Updates",
+  "settings.link_camera_sub": "Live hand & face detection, Large Camera Mode, two-hand controls",
   "page.workspace.label": "Partners",
   "page.workspace.title": "Partners (Agents & Workflows)",
   "page.workspace.sub": "Chat with each agent, run workflows, review run history",
@@ -7436,5 +7438,9 @@
   "sec.d_wrong_pw": "wrong password",
   "sec.d_pw": "with password",
   "sec.d_pw_2fa": "password + 2FA",
-  "sec.d_setup": "first setup"
+  "sec.d_setup": "first setup",
+  "wz.s5": "5. Face Lock (Optional)",
+  "wz.face_note": "Scan your face during setup so Rei responds only when you are in front of the camera.",
+  "wz.face_scan": "Scan My Face (20 frames)",
+  "wz.face_missing": "Face module is not ready yet."
 }

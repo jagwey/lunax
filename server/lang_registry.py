@@ -178,6 +178,43 @@ LANGS: Dict[str, Lang] = {
         ),
         lang_directive="English",
     ),
+    "tr": Lang(
+        code="tr",
+        native="Türkçe",
+        english="Turkish",
+        script="latin",
+        stopwords=(
+            "ve", "ile", "bir", "bu", "şu", "için", "de", "da", "mi", "mı", "mu", "mü",
+            "ben", "sen", "biz", "siz", "benim", "senin", "bizim", "ne", "nasıl", "nasil",
+            "neden", "niçin", "nicin", "nerede", "kim", "hangi", "kaç", "var", "yok",
+            "değil", "degil", "evet", "hayır", "hayir", "tamam", "lütfen", "lutfen",
+            "merhaba", "selam", "nasılsın", "nasilsin", "bugün", "bugun", "yarın", "yarin",
+            "dün", "şimdi", "simdi", "çok", "cok", "daha", "gibi", "kadar", "olan",
+            "olarak", "ama", "fakat", "günaydın", "gunaydin", "teşekkürler", "tesekkurler",
+        ),
+        request_words=(
+            "turkce", "türkçe", "turkish", "tieng tho nhi ky", "tiếng thổ nhĩ kỳ",
+        ),
+        stt="tr",
+        tts={
+            "edge": "tr-TR-EmelNeural",
+            "openai": "alloy",
+            "elevenlabs": "",
+        },
+        tz_default="Europe/Istanbul",
+        currency="TRY",
+        first_day=1,
+        number_locale="tr-TR",
+        plural=False,
+        nudge="Türkçe cevap ver.",
+        weekdays=("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"),
+        clock_template=(
+            "Şu an saat {hm}, {weekday}, {date}, saat dilimi {tz}. Bu soru gönderildiği "
+            "andaki GERÇEK zamandır: bugün/şimdi için doğrudan kullan, tahmin etme, araç "
+            "çağırmana gerek yok. Dün, yarın ve MCP rapor tarihleri bu tarihten hesaplanır."
+        ),
+        lang_directive="Türkçe",
+    ),
 }
 
 

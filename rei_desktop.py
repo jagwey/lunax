@@ -926,6 +926,8 @@ class ReiDesktopApp:
         self.headless_smoke = headless_smoke
         self._quitting = False
         self._loaded_url = False
+        self._load_retries = 0
+        self._reverse_attempted = False
 
         self.icon = self._load_app_icon()
         self.app.setWindowIcon(self.icon)
@@ -937,18 +939,27 @@ class ReiDesktopApp:
         self.window.setMinimumSize(820, 560)
         self.window.setStyleSheet("background-color: #111318;")
 
+        # Keep HTTP cache separate from persistent cookies/IndexedDB and never call
+        # clearHttpCache() synchronously before load(), which stalls Qt6WebEngine at 0%.
         profile_path = str(self.data_dir / "webprofile")
+        cache_path = str(self.data_dir / "webcache")
         self.profile = QWebEngineProfile("REI", self.window)
         self.profile.setPersistentStoragePath(profile_path)
-        self.profile.setCachePath(profile_path)
+        self.profile.setCachePath(cache_path)
         self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
 
+        from PySide6.QtGui import QColor
+
         self.view = QWebEngineView(self.window)
+        self.view.setStyleSheet("background-color: #111318;")
         self.page = ReiWebPage(self.profile, self.base_url, self.view)
+        self.page.setBackgroundColor(QColor("#111318"))
         settings = self.page.settings()
         settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
         settings.setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
+        self.page.loadFinished.connect(self._on_load_finished)
+        self.page.renderProcessTerminated.connect(self._on_render_terminated)
         self.view.setPage(self.page)
         self.window.setCentralWidget(self.view)
         self.window.closeEvent = self._on_window_close  # type: ignore[method-assign]
@@ -1128,10 +1139,59 @@ class ReiDesktopApp:
                 "</div></body></html>"
             )
 
+    def _ensure_usb_reverse(self) -> None:
+        """Expose local server port over ADB USB reverse if a phone is connected."""
+        if self._reverse_attempted or self.headless_smoke:
+            return
+        self._reverse_attempted = True
+        import threading
+
+        def _worker() -> None:
+            try:
+                app_root_str = str(self.app_root)
+                if app_root_str not in sys.path:
+                    sys.path.insert(0, app_root_str)
+                from rei import android
+
+                android.dispatch({"op": "reverse", "port": int(self.port)})
+            except Exception:
+                pass
+
+        threading.Thread(target=_worker, daemon=True, name="rei-adb-reverse").start()
+
+    def _on_load_finished(self, ok: bool) -> None:
+        if self._quitting:
+            return
+        if ok:
+            self._load_retries = 0
+            self._ensure_usb_reverse()
+            return
+        if self._load_retries < 2:
+            self._load_retries += 1
+            QTimer.singleShot(1200, lambda: (not self._quitting) and self.view.load(QUrl(self.base_url)))
+            return
+        self.view.setHtml(
+            f"<html><body style='background:#111318;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
+            "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
+            "<div style='text-align:center;max-width:480px;padding:24px;'>"
+            "<h2 style='margin:0 0 8px 0;'>REI Arayüzü Yüklenemedi</h2>"
+            f"<p style='color:#9ca3af;margin:0 0 14px 0;'>{self.base_url} yanıt vermedi veya yükleme kesildi.</p>"
+            f"<a href='{self.base_url}' style='color:#f3f4f6;'>Yeniden Dene</a>"
+            "</div></body></html>"
+        )
+
+    def _on_render_terminated(self, status: QWebEnginePage.RenderProcessTerminationStatus, _code: int) -> None:
+        if self._quitting or status == QWebEnginePage.RenderProcessTerminationStatus.NormalTerminationStatus:
+            return
+        if self._load_retries < 2:
+            self._load_retries += 1
+            QTimer.singleShot(500, lambda: (not self._quitting) and self.view.load(QUrl(self.base_url)))
+
     def _load_dashboard(self) -> None:
         if self._loaded_url:
             return
         self._loaded_url = True
+        self._ensure_usb_reverse()
         self.view.load(QUrl(self.base_url))
         self._state_timer.start(350)
 

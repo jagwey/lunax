@@ -187,7 +187,7 @@ const petSrc = pet.slice(pet.indexOf("var SHAPES = {"), pet.indexOf("var MAC_DIN
 const sizes = [...pet.matchAll(/^\s+(\w+):\s*\{ key: "pet\.size\.\w+",\s*px: (\d+) \}/gm)];
 check("có bảng cỡ pet (" + sizes.length + " cỡ)", sizes.length >= 3);
 // Từ 0.64.39 cỡ là số px của thanh trượt; mặc định 72 (nấc "vua"), không phải nấc nhỏ nhất.
-check("cỡ mặc định không phải cỡ nhỏ nhất", /size: 200, /.test(pet) && /vua:\s*\{ key: "pet\.size\.vua",\s*px: 180 \}/.test(pet));
+check("cỡ mặc định không phải cỡ nhỏ nhất", /size: 128, /.test(pet) && /vua:\s*\{ key: "pet\.size\.vua",\s*px: 180 \}/.test(pet));
 // Bản đầu để 56px rồi CO XUỐNG 46px trên màn hẹp, chủ dự án báo nhìn bé quá trên iPhone.
 // Ngón tay to hơn con trỏ chuột, nên màn hẹp không được thu nhỏ pet.
 check("màn hẹp KHÔNG co pet nhỏ lại nữa", !/\.pet, \.pet-body \{ width: 46px/.test(css));
@@ -241,7 +241,7 @@ check("ws.onclose gọi baoDutMang", /ws\.onclose = \(e?\) => \{[\s\S]{0,320}bao
     /var MAU_MAT = \{\s*\n\s*den:\s*\{ key: "pet\.eye\.den",\s*mau: "#201e1e" \},/.test(pet));
   check("đen và trắng vẫn còn nguyên",
     /trang:\s*\{ key: "pet\.eye\.trang",\s*mau: "#ffffff" \}/.test(pet));
-  check("mặc định là ĐEN", /size: 200, eye: "den", eyeSize: 1,/.test(pet));
+  check("mặc định là ĐEN", /size: 128, eye: "den", eyeSize: 1,/.test(pet));
   check("khoá lạ rơi về mặc định", /if \(!MAU_MAT\[c\.eye\] && c\.eye !== "custom"\) c\.eye = MAC_DINH\.eye;/.test(pet));
   check("con pet đeo màu mắt ĐÃ CHỌN, không suy từ thân nữa",
     /setProperty\("--pet-eye", mauMatCfg\(\)\)/.test(pet));
@@ -393,8 +393,8 @@ check("ws.onclose gọi baoDutMang", /ws\.onclose = \(e?\) => \{[\s\S]{0,320}bao
 {
   const icons = read("dashboard/icons.js");
   check("icons.js có icon riêng rei-pet", /"rei-pet":/.test(icons));
-  check("rei-pet có vành cam + mắt liếc lên phải",
-    /stroke="#F28C28"/.test(icons) && /cy="10\.74"/.test(icons));
+  check("rei-pet dùng biểu tượng Kazuha mới, không còn hình tròn cam cũ",
+    /<path d="M12 2\.5/.test(icons) && !/fill="#F28C28"/.test(icons));
   check("bodyOf tra bảng icon riêng trước Lucide", /if \(RIENG\[name\]\) return RIENG\[name\];/.test(icons));
   check("console.js: trang pet dùng icon đó chứ không phải mặt cười chung",
     /pet: "rei-pet",/.test(console_js));

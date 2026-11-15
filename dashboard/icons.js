@@ -36,16 +36,19 @@
   // 24x24, nên đổi dáng liếc bên đó thì đổi cả ở đây.
   var RIENG = {
     "rei-pet":
-      '<circle cx="12" cy="12" r="11" fill="none" stroke="#F28C28" stroke-width="1.3" opacity=".55"/>' +
-      '<circle cx="12" cy="12" r="8.2" fill="#F28C28" stroke="none"/>' +
-      '<ellipse cx="12.1" cy="10.74" rx=".76" ry="1.84" fill="#201E1E" stroke="none"/>' +
-      '<ellipse cx="15.26" cy="10.74" rx=".76" ry="1.84" fill="#201E1E" stroke="none"/>',
+      '<path d="M12 2.5L13.7 6.8L17.4 5.2L15.8 9.2L20.5 9.8L17.2 12.6L19.4 15.8L14.8 15.3L12.7 18.6V21.5H11.3V18.6L9.2 15.3L4.6 15.8L6.8 12.6L3.5 9.8L8.2 9.2L6.6 5.2L10.3 6.8L12 2.5Z" stroke-width="1.65" stroke-linejoin="round"/>' +
+      '<path d="M12 8.2V16.8M12 12.2L9.2 9.8M12 12.2L14.8 9.8" stroke-width="1.25" stroke-linecap="round"/>',
     // "neural-net" (2026-11-05, owner picked it from a side-by-side sheet): a 2-3-2 neural network for the home page
     // ("Mạng nơ-ron"). Lucide has no such icon. Lines stop at each node's edge, so the nodes stay hollow and crisp
     // at 19px on any background; thinner lines than the nodes keep the eye on the nodes.
     "neural-net":
       '<path d="M6.1 6.34L9.9 5.16M5.87 8.17L10.13 10.83M5.19 8.85L10.81 17.65M5.19 15.15L10.81 6.35M5.87 15.83L10.13 13.17M6.1 17.66L9.9 18.84M14.1 5.16L17.9 6.34M13.19 6.35L18.81 15.15M13.87 10.83L18.13 8.17M13.87 13.17L18.13 15.83M13.19 17.65L18.81 8.85M14.1 18.84L17.9 17.66" stroke-width="1.3"/>' +
       '<circle cx="4" cy="7" r="2.2" stroke-width="1.9"/><circle cx="4" cy="17" r="2.2" stroke-width="1.9"/><circle cx="12" cy="4.5" r="2.2" stroke-width="1.9"/><circle cx="12" cy="12" r="2.2" stroke-width="1.9"/><circle cx="12" cy="19.5" r="2.2" stroke-width="1.9"/><circle cx="20" cy="7" r="2.2" stroke-width="1.9"/><circle cx="20" cy="17" r="2.2" stroke-width="1.9"/>',
+    "camera":
+      '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>' +
+      '<circle cx="12" cy="13" r="3"/>',
+    "minimize-2":
+      '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
   };
   var missing = Object.create(null);
   var cache = Object.create(null);

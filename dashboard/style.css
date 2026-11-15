@@ -4568,6 +4568,13 @@ div.cb-quyen > svg { flex: none; margin-top: 2px; }
 .pet-menu-anims button:hover { background: var(--accent-wash-2); color: var(--accent); }
 .pet-kazuha-anims { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .pet-anim-chip { padding: 6px 11px; font-size: 13px; width: auto !important; margin: 0 !important; }
+.pet-kazuha-hero { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--hairline); }
+.pet-kazuha-portrait { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; image-rendering: pixelated; flex: none; background: #0c262b; }
+.pet-kazuha-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pet-kazuha-meta b { font-size: 14px; }
+.pet-kazuha-meta span { font-size: 12px; color: var(--text2); }
+.pet-side-row { display: flex; gap: 8px; margin: 4px 0 6px; }
+.pet-side-row .gcard-btn { width: auto; flex: 1 1 0; margin: 0; }
 
 /* Ô dấu ấn khi nó đang mang khuôn mặt linh vật (pet.js -> veDauAn). Ảnh logo cũ là
    <img> vuông bo góc; dấu ấn là SVG khuôn mặt nên bỏ quầng sáng cam của .brand-mark đi,

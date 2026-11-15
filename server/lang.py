@@ -184,6 +184,9 @@ _DAU_VIET = re.compile(
     r"ủũụừứửữự"
     r"ỳỷỹỵ]", re.I)
 
+# Turkish-specific letters (ğ, ş, dotless ı, dotted İ) that never occur in French/German/Vietnamese.
+_DAU_THO = re.compile(r"[ğĞşŞıİ]")
+
 
 def _he_chu(text: str) -> str:
     """Hệ chữ ngoài Latin -> mã ngôn ngữ. "" nếu là chữ Latin hoặc không nhận ra.
@@ -206,7 +209,7 @@ def _he_chu(text: str) -> str:
 def _bo_dau(text: str) -> str:
     """Bỏ dấu + hạ chữ thường. `đ` KHÔNG phân rã qua NFKD nên phải map tay - cùng cái bẫy đã
     ăn một lần ở `fast_path_runtime._norm`."""
-    raw = str(text or "").replace("đ", "d").replace("Đ", "D")
+    raw = str(text or "").replace("đ", "d").replace("Đ", "D").replace("ı", "i").replace("İ", "i")
     raw = unicodedata.normalize("NFKD", raw.casefold())
     return "".join(c for c in raw if not unicodedata.combining(c))
 
@@ -231,6 +234,9 @@ def detect(text: str) -> tuple[str, float]:
 
     if _DAU_VIET.search(s):
         return "vi", 0.97
+
+    if _DAU_THO.search(s):
+        return "tr", 0.97
 
     tu = set(_TU.findall(_bo_dau(s)))
     if not tu:

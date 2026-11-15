@@ -1,21 +1,26 @@
 """HTTP and WebSocket surface for Rei devices, the phone, and the PC."""
 from __future__ import annotations
 
+import asyncio
 import base64
+import hashlib
 import io
 import json
+import os
+import secrets
 import socket
 from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from devices import registry
 from devices.reactor_policy import frame
 from devices.state_bus import BUS
 from devices.transports import decode, encode
 from rei import android, assistant, face_embed, face_store, guard, metrics, pc, updater, wakeword
+from rei.vision_service import VISION
 
 router = APIRouter()
 
@@ -46,6 +51,14 @@ def _lan_host() -> str:
         sock.close()
 
 
+_COMPANION_JOBS: list[dict] = []
+
+
+def _pair_pin() -> str:
+    digest = hashlib.sha256(("rei-pin:" + guard.token()).encode("utf-8")).digest()
+    return "%06d" % (int.from_bytes(digest[:4], "big") % 1000000)
+
+
 @router.get("/rei/pair")
 def rei_pair(request: Request):
     """QR payload for the phone. The dashboard on this PC asks for it."""
@@ -62,7 +75,27 @@ def rei_pair(request: Request):
         svg = buf.getvalue().decode("utf-8")
     except Exception:
         svg = ""
-    return {"ok": True, "payload": payload, "host": host, "port": port, "svg": svg}
+    return {"ok": True, "payload": payload, "host": host, "port": port, "code": _pair_pin(), "svg": svg}
+
+
+@router.post("/pair")
+async def rei_pair_code(request: Request):
+    """Exchange the 6-digit pairing PIN shown on the PC dashboard for the companion token."""
+    if not guard.client_allowed(_ip(request)):
+        return JSONResponse({"ok": False, "error": "localhost and LAN only"}, status_code=403)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    code = str((body or {}).get("code") or "").strip()
+    if not code or not secrets.compare_digest(code, _pair_pin()):
+        return JSONResponse({"ok": False, "error": "invalid pairing code"}, status_code=401)
+    return {
+        "ok": True,
+        "token": guard.token(),
+        "host": _lan_host(),
+        "port": request.url.port or 7777,
+    }
 
 
 @router.get("/rei/health")
@@ -168,6 +201,7 @@ def rei_mute(request: Request):
     denied = _deny(request)
     if denied:
         return denied
+    VISION.mute()
     return BUS.hard_mute()
 
 
@@ -283,13 +317,73 @@ async def rei_hear(request: Request):
     part = "morning" if "günaydın" in text.lower() or "gunaydin" in text.lower() else ""
     if "iyi akşam" in text.lower() or "iyi aksam" in text.lower():
         part = "evening"
+    briefing = assistant.briefing(part) if part else ""
+    reply_text = briefing or (dev.get("text") if isinstance(dev, dict) and dev.get("text") else "")
+    if not reply_text:
+        reply_text = "Dinliyorum." if flags["wake"] else ("Durdu." if flags["estop_phrase"] else f"Rei aldı: {text}")
+    job_id = f"job-{len(_COMPANION_JOBS) + 1}"
+    _COMPANION_JOBS.append({
+        "id": job_id,
+        "prompt": text,
+        "state": "completed",
+        "reply": reply_text,
+        "steps": ["Tamamlandı"],
+    })
+    if len(_COMPANION_JOBS) > 30:
+        del _COMPANION_JOBS[:-30]
     return {
         "ok": True,
+        "job_id": job_id,
         "wake": flags["wake"],
         "estop_phrase": flags["estop_phrase"],
         "dev": dev,
-        "briefing": assistant.briefing(part) if part else "",
+        "briefing": briefing,
     }
+
+
+@router.get("/jobs")
+def rei_jobs(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return {"ok": True, "jobs": list(reversed(_COMPANION_JOBS))}
+
+
+@router.get("/jobs/{job_id}")
+def rei_job_detail(job_id: str, request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    for item in _COMPANION_JOBS:
+        if item.get("id") == job_id:
+            return item
+    return JSONResponse({"ok": False, "error": "not found"}, status_code=404)
+
+
+@router.post("/approvals/{approval_id}")
+async def rei_approval(approval_id: str, request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return {"ok": True, "id": approval_id}
+
+
+@router.get("/status")
+def rei_companion_status(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    root = Path(__file__).resolve().parents[1]
+    version = (root / "VERSION").read_text(encoding="utf-8").strip()
+    return {"ok": True, "status": "online", "version": version}
+
+
+@router.post("/phone/results/{cmd_id}")
+async def rei_phone_result(cmd_id: str, request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return {"ok": True, "id": cmd_id}
 
 
 @router.post("/rei/assistant/notifications")
@@ -386,6 +480,111 @@ async def rei_face_identify(request: Request):
     return _publish_face(found)
 
 
+@router.get("/rei/vision/status")
+def rei_vision_status(request: Request, since: int = 0):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return VISION.status(since_seq=since)
+
+
+@router.post("/rei/vision/start")
+def rei_vision_start(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return VISION.start()
+
+
+@router.post("/rei/vision/stop")
+def rei_vision_stop(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return VISION.stop()
+
+
+@router.post("/rei/vision/mute")
+def rei_vision_mute(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return VISION.mute()
+
+
+@router.post("/rei/vision/config")
+async def rei_vision_config(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    body = await request.json()
+    return VISION.update_config(body or {})
+
+
+@router.post("/rei/vision/enroll")
+async def rei_vision_enroll(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    return VISION.start_enroll(
+        name=str((body or {}).get("name") or ""),
+        keep_images=bool((body or {}).get("keep_images")),
+    )
+
+
+@router.get("/rei/vision/enroll/status")
+def rei_vision_enroll_status(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    return VISION.enroll_status()
+
+
+@router.get("/rei/vision/frame")
+def rei_vision_frame(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+    jpg = VISION.get_preview_jpeg()
+    if not jpg:
+        return Response(status_code=204)
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/rei/vision/stream")
+async def rei_vision_stream(request: Request):
+    denied = _deny(request)
+    if denied:
+        return denied
+
+    async def _gen():
+        last_sent = b""
+        while VISION.is_running():
+            if await request.is_disconnected():
+                break
+            jpg = VISION.get_preview_jpeg()
+            if jpg and jpg != last_sent:
+                last_sent = jpg
+                yield (
+                    b"--frame\r\n"
+                    b"Content-Type: image/jpeg\r\n"
+                    + f"Content-Length: {len(jpg)}\r\n\r\n".encode("ascii")
+                    + jpg
+                    + b"\r\n"
+                )
+            await asyncio.sleep(0.035)
+
+    return StreamingResponse(
+        _gen(),
+        media_type="multipart/x-mixed-replace; boundary=frame",
+        headers={"Cache-Control": "no-store, no-cache"},
+    )
+
+
 def _public_pick(chosen: dict) -> dict:
     out = {}
     for key in ("android", "windows"):
@@ -400,3 +599,13 @@ def _public_pick(chosen: dict) -> dict:
 def mount_extras() -> None:
     registry.boot()
     updater.maybe_start()
+
+
+def startup_vision() -> None:
+    if os.environ.get("REI_TEST") != "1" and os.environ.get("REI_DISABLE_CAMERA") != "1":
+        if VISION.cfg.get("enabled", True):
+            VISION.start()
+
+
+def shutdown_vision() -> None:
+    VISION.stop()

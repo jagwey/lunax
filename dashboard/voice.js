@@ -50,7 +50,9 @@ class ReiVoice {
   }
 
   constructor(opts = {}) {
-    this.lang = opts.lang || "vi-VN";
+    var _uiLangMap = { tr: "tr-TR", en: "en-US", vi: "vi-VN" };
+    var _uiLang = (typeof window !== "undefined" && window.ReiI18n && window.ReiI18n.lang) ? window.ReiI18n.lang() : "tr";
+    this.lang = opts.lang || _uiLangMap[_uiLang] || "tr-TR";
     this.inputOnly = !!opts.inputOnly;
     // Đa ngôn ngữ (ô "Ngôn ngữ nghe" = auto): không cố định tiếng nào. this.lang vẫn giữ mã
     // cụ thể gần nhất cho phần ĐỌC; chỉ phần NGHE mới bỏ ghim (xem setRecognitionLang).
@@ -1246,7 +1248,7 @@ class ReiVoice {
     if (this.ttsVoice !== "auto") return this.ttsVoice;
     const L = typeof window !== "undefined" && window.ReiVoiceLang;
     if (!L) return "en-US-EmmaMultilingualNeural";
-    if (!this._langTracker) this._langTracker = new L.Tracker(String(this.lang || "vi").split("-")[0]);
+    if (!this._langTracker) this._langTracker = new L.Tracker(String(this.lang || "tr").split("-")[0]);
     return this._langTracker.pick(text);
   }
 

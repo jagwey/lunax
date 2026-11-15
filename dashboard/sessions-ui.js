@@ -20,6 +20,11 @@
   const LOC = () => (window.ReiI18n && ReiI18n.locale()) || "vi-VN";
   function el(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
   function esc(s) { return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+  function cleanSessLabel(v) {
+    var s = String(v || "").replace(/^\s*(?:\[(?:NG\u1eee C\u1ea2NH GIAO DI\u1ec6N|ARAY\u00dcZ BA\u011eLAMI|UI CONTEXT|FILE \u0110ANG M\u1ede|A\u00c7IK DOSYA|OPEN FILE|File \u0111\u00ednh k\u00e8m)[^\]]*\]\s*)+/i, "").trim();
+    if (/^\s*\[(?:NG\u1eee C\u1ea2NH GIAO DI\u1ec6N|ARAY\u00dcZ BA\u011eLAMI|UI CONTEXT)/i.test(s)) return "";
+    return s;
+  }
   function brain() { try { return (window.ReiSessions && window.ReiSessions.brain()) || "brain"; } catch (e) { return "brain"; } }
   function currentId() { try { return (window.ReiSessions && window.ReiSessions.current()) || null; } catch (e) { return null; } }
 
@@ -2185,7 +2190,7 @@
         (isRun ? '<span class="ci-run" title="' + esc(window.t("sess.running")) + '">' + ic("loader", { cls: "ic-spin" }) + '</span> ' : '') +
         (s.pinned ? '<span class="ci-pin" title="' + esc(window.t("sess.grp_pinned")) + '">' + ic("pin") + '</span>' : '') +
         (tt.dau || "") +
-        esc(s.title || s.preview || window.t("sess.untitled")) + '</div>' +
+        esc(cleanSessLabel(s.title) || cleanSessLabel(s.preview) || window.t("sess.untitled")) + '</div>' +
         '<div class="ci-meta"><span>' + fmtT(s.updated_at) + '</span>' +
         (pid ? '<span class="ci-proj" data-pid="' + esc(pid) + '"' +
           (pTag ? ' title="' + esc(window.t("sess.proj_tag_title", { ten: pTag.name || "" })) + '"' : '') + '>' +

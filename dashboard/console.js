@@ -382,9 +382,9 @@
     if (id === "selfimprove") { try { localStorage.setItem("rei.nv.view", "rep"); } catch (e) {} }
     id = TRANG_GOP[id] || id;
     const store = Alpine.store("nav");
-    const oldTab = { pet: "pet", usage: "usage", logs: "updates" }[id];
+    const oldTab = { pet: "pet", usage: "usage", logs: "updates", camera: "camera" }[id];
     let tab = oldTab || (id === "settings" ? arguments[2] || "general" : null);
-    if (tab && !["general", "voice", "pet", "usage", "updates"].includes(tab)) tab = "general";
+    if (tab && !["general", "voice", "camera", "pet", "usage", "updates"].includes(tab)) tab = "general";
     if (oldTab) id = "settings";
     if (store.active === id && (!tab || store.settingsTab === tab)) return;
     // A page holding unsaved edits (the mascot menu card) asks first: OK drops them, Cancel stays on the page.
@@ -8425,7 +8425,7 @@
     // Kích cỡ và cỡ mắt là THANH TRƯỢT: lúc kéo (tam = true) con pet đổi ngay nhưng chưa ghi
     // máy chủ, thả tay mới ghi. Màu thân và màu mắt có thêm ô TỰ CHỌN kèm ô gõ mã màu.
     // image: the "Own picture" block (upload, back to the Rei face, use as tab icon) sits first on this page only.
-    const OPTS_ED = { size: true, vanh: true, image: true };
+    const OPTS_ED = { size: true, vanh: true, image: true, mascot: true };
     const ve = () => {
       const cur = P.get();
       // Thứ tự: HÌNH DÁNG trước (thứ người ta tới đây để đổi), rồi cỡ, màu, màu mắt, và CUỐI
@@ -8481,7 +8481,7 @@
         stt.innerHTML = Icons.warn(t("settings.pet_save_fail") + (r.lech.length ? " (" + r.lech.join(", ") + ")" : ""));
       };
       host.querySelector("#setPetToggle").onclick = () => { P.setEnabled(!cur.enabled); ve(); };
-      host.querySelector("#setPetReset").onclick = () => { P.setCfg({ shape: "star", palette: "cam", size: 200, side: "right", pos: 0.62, eye: "den", eyeSize: 1, enabled: true, image: "", favicon: true }); ve(); };
+      host.querySelector("#setPetReset").onclick = () => { P.setCfg({ shape: "star", palette: "cam", size: 128, side: "right", pos: 0.62, eye: "den", eyeSize: 1, enabled: true, image: "", favicon: true }); ve(); };
       P.editorBind(host.querySelector("[data-pet-editor]"), cur, (patch, tam) => P.setCfg(patch, tam), OPTS_ED);
     };
     ve();
@@ -8557,8 +8557,190 @@
     renderThemeBox(box);
   });
 
+  async function renderCameraSettingsPage(el) {
+    const G = window.ReiGesture;
+    const c = (G && G.getConfig) ? G.getConfig() : {
+      fps: 60, holdMs: 220, clickHoldMs: 260, confidence: 0.72, sensitivity: 1.35,
+      twoHandMode: true, extrapolate: true, osControl: true, dominant: "right", largeMode: false
+    };
+    const CMDS = [
+      ["point", "Sağ İşaret Parmağı", "İmleci masaüstünde akıcı yönet"],
+      ["clutch", "Sağ Yumruk · Debriyaj", "İmleci olduğu yerde dondur (elini rahatça geri al)"],
+      ["pinch", "Sol Başparmak + İşaret", "Sol tık (basılı tutunca sol sürükle)"],
+      ["middle_pinch", "Sol Başparmak + Orta", "Sağ tık"],
+      ["left_fist", "Sol Yumruk", "Çift sol tık"],
+      ["two", "Sağ İki Parmak (V)", "Kaydır + hızlı savurarak sekme değiştir"],
+      ["open_palm", "Açık Avuç", "Rei sesli dinlemeyi uyandır"],
+      ["thumb_down", "Başparmak Aşağı", "Acil gizlilik (kamera + mikrofonu sustur)"]
+    ];
+
+    el.innerHTML = `<div class="settings-page">
+      <details class="settings-group" open>
+        <summary><span><b>${ic("camera")} ${esc(t("settings.tab.camera"))}</b><small>${esc(t("settings.link_camera_sub"))}</small></span><span class="settings-caret">${ic("chevron-down")}</span></summary>
+        <div class="settings-group-body rei-settings-cam-wrap">
+          <div class="settings-card">
+            <div class="settings-card-head"><b>Canlı Kamera ve El Algılama</b><span class="gcard-tag" id="setCamTag">…</span></div>
+            <div class="rei-settings-cam-preview">
+              <img id="setCamImg" alt="" hidden>
+              <div class="rei-settings-cam-empty" id="setCamEmpty">Kamera kapalı veya görüntü bekleniyor</div>
+            </div>
+            <div class="rei-cam-badge-row" id="setCamBadges"></div>
+            <div class="js-actions" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="gcard-btn" id="setCamStartBtn">Kamerayı Aç</button>
+              <button type="button" class="gcard-btn ghost" id="setCamStopBtn">Kamerayı Kapat</button>
+              <button type="button" class="gcard-btn ghost" id="setCamLargeBtn">Büyük Kamera Modu</button>
+              <button type="button" class="gcard-btn ghost" id="setCamMuteBtn">Acil Sustur</button>
+            </div>
+            <div class="gcard-meta" id="setCamStats" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head"><b>İki El ve Takip Ayarları</b></div>
+            <div class="qs-field" style="margin-top:8px;">
+              <label class="qs-lbl" for="setCamFps">Kamera ve Takip Hızı</label>
+              <select class="js-input" id="setCamFps">
+                <option value="60">60 FPS Hızlı El Takibi (Önerilen)</option>
+                <option value="30">30 FPS Dengeli Mod</option>
+                <option value="15">15 FPS Güç Tasarrufu</option>
+              </select>
+            </div>
+            <div class="qs-field">
+              <label class="qs-lbl" for="setCamDom">Baskın (İmleç) El</label>
+              <select class="js-input" id="setCamDom">
+                <option value="right">Sağ El (İmleç + Debriyaj) / Sol El (Tık)</option>
+                <option value="left">Sol El (İmleç + Debriyaj) / Sağ El (Tık)</option>
+              </select>
+            </div>
+            <label class="rei-cam-field"><span id="setCamSensLbl">İmleç Hassasiyeti</span><input id="setCamSens" type="range" min="0.8" max="2.0" step="0.05"></label>
+            <label class="rei-cam-field"><span id="setCamHoldLbl">Komut Bekleme Süresi</span><input id="setCamHold" type="range" min="140" max="400" step="10"></label>
+            <label class="rei-cam-field"><span id="setCamConfLbl">Hareket Güven Eşiği</span><input id="setCamConf" type="range" min="0.55" max="0.90" step="0.01"></label>
+            <label class="rei-cam-check"><input type="checkbox" id="setCamTwoHand"> <span>İki el modu (Sol el sol/sağ/çift tık, Sağ yumruk debriyaj)</span></label>
+            <label class="rei-cam-check"><input type="checkbox" id="setCamOs"> <span>Uygulama dışında da masaüstü imleç ve tıklamaları yönet</span></label>
+            <label class="rei-cam-check"><input type="checkbox" id="setCamExt"> <span>Hızlı savurmada 1-2 kare kayıp tahmini kullan</span></label>
+          </div>
+        </div>
+      </details>
+
+      <details class="settings-group" open>
+        <summary><span><b>İki Elli El Komutları Rehberi</b><small>Aktif algılanan hareket canlı olarak vurgulanır</small></span><span class="settings-caret">${ic("chevron-down")}</span></summary>
+        <div class="settings-group-body">
+          <div class="rei-cmd-grid" id="setCamCmdGrid">
+            ${CMDS.map(item => `<div class="rei-cmd-item${item[0] === "clutch" ? " clutch" : ""}" data-pose="${esc(item[0])}"><b>${esc(item[1])}</b><span>${esc(item[2])}</span></div>`).join("")}
+          </div>
+        </div>
+      </details>
+    </div>`;
+
+    const q = id => el.querySelector("#" + id);
+    const fpsSel = q("setCamFps");
+    fpsSel.value = String(c.fps >= 45 ? 60 : (c.fps >= 24 ? 30 : 15));
+    fpsSel.onchange = () => { const n = Number(fpsSel.value); if (G && G.setConfig) G.setConfig({ fps: n, fastMode: n >= 45 }); };
+
+    const domSel = q("setCamDom");
+    domSel.value = c.dominant || "right";
+    domSel.onchange = () => { if (G && G.setConfig) G.setConfig({ dominant: domSel.value }); };
+
+    const sensInp = q("setCamSens"), sensLbl = q("setCamSensLbl");
+    sensInp.value = String(c.sensitivity || 1.35);
+    sensLbl.textContent = "İmleç Hassasiyeti: " + sensInp.value + "x";
+    sensInp.oninput = () => { const v = Number(sensInp.value); sensLbl.textContent = "İmleç Hassasiyeti: " + v + "x"; if (G && G.setConfig) G.setConfig({ sensitivity: v }); };
+
+    const holdInp = q("setCamHold"), holdLbl = q("setCamHoldLbl");
+    holdInp.value = String(c.holdMs || 220);
+    holdLbl.textContent = "Komut Bekleme Süresi: " + holdInp.value + " ms";
+    holdInp.oninput = () => { const v = Number(holdInp.value); holdLbl.textContent = "Komut Bekleme Süresi: " + v + " ms"; if (G && G.setConfig) G.setConfig({ holdMs: v }); };
+
+    const confInp = q("setCamConf"), confLbl = q("setCamConfLbl");
+    confInp.value = String(c.confidence || 0.72);
+    confLbl.textContent = "Hareket Güven Eşiği: " + confInp.value;
+    confInp.oninput = () => { const v = Number(confInp.value); confLbl.textContent = "Hareket Güven Eşiği: " + v; if (G && G.setConfig) G.setConfig({ confidence: v }); };
+
+    const twoCb = q("setCamTwoHand"); twoCb.checked = c.twoHandMode !== false;
+    twoCb.onchange = () => { if (G && G.setConfig) G.setConfig({ twoHandMode: twoCb.checked }); };
+    const osCb = q("setCamOs"); osCb.checked = c.osControl !== false;
+    osCb.onchange = () => { if (G && G.setConfig) G.setConfig({ osControl: osCb.checked }); };
+    const extCb = q("setCamExt"); extCb.checked = c.extrapolate !== false;
+    extCb.onchange = () => { if (G && G.setConfig) G.setConfig({ extrapolate: extCb.checked }); };
+
+    const previewImg = q("setCamImg");
+    const emptyMsg = q("setCamEmpty");
+    const syncPreview = () => {
+      if (!previewImg || !el.isConnected) return;
+      const m = (G && G.getMetrics) ? G.getMetrics() : { running: false, muted: false };
+      if (m.running && !m.muted && G && G.streamUrl) {
+        G.streamUrl().then(url => {
+          if (!previewImg.isConnected) return;
+          if (previewImg.getAttribute("data-src") !== url) {
+            previewImg.setAttribute("data-src", url);
+            previewImg.src = url;
+          }
+          previewImg.hidden = false;
+          if (emptyMsg) emptyMsg.hidden = true;
+        });
+      } else {
+        previewImg.hidden = true;
+        if (previewImg.getAttribute("data-src")) { previewImg.removeAttribute("data-src"); previewImg.src = ""; }
+        if (emptyMsg) emptyMsg.hidden = false;
+      }
+    };
+
+    const paint = () => {
+      if (!el.isConnected) return;
+      const m = (G && G.getMetrics) ? G.getMetrics() : {
+        running: false, muted: false, modelError: "", handCount: 0, targetFps: 60, captureFps: 0,
+        actualFps: 0, lastLatencyMs: 0, rightPose: "none", leftPose: "none", rawPose: "none",
+        clutchActive: false, largeMode: false, cameraBackend: ""
+      };
+      const tag = q("setCamTag");
+      if (tag) tag.textContent = m.muted ? "Sessiz" : (m.running ? "Aktif" : "Kapalı");
+      const largeBtn = q("setCamLargeBtn");
+      if (largeBtn && G && G.isLargeMode) {
+        const lg = G.isLargeMode();
+        largeBtn.textContent = lg ? "Büyük Kamerayı Küçült" : "Büyük Kamera Modu";
+        largeBtn.classList.toggle("ghost", !lg);
+      }
+      const statsEl = q("setCamStats");
+      if (statsEl) {
+        statsEl.textContent = `Kamera: ${m.captureFps || m.actualFps || 0} FPS | İşlem: ${m.actualFps || 0} FPS | Gecikme: ${m.lastLatencyMs || 0} ms | Algılanan El: ${m.handCount || 0}` + (m.modelError ? ` · Hata: ${m.modelError}` : "");
+      }
+      const badges = q("setCamBadges");
+      if (badges) {
+        const rLbl = (m.rightPose && m.rightPose !== "none") ? ((G && G.poseLabel && G.poseLabel(m.rightPose)) || m.rightPose) : "Bekleniyor";
+        const lLbl = (m.leftPose && m.leftPose !== "none" && m.leftPose !== "other") ? ((G && G.poseLabel && G.poseLabel(m.leftPose)) || m.leftPose) : "Bekleniyor";
+        badges.innerHTML =
+          `<span class="rei-cam-pill ${m.handCount > 0 ? "ok" : ""}">Algılanan El: ${Number(m.handCount || 0)}</span>` +
+          `<span class="rei-cam-pill ${m.clutchActive ? "warn" : (m.rightPose && m.rightPose !== "none" ? "ok" : "")}">Sağ: ${esc(rLbl)}</span>` +
+          `<span class="rei-cam-pill ${m.leftPose && m.leftPose !== "none" && m.leftPose !== "other" ? "ok" : ""}">Sol: ${esc(lLbl)}</span>`;
+      }
+      const grid = q("setCamCmdGrid");
+      if (grid) {
+        grid.querySelectorAll(".rei-cmd-item").forEach(item => {
+          const k = item.dataset.pose;
+          const hit = k === m.rawPose || k === m.rightPose || k === m.leftPose || (k === "clutch" && m.clutchActive) || (k === "pinch" && m.leftPose === "left_drag");
+          item.classList.toggle("active", !!hit);
+        });
+      }
+      syncPreview();
+    };
+
+    q("setCamStartBtn").onclick = () => { if (G && G.start) G.start().then(paint); };
+    q("setCamStopBtn").onclick = () => { if (G && G.stop) G.stop(); paint(); };
+    q("setCamMuteBtn").onclick = () => { if (G && G.mute) G.mute(); paint(); };
+    q("setCamLargeBtn").onclick = () => { if (G && G.setLargeMode) G.setLargeMode(!G.isLargeMode()); paint(); };
+
+    paint();
+    const timer = setInterval(() => {
+      if (!el.isConnected) { clearInterval(timer); return; }
+      paint();
+    }, 250);
+    _pageLeave = () => {
+      clearInterval(timer);
+      if (previewImg) { previewImg.src = ""; }
+    };
+  }
+
   async function renderSettingsPage(el) {
-    const tabs = ["general", "voice", "pet", "usage", "updates"];
+    const tabs = ["general", "voice", "camera", "pet", "usage", "updates"];
     const tab = Alpine.store("nav").settingsTab || "general";
     el.innerHTML = `<div class="settings-tabs-page">
       <div class="settings-tabs" role="tablist" aria-label="${esc(t("page.settings.label"))}">
@@ -8587,6 +8769,7 @@
     const panel = el.querySelector("#settings-panel");
     try {
       if (tab === "pet") await renderPetPage(panel);
+      else if (tab === "camera") await renderCameraSettingsPage(panel);
       else if (tab === "usage") await renderUsage(panel);
       else if (tab === "updates") await renderLogs(panel);
       else await renderSettings(panel, tab);
@@ -8680,6 +8863,7 @@
           <div class="settings-links">
             <button data-settings-go="models"><span>◈</span><b>${esc(t("page.models.label"))}</b><small>${esc(t("settings.link_models_sub"))}</small></button>
             <button data-settings-go="channels"><span>${ic("send")}</span><b>${esc(t("page.channels.label"))}</b><small>${esc(t("settings.link_channels_sub"))}</small></button>
+            <button data-settings-go="camera"><span>${ic("camera")}</span><b>${esc(t("settings.tab.camera"))}</b><small>${esc(t("settings.link_camera_sub"))}</small></button>
           </div>
         </div>
       </details>

@@ -448,9 +448,18 @@ async def _auth_guard(request: Request, call_next):
             # Client ngoài trình duyệt (CLI, script, cron) không có cookie. Nhánh token là
             # đường DUY NHẤT của chúng - xem docs/dev/2026-08-cli-spec.md. Đặt SAU nhánh
             # cookie để dashboard không phải đọc file token mỗi request.
-            from rei.guard import companion_request_allowed
-            companion_ok = companion_request_allowed(path, request.headers, request.client.host if request.client else "")
-            if not companion_ok and not _token_ok(request, path):
+            from rei import guard as rei_guard
+            client_ip = request.client.host if request.client else ""
+            pair_ok = path == "/pair" and request.method == "POST" and rei_guard.client_allowed(client_ip)
+            local_rei_ok = (
+                _direct_local_request(request)
+                and (
+                    (path == "/rei/token" and request.headers.get("sec-fetch-site") not in ("cross-site",))
+                    or (path.startswith("/rei/") and rei_guard.token_ok(request.headers, request.url.query))
+                )
+            )
+            companion_ok = rei_guard.companion_request_allowed(path, request.headers, client_ip)
+            if not pair_ok and not local_rei_ok and not companion_ok and not _token_ok(request, path):
                 return JSONResponse({"error": "unauthorized", "auth_required": True,
                                      "setup_required": not cfgmod.auth_enabled()},
                                     status_code=401)
@@ -19291,7 +19300,8 @@ def _voice_brain_conf(conf: dict, conv_sid: str, brain: str) -> dict:
     persona = _voice_persona(conv_sid, brain)
     if not persona:
         return conf
-    return {**conf, "system": voice_persona.apply(voice_brain.SYSTEM_PROMPT, persona[0], persona[1])}
+    base = str(conf.get("system") or voice_brain.system_prompt_for(conf.get("lang") or ""))
+    return {**conf, "system": voice_persona.apply(base, persona[0], persona[1])}
 
 
 async def _voice_ask_rei(request: str, conv_sid: str, brain: str, key: str = "", progress=None,
@@ -21825,8 +21835,7 @@ async def _chat_socket(ws):
             # vừa đúng vừa tức thì (không mất một lượt model nào).
             if voice_brain.la_lenh_dung_viec(user_message):
                 _n = huy_viec_nen_giong(conv_sid)
-                _cau = (f"Rồi, em dừng {_n} việc nền đang chạy." if _n
-                        else "Hiện không có việc nền nào đang chạy đâu.")
+                _cau = voice_brain.stop_reply_for(conf.get("lang") or localefmt.ngon_ngu_tra_loi(), _n)
                 await send_raw({"type": "stream", "content": _cau, "session_id": conv_sid, "lane": "voice"})
                 try:
                     await _persist_turn(store, conv_sid, brain, user_message, _cau)
@@ -21860,7 +21869,7 @@ async def _chat_socket(ws):
                                                          "Rei is double-checking what it just heard...")})
                 # Kho phiên và bong bóng giữ câu gốc; chỉ lời gửi bộ não chính kèm ghi chú để
                 # nó tự hiểu từ nghe nhầm mà không giải thích ra (voice_brain.GHI_CHU_CAU_NGHE).
-                await run_turn(conv_sid, original_message + "\n\n" + voice_brain.GHI_CHU_CAU_NGHE,
+                await run_turn(conv_sid, original_message + "\n\n" + voice_brain.cau_nghe_note_for(conf.get("lang") or ""),
                                brain, turn_tag, runtime_trace, user_mid=user_mid, user_text=_loi_goc)
 
             async def _ap_dien_giai(nghe):
@@ -21920,7 +21929,7 @@ async def _chat_socket(ws):
                                 "session_id": conv_sid})
                 # Đang có việc nền thì dặn bộ não giọng (V3): kết quả tự hiện, đừng bịa, đừng giao lại.
                 _dan = [x for x in (voice_brain.pending_note(conv_sid),
-                                    voice_brain.GHI_CHU_TAT_LOC)
+                                    voice_brain.tat_loc_note_for(conf.get("lang") or ""))
                         if x]
                 _hoi = "\n\n".join([user_message] + _dan)
                 async for delta in brain_obj.stream(_hoi, hist):
@@ -22607,6 +22616,10 @@ async def _chat_socket(ws):
                 if payload.get("voice") and not has_attachments:
                     try:
                         _vconf = voice_brain.config_from_settings(cfgmod.read_settings())
+                        _det_l, _det_c = lang_mod.detect(nghe_sua.split_ui_context(user_message)[1])
+                        if _vconf and _det_l in voice_brain._PROMPTS_BY_LANG and _det_c >= 0.7:
+                            _vconf["lang"] = _det_l
+                            _vconf["system"] = voice_brain.system_prompt_for(_det_l)
                     except Exception:
                         _vconf = None
                     _bao_lan_nhanh_bo_qua(_vconf)

@@ -66,6 +66,11 @@ def screenshot_argv(serial: str | None) -> list[str]:
     return adb_argv(serial, ["exec-out", "screencap", "-p"])
 
 
+def reverse_argv(serial: str | None, port: int = 7777) -> list[str]:
+    p = int(port or 7777)
+    return adb_argv(serial, ["reverse", f"tcp:{p}", f"tcp:{p}"])
+
+
 def _default_runner(cmd, capture_output=True, text=True, timeout=60, shell=False):
     if cmd and cmd[0] == "adb":
         tool = which_adb()
@@ -105,6 +110,9 @@ def dispatch(args: dict | None, runner=None) -> dict:
         if not host:
             return {"ok": False, "op": "connect", "error": "missing host"}
         return _done(run(connect_argv(host), capture_output=True, text=True, timeout=20, shell=False), "connect")
+    if op == "reverse":
+        port = int(args.get("port") or 7777)
+        return _done(run(reverse_argv(serial, port), capture_output=True, text=True, timeout=10, shell=False), "reverse", {"port": port})
     if op == "info":
         return _done(run(info_argv(serial), capture_output=True, text=True, timeout=20, shell=False), "info")
     if op == "tap":

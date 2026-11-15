@@ -273,8 +273,10 @@ def bat() -> bool:
 
 
 def nen_duoc(rel: str) -> bool:
-    """File nào được nén: .js/.css của dashboard, trừ thứ đã nén sẵn (vendor *.min.*)."""
+    """File nào được nén: .js/.css của dashboard, trừ thứ đã nén sẵn (vendor *.min.* / vendor/*)."""
     rel = rel.replace("\\", "/")
+    if rel.startswith("vendor/") or "/vendor/" in rel:
+        return False
     return (rel.endswith(".js") or rel.endswith(".css")) and ".min." not in rel.rsplit("/", 1)[-1]
 
 

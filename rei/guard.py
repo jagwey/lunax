@@ -11,6 +11,7 @@ import ipaddress
 import os
 import secrets
 from pathlib import Path
+from urllib.parse import unquote
 
 _TOKEN: str | None = None
 
@@ -107,7 +108,7 @@ def presented_token(headers, query: str = "") -> str:
     if query:
         for part in query.split("&"):
             if part.startswith("rei_token="):
-                return part.split("=", 1)[1]
+                return unquote(part.split("=", 1)[1])
     return ""
 
 
@@ -119,6 +120,8 @@ def companion_request_allowed(path: str, headers, ip: str) -> bool:
     """Pairing credentials authenticate only the companion API, never the dashboard."""
     endpoints = {"/rei/health", "/rei/state", "/rei/metrics", "/rei/devices", "/rei/estop",
                  "/rei/focus", "/rei/privacy/mute", "/rei/wake", "/rei/pc", "/rei/phone",
-                 "/rei/assistant/profile", "/rei/assistant/hear", "/rei/assistant/notifications"}
+                 "/rei/assistant/profile", "/rei/assistant/hear", "/rei/assistant/notifications",
+                 "/jobs", "/status"}
     device_command = path.startswith("/rei/devices/") and path.endswith("/command")
-    return (path in endpoints or device_command) and client_allowed(ip) and token_ok(headers)
+    companion_prefix = path.startswith(("/jobs/", "/approvals/", "/phone/results/"))
+    return (path in endpoints or device_command or companion_prefix) and client_allowed(ip) and token_ok(headers)

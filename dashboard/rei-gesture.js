@@ -7,13 +7,26 @@
   if (!L) return;
 
   var cfg = {
-    enabled: true, fps: 20, holdMs: 220, confidence: 0.72,
-    sensitivity: 1.25, deadzone: 0.004, fastMode: false, extrapolate: true,
-    voiceOnEither: true, voiceEnabled: true, facePresence: false, map: L.DEFAULT_MAP
+    enabled: true, fps: 60, holdMs: 220, clickHoldMs: 260, confidence: 0.72,
+    sensitivity: 1.35, deadzone: 0.0035, fastMode: true, extrapolate: true,
+    twoHandMode: true, osControl: true, voiceOnEither: true, voiceEnabled: true, facePresence: false, map: L.DEFAULT_MAP
   };
   var video = null;
+  var streamImg = null;
+  var zoomBtn = null;
+  var largeMode = false;
+  try { largeMode = localStorage.getItem("rei.cam.large") === "1"; } catch (e) {}
+  var framePollTimer = null;
+  var streamFallback = false;
+  var streamErrCount = 0;
   var stream = null;
+  var nativeMode = false;
+  var nativeRunning = false;
+  var nativePollTimer = null;
+  var nativeBusy = false;
+  var lastEventSeq = 0;
   var hud = null;
+  var cursorEl = null;
   var timer = null;
   var rafId = 0;
   var lastVideoTime = -1;
@@ -21,6 +34,7 @@
   var loading = false;
   var modelError = "";
   var lastInference = 0;
+  var lastDetectTs = 0;
   var hardMute = false;
   var lastGesture = "none";
   var debouncer = L.createDebouncer(cfg.holdMs);
@@ -36,7 +50,38 @@
   var vx = 0, vy = 0;
   var missedFrames = 0;
   var fpsFrames = 0, fpsWindowStart = 0;
-  var metrics = { targetFps: 60, actualFps: 0, lastLatencyMs: 0, extrapolated: 0 };
+  var lastHudSig = "";
+  var metrics = {
+    native: false, cameraBackend: "", captureFps: 0, inReiWindow: true, osControl: true,
+    twoHandMode: true, largeMode: largeMode,
+    targetFps: 60, actualFps: 0, lastLatencyMs: 0, extrapolated: 0,
+    handCount: 0, rawPose: "none", activePose: "none", rightPose: "none", leftPose: "none",
+    clutchActive: false, leftDragging: false, rawConfidence: 0,
+    lastAction: "", lastActionAt: 0
+  };
+  var POSE_TR = {
+    open_palm: "Açık Avuç · Dinle",
+    fist: "Yumruk",
+    clutch: "Sağ Yumruk · Debriyaj (İmleç Durdu)",
+    pinch: "Baş+İşaret · Sol Tık",
+    middle_pinch: "Baş+Orta · Sağ Tık",
+    left_fist: "Sol Yumruk · Çift Sol Tık",
+    left_drag: "Sol Çimdik · Sürükle",
+    point: "İşaret · İmleç",
+    two: "İki Parmak · Kaydır / Savur",
+    thumbs_up: "Başparmak Yukarı · Onayla",
+    thumb_down: "Başparmak Aşağı · Sustur",
+    swipe_left: "Sola Savur · Önceki Sekme",
+    swipe_right: "Sağa Savur · Sonraki Sekme",
+    swipe_up: "Yukarı Kaydır",
+    swipe_down: "Aşağı Kaydır",
+    circle: "Daire"
+  };
+
+  function poseLabel(name) {
+    if (!name || name === "none") return "";
+    return POSE_TR[name] || name;
+  }
 
   function loadLocalCfg() {
     try {
@@ -51,6 +96,9 @@
       if (typeof saved.deadzone === "number") cfg.deadzone = Math.max(0, Math.min(0.02, saved.deadzone));
       if (typeof saved.fastMode === "boolean") cfg.fastMode = saved.fastMode;
       if (typeof saved.extrapolate === "boolean") cfg.extrapolate = saved.extrapolate;
+      if (typeof saved.twoHandMode === "boolean") cfg.twoHandMode = saved.twoHandMode;
+      if (typeof saved.clickHoldMs === "number") cfg.clickHoldMs = Math.max(150, Math.min(700, Math.round(saved.clickHoldMs)));
+      if (typeof saved.osControl === "boolean") cfg.osControl = saved.osControl;
       if (typeof saved.enabled === "boolean") cfg.enabled = saved.enabled;
       if (saved.dominant === "left" || saved.dominant === "right") dominant = saved.dominant;
     } catch (e) {}
@@ -62,11 +110,14 @@
         enabled: cfg.enabled,
         fps: cfg.fps,
         holdMs: cfg.holdMs,
+        clickHoldMs: cfg.clickHoldMs,
         confidence: cfg.confidence,
         sensitivity: cfg.sensitivity,
         deadzone: cfg.deadzone,
         fastMode: cfg.fastMode,
         extrapolate: cfg.extrapolate,
+        twoHandMode: cfg.twoHandMode,
+        osControl: cfg.osControl,
         dominant: dominant
       }));
       localStorage.setItem("rei.hand", dominant);
@@ -92,20 +143,64 @@
     return hud;
   }
 
+  function ensureCursor() {
+    if (cursorEl) return cursorEl;
+    cursorEl = document.createElement("div");
+    cursorEl.id = "reiCursor";
+    cursorEl.setAttribute("aria-hidden", "true");
+    document.body.appendChild(cursorEl);
+    return cursorEl;
+  }
+
+  function updateCursor(pointer, pinching) {
+    var c = ensureCursor();
+    if (!pointer || typeof pointer.x !== "number" || typeof pointer.y !== "number") {
+      c.classList.remove("on", "pinch");
+      return;
+    }
+    var x = Math.max(0.01, Math.min(0.99, pointer.x)) * window.innerWidth;
+    var y = Math.max(0.01, Math.min(0.99, pointer.y)) * window.innerHeight;
+    c.style.left = Math.round(x) + "px";
+    c.style.top = Math.round(y) + "px";
+    c.classList.add("on");
+    c.classList.toggle("pinch", !!pinching);
+  }
+
   function paint(text, gesture) {
     var el = ensureHud();
-    el.classList.toggle("on", !!stream && !hardMute);
+    var isLive = nativeMode ? (nativeRunning && !hardMute) : (!!stream && !hardMute);
+    var hasHand = metrics.handCount > 0 && isLive;
+    var gText = gesture || "";
+    var confPct = Math.round(((typeof gesture === "object" && gesture) ? 0 : (window._reiConf || 0)) * 48);
+    var sig = (isLive ? "1" : "0") + "|" + (hardMute ? "1" : "0") + "|" + (hasHand ? "1" : "0") + "|" + text + "|" + gText + "|" + confPct;
+    if (sig === lastHudSig) return;
+    lastHudSig = sig;
+    el.classList.toggle("on", isLive);
+    el.classList.toggle("hand", hasHand);
     el.classList.toggle("mute", hardMute);
     el.querySelector(".rei-hud-text").textContent = text;
-    el.querySelector(".rei-gesture").textContent = gesture || "";
+    el.querySelector(".rei-gesture").textContent = gText;
     var bar = el.querySelector(".rei-bar");
     if (!bar) {
       bar = document.createElement("i");
       bar.className = "rei-bar";
       el.appendChild(bar);
     }
-    var conf = (typeof gesture === "object" && gesture) ? 0 : (window._reiConf || 0);
-    bar.style.width = Math.round(conf * 48) + "px";
+    bar.style.width = confPct + "px";
+  }
+
+  function refreshToken() {
+    try { sessionStorage.removeItem("rei_token"); } catch (e) {}
+    return fetch("/rei/token", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) {
+        if (j && j.token) {
+          try { sessionStorage.setItem("rei_token", j.token); } catch (e) {}
+          return j.token;
+        }
+        return "";
+      })
+      .catch(function () { return ""; });
   }
 
   function token() {
@@ -115,13 +210,7 @@
       var q = new URLSearchParams(location.search).get("rei_token");
       if (q) { sessionStorage.setItem("rei_token", q); return Promise.resolve(q); }
     } catch (e) {}
-    return fetch("/rei/token").then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
-      if (j && j.token) {
-        try { sessionStorage.setItem("rei_token", j.token); } catch (e) {}
-        return j.token;
-      }
-      return "";
-    }).catch(function () { return ""; });
+    return refreshToken();
   }
 
   function post(path, body) {
@@ -130,8 +219,233 @@
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Rei-Token": tok },
         body: JSON.stringify(body || {})
+      }).then(function (r) {
+        if (r.status === 401) {
+          return refreshToken().then(function (tok2) {
+            return fetch(path, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-Rei-Token": tok2 },
+              body: JSON.stringify(body || {})
+            });
+          });
+        }
+        return r;
       });
     }).catch(function () {});
+  }
+
+  function getJson(path) {
+    return token().then(function (tok) {
+      return fetch(path, { headers: { "X-Rei-Token": tok }, cache: "no-store" }).then(function (r) {
+        if (r.status === 401) {
+          return refreshToken().then(function (tok2) {
+            return fetch(path, { headers: { "X-Rei-Token": tok2 }, cache: "no-store" });
+          });
+        }
+        return r;
+      }).then(function (r) { return r.ok ? r.json() : null; });
+    }).catch(function () { return null; });
+  }
+
+  function stopFrameFallback() {
+    if (framePollTimer) { clearTimeout(framePollTimer); framePollTimer = null; }
+  }
+
+  function startFrameFallback() {
+    stopFrameFallback();
+    if (!nativeMode || !nativeRunning) return;
+    var step = function () {
+      if (!nativeMode || !nativeRunning || !streamImg) { stopFrameFallback(); return; }
+      token().then(function (tok) {
+        if (!nativeMode || !nativeRunning || !streamImg) return;
+        if (document.visibilityState === "hidden") return;
+        streamImg.src = "/rei/vision/frame?rei_token=" + encodeURIComponent(tok || "") + "&t=" + Date.now();
+      }).finally(function () {
+        if (nativeMode && nativeRunning && streamFallback) {
+          framePollTimer = setTimeout(step, 180);
+        }
+      });
+    };
+    step();
+  }
+
+  function syncZoomUi() {
+    document.body.classList.toggle("rei-cam-large", !!largeMode);
+    metrics.largeMode = !!largeMode;
+    if (zoomBtn) {
+      var icFn = window.ic;
+      var icon = icFn ? icFn(largeMode ? "minimize-2" : "maximize", { size: "13px" }) : "";
+      zoomBtn.innerHTML = icon + "<span>" + (largeMode ? "Küçült" : "Büyük Kamera") + "</span>";
+      zoomBtn.setAttribute("aria-pressed", largeMode ? "true" : "false");
+      zoomBtn.title = largeMode ? "Normal boyuta dön (Esc)" : "Büyük Kamera Modu";
+    }
+    window.dispatchEvent(new CustomEvent("rei:camera-large", { detail: { large: !!largeMode } }));
+  }
+
+  function ensureZoomBtn() {
+    if (zoomBtn) return zoomBtn;
+    zoomBtn = document.createElement("button");
+    zoomBtn.id = "reiCamZoomBtn";
+    zoomBtn.type = "button";
+    zoomBtn.onclick = function (e) {
+      e.stopPropagation();
+      setLargeMode(!largeMode);
+    };
+    document.body.appendChild(zoomBtn);
+    syncZoomUi();
+    return zoomBtn;
+  }
+
+  function setLargeMode(on) {
+    largeMode = !!on;
+    try { localStorage.setItem("rei.cam.large", largeMode ? "1" : "0"); } catch (e) {}
+    syncZoomUi();
+    return largeMode;
+  }
+
+  function mountStreamImg(tok) {
+    if (!streamImg) {
+      streamImg = document.createElement("img");
+      streamImg.id = "reiCameraStream";
+      streamImg.alt = "";
+      streamImg.title = "Büyük Kamera Modu için tıklayın";
+      streamImg.setAttribute("data-ready", "0");
+      streamImg.onclick = function () { setLargeMode(!largeMode); };
+      streamImg.onload = function () {
+        streamErrCount = 0;
+        if (streamImg) streamImg.setAttribute("data-ready", "1");
+      };
+      streamImg.onerror = function () {
+        if (!streamImg) return;
+        streamImg.setAttribute("data-ready", "0");
+        streamErrCount += 1;
+        if (streamErrCount === 1) {
+          refreshToken().then(function (fresh) {
+            if (streamImg && nativeMode && nativeRunning) {
+              var retrySrc = "/rei/vision/stream" + (fresh ? ("?rei_token=" + encodeURIComponent(fresh)) : "");
+              streamImg.setAttribute("data-src", retrySrc);
+              streamImg.src = retrySrc;
+            }
+          });
+        } else if (!streamFallback) {
+          streamFallback = true;
+          startFrameFallback();
+        }
+      };
+      document.body.appendChild(streamImg);
+    }
+    ensureZoomBtn();
+    syncZoomUi();
+    if (streamFallback) return;
+    var nextSrc = "/rei/vision/stream" + (tok ? ("?rei_token=" + encodeURIComponent(tok)) : "");
+    if (streamImg.getAttribute("data-src") !== nextSrc) {
+      streamImg.setAttribute("data-src", nextSrc);
+      streamImg.src = nextSrc;
+    }
+  }
+
+  function unmountStreamImg() {
+    stopFrameFallback();
+    streamFallback = false;
+    streamErrCount = 0;
+    if (zoomBtn) { zoomBtn.remove(); zoomBtn = null; }
+    if (!streamImg) return;
+    streamImg.onclick = null;
+    streamImg.onload = null;
+    streamImg.onerror = null;
+    streamImg.src = "";
+    streamImg.removeAttribute("data-src");
+    streamImg.remove();
+    streamImg = null;
+  }
+
+  function applyNativeStatus(s) {
+    if (!s || typeof s !== "object") return;
+    nativeRunning = !!s.running && !s.muted;
+    hardMute = !!s.muted;
+    modelError = s.model_error || "";
+    metrics.native = true;
+    metrics.cameraBackend = s.camera_backend || "";
+    metrics.captureFps = Math.round(s.capture_fps || 0);
+    metrics.inReiWindow = s.in_rei_window !== false;
+    metrics.osControl = !!s.os_control;
+    metrics.twoHandMode = s.two_hand_mode !== false;
+    metrics.largeMode = !!largeMode;
+    metrics.targetFps = s.target_fps || cfg.fps;
+    metrics.actualFps = Math.round(s.actual_fps || 0);
+    metrics.lastLatencyMs = Math.round(s.hand_latency_ms || 0);
+    metrics.extrapolated = s.extrapolated || 0;
+    metrics.handCount = s.hand_count || 0;
+    metrics.rawPose = s.raw_pose || "none";
+    metrics.activePose = s.active_pose || "none";
+    metrics.rightPose = s.right_pose || "none";
+    metrics.leftPose = s.left_pose || "none";
+    metrics.clutchActive = !!s.clutch_active;
+    metrics.leftDragging = !!s.left_dragging;
+    metrics.rawConfidence = s.raw_confidence || 0;
+    metrics.lastAction = s.last_action || metrics.lastAction;
+    metrics.lastActionAt = s.last_action_at || metrics.lastActionAt;
+    window._reiConf = (metrics.rawConfidence || 0) / 100;
+
+    if (nativeRunning) {
+      token().then(function (tok) { if (nativeMode && nativeRunning) mountStreamImg(tok); });
+    } else {
+      unmountStreamImg();
+    }
+
+    if (Array.isArray(s.events)) {
+      s.events.forEach(function (ev) {
+        if (!ev || ev.seq <= lastEventSeq) return;
+        lastEventSeq = ev.seq;
+        if (ev.action === "wake") startVoice();
+        else if (ev.in_rei && (ev.action === "panel_prev" || ev.action === "panel_next" || ev.action === "confirm" || ev.action === "cancel")) {
+          runAction(ev.action, ev.pointer);
+        } else if (ev.action === "privacy_mute") {
+          var btn = document.getElementById("voiceBtn");
+          if (btn && (btn.classList.contains("handsfree") || btn.classList.contains("in-call"))) btn.click();
+        }
+      });
+    }
+    if (typeof s.event_seq === "number" && s.event_seq > lastEventSeq) lastEventSeq = s.event_seq;
+
+    if (s.pointer && nativeRunning && metrics.inReiWindow && !metrics.osControl) {
+      updateCursor(s.pointer, metrics.rawPose === "pinch");
+    } else {
+      updateCursor(null, false);
+    }
+
+    if (hardMute) {
+      paint(label("rei.muted", "Muted", "Sessiz"), "");
+    } else if (nativeRunning) {
+      var hudPose = poseLabel(metrics.rawPose) || (metrics.handCount > 0 ? "El algılandı" : "");
+      paint(label("rei.camera_on", "Camera on", "Kamera açık"), hudPose || modelError);
+    } else {
+      paint(label("rei.camera_off", "Camera off", "Kamera kapalı"), modelError);
+    }
+    window.dispatchEvent(new CustomEvent("rei:vision-status", { detail: s }));
+  }
+
+  function pollNativeOnce() {
+    if (nativeBusy) return Promise.resolve(null);
+    nativeBusy = true;
+    return getJson("/rei/vision/status?since=" + encodeURIComponent(lastEventSeq))
+      .then(function (s) {
+        if (s && s.native) applyNativeStatus(s);
+        return s;
+      })
+      .finally(function () { nativeBusy = false; });
+  }
+
+  function startNativePolling() {
+    if (nativePollTimer) clearTimeout(nativePollTimer);
+    var step = function () {
+      if (!nativeMode) return;
+      var delay = document.visibilityState === "hidden" ? 800 : 120;
+      pollNativeOnce().finally(function () {
+        if (nativeMode) nativePollTimer = setTimeout(step, delay);
+      });
+    };
+    nativePollTimer = setTimeout(step, 80);
   }
 
   function publish(extra) {
@@ -244,6 +558,15 @@
 
   function consider(sample) {
     if (hardMute || !cfg.enabled) return;
+    if (sample && sample.landmarks) {
+      if (!metrics.handCount) metrics.handCount = 1;
+      metrics.rawPose = sample.name || "none";
+      metrics.rawConfidence = Math.round((sample.confidence || 0) * 100);
+    } else if (sample && !sample.landmarks) {
+      metrics.handCount = 0;
+      metrics.rawPose = "none";
+      metrics.rawConfidence = 0;
+    }
     var pose = sample;
     if (pose.confidence < cfg.confidence) pose = { name: "none", confidence: 0 };
     lastGesture = pose.name;
@@ -298,41 +621,76 @@
     if (pose.name === "point" || pose.name === "two") {
       publish({ state: "gesture", gesture: pose.name, pointer: pointer || {}, privacy: { camera: true, mic: true, hard_mute: false } });
     }
+    if (pointer && (pose.name === "point" || pose.name === "two" || pose.name === "pinch" || pose.name === "open_palm")) {
+      updateCursor(pointer, pose.name === "pinch");
+    } else if (!sample.landmarks) {
+      updateCursor(null, false);
+    }
     if (!name) {
-      paint(stream ? label("rei.camera_on", "Camera on", "Kamera açık") : label("rei.camera_off", "Camera off", "Kamera kapalı"), pose.name === "none" ? "" : pose.name);
+      var hudPose = pose.name !== "none" ? poseLabel(pose.name) : (metrics.handCount > 0 ? "El algılandı" : "");
+      paint(stream ? label("rei.camera_on", "Camera on", "Kamera açık") : label("rei.camera_off", "Camera off", "Kamera kapalı"), hudPose);
       return;
     }
     if (name === "open_palm" && L.voiceTrigger({ gesture: "open_palm", wake: (now - lastWake) < 4000 }, cfg)) startVoice();
     var action = L.actionFor(name, cfg.map) || (L.EXTRA && L.EXTRA[name]) || "";
-    if (action && action !== "pointer") runAction(action, pointer);
-    paint(label("rei.camera_on", "Camera on", "Kamera açık"), name);
+    if (action && action !== "pointer") {
+      metrics.lastAction = name;
+      metrics.lastActionAt = now;
+      runAction(action, pointer);
+    }
+    paint(label("rei.camera_on", "Camera on", "Kamera açık"), poseLabel(name));
     publish({ state: name === "open_palm" ? "listening" : "gesture", gesture: name, pointer: pointer || {} });
   }
 
-  async function loadModel() {
-    if (landmarker || loading) return landmarker;
-    loading = true;
-    try {
-      modelError = "";
-      var vision = await import("/static/vendor/mediapipe/vision_bundle.mjs");
-      var files = await vision.FilesetResolver.forVisionTasks("/static/vendor/mediapipe/wasm");
-      landmarker = await vision.HandLandmarker.createFromOptions(files, {
-        baseOptions: {
-          modelAssetPath: "/static/vendor/mediapipe/hand_landmarker.task",
-          delegate: "CPU"
-        },
-        runningMode: "VIDEO",
-        numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minTrackingConfidence: 0.5
+  function loadModelOnce() {
+    return import("/static/vendor/mediapipe/vision_bundle.mjs?v=4").then(function (vision) {
+      return vision.FilesetResolver.forVisionTasks("/static/vendor/mediapipe/wasm").then(function (files) {
+        return vision.HandLandmarker.createFromOptions(files, {
+          baseOptions: {
+            modelAssetPath: "/static/vendor/mediapipe/hand_landmarker.task",
+            delegate: "CPU"
+          },
+          runningMode: "VIDEO",
+          numHands: 2,
+          minHandDetectionConfidence: 0.35,
+          minHandPresenceConfidence: 0.35,
+          minTrackingConfidence: 0.35
+        });
       });
-    } catch (e) {
-      landmarker = null;
-      modelError = "El modeli yüklenemedi: " + (e.message || String(e));
-      console.warn(modelError);
-    }
-    loading = false;
-    return landmarker;
+    });
+  }
+
+  var loadPromise = null;
+  async function loadModel() {
+    if (landmarker) return landmarker;
+    if (loadPromise) return loadPromise;
+    loading = true;
+    modelError = "";
+    paint(stream ? label("rei.camera_on", "Camera on", "Kamera açık") : label("rei.camera_off", "Camera off", "Kamera kapalı"), "model yükleniyor...");
+    var prev = window._reiMediaPipeQueue || Promise.resolve();
+    var job = prev.catch(function () {}).then(async function () {
+      try {
+        try {
+          landmarker = await loadModelOnce();
+        } catch (firstErr) {
+          await new Promise(function (res) { setTimeout(res, 400); });
+          landmarker = await loadModelOnce();
+        }
+        modelError = "";
+        paint(stream ? label("rei.camera_on", "Camera on", "Kamera açık") : label("rei.camera_off", "Camera off", "Kamera kapalı"), "lite " + cfg.fps + "fps");
+      } catch (e) {
+        landmarker = null;
+        modelError = "El modeli yüklenemedi: " + (e && e.message ? e.message : String(e));
+        paint(stream ? label("rei.camera_on", "Camera on", "Kamera açık") : label("rei.camera_off", "Camera off", "Kamera kapalı"), modelError);
+        console.warn(modelError);
+      }
+      loading = false;
+      loadPromise = null;
+      return landmarker;
+    });
+    window._reiMediaPipeQueue = job;
+    loadPromise = job;
+    return job;
   }
 
   function loop() {
@@ -343,8 +701,10 @@
     if (t0 - lastInference < 1000 / cfg.fps) return;
     lastInference = t0;
     lastVideoTime = video.currentTime;
+    var detectTs = Math.max(lastDetectTs + 1, Math.floor(t0));
+    lastDetectTs = detectTs;
     var result;
-    try { result = landmarker.detectForVideo(video, t0); }
+    try { result = landmarker.detectForVideo(video, detectTs); }
     catch (e) { paint("El algılama hatası", e.message || String(e)); return; }
     metrics.lastLatencyMs = Math.round(performance.now() - t0);
     fpsFrames += 1;
@@ -355,13 +715,19 @@
       fpsWindowStart = performance.now();
     }
     var hands = result && result.landmarks;
+    metrics.handCount = hands ? hands.length : 0;
     if (!hands || !hands.length) {
+      metrics.rawPose = "none";
+      metrics.activePose = "none";
+      metrics.rawConfidence = 0;
       consider({ name: "none", confidence: 0, landmarks: null });
       return;
     }
     function pack(hand) { return hand.map(function (p) { return { x: p.x, y: p.y, z: p.z || 0 }; }); }
     var lm = pack(hands[0]);
     var pose = L.classifyHand(lm);
+    metrics.rawPose = pose.name || "none";
+    metrics.rawConfidence = Math.round((pose.confidence || 0) * 100);
     pose.landmarks = lm;
     if (hands[1]) {
       var otherLm = pack(hands[1]);
@@ -371,6 +737,7 @@
       pose.other = other;
     }
     if (lm[8] && trail.length) pose.dy = lm[8].y - trail[trail.length - 1].y;
+    metrics.activePose = pose.confidence >= cfg.confidence ? pose.name : "none";
     consider(pose);
   }
 
@@ -440,13 +807,31 @@
       debouncer = L.createDebouncer(cfg.holdMs);
     }
     if (typeof patch.confidence === "number") cfg.confidence = Math.max(0.45, Math.min(0.95, patch.confidence));
+    if (typeof patch.clickHoldMs === "number") cfg.clickHoldMs = Math.max(150, Math.min(700, Math.round(patch.clickHoldMs)));
     if (typeof patch.sensitivity === "number") cfg.sensitivity = Math.max(0.6, Math.min(2.2, patch.sensitivity));
     if (typeof patch.deadzone === "number") cfg.deadzone = Math.max(0, Math.min(0.02, patch.deadzone));
     if (typeof patch.fastMode === "boolean") cfg.fastMode = patch.fastMode;
     if (typeof patch.extrapolate === "boolean") cfg.extrapolate = patch.extrapolate;
+    if (typeof patch.twoHandMode === "boolean") cfg.twoHandMode = patch.twoHandMode;
+    if (typeof patch.osControl === "boolean") cfg.osControl = patch.osControl;
     if (typeof patch.enabled === "boolean") cfg.enabled = patch.enabled;
     if (patch.dominant === "left" || patch.dominant === "right") dominant = patch.dominant;
     saveLocalCfg();
+    if (nativeMode) {
+      post("/rei/vision/config", {
+        fps: cfg.fps,
+        hold_ms: cfg.holdMs,
+        click_hold_ms: cfg.clickHoldMs,
+        confidence: cfg.confidence,
+        sensitivity: cfg.sensitivity,
+        deadzone: cfg.deadzone,
+        extrapolate: cfg.extrapolate,
+        two_hand_mode: cfg.twoHandMode,
+        os_control: cfg.osControl,
+        dominant: dominant
+      }).then(function (r) { return r && r.json ? r.json() : null; }).then(function (s) { if (s && s.native) applyNativeStatus(s); });
+      return cfg;
+    }
     if (stream && !hardMute) startLoop();
     return cfg;
   }
@@ -456,7 +841,7 @@
       .then(function (j) {
         if (!j) return;
         cfg.enabled = j.enabled !== false;
-        cfg.fps = j.fps || 20;
+        cfg.fps = j.fps || 60;
         cfg.holdMs = j.holdMs || 220;
         cfg.confidence = j.confidence || 0.72;
         cfg.voiceOnEither = j.voiceOnEither !== false;
@@ -467,20 +852,71 @@
       })
       .catch(function () { loadLocalCfg(); })
       .then(function () {
+        return getJson("/rei/vision/status");
+      })
+      .then(function (s) {
+        if (s && s.native_available) {
+          nativeMode = true;
+          stopLoop();
+          stopTracks();
+          applyNativeStatus(s);
+          startNativePolling();
+          if (cfg.enabled && !s.running && !s.muted) {
+            post("/rei/vision/start", {}).then(function () { pollNativeOnce(); });
+          } else if (
+            cfg.osControl !== s.os_control ||
+            cfg.twoHandMode !== s.two_hand_mode ||
+            cfg.sensitivity !== (s.config && s.config.sensitivity)
+          ) {
+            setConfig({});
+          }
+          return;
+        }
         if (cfg.enabled) startCamera();
         else paint(label("rei.camera_off", "Camera off", "Kamera kapalı"), "");
       });
   }
 
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && largeMode) setLargeMode(false);
+  });
+
   window.ReiGesture = {
-    start: function () { clearMute(); return startCamera(); },
-    stop: stopCamera,
-    mute: hardMuteNow,
+    start: function () {
+      clearMute();
+      if (nativeMode) return post("/rei/vision/start", {}).then(function () { return pollNativeOnce(); });
+      return startCamera();
+    },
+    stop: function () {
+      updateCursor(null, false); metrics.handCount = 0; metrics.rawPose = "none"; metrics.rightPose = "none"; metrics.leftPose = "none"; metrics.clutchActive = false;
+      if (nativeMode) { unmountStreamImg(); return post("/rei/vision/stop", {}).then(function () { return pollNativeOnce(); }); }
+      stopCamera();
+    },
+    mute: function () {
+      updateCursor(null, false); metrics.handCount = 0; metrics.rawPose = "none"; metrics.rightPose = "none"; metrics.leftPose = "none"; metrics.clutchActive = false;
+      if (nativeMode) { unmountStreamImg(); return post("/rei/vision/mute", {}).then(function () { return pollNativeOnce(); }); }
+      hardMuteNow();
+    },
+    reloadModel: function () {
+      if (nativeMode) return post("/rei/vision/stop", {}).then(function () { return post("/rei/vision/start", {}); }).then(function () { return pollNativeOnce(); });
+      landmarker = null;
+      loading = false;
+      loadPromise = null;
+      return loadModel().then(function () { startLoop(); return landmarker; });
+    },
+    setLargeMode: setLargeMode,
+    isLargeMode: function () { return !!largeMode; },
+    streamUrl: function () {
+      return token().then(function (tok) {
+        return "/rei/vision/stream" + (tok ? ("?rei_token=" + encodeURIComponent(tok)) : "");
+      });
+    },
+    poseLabel: poseLabel,
     consider: consider,
     setConfig: setConfig,
-    getConfig: function () { return Object.assign({}, cfg, { dominant: dominant }); },
-    getMetrics: function () { return Object.assign({}, metrics, { running: !!stream && !!landmarker, muted: hardMute, modelError: modelError }); },
-    isRunning: function () { return !!stream && !hardMute; },
+    getConfig: function () { return Object.assign({}, cfg, { dominant: dominant, largeMode: !!largeMode }); },
+    getMetrics: function () { return Object.assign({}, metrics, { running: nativeMode ? (nativeRunning && !hardMute) : (!!stream && !!landmarker), muted: hardMute, modelError: modelError, largeMode: !!largeMode }); },
+    isRunning: function () { return nativeMode ? (nativeRunning && !hardMute) : (!!stream && !hardMute); },
     config: function () { return cfg; }
   };
 

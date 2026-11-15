@@ -40,15 +40,16 @@
     var up = fingers.filter(Boolean).length;
     var pinch = dist(landmarks[4], landmarks[8]);
     var indexReach = dist(landmarks[8], landmarks[0]);
+    var palmScale = Math.max(0.12, dist(landmarks[9], landmarks[0]));
     var name = "none";
     var confidence = 0.5;
     // A fist also brings the thumb near the index. A pinch keeps the index out from the wrist.
-    if (pinch < 0.07 && indexReach > 0.18 && up >= 1 && up <= 2) {
+    if (pinch < Math.max(0.07, palmScale * 0.28) && indexReach > 0.18 && up >= 1 && up <= 2) {
       name = "pinch";
-      confidence = Math.min(0.98, 0.75 + (0.07 - pinch) * 3);
-    } else if (up === 4) {
+      confidence = Math.min(0.98, 0.78 + (Math.max(0.07, palmScale * 0.28) - pinch) * 3);
+    } else if (up === 4 || (up === 3 && index && middle && ring)) {
       name = "open_palm";
-      confidence = 0.9;
+      confidence = up === 4 ? 0.9 : 0.82;
     } else if (up === 0 && !thumb) {
       name = "fist";
       confidence = 0.88;

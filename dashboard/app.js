@@ -5558,6 +5558,19 @@ async function initSetup() {
     return true;
   } catch (e) { return false; }
 }
+const wzFaceScanBtn = document.getElementById("wzFaceScanBtn");
+const wzFaceStatus = document.getElementById("wzFaceStatus");
+if (wzFaceScanBtn) {
+  wzFaceScanBtn.addEventListener("click", () => {
+    if (window.ReiFace && typeof window.ReiFace.enrollInto === "function") {
+      const wsName = (document.getElementById("wzWsName") || {}).value || "";
+      const uName = (document.getElementById("wzUser") || {}).value || "";
+      window.ReiFace.enrollInto(wzFaceStatus, wzFaceScanBtn, { name: wsName.trim() || uName.trim() || undefined });
+    } else if (wzFaceStatus) {
+      wzFaceStatus.textContent = window.t("wz.face_missing");
+    }
+  });
+}
 if (document.getElementById("wzFinish")) {
   document.getElementById("wzFinish").addEventListener("click", async () => {
     const err = document.getElementById("wzErr"); err.textContent = "";

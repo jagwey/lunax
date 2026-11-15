@@ -76,8 +76,10 @@ class LanOnly:
 
 
 def mount(app) -> None:
-    from devices.api import mount_extras, router
+    from devices.api import mount_extras, router, shutdown_vision, startup_vision
 
     app.include_router(router)
     app.add_middleware(LanOnly)
+    app.router.on_startup.append(startup_vision)
+    app.router.on_shutdown.append(shutdown_vision)
     mount_extras()
