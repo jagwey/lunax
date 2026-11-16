@@ -434,7 +434,7 @@
 
     var osRow = document.createElement("label");
     osRow.className = "rei-cam-check";
-    osRow.innerHTML = "<input type='checkbox'> <span>Uygulama dışında da sistem faresi ve kısayolları yönet</span>";
+    osRow.innerHTML = "<input type='checkbox'> <span>Uygulama dışında da sistem faresi ve tıklamaları yönet</span>";
     var osCb = osRow.querySelector("input");
     osCb.checked = c.osControl !== false;
     osCb.onchange = function () {
@@ -442,6 +442,17 @@
       paintStats();
     };
     body.appendChild(osRow);
+
+    var scRow = document.createElement("label");
+    scRow.className = "rei-cam-check";
+    scRow.innerHTML = "<input type='checkbox'> <span>Klavye kısayollarına izin ver (Ctrl+Tab sekme / Enter)</span>";
+    var scCb = scRow.querySelector("input");
+    scCb.checked = c.osShortcuts !== false;
+    scCb.onchange = function () {
+      if (G && G.setConfig) G.setConfig({ osShortcuts: scCb.checked });
+      paintStats();
+    };
+    body.appendChild(scRow);
 
     var extRow = document.createElement("label");
     extRow.className = "rei-cam-check";

@@ -330,6 +330,86 @@ def test_single_hand_fallback_and_os_block_status() -> None:
         assert st_blocked["os_input_error"] == 5
 
 
+def test_anti_false_triggers_scale_and_tracking() -> None:
+    """Verify distant-hand pinch scaling, anti-swap tracking, zero cursor rebound, and keyboard guards."""
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["REI_FACES_DIR"] = tmp
+        face_store.reset()
+
+        # 1. Distant small hand (palm_scale=0.08): loose gap (0.05, pinch_norm=0.625) must NOT trigger pinch
+        small = _base_hand()
+        small[0] = {"x": 0.50, "y": 0.60, "z": 0.0}
+        small[5] = {"x": 0.48, "y": 0.54, "z": 0.0}
+        small[9] = {"x": 0.50, "y": 0.52, "z": 0.0}
+        small[17] = {"x": 0.53, "y": 0.54, "z": 0.0}
+        small[6] = {"x": 0.48, "y": 0.49, "z": 0.0}
+        small[8] = {"x": 0.48, "y": 0.44, "z": 0.0}
+        small[4] = {"x": 0.43, "y": 0.46, "z": 0.0}  # dist(4,8)=0.054 -> 0.675 * palm_scale (must NOT pinch!)
+        res_small = classify_hand(small)
+        assert res_small["name"] == "point", res_small
+
+        # Only close contact (<= 0.30 * palm_scale, i.e. <= 0.024) registers real pinch at desk range
+        small[4] = {"x": 0.47, "y": 0.45, "z": 0.0}  # dist(4,8)=0.014 -> 0.175 * palm_scale
+        assert classify_hand(small)["name"] == "pinch"
+
+        # 2. Zero cursor overshoot rebound after stopping fast movement
+        ctrl = OsInputController(dry_run=True)
+        svc = VisionService(os_input=ctrl)
+        svc._fg_cache = {"title": "Visual Studio Code", "is_rei": False}
+        svc._fg_cache_at = 10_000.0
+        p1 = _base_hand(); _extend(p1, "index", x=0.40, y=0.40)
+        p2 = _base_hand(); _extend(p2, "index", x=0.65, y=0.40)
+        svc.process_landmarks([p1], None, now_s=1.0, handedness=["Right"])
+        st_move = svc.process_landmarks([p2], None, now_s=1.02, handedness=["Right"])
+        x_at_stop = st_move["pointer"]["x"]
+        st_hold = svc.process_landmarks([p2], None, now_s=1.04, handedness=["Right"])
+        # Filter converges forward smoothly without swinging backward below initial step
+        assert st_hold["pointer"]["x"] >= x_at_stop - 0.001
+
+        # 3. No accidental Ctrl+Tab on slow two-finger drift or vertical scrolling
+        ctrl.events.clear()
+        two_s1 = _base_hand(); _extend(two_s1, "index", x=0.45, y=0.30); _extend(two_s1, "middle", x=0.51, y=0.30)
+        two_s2 = _base_hand(); _extend(two_s2, "index", x=0.55, y=0.30); _extend(two_s2, "middle", x=0.61, y=0.30)
+        svc.process_landmarks([two_s1], None, now_s=2.00, handedness=["Right"])
+        svc.process_landmarks([two_s2], None, now_s=2.25, handedness=["Right"])  # slow drift dx=0.10
+        assert not any(e["kind"] == "hotkey" for e in ctrl.events)
+
+        # 4. Transient single-frame pinch noise never fires click; 250ms thumbs_up never fires VK_RETURN
+        ctrl.events.clear()
+        svc.process_landmarks([small], None, now_s=3.00, handedness=["Right"])  # 1 noisy frame only
+        up = _base_hand()
+        up[3] = {"x": 0.45, "y": 0.62, "z": 0.0}
+        up[4] = {"x": 0.45, "y": 0.30, "z": 0.0}
+        svc.process_landmarks([up], None, now_s=3.10, handedness=["Right"])
+        svc.process_landmarks([up], None, now_s=3.35, handedness=["Right"])
+        assert not any(e["kind"] in ("click", "double_click", "hotkey") for e in ctrl.events)
+
+        # 5. Track continuity prevents 1-frame handedness swap when both hands are active
+        right_h = _base_hand(); _extend(right_h, "index", x=0.72, y=0.35); right_h[0] = {"x": 0.72, "y": 0.78, "z": 0.0}
+        left_h = _base_hand(); left_h[0] = {"x": 0.25, "y": 0.78, "z": 0.0}
+        for f, xf in (("index", 0.18), ("middle", 0.23), ("ring", 0.28), ("pinky", 0.33)):
+            _extend(left_h, f, x=xf, y=0.30)
+        svc.process_landmarks([right_h, left_h], None, now_s=4.00, handedness=["Right", "Left"], handedness_scores=[0.95, 0.95])
+        # Next frame: low-confidence flipped labels + swapped list order -> continuity keeps true slots!
+        st_cont = svc.process_landmarks([left_h, right_h], None, now_s=4.03, handedness=["Right", "Left"], handedness_scores=[0.60, 0.60])
+        assert st_cont["right_pose"] == "point" and st_cont["left_pose"] == "open_palm", st_cont
+
+        # 6. Sole hand momentary mislabel as Left fist safely clutches instead of firing random double-click
+        ctrl.events.clear()
+        sole_r = _base_hand(); sole_r[0] = {"x": 0.68, "y": 0.78, "z": 0.0}
+        svc.process_landmarks([sole_r], None, now_s=6.00, handedness=["Left"], handedness_scores=[0.65])
+        assert not any(e["kind"] == "double_click" for e in ctrl.events)
+
+        # 7. os_shortcuts=False disables Ctrl+Tab & Enter while keeping mouse cursor/clicks active
+        ctrl.events.clear()
+        svc.update_config({"os_shortcuts": False})
+        t_a = _base_hand(); _extend(t_a, "index", x=0.25, y=0.22); _extend(t_a, "middle", x=0.31, y=0.22)
+        t_b = _base_hand(); _extend(t_b, "index", x=0.72, y=0.22); _extend(t_b, "middle", x=0.78, y=0.22)
+        svc.process_landmarks([t_a], None, now_s=7.00, handedness=["Right"])
+        svc.process_landmarks([t_b], None, now_s=7.15, handedness=["Right"])
+        assert not any(e["kind"] == "hotkey" for e in ctrl.events)
+
+
 if __name__ == "__main__":
     test_pose_classification_and_hysteresis()
     test_one_euro_and_os_mapping()
@@ -337,4 +417,5 @@ if __name__ == "__main__":
     test_global_os_input_and_owner_gate()
     test_vision_api_routes()
     test_single_hand_fallback_and_os_block_status()
+    test_anti_false_triggers_scale_and_tracking()
     print("ok   all native vision service tests passed")

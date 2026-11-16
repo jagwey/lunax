@@ -6,6 +6,12 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.0.6] - 2026-11-16
+### İyileştirmeler & Düzeltmeler
+- **Kritik Sağ/Sol El Düzeltmesi (`rei/vision_service.py`)**: Aynalanmış (`cv2.flip`) kamera görüntüsünde MediaPipe'ın ters ürettiği el yönü (`Left` <-> `Right`) fiziksel yöne çevrildi (`Right` = Sağ El, `Left` = Sol El). Ayrıca 2 el ve tek el geçişlerinde ani el sıçramasını/karışmasını önleyen zamansal bilek takip sürekliliği (`_slot_tracks`) ve çözünürlüğü 4 kat artıran `640px` giriş yolu eklendi.
+- **Ölçekten Bağımsız Parmak Geometrisi & Sıfır Salınım (`vision_service.py`, `rei-gesture-logic.js`)**: Uzak mesafede yanlış çimdik/tıklama üreten sabit `0.068` alt eşiği kaldırılıp avuç ölçeğine orantılı histerezis + 3B derinlik/açı doğrulaması getirildi; `cursor_step` içindeki geri beslemeli imleç savrulma döngüsü giderildi ve tek elle çimdik tıklamasında imleç kilidi eklendi.
+- **Rastgele Tuş/Tık Koruması**: Tek karelik gürültü tıklamaları çok kareli doğrulamaya alındı, `two` <-> `point` titremesinden kaynaklanan yanlış `Ctrl+Tab` / `Enter` tetiklemeleri hız/süre ve kaydırma kilidi ile engellendi ve kamera paneli ile Ayarlar -> Kamera sekmesine `Klavye kısayollarına izin ver (os_shortcuts)` anahtarı eklendi.
+
 ## [3.0.5] - 2026-11-16
 ### İyileştirmeler & Düzeltmeler
 - `dashboard/index.html` içindeki tüm Vietnamca varsayılan metinler, başlıklar, yer tutucular, kurulum sihirbazı ve giriş/ayar pencereleri tam Türkçe varsayılanlara geçirildi; `/brand-logo` görsellerine `/static/mascot/portrait.png` yedeklemesi eklendi.

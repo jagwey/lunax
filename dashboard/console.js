@@ -8632,6 +8632,7 @@
             <label class="rei-cam-field"><span id="setCamConfLbl">Hareket Güven Eşiği</span><input id="setCamConf" type="range" min="0.55" max="0.90" step="0.01"></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamTwoHand"> <span>İki el modu (Sol el sol/sağ/çift tık, Sağ yumruk debriyaj)</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamOs"> <span>Uygulama dışında da masaüstü imleç ve tıklamaları yönet</span></label>
+            <label class="rei-cam-check"><input type="checkbox" id="setCamShortcuts"> <span>Klavye kısayollarına izin ver (Ctrl+Tab sekme / Enter)</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamExt"> <span>Hızlı savurmada 1-2 kare kayıp tahmini kullan</span></label>
           </div>
         </div>
@@ -8675,6 +8676,7 @@
     twoCb.onchange = () => { if (G && G.setConfig) G.setConfig({ twoHandMode: twoCb.checked }); };
     const osCb = q("setCamOs"); osCb.checked = c.osControl !== false;
     osCb.onchange = () => { if (G && G.setConfig) G.setConfig({ osControl: osCb.checked }); };
+    const scCb = q("setCamShortcuts"); if (scCb) { scCb.checked = c.osShortcuts !== false; scCb.onchange = () => { if (G && G.setConfig) G.setConfig({ osShortcuts: scCb.checked }); }; }
     const extCb = q("setCamExt"); extCb.checked = c.extrapolate !== false;
     extCb.onchange = () => { if (G && G.setConfig) G.setConfig({ extrapolate: extCb.checked }); };
 

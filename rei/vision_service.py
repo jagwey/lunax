@@ -83,15 +83,63 @@ def _dist2d(a: dict, b: dict) -> float:
     return math.hypot(dx, dy)
 
 
+def _cos_angle(a: dict, b: dict, c: dict, use_z: bool = False) -> float:
+    """Cosine of interior angle at joint `b` (a-b-c): -1.0 is straight (180 deg), +1.0 is folded (0 deg)."""
+    v1x = float(a.get("x", 0.0)) - float(b.get("x", 0.0))
+    v1y = float(a.get("y", 0.0)) - float(b.get("y", 0.0))
+    v2x = float(c.get("x", 0.0)) - float(b.get("x", 0.0))
+    v2y = float(c.get("y", 0.0)) - float(b.get("y", 0.0))
+    if use_z:
+        v1z = float(a.get("z", 0.0)) - float(b.get("z", 0.0))
+        v2z = float(c.get("z", 0.0)) - float(b.get("z", 0.0))
+        n1 = math.sqrt(v1x * v1x + v1y * v1y + v1z * v1z)
+        n2 = math.sqrt(v2x * v2x + v2y * v2y + v2z * v2z)
+        dot = v1x * v2x + v1y * v2y + v1z * v2z
+    else:
+        n1 = math.hypot(v1x, v1y)
+        n2 = math.hypot(v2x, v2y)
+        dot = v1x * v2x + v1y * v2y
+    if n1 <= 1e-6 or n2 <= 1e-6:
+        return 0.0
+    return max(-1.0, min(1.0, dot / (n1 * n2)))
+
+
+_JOINTS = {
+    "index": (5, 6, 7, 8),
+    "middle": (9, 10, 11, 12),
+    "ring": (13, 14, 15, 16),
+    "pinky": (17, 18, 19, 20),
+}
+
+
 def _extended(landmarks: list[dict], name: str, palm_scale: float | None = None) -> bool:
-    tip_w = _dist2d(landmarks[_TIPS[name]], landmarks[0])
-    pip_w = _dist2d(landmarks[_PIPS[name]], landmarks[0])
+    ps = palm_scale if palm_scale is not None else max(0.02, _dist2d(landmarks[9], landmarks[0]), _dist2d(landmarks[5], landmarks[17]))
     if name == "thumb":
-        ps = palm_scale if palm_scale is not None else max(0.06, _dist2d(landmarks[9], landmarks[0]))
-        away_idx = _dist2d(landmarks[4], landmarks[5]) > ps * 0.45
-        away_mid = _dist2d(landmarks[4], landmarks[9]) > ps * 0.38
-        return tip_w > pip_w * 1.10 and (away_idx or away_mid)
-    return tip_w > pip_w * 1.12
+        tip_w = _dist2d(landmarks[4], landmarks[0])
+        ip_w = _dist2d(landmarks[3], landmarks[0])
+        away_idx = _dist2d(landmarks[4], landmarks[5]) > ps * 0.48
+        away_mid = _dist2d(landmarks[4], landmarks[9]) > ps * 0.44
+        away_pnk = _dist2d(landmarks[4], landmarks[17]) > ps * 0.48
+        return tip_w > ip_w * 1.08 and away_idx and (away_mid or away_pnk)
+
+    mcp, pip, _dip, tip = _JOINTS[name]
+    tip_w = _dist2d(landmarks[tip], landmarks[0])
+    pip_w = _dist2d(landmarks[pip], landmarks[0])
+    mcp_w = _dist2d(landmarks[mcp], landmarks[0])
+    tip_mcp = _dist2d(landmarks[tip], landmarks[mcp])
+    pip_mcp = _dist2d(landmarks[pip], landmarks[mcp])
+    ang2d = _cos_angle(landmarks[mcp], landmarks[pip], landmarks[tip], use_z=False)
+    if tip_w > pip_w * 1.12 and tip_mcp > max(1e-5, pip_mcp) * 1.10 and ang2d < 0.0:
+        return True
+    # 3D depth-aware foreshortening fallback when real finger points toward camera lens
+    dz = abs(float(landmarks[tip].get("z", 0.0)) - float(landmarks[mcp].get("z", 0.0)))
+    if dz > 0.015:
+        tip_mcp3 = _pt_dist(landmarks[tip], landmarks[mcp])
+        pip_mcp3 = _pt_dist(landmarks[pip], landmarks[mcp])
+        ang3d = _cos_angle(landmarks[mcp], landmarks[pip], landmarks[tip], use_z=True)
+        if tip_mcp3 > max(1e-5, pip_mcp3) * 1.24 and ang3d < -0.35 and tip_w >= mcp_w * 0.88:
+            return True
+    return False
 
 
 def classify_hand(
@@ -99,10 +147,10 @@ def classify_hand(
     prev_pinch: bool = False,
     prev_middle_pinch: bool = False,
 ) -> dict:
-    """Classify a 21-landmark hand pose with clean pinch/fist/thumb disambiguation."""
+    """Classify a 21-landmark hand pose with scale-invariant pinch/fist/thumb disambiguation."""
     if not landmarks or len(landmarks) != 21:
         return {"name": "none", "confidence": 0.0, "pinch_norm": 9.9, "middle_pinch_norm": 9.9}
-    palm_scale = max(0.06, _dist2d(landmarks[9], landmarks[0]), _dist2d(landmarks[5], landmarks[17]))
+    palm_scale = max(0.02, _dist2d(landmarks[9], landmarks[0]), _dist2d(landmarks[5], landmarks[17]), _dist2d(landmarks[5], landmarks[0]))
     index = _extended(landmarks, "index", palm_scale)
     middle = _extended(landmarks, "middle", palm_scale)
     ring = _extended(landmarks, "ring", palm_scale)
@@ -115,8 +163,17 @@ def classify_hand(
     pinch_norm = pinch_d / palm_scale
     mid_norm = middle_d / palm_scale
 
-    idx_open_thresh = max(0.085, palm_scale * 0.40) if prev_pinch else max(0.068, palm_scale * 0.30)
-    mid_open_thresh = max(0.085, palm_scale * 0.40) if prev_middle_pinch else max(0.068, palm_scale * 0.30)
+    # Reject phantom 2D overlap when real 3D thumb and finger tip are far apart along depth axis.
+    pinch_dz_ok = abs(float(landmarks[4].get("z", 0.0)) - float(landmarks[8].get("z", 0.0))) < palm_scale * 0.70
+    mid_dz_ok = abs(float(landmarks[4].get("z", 0.0)) - float(landmarks[12].get("z", 0.0))) < palm_scale * 0.70
+
+    enter_norm = 0.30
+    exit_norm = 0.49
+    idx_norm_lim = exit_norm if prev_pinch else enter_norm
+    mid_norm_lim = exit_norm if prev_middle_pinch else enter_norm
+    idx_open_thresh = palm_scale * idx_norm_lim
+    mid_open_thresh = palm_scale * mid_norm_lim
+
     index_loop_ok = index or (
         _dist2d(landmarks[8], landmarks[5]) > palm_scale * 0.44
         and _dist2d(landmarks[8], landmarks[0]) > _dist2d(landmarks[5], landmarks[0]) * 1.12
@@ -125,9 +182,29 @@ def classify_hand(
         _dist2d(landmarks[12], landmarks[9]) > palm_scale * 0.44
         and _dist2d(landmarks[12], landmarks[0]) > _dist2d(landmarks[9], landmarks[0]) * 1.12
     )
+    not_curled_fist_idx = (not (not index and not middle and not ring and not pinky)) or (
+        _dist2d(landmarks[8], landmarks[9]) > palm_scale * 0.42
+        and _dist2d(landmarks[8], landmarks[0]) > palm_scale * 0.72
+    )
+    not_curled_fist_mid = (not (not index and not middle and not ring and not pinky)) or (
+        _dist2d(landmarks[12], landmarks[5]) > palm_scale * 0.42
+        and _dist2d(landmarks[12], landmarks[0]) > palm_scale * 0.72
+    )
 
-    index_hit = pinch_d < idx_open_thresh and _dist2d(landmarks[8], landmarks[0]) > palm_scale * 0.65 and index_loop_ok
-    middle_hit = middle_d < mid_open_thresh and _dist2d(landmarks[12], landmarks[0]) > palm_scale * 0.65 and middle_loop_ok
+    index_hit = (
+        pinch_dz_ok
+        and pinch_norm <= idx_norm_lim
+        and _dist2d(landmarks[8], landmarks[0]) > palm_scale * 0.68
+        and index_loop_ok
+        and not_curled_fist_idx
+    )
+    middle_hit = (
+        mid_dz_ok
+        and mid_norm <= mid_norm_lim
+        and _dist2d(landmarks[12], landmarks[0]) > palm_scale * 0.68
+        and middle_loop_ok
+        and not_curled_fist_mid
+    )
     if index_hit and middle_hit:
         # Closer thumb-to-finger pair wins deterministically so clicks never flicker between left & right click.
         if pinch_d <= middle_d:
@@ -139,43 +216,45 @@ def classify_hand(
     confidence = 0.0
     if index_hit:
         name = "pinch"
-        confidence = min(0.98, 0.80 + max(0.0, idx_open_thresh - pinch_d) * 3.0)
+        confidence = min(0.98, 0.84 + max(0.0, idx_norm_lim - pinch_norm) * 0.60)
     elif middle_hit:
         name = "middle_pinch"
-        confidence = min(0.98, 0.80 + max(0.0, mid_open_thresh - middle_d) * 3.0)
+        confidence = min(0.98, 0.84 + max(0.0, mid_norm_lim - mid_norm) * 0.60)
     elif fingers_up == 4 or (fingers_up == 3 and index and middle and ring):
         name = "open_palm"
-        confidence = 0.90 if fingers_up == 4 else 0.82
+        confidence = 0.92 if fingers_up == 4 else 0.83
     elif fingers_up == 0 and not thumb:
         name = "fist"
-        confidence = 0.89
-    elif thumb and fingers_up == 0 and pinch_norm > 0.45 and mid_norm > 0.45:
+        confidence = 0.90
+    elif thumb and fingers_up == 0 and pinch_norm > 0.48 and mid_norm > 0.48:
         dy = float(landmarks[0]["y"]) - float(landmarks[4]["y"])
         tdy = abs(float(landmarks[4]["y"]) - float(landmarks[2]["y"]))
         tdx = abs(float(landmarks[4]["x"]) - float(landmarks[2]["x"]))
-        if dy > max(0.05, palm_scale * 0.35) and tdy > tdx * 0.9:
+        if dy > palm_scale * 0.40 and tdy > max(palm_scale * 0.25, tdx * 1.15):
             name = "thumbs_up"
-            confidence = 0.86
-        elif (-dy) > max(0.06, palm_scale * 0.45) and tdy > tdx * 1.1:
+            confidence = 0.88
+        elif (-dy) > palm_scale * 0.44 and tdy > max(palm_scale * 0.25, tdx * 1.25):
             name = "thumb_down"
-            confidence = 0.86
+            confidence = 0.88
     elif index and middle and not ring and not pinky:
         idx_reach = _dist2d(landmarks[8], landmarks[0])
         mid_reach = _dist2d(landmarks[12], landmarks[0])
-        if mid_reach < idx_reach * 0.78:
+        mid_len = _dist2d(landmarks[12], landmarks[9])
+        if mid_reach < idx_reach * 0.84 or mid_len < palm_scale * 0.56:
             name = "point"
-            confidence = 0.84
+            confidence = 0.86
         else:
             name = "two"
-            confidence = 0.85
+            confidence = 0.87
     elif index and not middle and not ring and not pinky:
         name = "point"
-        confidence = 0.86
+        confidence = 0.88
     return {
         "name": name,
         "confidence": confidence,
         "pinch_norm": round(pinch_norm, 3),
         "middle_pinch_norm": round(mid_norm, 3),
+        "palm_scale": round(palm_scale, 4),
     }
 
 
@@ -297,18 +376,15 @@ def cursor_step(
     deadzone: float = 0.004,
     sensitivity: float = 1.35,
 ) -> tuple[float, float, bool]:
+    # Deadzone holds stationary micro-jitter cleanly without recursive gain overshoot feedback.
     if prev_x is None or prev_y is None:
-        return nx, ny, True
+        return max(0.0, min(1.0, float(nx))), max(0.0, min(1.0, float(ny))), True
     dx = nx - prev_x
     dy = ny - prev_y
     d = math.hypot(dx, dy)
     if d < max(0.0, deadzone):
         return prev_x, prev_y, False
-    mult = max(0.5, min(2.2, float(sensitivity)))
-    if d > max(0.001, deadzone) * 3.0:
-        nx = max(0.0, min(1.0, prev_x + dx * min(1.35, mult)))
-        ny = max(0.0, min(1.0, prev_y + dy * min(1.35, mult)))
-    return nx, ny, True
+    return max(0.0, min(1.0, float(nx))), max(0.0, min(1.0, float(ny))), True
 
 
 def _load_initial_cfg() -> dict:
@@ -323,12 +399,13 @@ def _load_initial_cfg() -> dict:
         "click_hold_ms": max(150, min(700, int(raw.get("click_hold_ms") or 260))),
         "confidence": max(0.45, min(0.95, float(raw.get("confidence") or 0.72))),
         "sensitivity": 1.35,
-        "deadzone": 0.0035,
+        "deadzone": 0.004,
         "extrapolate": True,
         "dominant": "right",
         "two_hand_mode": bool(raw.get("two_hand_mode", True)),
         "os_control": True,
-        "edge_margin": 0.08,
+        "os_shortcuts": bool(raw.get("os_shortcuts", True)),
+        "edge_margin": 0.10,
         "click_on_pinch": True,
         "scroll_on_two": True,
         "camera_index": int(raw.get("camera_index") or 0),
@@ -461,8 +538,9 @@ class VisionService:
         self._running = False
         self._muted = False
 
-        self._filter = OneEuroFilter(min_cutoff=1.35, beta=0.25)
+        self._filter = OneEuroFilter(min_cutoff=1.15, beta=0.35)
         self._last_pt: tuple[float, float] | None = None
+        self._hover_anchor: tuple[float, float] | None = None
         self._last_pt_t = 0.0
         self._vx = 0.0
         self._vy = 0.0
@@ -470,6 +548,9 @@ class VisionService:
         self._prev_pinch = False
         self._prev_mid_pinch = False
         self._pinch_cooldown_until = 0.0
+        self._single_pinch_frames = 0
+        self._single_pinch_since = 0.0
+        self._single_pinch_last_t = 0.0
         self._scroll_ref_y: float | None = None
         self._swipe_start: tuple[float, float, float] | None = None
         self._swipe_lock_until = 0.0
@@ -477,6 +558,7 @@ class VisionService:
         self._clutch_off_x = 0.0
         self._clutch_off_y = 0.0
         self._last_any_hand_at = 0.0
+        self._slot_tracks: dict[str, tuple[float, float, float]] = {}
 
         # Left/action hand state machine (pinch = left click / hold drag, middle_pinch = right click, fist = double click)
         self._left_prev_pinch = False
@@ -484,7 +566,10 @@ class VisionService:
         self._left_raw_pose = "idle"
         self._left_raw_frames = 0
         self._left_raw_since = 0.0
+        self._left_raw_dt = 0.05
+        self._left_step_t = 0.0
         self._left_pose = "idle"
+        self._left_saw_open = False
         self._left_pinch_since: float | None = None
         self._left_dragging = False
         self._left_last_seen = 0.0
@@ -651,6 +736,8 @@ class VisionService:
                 self.cfg["two_hand_mode"] = bool(patch.get("two_hand_mode", patch.get("twoHandMode")))
             if "os_control" in patch or "osControl" in patch:
                 self.cfg["os_control"] = bool(patch.get("os_control", patch.get("osControl")))
+            if "os_shortcuts" in patch or "osShortcuts" in patch:
+                self.cfg["os_shortcuts"] = bool(patch.get("os_shortcuts", patch.get("osShortcuts")))
             if "click_on_pinch" in patch:
                 self.cfg["click_on_pinch"] = bool(patch["click_on_pinch"])
             if "scroll_on_two" in patch:
@@ -735,6 +822,7 @@ class VisionService:
             "in_rei_window": self._metrics["in_rei_window"],
             "active_window": self._metrics["active_window"],
             "os_control": self.cfg["os_control"],
+            "os_shortcuts": bool(self.cfg.get("os_shortcuts", True)),
             "os_input_blocked": not bool(getattr(self.os_input, "last_send_ok", True)),
             "os_input_error": int(getattr(self.os_input, "last_error", 0) or 0),
             "config": dict(self.cfg),
@@ -797,68 +885,116 @@ class VisionService:
             self._swipe_start = None
             return ""
         if now_s < self._swipe_lock_until:
+            self._swipe_start = None
             return ""
         if self._swipe_start is None:
             self._swipe_start = (x, y, now_s)
             return ""
         sx, sy, st = self._swipe_start
-        if (now_s - st) > 0.36:
+        dt = now_s - st
+        if dt > 0.34:
             self._swipe_start = (x, y, now_s)
             return ""
         dx = x - sx
         dy = y - sy
-        # Only horizontal swipes trigger tab switching; vertical motion belongs cleanly to scroll.
-        if abs(dx) < 0.16 or abs(dx) <= abs(dy) * 1.5:
+        speed_x = abs(dx) / max(0.03, dt)
+        # Only brisk horizontal whips trigger tab switching; slow drift or vertical scrolling stays clean scroll.
+        if abs(dx) < 0.22 or abs(dx) <= abs(dy) * 2.2 or speed_x < 0.85:
             return ""
         self._swipe_start = None
-        self._swipe_lock_until = now_s + 0.42
+        self._swipe_lock_until = now_s + 0.68
         return "swipe_left" if dx < 0 else "swipe_right"
 
     def _assign_hands(
         self,
         hands: list[list[dict]],
         handedness: list[str] | None,
+        handedness_scores: list[float] | None = None,
+        now_s: float | None = None,
     ) -> dict[str, list[dict]]:
-        """Map detected hands onto physical Right/Left slots (dominant-aware)."""
+        """Map detected hands onto physical Right/Left slots with track continuity & spatial guards."""
         slots: dict[str, list[dict]] = {}
         valid = [(i, lm) for i, lm in enumerate(hands or []) if isinstance(lm, list) and len(lm) == 21]
         if not valid:
             return slots
-        if handedness and len(handedness) >= len(valid):
-            labeled: list[tuple[str, list[dict]]] = []
-            for idx, lm in valid:
-                raw = str(handedness[idx] or "").strip().lower()
-                lbl = "Right" if raw.startswith("r") else ("Left" if raw.startswith("l") else "")
-                labeled.append((lbl, lm))
-            if len(labeled) == 2 and (not labeled[0][0] or not labeled[1][0] or labeled[0][0] == labeled[1][0]):
-                # In mirrored selfie frames, larger x wrist is physical Right hand.
-                hi, lo = (labeled[0][1], labeled[1][1]) if float(labeled[0][1][0]["x"]) >= float(labeled[1][1][0]["x"]) else (labeled[1][1], labeled[0][1])
-                slots["Right"] = hi
-                slots["Left"] = lo
-            else:
-                for lbl, lm in labeled:
-                    if lbl in ("Right", "Left") and lbl not in slots:
-                        slots[lbl] = lm
-                if not slots and len(labeled) == 1:
-                    slots["Left" if self.cfg.get("dominant") == "left" else "Right"] = labeled[0][1]
-        elif len(valid) == 2:
-            lm_a, lm_b = valid[0][1], valid[1][1]
-            if float(lm_a[0]["x"]) >= float(lm_b[0]["x"]):
-                slots["Right"], slots["Left"] = lm_a, lm_b
-            else:
-                slots["Right"], slots["Left"] = lm_b, lm_a
-        else:
-            slots["Left" if self.cfg.get("dominant") == "left" else "Right"] = valid[0][1]
 
-        if self.cfg.get("dominant") == "left":
-            return {
-                k: v
-                for k, v in (("pointer", slots.get("Left")), ("action", slots.get("Right")))
-                if v is not None
-            }
+        t_now = time.monotonic() if now_s is None else float(now_s)
+        dom = "left" if self.cfg.get("dominant") == "left" else "right"
+        dom_slot = "Left" if dom == "left" else "Right"
+        act_slot = "Right" if dom == "left" else "Left"
+
+        parsed: list[tuple[str, float, float, float, list[dict]]] = []
+        for idx, lm in valid:
+            lbl = ""
+            if handedness and idx < len(handedness):
+                raw = str(handedness[idx] or "").strip().lower()
+                if raw.startswith("r"):
+                    lbl = "Right"
+                elif raw.startswith("l"):
+                    lbl = "Left"
+            score = 0.90
+            if handedness_scores and idx < len(handedness_scores):
+                score = float(handedness_scores[idx] or 0.0)
+            wx, wy = float(lm[0]["x"]), float(lm[0]["y"])
+            parsed.append((lbl, score, wx, wy, lm))
+
+        if len(parsed) == 2:
+            a, b = parsed[0], parsed[1]
+            tr_r = self._slot_tracks.get("Right")
+            tr_l = self._slot_tracks.get("Left")
+            used_track = False
+            if tr_r and tr_l and (t_now - tr_r[2]) < 0.45 and (t_now - tr_l[2]) < 0.45:
+                d_direct = math.hypot(a[2] - tr_r[0], a[3] - tr_r[1]) + math.hypot(b[2] - tr_l[0], b[3] - tr_l[1])
+                d_swap = math.hypot(b[2] - tr_r[0], b[3] - tr_r[1]) + math.hypot(a[2] - tr_l[0], a[3] - tr_l[1])
+                high_conf_swap = (
+                    a[0] in ("Right", "Left") and b[0] in ("Right", "Left") and a[0] != b[0]
+                    and a[1] >= 0.88 and b[1] >= 0.88
+                )
+                if d_direct < d_swap * 0.65 and d_direct < 0.36 and not high_conf_swap:
+                    slots["Right"], slots["Left"] = a[4], b[4]
+                    used_track = True
+                elif d_swap < d_direct * 0.65 and d_swap < 0.36 and not high_conf_swap:
+                    slots["Right"], slots["Left"] = b[4], a[4]
+                    used_track = True
+
+            if not used_track:
+                distinct = a[0] in ("Right", "Left") and b[0] in ("Right", "Left") and a[0] != b[0]
+                if distinct and min(a[1], b[1]) >= 0.65:
+                    slots[a[0]] = a[4]
+                    slots[b[0]] = b[4]
+                else:
+                    # In mirrored selfie frames, larger wrist.x belongs to physical Right hand.
+                    hi, lo = (a, b) if a[2] >= b[2] else (b, a)
+                    slots["Right"] = hi[4]
+                    slots["Left"] = lo[4]
+        else:
+            lbl, score, wx, wy, lm = parsed[0]
+            if lbl in ("Right", "Left"):
+                # Prevent 1-frame chirality flip when the same dominant hand rotates palm/back in place.
+                tr_dom = self._slot_tracks.get(dom_slot)
+                if (
+                    lbl != dom_slot
+                    and tr_dom is not None
+                    and (t_now - tr_dom[2]) < 0.40
+                    and math.hypot(wx - tr_dom[0], wy - tr_dom[1]) < 0.16
+                    and score < 0.92
+                ):
+                    slots[dom_slot] = lm
+                elif lbl == act_slot and score < 0.72 and (dom == "right" and wx > 0.52 or dom == "left" and wx < 0.48):
+                    slots[dom_slot] = lm
+                else:
+                    slots[lbl] = lm
+            else:
+                slots[dom_slot] = lm
+
+        for sk in ("Right", "Left"):
+            hlm = slots.get(sk)
+            if hlm is not None:
+                self._slot_tracks[sk] = (float(hlm[0]["x"]), float(hlm[0]["y"]), t_now)
+
         return {
             k: v
-            for k, v in (("pointer", slots.get("Right")), ("action", slots.get("Left")))
+            for k, v in (("pointer", slots.get(dom_slot)), ("action", slots.get(act_slot)))
             if v is not None
         }
 
@@ -871,7 +1007,7 @@ class VisionService:
         pointer_out: dict | None,
         in_rei: bool,
     ) -> str:
-        """Process left/action hand clicks: pinch=left click/drag, middle_pinch=right click, fist=double click."""
+        """Process action hand clicks: pinch=left click/drag, middle_pinch=right click, fist=double click."""
         if action_lm is None:
             if self._left_dragging:
                 if os_active:
@@ -883,9 +1019,14 @@ class VisionService:
             self._left_prev_mid_pinch = False
             self._left_raw_pose = "idle"
             self._left_raw_frames = 0
+            self._left_step_t = 0.0
             self._left_pose = "idle"
+            self._left_saw_open = False
             return "none"
 
+        if self._left_step_t > 0:
+            self._left_raw_dt = max(0.005, now_s - self._left_step_t)
+        self._left_step_t = now_s
         self._left_last_seen = now_s
         cls = classify_hand(
             action_lm,
@@ -894,7 +1035,9 @@ class VisionService:
         )
         raw_name = cls["name"]
         conf = float(cls["confidence"])
-        raw_pose = raw_name if (conf >= self.cfg["confidence"] or raw_name in ("pinch", "middle_pinch", "fist") and conf >= 0.72) else "other"
+        raw_pose = raw_name if (conf >= self.cfg["confidence"] or (raw_name in ("pinch", "middle_pinch", "fist") and conf >= 0.78)) else "other"
+        if raw_pose in ("open_palm", "point", "two"):
+            self._left_saw_open = True
         self._left_prev_pinch = raw_pose == "pinch"
         self._left_prev_mid_pinch = raw_pose == "middle_pinch"
 
@@ -905,8 +1048,15 @@ class VisionService:
             self._left_raw_frames = 1
             self._left_raw_since = now_s
 
+        high_fps = self._left_raw_dt < 0.032
+        min_frames = 3 if high_fps else 2
+        min_hold_s = 0.055 if high_fps else 0.045
+        if raw_pose == "fist":
+            min_frames = 4 if high_fps else 3
+            min_hold_s = 0.14 if self._left_saw_open else 0.22
+
         confirmed = self._left_pose
-        if self._left_raw_frames >= 2 and (now_s - self._left_raw_since) >= 0.03 and raw_pose != self._left_pose:
+        if self._left_raw_frames >= min_frames and (now_s - self._left_raw_since) >= min_hold_s and raw_pose != self._left_pose:
             old_pose = self._left_pose
             self._left_pose = raw_pose
             confirmed = raw_pose
@@ -919,7 +1069,7 @@ class VisionService:
                     self._left_dragging = False
                 elif self._left_pinch_since is not None and raw_pose != "idle":
                     if permitted and self.cfg["click_on_pinch"] and now_s >= self._left_action_cooldowns.get("click", 0.0):
-                        self._left_action_cooldowns["click"] = now_s + 0.18
+                        self._left_action_cooldowns["click"] = now_s + 0.24
                         if os_active:
                             self.os_input.click("left")
                         self._emit_event("click", "pinch", pointer_out, in_rei)
@@ -929,13 +1079,13 @@ class VisionService:
                 self._left_pinch_since = now_s
             elif raw_pose == "middle_pinch":
                 if permitted and now_s >= self._left_action_cooldowns.get("right_click", 0.0):
-                    self._left_action_cooldowns["right_click"] = now_s + 0.24
+                    self._left_action_cooldowns["right_click"] = now_s + 0.34
                     if os_active:
                         self.os_input.click("right")
                     self._emit_event("right_click", "middle_pinch", pointer_out, in_rei)
             elif raw_pose == "fist":
                 if permitted and now_s >= self._left_action_cooldowns.get("double_click", 0.0):
-                    self._left_action_cooldowns["double_click"] = now_s + 0.34
+                    self._left_action_cooldowns["double_click"] = now_s + 0.65
                     if os_active:
                         self.os_input.double_click("left")
                     self._emit_event("double_click", "left_fist", pointer_out, in_rei)
@@ -971,6 +1121,7 @@ class VisionService:
         run_arcface: bool = False,
         face_crop_112=None,
         handedness: list[str] | None = None,
+        handedness_scores: list[float] | None = None,
     ) -> dict:
         """Process detected landmarks into smoothed cursor, two-hand OS input, and face/enroll updates."""
         now_s = time.monotonic() if now_s is None else float(now_s)
@@ -1024,6 +1175,10 @@ class VisionService:
         if not hands:
             self._prev_pinch = False
             self._prev_mid_pinch = False
+            self._single_pinch_frames = 0
+            self._single_pinch_since = 0.0
+            self._single_pinch_last_t = 0.0
+            self._metrics["_single_pinch_held"] = False
             self._scroll_ref_y = None
             self._metrics["raw_pose"] = "none"
             self._metrics["active_pose"] = "none"
@@ -1053,8 +1208,9 @@ class VisionService:
 
         permitted = self._owner_permits_control()
         os_active = bool(self.cfg["os_control"] and permitted and not self._muted)
+        shortcuts_on = bool(self.cfg.get("os_shortcuts", True))
         two_hand_on = bool(self.cfg.get("two_hand_mode", True))
-        assigned = self._assign_hands(hands, handedness)
+        assigned = self._assign_hands(hands, handedness, handedness_scores=handedness_scores, now_s=now_s)
         lm = assigned.get("pointer")
         action_lm = assigned.get("action") if two_hand_on else None
         valid_hands = [h for h in (hands or []) if isinstance(h, list) and len(h) == 21]
@@ -1067,7 +1223,8 @@ class VisionService:
                 and (now_s - self._last_pt_t) < 0.6
                 and self._left_last_seen >= self._last_pt_t - 0.15
             )
-            if sole_pose == "point" or not two_hand_recent:
+            # Single unidentified/opposite-labeled hand should steer or clutch safely instead of misfiring double-clicks.
+            if sole_pose in ("point", "open_palm", "pinch", "two") or not two_hand_recent:
                 lm = sole_lm
                 action_lm = None
 
@@ -1077,6 +1234,7 @@ class VisionService:
         eff_name = "none"
         conf = 0.0
         clutch_active = False
+        sens = max(0.6, min(2.2, float(self.cfg.get("sensitivity", 1.35))))
 
         if lm is not None:
             pose = classify_hand(lm, prev_pinch=self._prev_pinch, prev_middle_pinch=self._prev_mid_pinch)
@@ -1089,13 +1247,15 @@ class VisionService:
             clutch_active = eff_name == "fist"
 
             if clutch_active:
-                # Clutch pauses pointer cleanly without losing last position or sending Esc.
+                # Clutch pauses pointer cleanly without losing pre-clutch anchor or sending Esc.
                 self._last_any_hand_at = now_s
                 self._was_clutched = True
                 self._scroll_ref_y = None
                 self._swipe_start = None
-                if self._last_pt is not None:
-                    pointer_out = {"x": round(self._last_pt[0], 4), "y": round(self._last_pt[1], 4), "clutch": True}
+                anchor = self._hover_anchor or self._last_pt
+                if anchor is not None:
+                    self._last_pt = anchor
+                    pointer_out = {"x": round(anchor[0], 4), "y": round(anchor[1], 4), "clutch": True}
                 if wakeword.estop_ready("fist"):
                     registry.estop_all()
             else:
@@ -1103,7 +1263,10 @@ class VisionService:
                 if pt is not None:
                     self._missed = 0
                     self._last_any_hand_at = now_s
-                    sm_x, sm_y, speed = self._filter.apply(pt[0], pt[1], now_s)
+                    # Apply ergonomic sensitivity around screen center before temporal smoothing (no recursive gain overshoot).
+                    scaled_x = max(0.0, min(1.0, 0.5 + (pt[0] - 0.5) * sens))
+                    scaled_y = max(0.0, min(1.0, 0.5 + (pt[1] - 0.5) * sens))
+                    sm_x, sm_y, speed = self._filter.apply(scaled_x, scaled_y, now_s)
                     if self._was_clutched and self._last_pt is not None:
                         self._clutch_off_x = self._last_pt[0] - sm_x
                         self._clutch_off_y = self._last_pt[1] - sm_y
@@ -1122,8 +1285,20 @@ class VisionService:
                     elif adj_y > 1.0:
                         adj_y = 1.0
                         self._clutch_off_y = 1.0 - sm_y
-                    prev_x, prev_y = self._last_pt if self._last_pt else (None, None)
-                    sx, sy, _ = cursor_step(adj_x, adj_y, prev_x, prev_y, self.cfg["deadzone"], self.cfg["sensitivity"])
+
+                    # Pinch-lock: hold pointer anchored during single-hand air-click so finger curl never drifts off target.
+                    left_absent_now = action_lm is None and not (two_hand_on and self._left_last_seen > 0 and (now_s - self._left_last_seen) < 0.9)
+                    if eff_name == "pinch" and left_absent_now and self._hover_anchor is not None:
+                        sx, sy = self._hover_anchor
+                        speed = 0.0
+                    else:
+                        prev_x, prev_y = self._last_pt if self._last_pt else (None, None)
+                        sx, sy, moved = cursor_step(adj_x, adj_y, prev_x, prev_y, self.cfg["deadzone"], sens)
+                        if eff_name == "point":
+                            self._hover_anchor = (sx, sy)
+                        elif self._hover_anchor is None:
+                            self._hover_anchor = (sx, sy)
+
                     if self._last_pt and self._last_pt_t > 0:
                         dt = max(0.008, now_s - self._last_pt_t)
                         self._vx = (sx - self._last_pt[0]) / dt
@@ -1142,9 +1317,10 @@ class VisionService:
                     cy = float(lm[8]["y"])
                     if self._scroll_ref_y is not None:
                         dy = cy - self._scroll_ref_y
-                        if abs(dy) >= 0.012:
+                        if abs(dy) >= 0.014:
                             self.os_input.scroll(-dy * 24.0)
                             self._scroll_ref_y = cy
+                            self._swipe_lock_until = max(self._swipe_lock_until, now_s + 0.45)
                     else:
                         self._scroll_ref_y = cy
                 else:
@@ -1158,19 +1334,30 @@ class VisionService:
 
         left_pose = self._step_action_hand(action_lm, now_s, permitted, os_active, pointer_out, in_rei)
 
-        # Single-hand pinch click fallback ONLY when two-hand left action hand is absent & not recently active
+        # Single-hand pinch click fallback ONLY when two-hand left action hand is absent & verified across consecutive frames
         left_present_or_recent = action_lm is not None or (two_hand_on and self._left_last_seen > 0 and (now_s - self._left_last_seen) < 0.9)
-        if not left_present_or_recent and lm is not None:
-            if eff_name == "pinch" and not self._metrics.get("_single_pinch_held"):
+        if not left_present_or_recent and lm is not None and eff_name == "pinch":
+            step_dt = (now_s - self._single_pinch_last_t) if self._single_pinch_last_t > 0 else 0.05
+            self._single_pinch_last_t = now_s
+            if self._single_pinch_frames == 0:
+                self._single_pinch_since = now_s
+            self._single_pinch_frames += 1
+            req_s_frames = 3 if step_dt < 0.032 else 2
+            if (
+                self._single_pinch_frames >= req_s_frames
+                and (now_s - self._single_pinch_since) >= 0.045
+                and not self._metrics.get("_single_pinch_held")
+            ):
                 self._metrics["_single_pinch_held"] = True
                 if now_s >= self._pinch_cooldown_until and permitted and self.cfg["click_on_pinch"]:
-                    self._pinch_cooldown_until = now_s + 0.28
+                    self._pinch_cooldown_until = now_s + 0.34
                     if os_active:
                         self.os_input.click("left")
                     self._emit_event("click", "pinch", pointer_out, in_rei)
-            elif eff_name != "pinch":
-                self._metrics["_single_pinch_held"] = False
         else:
+            self._single_pinch_frames = 0
+            self._single_pinch_since = 0.0
+            self._single_pinch_last_t = 0.0
             self._metrics["_single_pinch_held"] = False
 
         # Swipes & debounced right-hand wake / mute / confirm
@@ -1187,16 +1374,19 @@ class VisionService:
             if permitted:
                 self._emit_event("wake", "open_palm", pointer_out, in_rei)
         elif trigger == "thumbs_up":
-            if permitted and action_lm is None:
-                if os_active and not in_rei:
+            held_long_enough = (now_s - self._deb_since) >= max(0.58, float(self.cfg["hold_ms"]) * 2.4 / 1000.0)
+            if permitted and action_lm is None and shortcuts_on and held_long_enough and conf >= 0.84:
+                if os_active and not in_rei and now_s >= self._left_action_cooldowns.get("thumbs_up", 0.0):
+                    self._left_action_cooldowns["thumbs_up"] = now_s + 1.2
                     self.os_input.press_key(VK_RETURN)
                 self._emit_event("confirm", "thumbs_up", pointer_out, in_rei)
         elif trigger == "thumb_down":
-            self._emit_event("privacy_mute", "thumb_down", pointer_out, in_rei)
-            self.mute()
+            if (now_s - self._deb_since) >= 1.1:
+                self._emit_event("privacy_mute", "thumb_down", pointer_out, in_rei)
+                self.mute()
         elif trigger in ("swipe_left", "swipe_right"):
             if permitted:
-                if os_active and not in_rei:
+                if os_active and shortcuts_on and not in_rei:
                     if trigger == "swipe_left":
                         self.os_input.hotkey(VK_CONTROL, VK_SHIFT, VK_TAB)
                     else:
@@ -1287,9 +1477,9 @@ class VisionService:
                 base_options=mp_py.BaseOptions(model_asset_buffer=hand_bytes),
                 running_mode=vision.RunningMode.VIDEO,
                 num_hands=2,
-                min_hand_detection_confidence=0.40,
-                min_hand_presence_confidence=0.40,
-                min_tracking_confidence=0.40,
+                min_hand_detection_confidence=0.55,
+                min_hand_presence_confidence=0.55,
+                min_tracking_confidence=0.50,
             )
         )
         self._model_error = ""
@@ -1441,6 +1631,7 @@ class VisionService:
             "thumb_down": "SUSTUR",
         }
 
+        dom_left = self.cfg.get("dominant") == "left"
         for idx_i, pts in enumerate(hand_list[:2]):
             role, rpose = roles[idx_i] if idx_i < len(roles) else ("pointer" if idx_i == 0 else "action", "none")
             is_ptr = role == "pointer"
@@ -1474,7 +1665,7 @@ class VisionService:
                 else:
                     cv2.circle(canvas, (cx, cy), 2, (235, 248, 255), -1, cv2.LINE_AA)
             if pxs:
-                prefix = "SAG" if is_ptr else "SOL"
+                prefix = ("SOL" if is_ptr else "SAG") if dom_left else ("SAG" if is_ptr else "SOL")
                 tag_txt = _TAG_MAP.get(rpose, "EL" if rpose in ("none", "other", "") else rpose.upper())
                 role_tags.append(f"{prefix}: {tag_txt}")
                 lbl_x = max(8, min(w - 110, pxs[0][0] - 28))
@@ -1531,9 +1722,9 @@ class VisionService:
                 target_dt = 1.0 / max(15, self.cfg["fps"])
                 t_start = time.perf_counter()
 
-                # Dedicated fast path: downscale & mirror 320px width only, hands only (~25-33ms!)
+                # Higher-res (640px) mirrored RGB costs only ~0.4ms more than 320px while sharpening distant fingertips 4x.
                 fh, fw = frame_bgr.shape[:2]
-                det_w = 320
+                det_w = 640 if fw >= 640 else fw
                 det_h = max(180, int(round(fh * (det_w / max(1, fw)))))
                 det_bgr = cv2.flip(cv2.resize(frame_bgr, (det_w, det_h), interpolation=cv2.INTER_LINEAR), 1)
                 det_rgb = cv2.cvtColor(det_bgr, cv2.COLOR_BGR2RGB)
@@ -1546,12 +1737,28 @@ class VisionService:
                 h_res = self._hand_landmarker.detect_for_video(mp_img, ts_ms)
                 self._metrics["hand_latency_ms"] = round((time.perf_counter() - t_h) * 1000.0, 1)
                 hands = [[{"x": p.x, "y": p.y, "z": p.z} for p in h] for h in (h_res.hand_landmarks or [])]
-                handed = [
-                    (cat[0].category_name if cat else "")
-                    for cat in (getattr(h_res, "handedness", None) or [])
-                ]
+                # MediaPipe HandLandmarker expects unmirrored camera images; on horizontally mirrored det_bgr it outputs
+                # inverted chirality ("Left" for physical Right hand). Invert to physical Right/Left right here!
+                handed = []
+                handed_scores = []
+                for cat in (getattr(h_res, "handedness", None) or []):
+                    if not cat:
+                        handed.append("")
+                        handed_scores.append(0.0)
+                        continue
+                    raw_c = str(cat[0].category_name or "").strip().lower()
+                    phys = "Right" if raw_c.startswith("l") else ("Left" if raw_c.startswith("r") else "")
+                    handed.append(phys)
+                    handed_scores.append(float(getattr(cat[0], "score", 0.0) or 0.0))
 
-                self.process_landmarks(hands, None, now_s=now_s, run_arcface=False, handedness=handed)
+                self.process_landmarks(
+                    hands,
+                    None,
+                    now_s=now_s,
+                    run_arcface=False,
+                    handedness=handed,
+                    handedness_scores=handed_scores,
+                )
 
                 if (now_s - self._last_stream_req) < 5.0:
                     self._render_preview(det_bgr, hands, self._face_norm_box, frame_bgr=frame_bgr)

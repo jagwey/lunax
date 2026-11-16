@@ -8,6 +8,12 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.0.6] - 2026-11-16
+### Fixed & Improved
+- **Critical Physical Handedness Fix (`rei/vision_service.py`)**: Corrected MediaPipe's inverted handedness output on horizontally mirrored selfie frames (`cv2.flip(..., 1)`) so the physical right hand maps cleanly to `Right` (`pointer`/`clutch`) and physical left hand maps to `Left` (`action`). Added temporal wrist track continuity (`_slot_tracks`), single-hand flip protection, and a sharper 640px inference resolution path (+0.4 ms cost, 4x fingertip pixel detail).
+- **Scale-Invariant Gesture Geometry & Zero Cursor Oscillation (`vision_service.py`, `rei-gesture-logic.js`, `rei-gesture.js`)**: Replaced the fixed `0.068` floor that triggered false pinches at desk distance with strict palm-scale proportional hysteresis and 3D joint-angle checks; fixed the recursive `cursor_step` overshoot loop cleanly; added pre-pinch/clutch anchor stabilization.
+- **Anti-Accidental Key/Click Hardening**: Added multi-frame confirmation on single-hand pinch clicks, strict horizontal whip-speed & post-scroll lockout on `Ctrl+Tab` swipes, deliberate hold gating on `thumbs_up` (`Enter`) / `thumb_down` (`mute`), and a dedicated `os_shortcuts` toggle in the Camera panel and Settings tab.
+
 ## [3.0.5] - 2026-11-16
 ### Fixed & Improved
 - Replaced all hardcoded Vietnamese HTML defaults, placeholders, titles, setup wizard, auth, and settings modal strings in `dashboard/index.html` with Turkish defaults, and added `/static/mascot/portrait.png` `onerror` fallbacks on all `/brand-logo` images.

@@ -8,6 +8,7 @@
 
   var TIPS = { thumb: 4, index: 8, middle: 12, ring: 16, pinky: 20 };
   var PIPS = { thumb: 3, index: 6, middle: 10, ring: 14, pinky: 18 };
+  var JOINTS = { index: [5, 6, 8], middle: [9, 10, 12], ring: [13, 14, 16], pinky: [17, 18, 20] };
   var DEFAULT_MAP = {
     open_palm: "wake",
     fist: "cancel",
@@ -25,48 +26,120 @@
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
-  function extended(lm, name) {
-    return dist(lm[TIPS[name]], lm[0]) > dist(lm[PIPS[name]], lm[0]) * 1.12;
+  function dist2d(a, b) {
+    return Math.hypot((a.x || 0) - (b.x || 0), (a.y || 0) - (b.y || 0));
   }
 
-  function classifyHand(landmarks) {
+  function cosAngle(a, b, c, useZ) {
+    var v1x = a.x - b.x, v1y = a.y - b.y;
+    var v2x = c.x - b.x, v2y = c.y - b.y;
+    var n1, n2, dot;
+    if (useZ) {
+      var v1z = (a.z || 0) - (b.z || 0), v2z = (c.z || 0) - (b.z || 0);
+      n1 = Math.sqrt(v1x * v1x + v1y * v1y + v1z * v1z);
+      n2 = Math.sqrt(v2x * v2x + v2y * v2y + v2z * v2z);
+      dot = v1x * v2x + v1y * v2y + v1z * v2z;
+    } else {
+      n1 = Math.hypot(v1x, v1y);
+      n2 = Math.hypot(v2x, v2y);
+      dot = v1x * v2x + v1y * v2y;
+    }
+    if (n1 <= 1e-6 || n2 <= 1e-6) return 0;
+    return Math.max(-1, Math.min(1, dot / (n1 * n2)));
+  }
+
+  function extended(lm, name, palmScale) {
+    var ps = palmScale || Math.max(0.02, dist2d(lm[9], lm[0]), dist2d(lm[5], lm[17]));
+    if (name === "thumb") {
+      var awayIdx = dist2d(lm[4], lm[5]) > ps * 0.48;
+      var awayMid = dist2d(lm[4], lm[9]) > ps * 0.44;
+      var awayPnk = dist2d(lm[4], lm[17]) > ps * 0.48;
+      return dist2d(lm[4], lm[0]) > dist2d(lm[3], lm[0]) * 1.08 && awayIdx && (awayMid || awayPnk);
+    }
+    var j = JOINTS[name];
+    var mcp = lm[j[0]], pip = lm[j[1]], tip = lm[j[2]];
+    var tipW = dist2d(tip, lm[0]), pipW = dist2d(pip, lm[0]), mcpW = dist2d(mcp, lm[0]);
+    var tipMcp = dist2d(tip, mcp), pipMcp = dist2d(pip, mcp);
+    var ang2 = cosAngle(mcp, pip, tip, false);
+    if (tipW > pipW * 1.12 && tipMcp > Math.max(1e-5, pipMcp) * 1.10 && ang2 < 0) return true;
+    if (Math.abs((tip.z || 0) - (mcp.z || 0)) > 0.015) {
+      var tipMcp3 = dist(tip, mcp), pipMcp3 = dist(pip, mcp);
+      if (tipMcp3 > Math.max(1e-5, pipMcp3) * 1.24 && cosAngle(mcp, pip, tip, true) < -0.35 && tipW >= mcpW * 0.88) return true;
+    }
+    return false;
+  }
+
+  function classifyHand(landmarks, opts) {
     if (!landmarks || landmarks.length !== 21) return { name: "none", confidence: 0 };
-    var index = extended(landmarks, "index");
-    var middle = extended(landmarks, "middle");
-    var ring = extended(landmarks, "ring");
-    var pinky = extended(landmarks, "pinky");
-    var thumb = extended(landmarks, "thumb");
-    var fingers = [index, middle, ring, pinky];
-    var up = fingers.filter(Boolean).length;
-    var pinch = dist(landmarks[4], landmarks[8]);
-    var indexReach = dist(landmarks[8], landmarks[0]);
-    var palmScale = Math.max(0.12, dist(landmarks[9], landmarks[0]));
+    opts = opts || {};
+    var palmScale = Math.max(0.02, dist2d(landmarks[9], landmarks[0]), dist2d(landmarks[5], landmarks[17]), dist2d(landmarks[5], landmarks[0]));
+    var index = extended(landmarks, "index", palmScale);
+    var middle = extended(landmarks, "middle", palmScale);
+    var ring = extended(landmarks, "ring", palmScale);
+    var pinky = extended(landmarks, "pinky", palmScale);
+    var thumb = extended(landmarks, "thumb", palmScale);
+    var up = [index, middle, ring, pinky].filter(Boolean).length;
+    var pinchD = dist2d(landmarks[4], landmarks[8]);
+    var middleD = dist2d(landmarks[4], landmarks[12]);
+    var pinchNorm = pinchD / palmScale;
+    var midNorm = middleD / palmScale;
+    var enterNorm = 0.30, exitNorm = 0.49;
+    var idxLim = opts.prevPinch ? exitNorm : enterNorm;
+    var midLim = opts.prevMiddlePinch ? exitNorm : enterNorm;
+    var dzIdxOk = Math.abs((landmarks[4].z || 0) - (landmarks[8].z || 0)) < palmScale * 0.70;
+    var dzMidOk = Math.abs((landmarks[4].z || 0) - (landmarks[12].z || 0)) < palmScale * 0.70;
+    var idxLoopOk = index || (dist2d(landmarks[8], landmarks[5]) > palmScale * 0.44 && dist2d(landmarks[8], landmarks[0]) > dist2d(landmarks[5], landmarks[0]) * 1.12);
+    var midLoopOk = middle || (dist2d(landmarks[12], landmarks[9]) > palmScale * 0.44 && dist2d(landmarks[12], landmarks[0]) > dist2d(landmarks[9], landmarks[0]) * 1.12);
+    var notFistIdx = !(!index && !middle && !ring && !pinky) || (dist2d(landmarks[8], landmarks[9]) > palmScale * 0.42 && dist2d(landmarks[8], landmarks[0]) > palmScale * 0.72);
+    var notFistMid = !(!index && !middle && !ring && !pinky) || (dist2d(landmarks[12], landmarks[5]) > palmScale * 0.42 && dist2d(landmarks[12], landmarks[0]) > palmScale * 0.72);
+    var idxHit = dzIdxOk && pinchNorm <= idxLim && dist2d(landmarks[8], landmarks[0]) > palmScale * 0.68 && idxLoopOk && notFistIdx;
+    var midHit = dzMidOk && midNorm <= midLim && dist2d(landmarks[12], landmarks[0]) > palmScale * 0.68 && midLoopOk && notFistMid;
+    if (idxHit && midHit) {
+      if (pinchD <= middleD) midHit = false;
+      else idxHit = false;
+    }
+
     var name = "none";
     var confidence = 0.5;
-    // A fist also brings the thumb near the index. A pinch keeps the index out from the wrist.
-    if (pinch < Math.max(0.07, palmScale * 0.28) && indexReach > 0.18 && up >= 1 && up <= 2) {
+    if (idxHit) {
       name = "pinch";
-      confidence = Math.min(0.98, 0.78 + (Math.max(0.07, palmScale * 0.28) - pinch) * 3);
+      confidence = Math.min(0.98, 0.84 + Math.max(0, idxLim - pinchNorm) * 0.60);
+    } else if (midHit) {
+      name = "middle_pinch";
+      confidence = Math.min(0.98, 0.84 + Math.max(0, midLim - midNorm) * 0.60);
     } else if (up === 4 || (up === 3 && index && middle && ring)) {
       name = "open_palm";
-      confidence = up === 4 ? 0.9 : 0.82;
+      confidence = up === 4 ? 0.92 : 0.83;
     } else if (up === 0 && !thumb) {
       name = "fist";
-      confidence = 0.88;
-    } else if (thumb && up === 0 && landmarks[4].y < landmarks[0].y - 0.02) {
-      name = "thumbs_up";
-      confidence = 0.86;
-    } else if (thumb && up === 0 && landmarks[4].y > landmarks[0].y + 0.02) {
-      name = "thumb_down";
-      confidence = 0.86;
+      confidence = 0.90;
+    } else if (thumb && up === 0 && pinchNorm > 0.48 && midNorm > 0.48) {
+      var dy = landmarks[0].y - landmarks[4].y;
+      var tdy = Math.abs(landmarks[4].y - landmarks[2].y);
+      var tdx = Math.abs(landmarks[4].x - landmarks[2].x);
+      if (dy > palmScale * 0.40 && tdy > Math.max(palmScale * 0.25, tdx * 1.15)) {
+        name = "thumbs_up";
+        confidence = 0.88;
+      } else if (-dy > palmScale * 0.44 && tdy > Math.max(palmScale * 0.25, tdx * 1.25)) {
+        name = "thumb_down";
+        confidence = 0.88;
+      }
     } else if (index && middle && !ring && !pinky) {
-      name = "two";
-      confidence = 0.84;
+      var idxReach = dist2d(landmarks[8], landmarks[0]);
+      var midReach = dist2d(landmarks[12], landmarks[0]);
+      var midLen = dist2d(landmarks[12], landmarks[9]);
+      if (midReach < idxReach * 0.84 || midLen < palmScale * 0.56) {
+        name = "point";
+        confidence = 0.86;
+      } else {
+        name = "two";
+        confidence = 0.87;
+      }
     } else if (index && !middle && !ring && !pinky) {
       name = "point";
-      confidence = 0.84;
+      confidence = 0.88;
     }
-    return { name: name, confidence: name === "none" ? 0 : confidence };
+    return { name: name, confidence: name === "none" ? 0 : confidence, pinchNorm: Number(pinchNorm.toFixed(3)), middlePinchNorm: Number(midNorm.toFixed(3)) };
   }
 
   function createDebouncer(holdMs) {
@@ -177,22 +250,45 @@
   }
 
   function cursorStep(nx, ny, prevX, prevY, deadzone, sensitivity) {
-    if (prevX == null || prevY == null) return { x: nx, y: ny, moved: true };
-    var dx = nx - prevX;
-    var dy = ny - prevY;
-    var d = Math.hypot(dx, dy);
+    var cx = Math.max(0, Math.min(1, Number(nx) || 0));
+    var cy = Math.max(0, Math.min(1, Number(ny) || 0));
+    if (prevX == null || prevY == null) return { x: cx, y: cy, moved: true };
+    var d = Math.hypot(cx - prevX, cy - prevY);
     var dz = deadzone == null ? 0.004 : Math.max(0, Number(deadzone) || 0);
-    // Fast sweeps bypass small-jitter deadzone cleanly
     if (d < dz) return { x: prevX, y: prevY, moved: false };
-    var mult = sensitivity == null ? 1 : Math.max(0.5, Math.min(2.2, Number(sensitivity) || 1));
-    if (d > dz * 3.5) {
-      return {
-        x: Math.max(0, Math.min(1, prevX + dx * Math.min(1.35, mult))),
-        y: Math.max(0, Math.min(1, prevY + dy * Math.min(1.35, mult))),
-        moved: true
-      };
+    return { x: cx, y: cy, moved: true };
+  }
+
+  function pickHands(hands, handedness, dominant, mirroredOutput) {
+    if (!hands || !hands.length) return { pointer: null, action: null, pointerRole: "right" };
+    var dom = dominant === "left" ? "left" : "right";
+    var domSlot = dom === "left" ? "Left" : "Right";
+    var actSlot = dom === "left" ? "Right" : "Left";
+    var slots = {};
+    var valid = hands.map(function (lm, idx) {
+      var raw = handedness && handedness[idx] ? String(handedness[idx]).toLowerCase() : "";
+      var lbl = raw.indexOf("r") === 0 ? "Right" : (raw.indexOf("l") === 0 ? "Left" : "");
+      return { lm: lm, lbl: lbl, x: lm && lm[0] ? lm[0].x : 0.5 };
+    });
+    if (valid.length >= 2) {
+      var a = valid[0], b = valid[1];
+      if (a.lbl && b.lbl && a.lbl !== b.lbl) {
+        slots[a.lbl] = a.lm;
+        slots[b.lbl] = b.lm;
+      } else {
+        // In unmirrored video buffer, camera-left (smaller raw x) corresponds to physical Right hand in front of camera
+        var rFirst = mirroredOutput ? (a.x >= b.x) : (a.x <= b.x);
+        slots.Right = rFirst ? a.lm : b.lm;
+        slots.Left = rFirst ? b.lm : a.lm;
+      }
+    } else {
+      slots[domSlot] = valid[0].lm;
     }
-    return { x: nx, y: ny, moved: true };
+    return {
+      pointer: slots[domSlot] || null,
+      action: slots[actSlot] || null,
+      pointerRole: dom
+    };
   }
 
   function pointerFromHand(landmarks, mirror, dominant) {
@@ -282,6 +378,7 @@
     calibrationHint: calibrationHint,
     predictPoint: predictPoint,
     cursorStep: cursorStep,
+    pickHands: pickHands,
     dist: dist
   };
 });

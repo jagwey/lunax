@@ -8,8 +8,8 @@
 
   var cfg = {
     enabled: true, fps: 60, holdMs: 220, clickHoldMs: 260, confidence: 0.72,
-    sensitivity: 1.35, deadzone: 0.0035, fastMode: true, extrapolate: true,
-    twoHandMode: true, osControl: true, voiceOnEither: true, voiceEnabled: true, facePresence: false, map: L.DEFAULT_MAP
+    sensitivity: 1.35, deadzone: 0.004, fastMode: true, extrapolate: true,
+    twoHandMode: true, osControl: true, osShortcuts: true, voiceOnEither: true, voiceEnabled: true, facePresence: false, map: L.DEFAULT_MAP
   };
   var video = null;
   var streamImg = null;
@@ -41,11 +41,13 @@
   var hardMute = false;
   var lastGesture = "none";
   var debouncer = L.createDebouncer(cfg.holdMs);
-  var swiper = L.createSwipe(0.18, 700);
+  var swiper = L.createSwipe(0.22, 420);
   var lastWake = 0;
-  var smooth = L.createOneEuro ? L.createOneEuro(1.35, 0.25) : null;
+  var smooth = L.createOneEuro ? L.createOneEuro(1.15, 0.35) : null;
+  var prevPinchJs = false;
+  var prevMidPinchJs = false;
+  var CFG_VERSION = 306;
   var dominant = "right";
-  try { dominant = localStorage.getItem("rei.hand") || "right"; } catch (e) {}
   var trail = [];
   var prevHandDist = 0;
   var lastPt = null;
@@ -89,9 +91,18 @@
   function loadLocalCfg() {
     try {
       var raw = localStorage.getItem("rei.gesture.cfg");
-      if (!raw) return;
+      if (!raw) {
+        dominant = "right";
+        saveLocalCfg();
+        return;
+      }
       var saved = JSON.parse(raw);
       if (!saved || typeof saved !== "object") return;
+      if ((saved.cfgVer || 0) < CFG_VERSION) {
+        dominant = "right";
+        saveLocalCfg();
+        return;
+      }
       if (typeof saved.fps === "number") cfg.fps = Math.max(10, Math.min(60, Math.round(saved.fps)));
       if (typeof saved.holdMs === "number") cfg.holdMs = Math.max(100, Math.min(800, Math.round(saved.holdMs)));
       if (typeof saved.confidence === "number") cfg.confidence = Math.max(0.45, Math.min(0.95, saved.confidence));
@@ -102,6 +113,7 @@
       if (typeof saved.twoHandMode === "boolean") cfg.twoHandMode = saved.twoHandMode;
       if (typeof saved.clickHoldMs === "number") cfg.clickHoldMs = Math.max(150, Math.min(700, Math.round(saved.clickHoldMs)));
       if (typeof saved.osControl === "boolean") cfg.osControl = saved.osControl;
+      if (typeof saved.osShortcuts === "boolean") cfg.osShortcuts = saved.osShortcuts;
       if (typeof saved.enabled === "boolean") cfg.enabled = saved.enabled;
       if (saved.dominant === "left" || saved.dominant === "right") dominant = saved.dominant;
     } catch (e) {}
@@ -110,6 +122,7 @@
   function saveLocalCfg() {
     try {
       localStorage.setItem("rei.gesture.cfg", JSON.stringify({
+        cfgVer: CFG_VERSION,
         enabled: cfg.enabled,
         fps: cfg.fps,
         holdMs: cfg.holdMs,
@@ -121,6 +134,7 @@
         extrapolate: cfg.extrapolate,
         twoHandMode: cfg.twoHandMode,
         osControl: cfg.osControl,
+        osShortcuts: cfg.osShortcuts,
         dominant: dominant
       }));
       localStorage.setItem("rei.hand", dominant);
@@ -434,6 +448,7 @@
     metrics.captureFps = Math.round(s.capture_fps || 0);
     metrics.inReiWindow = s.in_rei_window !== false;
     metrics.osControl = !!s.os_control;
+    metrics.osShortcuts = s.os_shortcuts !== false;
     metrics.twoHandMode = s.two_hand_mode !== false;
     metrics.largeMode = !!largeMode;
     metrics.targetFps = s.target_fps || cfg.fps;
@@ -655,7 +670,9 @@
       missedFrames = 0;
       pointer = L.pointerFromHand ? L.pointerFromHand(sample.landmarks, true, dominant) : L.pointerFrom(sample.landmarks, true);
       if (pointer && smooth) {
-        var sm = smooth(pointer.x, pointer.y, now);
+        var sx0 = Math.max(0, Math.min(1, 0.5 + (pointer.x - 0.5) * (cfg.sensitivity || 1.35)));
+        var sy0 = Math.max(0, Math.min(1, 0.5 + (pointer.y - 0.5) * (cfg.sensitivity || 1.35)));
+        var sm = smooth(sx0, sy0, now);
         var stepped = L.cursorStep ? L.cursorStep(sm.x, sm.y, lastPt ? lastPt.x : null, lastPt ? lastPt.y : null, cfg.deadzone, cfg.sensitivity) : { x: sm.x, y: sm.y };
         var gain = L.cursorGain ? L.cursorGain(sm.speed, cfg.sensitivity) : 1;
         if (lastPt && lastPtTime) {
@@ -712,9 +729,14 @@
     if (name === "open_palm" && L.voiceTrigger({ gesture: "open_palm", wake: (now - lastWake) < 4000 }, cfg)) startVoice();
     var action = L.actionFor(name, cfg.map) || (L.EXTRA && L.EXTRA[name]) || "";
     if (action && action !== "pointer") {
-      metrics.lastAction = name;
-      metrics.lastActionAt = now;
-      runAction(action, pointer);
+      if ((action === "confirm" || action === "panel_prev" || action === "panel_next") && cfg.osShortcuts === false) {
+        action = "";
+      }
+      if (action) {
+        metrics.lastAction = name;
+        metrics.lastActionAt = now;
+        runAction(action, pointer);
+      }
     }
     paint(label("rei.camera_on", "Camera on", "Kamera açık"), poseLabel(name));
     publish({ state: name === "open_palm" ? "listening" : "gesture", gesture: name, pointer: pointer || {} });
@@ -730,9 +752,9 @@
           },
           runningMode: "VIDEO",
           numHands: 2,
-          minHandDetectionConfidence: 0.35,
-          minHandPresenceConfidence: 0.35,
-          minTrackingConfidence: 0.35
+          minHandDetectionConfidence: 0.55,
+          minHandPresenceConfidence: 0.55,
+          minTrackingConfidence: 0.50
         });
       });
     });
@@ -802,13 +824,27 @@
       return;
     }
     function pack(hand) { return hand.map(function (p) { return { x: p.x, y: p.y, z: p.z || 0 }; }); }
-    var lm = pack(hands[0]);
-    var pose = L.classifyHand(lm);
+    var rawHands = hands.map(pack);
+    var rawHanded = (result && result.handedness ? result.handedness : []).map(function (cats) {
+      return (cats && cats[0] && (cats[0].categoryName || cats[0].displayName)) || "";
+    });
+    var picked = L.pickHands ? L.pickHands(rawHands, rawHanded, dominant, false) : { pointer: rawHands[0], action: rawHands[1] || null };
+    var lm = picked.pointer || picked.action || rawHands[0];
+    var pose = L.classifyHand(lm, { prevPinch: prevPinchJs, prevMiddlePinch: prevMidPinchJs });
+    prevPinchJs = pose.name === "pinch";
+    prevMidPinchJs = pose.name === "middle_pinch";
     metrics.rawPose = pose.name || "none";
     metrics.rawConfidence = Math.round((pose.confidence || 0) * 100);
+    if (dominant === "left") {
+      metrics.leftPose = metrics.rawPose;
+      metrics.rightPose = picked.action ? L.classifyHand(picked.action).name : "none";
+    } else {
+      metrics.rightPose = metrics.rawPose;
+      metrics.leftPose = picked.action ? L.classifyHand(picked.action).name : "none";
+    }
     pose.landmarks = lm;
-    if (hands[1]) {
-      var otherLm = pack(hands[1]);
+    if (picked.action && picked.pointer) {
+      var otherLm = picked.action;
       var other = L.classifyHand(otherLm);
       other.x = otherLm[8] ? otherLm[8].x : otherLm[0].x;
       pose.x = lm[8] ? lm[8].x : lm[0].x;
@@ -892,6 +928,7 @@
     if (typeof patch.extrapolate === "boolean") cfg.extrapolate = patch.extrapolate;
     if (typeof patch.twoHandMode === "boolean") cfg.twoHandMode = patch.twoHandMode;
     if (typeof patch.osControl === "boolean") cfg.osControl = patch.osControl;
+    if (typeof patch.osShortcuts === "boolean") cfg.osShortcuts = patch.osShortcuts;
     if (typeof patch.enabled === "boolean") cfg.enabled = patch.enabled;
     if (patch.dominant === "left" || patch.dominant === "right") dominant = patch.dominant;
     saveLocalCfg();
@@ -906,6 +943,7 @@
         extrapolate: cfg.extrapolate,
         two_hand_mode: cfg.twoHandMode,
         os_control: cfg.osControl,
+        os_shortcuts: cfg.osShortcuts,
         dominant: dominant
       }).then(function (r) { return r && r.json ? r.json() : null; }).then(function (s) { if (s && s.native) applyNativeStatus(s); });
       return cfg;
@@ -943,8 +981,10 @@
             post("/rei/vision/start", {}).then(function () { pollNativeOnce(); });
           } else if (
             cfg.osControl !== s.os_control ||
+            cfg.osShortcuts !== (s.os_shortcuts !== false) ||
             cfg.twoHandMode !== s.two_hand_mode ||
-            cfg.sensitivity !== (s.config && s.config.sensitivity)
+            cfg.sensitivity !== (s.config && s.config.sensitivity) ||
+            dominant !== ((s.config && s.config.dominant) || "right")
           ) {
             setConfig({});
           }

@@ -115,4 +115,26 @@ assert.equal(L.calibrationHint(180, 0.2).ok, true);
 assert.equal(L.calibrationHint(10, 0.2).light, false);
 assert.equal(L.calibrationHint(180, 0.02).distance, false);
 
+// Desk-distance scale-invariant pinch check (palmScale=0.08 -> 0.05 gap must NOT false-pinch)
+const smallPt = lm({
+  0: { x: 0.5, y: 0.6, z: 0 },
+  5: { x: 0.48, y: 0.54, z: 0 },
+  9: { x: 0.5, y: 0.52, z: 0 },
+  17: { x: 0.53, y: 0.54, z: 0 },
+  6: { x: 0.48, y: 0.49, z: 0 },
+  8: { x: 0.48, y: 0.44, z: 0 },
+  4: { x: 0.43, y: 0.46, z: 0 }
+});
+assert.equal(L.classifyHand(smallPt).name, "point");
+
+// No recursive cursor overshoot rebound
+const stp = L.cursorStep(0.55, 0.55, 0.50, 0.50, 0.004, 1.8);
+assert.equal(stp.x, 0.55);
+assert.equal(stp.y, 0.55);
+
+// Physical hand picker preserves Right pointer & Left action slots cleanly
+const picked = L.pickHands([open, fist], ["Left", "Right"], "right", false);
+assert.equal(picked.pointer, fist);
+assert.equal(picked.action, open);
+
 console.log("rei gesture: classify, debounce, either-trigger, estop, latency, euro, knn");
