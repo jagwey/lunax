@@ -11,8 +11,8 @@ android {
         applicationId "com.jagwey.rei.companion"
         minSdk 26
         targetSdk 34
-        versionCode providers.gradleProperty("reiCode").getOrElse("30003").toInteger()
-        versionName providers.gradleProperty("reiVersion").getOrElse("3.0.3")
+        versionCode providers.gradleProperty("reiCode").getOrElse("30004").toInteger()
+        versionName providers.gradleProperty("reiVersion").getOrElse("3.0.4")
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
         }

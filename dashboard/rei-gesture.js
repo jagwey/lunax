@@ -25,8 +25,11 @@
   var nativePollTimer = null;
   var nativeBusy = false;
   var lastEventSeq = 0;
+  var opticBar = null;
   var hud = null;
+  var largeDock = null;
   var cursorEl = null;
+  var prevClutch = false;
   var timer = null;
   var rafId = 0;
   var lastVideoTime = -1;
@@ -133,14 +136,71 @@
     return lang.indexOf("tr") === 0 ? tr : en;
   }
 
+  function ensureOpticBar() {
+    if (opticBar) return opticBar;
+    opticBar = document.getElementById("reiOpticBar");
+    if (!opticBar) {
+      opticBar = document.createElement("div");
+      opticBar.id = "reiOpticBar";
+      document.body.appendChild(opticBar);
+    }
+    var fh = document.getElementById("reiFaceHud");
+    if (fh && fh.parentNode !== opticBar) opticBar.appendChild(fh);
+    return opticBar;
+  }
+
   function ensureHud() {
-    if (hud) return hud;
+    var bar = ensureOpticBar();
+    if (hud) {
+      if (hud.parentNode !== bar) bar.insertBefore(hud, bar.firstChild);
+      return hud;
+    }
     hud = document.createElement("div");
     hud.id = "reiHud";
     hud.setAttribute("role", "status");
     hud.innerHTML = '<span class="rei-dot"></span><span class="rei-hud-text"></span><span class="rei-gesture"></span>';
-    document.body.appendChild(hud);
+    bar.insertBefore(hud, bar.firstChild);
     return hud;
+  }
+
+  function ensureLargeDock() {
+    if (largeDock) return largeDock;
+    largeDock = document.createElement("div");
+    largeDock.id = "reiLargeDock";
+    largeDock.innerHTML =
+      '<span class="rei-dock-pill" data-dock="right">SAĞ EL: BEKLEMEDE</span>' +
+      '<span class="rei-dock-pill" data-dock="left">SOL EL: HAZIR</span>' +
+      '<span class="rei-dock-pill" data-dock="fps">0 FPS</span>' +
+      '<button type="button" class="rei-dock-estop">' +
+        (window.ic ? window.ic("shield", { size: "13px" }) : "") +
+        '<span>E-STOP</span></button>';
+    var stopBtn = largeDock.querySelector(".rei-dock-estop");
+    if (stopBtn) {
+      stopBtn.onclick = function () {
+        if (window.ReiSound && window.ReiSound.play) try { window.ReiSound.play("power_down"); } catch (e) {}
+        post("/rei/estop", {});
+      };
+    }
+    document.body.appendChild(largeDock);
+    return largeDock;
+  }
+
+  function updateLargeDock() {
+    if (!largeMode) return;
+    var dock = ensureLargeDock();
+    var rEl = dock.querySelector('[data-dock="right"]');
+    var lEl = dock.querySelector('[data-dock="left"]');
+    var fEl = dock.querySelector('[data-dock="fps"]');
+    if (rEl) {
+      rEl.textContent = "SAĞ // " + (poseLabel(metrics.rightPose) || (metrics.handCount > 0 ? "İmleç" : "Beklemede"));
+      rEl.classList.toggle("clutch", !!metrics.clutchActive);
+    }
+    if (lEl) {
+      lEl.textContent = "SOL // " + (poseLabel(metrics.leftPose) || (metrics.twoHandMode ? "Eylem Hazır" : "Kapalı"));
+    }
+    if (fEl) {
+      fEl.textContent = (metrics.actualFps || 0) + " FPS · " + (metrics.lastLatencyMs || 0) + "ms";
+    }
   }
 
   function ensureCursor() {
@@ -152,10 +212,10 @@
     return cursorEl;
   }
 
-  function updateCursor(pointer, pinching) {
+  function updateCursor(pointer, pinching, clutch) {
     var c = ensureCursor();
     if (!pointer || typeof pointer.x !== "number" || typeof pointer.y !== "number") {
-      c.classList.remove("on", "pinch");
+      c.classList.remove("on", "pinch", "clutch");
       return;
     }
     var x = Math.max(0.01, Math.min(0.99, pointer.x)) * window.innerWidth;
@@ -164,19 +224,22 @@
     c.style.top = Math.round(y) + "px";
     c.classList.add("on");
     c.classList.toggle("pinch", !!pinching);
+    c.classList.toggle("clutch", !!clutch);
   }
 
   function paint(text, gesture) {
     var el = ensureHud();
     var isLive = nativeMode ? (nativeRunning && !hardMute) : (!!stream && !hardMute);
     var hasHand = metrics.handCount > 0 && isLive;
+    var isClutch = !!metrics.clutchActive && isLive;
     var gText = gesture || "";
     var confPct = Math.round(((typeof gesture === "object" && gesture) ? 0 : (window._reiConf || 0)) * 48);
-    var sig = (isLive ? "1" : "0") + "|" + (hardMute ? "1" : "0") + "|" + (hasHand ? "1" : "0") + "|" + text + "|" + gText + "|" + confPct;
+    var sig = (isLive ? "1" : "0") + "|" + (hardMute ? "1" : "0") + "|" + (hasHand ? "1" : "0") + "|" + (isClutch ? "1" : "0") + "|" + text + "|" + gText + "|" + confPct;
     if (sig === lastHudSig) return;
     lastHudSig = sig;
     el.classList.toggle("on", isLive);
     el.classList.toggle("hand", hasHand);
+    el.classList.toggle("clutch", isClutch);
     el.classList.toggle("mute", hardMute);
     el.querySelector(".rei-hud-text").textContent = text;
     el.querySelector(".rei-gesture").textContent = gText;
@@ -187,6 +250,7 @@
       el.appendChild(bar);
     }
     bar.style.width = confPct + "px";
+    updateLargeDock();
   }
 
   function refreshToken() {
@@ -272,6 +336,7 @@
   function syncZoomUi() {
     document.body.classList.toggle("rei-cam-large", !!largeMode);
     metrics.largeMode = !!largeMode;
+    if (largeMode) updateLargeDock();
     if (zoomBtn) {
       var icFn = window.ic;
       var icon = icFn ? icFn(largeMode ? "minimize-2" : "maximize", { size: "13px" }) : "";
@@ -414,10 +479,15 @@
     metrics.osInputError = osInputError;
 
     if (s.pointer && nativeRunning && ((metrics.inReiWindow && !metrics.osControl) || osInputBlocked)) {
-      updateCursor(s.pointer, metrics.rawPose === "pinch" || metrics.leftDragging);
+      updateCursor(s.pointer, metrics.rawPose === "pinch" || metrics.leftDragging, metrics.clutchActive);
     } else {
-      updateCursor(null, false);
+      updateCursor(null, false, false);
     }
+    if (metrics.clutchActive && !prevClutch && window.ReiSound && window.ReiSound.play) {
+      try { window.ReiSound.play("clutch_lock"); } catch (e) {}
+    }
+    prevClutch = !!metrics.clutchActive;
+    updateLargeDock();
 
     if (hardMute) {
       paint(label("rei.muted", "Muted", "Sessiz"), "");

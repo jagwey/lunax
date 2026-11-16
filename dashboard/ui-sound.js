@@ -64,6 +64,26 @@
       for (i = 0; i < ARP.length; i++) sfxTone(ac, out, ARP[i], t + i * 0.09, i === 3 ? 0.9 : 0.32, "triangle", 0.21);
       sfxTone(ac, out, 1319, t + 0.27, 0.9, "sine", 0.08);
       sfxTone(ac, out, 1568, t + 0.27, 0.9, "sine", 0.06);
+    } else if (kind === "wake_sweep") {
+      sfxNoise(ac, out, t, 0.14, 0.18, "bandpass", 620, 3400, 1.8);
+      sfxTone(ac, out, 587, t, 0.14, "sine", 0.22, 1175);
+      sfxTone(ac, out, 1175, t + 0.08, 0.26, "triangle", 0.15);
+      sfxTone(ac, out, 1760, t + 0.11, 0.28, "sine", 0.08);
+    } else if (kind === "auth_lock") {
+      sfxTone(ac, out, 880, t, 0.1, "triangle", 0.2);
+      sfxTone(ac, out, 1318, t + 0.06, 0.14, "triangle", 0.18);
+      sfxTone(ac, out, 1760, t + 0.12, 0.32, "sine", 0.14);
+    } else if (kind === "hud_open") {
+      sfxNoise(ac, out, t, 0.1, 0.14, "bandpass", 1200, 4200, 1.4);
+      sfxTone(ac, out, 440, t, 0.12, "sine", 0.18, 880);
+      sfxTone(ac, out, 1320, t + 0.06, 0.22, "sine", 0.1);
+    } else if (kind === "clutch_lock") {
+      sfxTone(ac, out, 175, t, 0.08, "sine", 0.28, 92);
+      sfxTone(ac, out, 988, t + 0.02, 0.09, "triangle", 0.14);
+    } else if (kind === "power_down") {
+      sfxNoise(ac, out, t, 0.18, 0.2, "lowpass", 1800, 260, 1.2);
+      sfxTone(ac, out, 660, t, 0.24, "sine", 0.24, 110);
+      sfxTone(ac, out, 330, t + 0.05, 0.24, "triangle", 0.14, 72);
     }
   }
   function on() { try { return localStorage.getItem(KEY) !== "off"; } catch (e) { return true; } }

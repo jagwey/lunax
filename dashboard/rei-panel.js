@@ -145,7 +145,12 @@
     var out = note(body);
     function run(op, extra) {
       var bodyArgs = Object.assign({ op: op }, extra || {});
-      call("/rei/phone", bodyArgs).then(function (res) { out.textContent = res.ok ? (res.stdout || "İşlem tamamlandı.") : (res.error || res.stderr || "Telefon işlemi başarısız.");
+      call("/rei/phone", bodyArgs).then(function (res) {
+        if (res && res.error === "owner only") {
+          out.textContent = "Yüz kilidi aktif: USB ADB kontrolleri için kameraya görünün (QR ve Wi-Fi PIN eşleştirmesi aşağıda hazır).";
+          return;
+        }
+        out.textContent = res.ok ? (res.stdout || "İşlem tamamlandı.") : (res.error || res.stderr || "Telefon işlemi başarısız.");
         if (op === "reverse" && res.ok) out.textContent = "USB tüneli açıldı (adb reverse tcp:7777 -> tcp:7777). Telefondaki REI uygulamasında http://127.0.0.1:7777 adresiyle bağlanabilirsin.";
         if (op === "devices" && res.ok && !(res.stdout || "").match(/\s(device|unauthorized|offline)\b/)) out.textContent = "Bağlı telefon bulunamadı. USB kablosunu bağla ve telefondaki USB hata ayıklama iznini onayla. Wi-Fi bağlantısı için iki cihaz aynı ağda olmalı.";
       }).catch(function () { out.textContent = "REI sunucusuna ulaşılamadı. Bağlantıyı tekrar dene."; });
@@ -208,9 +213,29 @@
         var warnParts = [];
         if (res.network.wifi_public) warnParts.push("Wi-Fi ağı şu an 'Ortak (Public)' profilinde görünüyor.");
         if (!res.network.firewall_ok) warnParts.push("Windows Güvenlik Duvarında TCP " + res.port + " için gelen izin kuralı yok.");
-        warnParts.push("Wi-Fi ile bağlanmak için ağı 'Özel (Private)' yapın veya Yönetici PowerShell ile port " + res.port + " izni verin (alternatif: USB kablosu + 'USB Tüneli Aç').");
+        warnParts.push("Wi-Fi ile bağlanmak için aşağıdaki butonla port " + res.port + " iznini açın (veya USB kablosu + 'USB Tüneli Aç' kullanın).");
         fwNote.textContent = warnParts.join(" ");
         body.insertBefore(fwNote, qr);
+        if (!res.network.firewall_ok) {
+          var autoFwBtn = row(body, "Güvenlik Duvarını Otomatik Aç (TCP " + res.port + ")", function () {
+            autoFwBtn.disabled = true;
+            autoFwBtn.textContent = "Yönetici izni bekleniyor...";
+            call("/rei/firewall", {}).then(function (fwRes) {
+              if (fwRes && fwRes.firewall_ok) {
+                autoFwBtn.textContent = "TCP " + res.port + " Açıldı";
+                fwNote.textContent = "Windows Güvenlik Duvarında TCP " + res.port + " izni aktif. Şimdi telefondan QR kodu okutabilirsiniz.";
+              } else {
+                autoFwBtn.disabled = false;
+                autoFwBtn.textContent = "Güvenlik Duvarını Otomatik Aç (TCP " + res.port + ")";
+                fwNote.textContent = (fwRes && fwRes.error) ? ("İzin açılamadı: " + fwRes.error) : fwNote.textContent;
+              }
+            }).catch(function () {
+              autoFwBtn.disabled = false;
+              autoFwBtn.textContent = "Güvenlik Duvarını Otomatik Aç (TCP " + res.port + ")";
+            });
+          });
+          body.insertBefore(autoFwBtn, qr);
+        }
         if (res.network.firewall_cmd) {
           var fwBtnLabel = "Güvenlik Duvarı Komutunu Kopyala (Yönetici PowerShell)";
           var fwBtn = row(body, fwBtnLabel, function () { copyText(fwBtn, fwBtnLabel, res.network.firewall_cmd); });

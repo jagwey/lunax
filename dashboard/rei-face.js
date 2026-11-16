@@ -6,7 +6,7 @@
     identity: "absent",
     enrolled: false,
     ownerOnly: true,
-    name: "Jagwey",
+    name: "Operatör",
     paused: false,
     lastFace: Date.now(),
     landmarker: null,
@@ -99,7 +99,7 @@
     var modelText = state.modelError ? "Hata (" + state.modelError + ")"
       : (state.landmarkerReady ? "Hazır" : "Yükleniyor...");
     var visText = state.faceVisible ? "Algılandı" : "Görünmüyor";
-    var regText = state.enrolled ? ("Kayıtlı (" + (state.name || "Jagwey") + ")") : "Kayıtlı değil";
+    var regText = state.enrolled ? ("Kayıtlı (" + (state.name || "Operatör") + ")") : "Kayıtlı değil";
     var arcText = state.arcfaceReady === false ? " · ArcFace kapalı" : "";
     box.textContent = "Yüz: " + visText + " · Durum: " + regText + " · Model: " + modelText + arcText;
     box.className = "rei-face-live " + (state.faceVisible ? "active" : "idle");
@@ -107,14 +107,22 @@
 
   function label() {
     var el = document.getElementById("reiFaceHud");
+    var bar = document.getElementById("reiOpticBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "reiOpticBar";
+      document.body.appendChild(bar);
+    }
     if (!el) {
       el = document.createElement("div");
       el.id = "reiFaceHud";
-      document.body.appendChild(el);
+      bar.appendChild(el);
+    } else if (el.parentNode !== bar) {
+      bar.appendChild(el);
     }
     var camOpen = !!(video && video.readyState >= 2);
     if (state.identity === "owner") {
-      el.textContent = state.name || "Jagwey";
+      el.textContent = state.name || "Operatör";
       el.className = "rei-face-hud owner";
     } else if (state.identity === "unknown") {
       el.textContent = "tanınmayan yüz";
@@ -354,7 +362,7 @@
     if (note) note.textContent = "Kamera ve yüz modeli hazırlanıyor...";
 
     if (nativeMode) {
-      var targetName = (opts && opts.name) || state.name || "Jagwey";
+      var targetName = (opts && opts.name) || state.name || "Operatör";
       post("/rei/vision/enroll", { name: targetName, keep_images: false }).then(function () {
         var poll = setInterval(function () {
           token().then(function (tok) {
@@ -439,7 +447,7 @@
         if (n >= 20) {
           clearInterval(timer);
           if (note) note.textContent = "Yüz doğrulanıyor ve kaydediliyor...";
-          var targetName = (opts && opts.name) || state.name || "Jagwey";
+          var targetName = (opts && opts.name) || state.name || "Operatör";
           post("/rei/face/enroll", { frames: frames, samples: samples, name: targetName, keep_images: false })
             .then(function (res) {
               state.enrolling = false;

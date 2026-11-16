@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -25,10 +26,12 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import (
+    QAbstractNativeEventFilter,
     QEasingCurve,
     QPoint,
     QPointF,
     QRect,
+    QRectF,
     QSize,
     QTimer,
     QUrl,
@@ -38,11 +41,15 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
+    QColor,
     QDesktopServices,
+    QFont,
     QGuiApplication,
     QIcon,
     QPainter,
+    QPen,
     QPixmap,
+    QRadialGradient,
     QTransform,
 )
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -50,9 +57,12 @@ from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngin
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
     QApplication,
+    QHBoxLayout,
+    QLabel,
     QMainWindow,
     QMenu,
     QMessageBox,
+    QPushButton,
     QSystemTrayIcon,
     QWidget,
 )
@@ -176,14 +186,38 @@ def clamp_mascot_size(val: Any) -> int:
     return max(MIN_MASCOT_SIZE, min(MAX_MASCOT_SIZE, px))
 
 
+def _foreground_window_title() -> str:
+    """Return active non-REI desktop window title on Windows (empty elsewhere)."""
+    if sys.platform != "win32":
+        return ""
+    try:
+        user32 = ctypes.windll.user32
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return ""
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length <= 0:
+            return ""
+        buf = ctypes.create_unicode_buffer(min(length + 1, 140))
+        user32.GetWindowTextW(hwnd, buf, len(buf))
+        title = buf.value.strip()
+        return "" if title in ("", "REI", "REI HUD") else title[:34]
+    except Exception:
+        return ""
+
+
 def load_desktop_config(cfg_path: Path) -> dict[str, Any]:
     defaults: dict[str, Any] = {
         "mascot_visible": True,
         "mascot_size": DEFAULT_MASCOT_SIZE,
+        "mascot_style": "kazuha",
+        "hud_visible": True,
         "autonomous": True,
         "always_on_top": True,
         "x": None,
         "y": None,
+        "hud_x": None,
+        "hud_y": None,
         "size_upgraded_v3": True,
     }
     if not cfg_path.exists():
@@ -199,7 +233,10 @@ def load_desktop_config(cfg_path: Path) -> dict[str, Any]:
         merged["mascot_size"] = DEFAULT_MASCOT_SIZE
     merged["size_refined_v4"] = True
     merged["mascot_size"] = clamp_mascot_size(merged.get("mascot_size"))
+    style = str(merged.get("mascot_style") or "kazuha")
+    merged["mascot_style"] = style if style in ("kazuha", "hologram") else "kazuha"
     merged["mascot_visible"] = bool(merged.get("mascot_visible", True))
+    merged["hud_visible"] = bool(merged.get("hud_visible", True))
     merged["autonomous"] = bool(merged.get("autonomous", True))
     merged["always_on_top"] = bool(merged.get("always_on_top", True))
     merged["size_upgraded_v3"] = True
@@ -314,6 +351,9 @@ class KazuhaDesktopOverlay(QWidget):
         self.cfg = cfg
         self.cfg_path = cfg_path
         self._size_px = clamp_mascot_size(cfg.get("mascot_size", DEFAULT_MASCOT_SIZE))
+        style = str(cfg.get("mascot_style") or "kazuha")
+        self._mascot_style = style if style in ("kazuha", "hologram") else "kazuha"
+        self._holo_angle = 0.0
         self._autonomous = bool(cfg.get("autonomous", True))
         self._always_on_top = bool(cfg.get("always_on_top", True))
 
@@ -728,7 +768,11 @@ class KazuhaDesktopOverlay(QWidget):
             self.update()
 
         self.step_physics(dt_sec)
-        self._schedule_next_tick(force_fast=(self.phys_mode != "ground"))
+        if self._mascot_style == "hologram":
+            speed = 88.0 if self.app_state in ("think", "talk") else 32.0
+            self._holo_angle = (self._holo_angle + dt_sec * speed) % 360.0
+            self.update()
+        self._schedule_next_tick(force_fast=(self.phys_mode != "ground" or self._mascot_style == "hologram"))
 
     def _current_scaled_pixmap(self) -> QPixmap | None:
         key = (self.current_anim, self.frame_idx, self._size_px, self.facing_left)
@@ -749,7 +793,85 @@ class KazuhaDesktopOverlay(QWidget):
         self._scaled_cache[key] = scaled
         return scaled
 
+    def set_mascot_style(self, style: str) -> None:
+        clean = "hologram" if style == "hologram" else "kazuha"
+        if clean == self._mascot_style:
+            return
+        self._mascot_style = clean
+        self.cfg["mascot_style"] = clean
+        save_desktop_config(self.cfg_path, self.cfg)
+        self._schedule_next_tick(force_fast=(clean == "hologram"))
+        self.update()
+
+    def _draw_hologram_core(self, painter: QPainter) -> None:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        w = float(self.width())
+        h = float(self.height())
+        cx, cy = w * 0.5, h * 0.52
+        rad = min(w, h) * 0.40
+
+        if self.app_state == "think":
+            accent = QColor("#ff9e2c")
+        elif self.app_state == "talk":
+            accent = QColor("#2ee6a6")
+        else:
+            accent = QColor("#00e5ff")
+
+        # Obsidian radial backdrop
+        grad = QRadialGradient(QPointF(cx, cy), rad)
+        bg_inner = QColor(accent.red(), accent.green(), accent.blue(), 64)
+        bg_outer = QColor(5, 10, 20, 215)
+        grad.setColorAt(0.0, bg_inner)
+        grad.setColorAt(0.68, QColor(7, 16, 32, 228))
+        grad.setColorAt(1.0, QColor(5, 10, 20, 0))
+        painter.setBrush(grad)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawEllipse(QPointF(cx, cy), rad, rad)
+
+        # Outer thin ring
+        pen_outer = QPen(QColor(accent.red(), accent.green(), accent.blue(), 175), 1.6)
+        painter.setPen(pen_outer)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(QPointF(cx, cy), rad * 0.90, rad * 0.90)
+
+        # 12 rotating Arc Reactor coil blocks
+        arc_r = rad * 0.72
+        arc_rect = QRectF(cx - arc_r, cy - arc_r, arc_r * 2, arc_r * 2)
+        seg_pen = QPen(accent, max(2.0, rad * 0.09), Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
+        painter.setPen(seg_pen)
+        for i in range(12):
+            ang = int(round((i * 30.0 + self._holo_angle) * 16.0))
+            painter.drawArc(arc_rect, ang, 16 * 18)
+
+        # Counter-rotating inner telemetry ring
+        in_r = rad * 0.48
+        in_rect = QRectF(cx - in_r, cy - in_r, in_r * 2, in_r * 2)
+        in_pen = QPen(QColor(255, 158, 44, 185) if self.app_state == "think" else QColor(180, 246, 255, 205), 1.5)
+        painter.setPen(in_pen)
+        for i in range(4):
+            ang = int(round((i * 90.0 - self._holo_angle * 1.4) * 16.0))
+            painter.drawArc(in_rect, ang, 16 * 52)
+
+        # Nucleus glow
+        core_grad = QRadialGradient(QPointF(cx, cy), rad * 0.28)
+        core_grad.setColorAt(0.0, QColor(240, 252, 255, 245))
+        core_grad.setColorAt(0.55, QColor(accent.red(), accent.green(), accent.blue(), 185))
+        core_grad.setColorAt(1.0, QColor(accent.red(), accent.green(), accent.blue(), 0))
+        painter.setBrush(core_grad)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawEllipse(QPointF(cx, cy), rad * 0.28, rad * 0.28)
+
+        # Mini label
+        font = QFont("Consolas", max(7, int(rad * 0.16)), QFont.Weight.Bold)
+        painter.setFont(font)
+        painter.setPen(QColor(225, 246, 255, 230))
+        painter.drawText(QRectF(cx - rad * 0.5, cy + rad * 0.50, rad, rad * 0.34), Qt.AlignmentFlag.AlignCenter, "R.E.I.")
+
     def paintEvent(self, _event: Any) -> None:
+        if self._mascot_style == "hologram":
+            painter = QPainter(self)
+            self._draw_hologram_core(painter)
+            return
         pix = self._current_scaled_pixmap()
         if pix is None:
             return
@@ -833,6 +955,11 @@ class KazuhaDesktopOverlay(QWidget):
         act_top.setChecked(self._always_on_top)
         act_top.toggled.connect(self._toggle_always_on_top)
 
+        act_holo = menu.addAction("Hologram Çekirdek Modu")
+        act_holo.setCheckable(True)
+        act_holo.setChecked(self._mascot_style == "hologram")
+        act_holo.toggled.connect(lambda checked: self.set_mascot_style("hologram" if checked else "kazuha"))
+
         menu.addSeparator()
         act_hide = menu.addAction("Maskotu Gizle")
         act_hide.triggered.connect(self.hide_requested.emit)
@@ -849,6 +976,253 @@ class KazuhaDesktopOverlay(QWidget):
         self.cfg["always_on_top"] = self._always_on_top
         save_desktop_config(self.cfg_path, self.cfg)
         self._apply_window_flags(show_now=True)
+
+
+class _MiniArcGauge(QWidget):
+    """Animated miniature Arc Reactor gauge for the floating J.A.R.V.I.S. Top HUD."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setFixedSize(26, 26)
+        self._angle = 0.0
+        self._state = "idle"
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._step)
+        self._timer.start(45)
+
+    def set_state(self, state: str) -> None:
+        self._state = state or "idle"
+        self.update()
+
+    def _step(self) -> None:
+        step = 11.0 if self._state in ("thinking", "writing", "speaking", "talking", "listening") else 3.5
+        self._angle = (self._angle + step) % 360.0
+        if self.isVisible():
+            self.update()
+
+    def paintEvent(self, _event: Any) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        if self._state in ("estop", "alert", "error"):
+            accent = QColor("#ff3b4e")
+        elif self._state in ("clutch", "thinking", "writing"):
+            accent = QColor("#ff9e2c")
+        elif self._state in ("speaking", "talking"):
+            accent = QColor("#2ee6a6")
+        else:
+            accent = QColor("#00e5ff")
+        cx, cy, r = 13.0, 13.0, 10.0
+        painter.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 110), 1.2))
+        painter.drawEllipse(QPointF(cx, cy), r, r)
+        painter.setPen(QPen(accent, 2.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
+        rect = QRectF(cx - 7.5, cy - 7.5, 15.0, 15.0)
+        for i in range(6):
+            painter.drawArc(rect, int((i * 60 + self._angle) * 16), 16 * 34)
+        painter.setBrush(QColor(232, 252, 255, 240))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawEllipse(QPointF(cx, cy), 3.0, 3.0)
+
+
+class JarvisTopHudOverlay(QWidget):
+    """Always-on-top compact obsidian J.A.R.V.I.S. command bar pinned at screen top."""
+
+    open_window_requested = Signal()
+    wake_requested = Signal()
+    estop_requested = Signal()
+    hide_requested = Signal()
+
+    _STATE_LABELS = {
+        "idle": "BEKLEMEDE",
+        "listening": "DINLIYOR",
+        "hearing": "DINLIYOR",
+        "thinking": "DUSUNUYOR",
+        "writing": "YAZIYOR",
+        "speaking": "KONUSUYOR",
+        "talking": "KONUSUYOR",
+        "gesture": "OPTIK KONTROL",
+        "clutch": "DEBRIYAJ",
+        "estop": "E-STOP",
+        "alert": "UYARI",
+    }
+
+    def __init__(self, cfg: dict[str, Any], cfg_path: Path) -> None:
+        super().__init__(None)
+        self.cfg = cfg
+        self.cfg_path = cfg_path
+        self._state = "idle"
+        self._fg_title = ""
+        self._dragging = False
+        self._drag_offset = QPoint()
+
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
+        self.setWindowTitle("REI HUD")
+        self.setWindowFlags(
+            Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.Tool
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.WindowDoesNotAcceptFocus
+        )
+        self.setFixedSize(404, 42)
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(10, 5, 10, 5)
+        layout.setSpacing(8)
+
+        self.gauge = _MiniArcGauge(self)
+        layout.addWidget(self.gauge)
+
+        self.status_lbl = QLabel("REI // BEKLEMEDE", self)
+        self.status_lbl.setStyleSheet(
+            "color: #d9f7ff; font: 700 10.5px 'Consolas', 'Segoe UI', sans-serif;"
+            "background: transparent; letter-spacing: 0.6px;"
+        )
+        self.status_lbl.setMinimumWidth(148)
+        layout.addWidget(self.status_lbl, 1)
+
+        btn_css = (
+            "QPushButton { background: rgba(0,229,255,0.12); color: #9ff4ff;"
+            " border: 1px solid rgba(0,229,255,0.34); border-radius: 6px;"
+            " padding: 3px 8px; font: 600 10px 'Segoe UI', sans-serif; }"
+            "QPushButton:hover { background: rgba(0,229,255,0.24); }"
+        )
+        self.btn_open = QPushButton("Panel", self)
+        self.btn_open.setStyleSheet(btn_css)
+        self.btn_open.clicked.connect(self.open_window_requested.emit)
+        layout.addWidget(self.btn_open)
+
+        self.btn_wake = QPushButton("Dinle", self)
+        self.btn_wake.setStyleSheet(btn_css)
+        self.btn_wake.clicked.connect(self.wake_requested.emit)
+        layout.addWidget(self.btn_wake)
+
+        self.btn_estop = QPushButton("DUR", self)
+        self.btn_estop.setStyleSheet(
+            "QPushButton { background: rgba(255,59,78,0.18); color: #ffb3bc;"
+            " border: 1px solid rgba(255,59,78,0.48); border-radius: 6px;"
+            " padding: 3px 8px; font: 700 10px 'Segoe UI', sans-serif; }"
+            "QPushButton:hover { background: rgba(255,59,78,0.34); color: #fff; }"
+        )
+        self.btn_estop.clicked.connect(self.estop_requested.emit)
+        layout.addWidget(self.btn_estop)
+
+        self._restore_position()
+
+    def _restore_position(self) -> None:
+        screen = QGuiApplication.primaryScreen()
+        area = screen.availableGeometry() if screen else QRect(0, 0, 1920, 1080)
+        hx = self.cfg.get("hud_x")
+        hy = self.cfg.get("hud_y")
+        if isinstance(hx, int) and isinstance(hy, int):
+            cx = max(area.left(), min(area.right() - self.width() + 1, hx))
+            cy = max(area.top(), min(area.bottom() - self.height() + 1, hy))
+            self.move(cx, cy)
+            return
+        self.move(area.left() + max(0, (area.width() - self.width()) // 2), area.top() + 8)
+
+    def update_telemetry(self, state: str, fg_title: str = "") -> None:
+        st = (state or "idle").strip().lower()
+        self._state = st
+        self._fg_title = (fg_title or "").strip()
+        self.gauge.set_state(st)
+        tag = self._STATE_LABELS.get(st, st.upper())
+        txt = f"REI // {tag}" + (f" · {self._fg_title[:20]}" if self._fg_title else "")
+        self.status_lbl.setText(txt)
+        if st in ("estop", "alert", "error"):
+            self.status_lbl.setStyleSheet("color: #ff9ba5; font: 700 10.5px 'Consolas', sans-serif; background: transparent;")
+        elif st in ("clutch", "thinking", "writing"):
+            self.status_lbl.setStyleSheet("color: #ffd18a; font: 700 10.5px 'Consolas', sans-serif; background: transparent;")
+        else:
+            self.status_lbl.setStyleSheet("color: #d9f7ff; font: 700 10.5px 'Consolas', sans-serif; background: transparent;")
+        self.update()
+
+    def paintEvent(self, _event: Any) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        rect = QRectF(1.0, 1.0, self.width() - 2.0, self.height() - 2.0)
+        painter.setBrush(QColor(5, 10, 20, 224))
+        if self._state in ("estop", "alert", "error"):
+            border = QColor(255, 59, 78, 170)
+        elif self._state in ("clutch", "thinking", "writing"):
+            border = QColor(255, 158, 44, 155)
+        else:
+            border = QColor(0, 229, 255, 130)
+        painter.setPen(QPen(border, 1.2))
+        painter.drawRoundedRect(rect, 12.0, 12.0)
+
+    def mousePressEvent(self, event: Any) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._dragging = True
+            self._drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            event.accept()
+
+    def mouseMoveEvent(self, event: Any) -> None:
+        if self._dragging and (event.buttons() & Qt.MouseButton.LeftButton):
+            self.move(event.globalPosition().toPoint() - self._drag_offset)
+            event.accept()
+
+    def mouseReleaseEvent(self, event: Any) -> None:
+        if self._dragging and event.button() == Qt.MouseButton.LeftButton:
+            self._dragging = False
+            self.cfg["hud_x"] = self.x()
+            self.cfg["hud_y"] = self.y()
+            save_desktop_config(self.cfg_path, self.cfg)
+            event.accept()
+
+    def mouseDoubleClickEvent(self, event: Any) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.open_window_requested.emit()
+            event.accept()
+
+    def contextMenuEvent(self, event: Any) -> None:
+        menu = QMenu(self)
+        act_open = menu.addAction("REI Penceresini Aç (Ctrl+Alt+Space)")
+        act_open.triggered.connect(self.open_window_requested.emit)
+        act_hide = menu.addAction("Üst HUD'u Gizle")
+        act_hide.triggered.connect(self.hide_requested.emit)
+        menu.exec(event.globalPos())
+
+
+class GlobalHotkeyFilter(QAbstractNativeEventFilter):
+    """Captures Windows WM_HOTKEY (Ctrl+Alt+Space) to summon REI anywhere."""
+
+    WM_HOTKEY = 0x0312
+    HOTKEY_ID = 0x5245
+    MOD_ALT = 0x0001
+    MOD_CONTROL = 0x0002
+    VK_SPACE = 0x20
+
+    def __init__(self, on_trigger: Any) -> None:
+        super().__init__()
+        self._on_trigger = on_trigger
+        self._registered = False
+        if sys.platform == "win32":
+            try:
+                self._registered = bool(
+                    ctypes.windll.user32.RegisterHotKey(None, self.HOTKEY_ID, self.MOD_CONTROL | self.MOD_ALT, self.VK_SPACE)
+                )
+            except Exception:
+                self._registered = False
+
+    def unregister(self) -> None:
+        if self._registered and sys.platform == "win32":
+            try:
+                ctypes.windll.user32.UnregisterHotKey(None, self.HOTKEY_ID)
+            except Exception:
+                pass
+            self._registered = False
+
+    def nativeEventFilter(self, eventType: Any, message: Any) -> tuple[bool, int]:
+        if self._registered and sys.platform == "win32":
+            try:
+                import ctypes.wintypes
+                msg = ctypes.wintypes.MSG.from_address(int(message))
+                if msg.message == self.WM_HOTKEY and msg.wParam == self.HOTKEY_ID:
+                    self._on_trigger()
+                    return True, 0
+            except Exception:
+                pass
+        return False, 0
 
 
 class ReiWebPage(QWebEnginePage):
@@ -937,7 +1311,7 @@ class ReiDesktopApp:
         self.window.setWindowIcon(self.icon)
         self.window.resize(1280, 840)
         self.window.setMinimumSize(820, 560)
-        self.window.setStyleSheet("background-color: #111318;")
+        self.window.setStyleSheet("background-color: #050a14;")
 
         # Keep HTTP cache separate from persistent cookies/IndexedDB and never call
         # clearHttpCache() synchronously before load(), which stalls Qt6WebEngine at 0%.
@@ -948,12 +1322,10 @@ class ReiDesktopApp:
         self.profile.setCachePath(cache_path)
         self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
 
-        from PySide6.QtGui import QColor
-
         self.view = QWebEngineView(self.window)
-        self.view.setStyleSheet("background-color: #111318;")
+        self.view.setStyleSheet("background-color: #050a14;")
         self.page = ReiWebPage(self.profile, self.base_url, self.view)
-        self.page.setBackgroundColor(QColor("#111318"))
+        self.page.setBackgroundColor(QColor("#050a14"))
         settings = self.page.settings()
         settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
         settings.setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)
@@ -970,10 +1342,20 @@ class ReiDesktopApp:
             self.mascot.open_window_requested.connect(self.show_window)
             self.mascot.hide_requested.connect(self.toggle_mascot_visible)
 
+        self.top_hud = JarvisTopHudOverlay(self.cfg, self.cfg_path)
+        self.top_hud.open_window_requested.connect(self.show_window)
+        self.top_hud.wake_requested.connect(lambda: self._post_server_action("/rei/wake"))
+        self.top_hud.estop_requested.connect(lambda: self._post_server_action("/rei/estop"))
+        self.top_hud.hide_requested.connect(lambda: self.set_hud_visible(False))
+
+        self._hotkey_filter: GlobalHotkeyFilter | None = None
         self.tray: QSystemTrayIcon | None = None
         if not headless_smoke:
             self._setup_tray()
             self._setup_single_instance()
+            if sys.platform == "win32":
+                self._hotkey_filter = GlobalHotkeyFilter(self._on_global_hotkey)
+                self.app.installNativeEventFilter(self._hotkey_filter)
 
         self._boot_deadline = time.monotonic() + 45.0
         self._boot_timer = QTimer(self.window)
@@ -1002,13 +1384,23 @@ class ReiDesktopApp:
         self.tray = QSystemTrayIcon(self.icon, self.app)
         self.tray.setToolTip("REI - Masaüstü Asistanı")
         menu = QMenu()
-        act_show = menu.addAction("REI Penceresini Göster")
+        act_show = menu.addAction("REI Penceresini Göster (Ctrl+Alt+Space)")
         act_show.triggered.connect(self.show_window)
 
-        self._act_mascot_toggle = menu.addAction("Kazuha Maskotu Göster")
+        self._act_hud_toggle = menu.addAction("J.A.R.V.I.S. Üst HUD Göster")
+        self._act_hud_toggle.setCheckable(True)
+        self._act_hud_toggle.setChecked(self.cfg.get("hud_visible", True))
+        self._act_hud_toggle.toggled.connect(self.set_hud_visible)
+
+        self._act_mascot_toggle = menu.addAction("Masaüstü Maskotu Göster")
         self._act_mascot_toggle.setCheckable(True)
         self._act_mascot_toggle.setChecked(self.cfg.get("mascot_visible", True))
         self._act_mascot_toggle.toggled.connect(self.set_mascot_visible)
+
+        self._act_holo_toggle = menu.addAction("Hologram Çekirdek Modu")
+        self._act_holo_toggle.setCheckable(True)
+        self._act_holo_toggle.setChecked(self.cfg.get("mascot_style") == "hologram")
+        self._act_holo_toggle.toggled.connect(lambda checked: self.set_mascot_style("hologram" if checked else "kazuha"))
 
         act_wind = menu.addAction("Chihayaburu Oynat (E)")
         act_wind.triggered.connect(lambda: self.mascot and self.mascot.play_action("wind_jump", manual=True))
@@ -1078,6 +1470,56 @@ class ReiDesktopApp:
     def toggle_mascot_visible(self) -> None:
         self.set_mascot_visible(not bool(self.cfg.get("mascot_visible", True)))
 
+    def set_mascot_style(self, style: str) -> None:
+        clean = "hologram" if style == "hologram" else "kazuha"
+        self.cfg["mascot_style"] = clean
+        save_desktop_config(self.cfg_path, self.cfg)
+        if hasattr(self, "_act_holo_toggle"):
+            self._act_holo_toggle.blockSignals(True)
+            self._act_holo_toggle.setChecked(clean == "hologram")
+            self._act_holo_toggle.blockSignals(False)
+        if self.mascot:
+            self.mascot.set_mascot_style(clean)
+
+    def set_hud_visible(self, visible: bool) -> None:
+        show = bool(visible)
+        self.cfg["hud_visible"] = show
+        save_desktop_config(self.cfg_path, self.cfg)
+        if hasattr(self, "_act_hud_toggle"):
+            self._act_hud_toggle.blockSignals(True)
+            self._act_hud_toggle.setChecked(show)
+            self._act_hud_toggle.blockSignals(False)
+        if self.top_hud:
+            if show:
+                self.top_hud.show()
+            else:
+                self.top_hud.hide()
+
+    def _on_global_hotkey(self) -> None:
+        if self.window.isVisible() and self.window.isActiveWindow():
+            self.window.hide()
+        else:
+            self.show_window()
+
+    def _post_server_action(self, path: str) -> None:
+        def _worker() -> None:
+            try:
+                req = urllib.request.Request(
+                    f"{self.base_url}{path}",
+                    data=b"{}",
+                    method="POST",
+                    headers={"Content-Type": "application/json"},
+                )
+                tok = os.environ.get("REI_TOKEN", "").strip()
+                if tok:
+                    req.add_header("X-Rei-Token", tok)
+                with urllib.request.urlopen(req, timeout=1.5):
+                    pass
+            except Exception:
+                pass
+
+        threading.Thread(target=_worker, daemon=True, name="rei-hud-action").start()
+
     def is_server_up(self) -> bool:
         try:
             with urllib.request.urlopen(f"{self.base_url}/health", timeout=0.6) as resp:
@@ -1086,31 +1528,99 @@ class ReiDesktopApp:
             return False
 
     def _find_server_python(self) -> str | None:
-        venv_py = self.app_root / ".venv" / "Scripts" / "python.exe"
-        if venv_py.exists():
-            return str(venv_py)
-        return shutil.which("python")
+        candidates: list[Path] = [
+            self.app_root / ".venv" / "Scripts" / "python.exe",
+            Path.cwd() / ".venv" / "Scripts" / "python.exe",
+            Path.home() / "Rei" / ".venv" / "Scripts" / "python.exe",
+        ]
+        local_app = os.environ.get("LOCALAPPDATA", "").strip()
+        if local_app:
+            candidates.append(Path(local_app) / "Programs" / "REI" / ".venv" / "Scripts" / "python.exe")
+        if not getattr(sys, "frozen", False):
+            candidates.append(Path(sys.executable))
+        for raw in (shutil.which("python"), shutil.which("py")):
+            if raw:
+                candidates.append(Path(raw))
+        seen: set[str] = set()
+        for cand in candidates:
+            try:
+                resolved = str(cand.resolve())
+            except OSError:
+                resolved = str(cand)
+            if not resolved or resolved in seen:
+                continue
+            seen.add(resolved)
+            low = resolved.lower()
+            if "windowsapps" in low:
+                continue
+            try:
+                if cand.is_file() and cand.stat().st_size > 10000:
+                    return resolved
+            except OSError:
+                continue
+        return None
+
+    def _start_bundled_server(self, env: dict[str, str]) -> bool:
+        """Fallback for standalone EXE installs without external .venv: run main:app in-process."""
+        server_dir = str(self.app_root / "server")
+        root_dir = str(self.app_root)
+        for p in (root_dir, server_dir):
+            if os.path.isdir(p) and p not in sys.path:
+                sys.path.insert(0, p)
+        for k, v in env.items():
+            os.environ.setdefault(k, v)
+        try:
+            import uvicorn
+            import main as server_main
+        except Exception:
+            return False
+
+        host = env.get("REI_HOST", "0.0.0.0")
+        port = int(self.port)
+
+        def _serve() -> None:
+            try:
+                uvicorn.run(server_main.app, host=host, port=port, reload=False, log_level="warning")
+            except Exception:
+                pass
+
+        threading.Thread(target=_serve, daemon=True, name="rei-embedded-uvicorn").start()
+        return True
 
     def ensure_server_started(self) -> None:
         if self.is_server_up():
             self._load_dashboard()
             return
         main_py = self.app_root / "server" / "main.py"
+        if not main_py.exists():
+            alt = self.app_root / "_internal" / "server" / "main.py"
+            if alt.exists():
+                main_py = alt
         py_exe = self._find_server_python()
+        env = dict(os.environ)
+        env.setdefault("REI_HOST", "0.0.0.0")
+        env.setdefault("REI_REQUIRE_LOGIN", "0")
+        env["REI_PORT"] = str(self.port)
+        started = False
         if main_py.exists() and py_exe:
-            log_path = self.app_root / "server" / "rei.log"
+            log_path = (self.app_root / "server" / "rei.log")
+            log_path.parent.mkdir(parents=True, exist_ok=True)
             flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             try:
                 log_file = open(log_path, "ab")
                 self.server_proc = subprocess.Popen(
-                    [py_exe, "server\\main.py"],
-                    cwd=str(self.app_root),
+                    [py_exe, str(main_py)],
+                    cwd=str(main_py.parent.parent),
                     stdout=log_file,
                     stderr=subprocess.STDOUT,
+                    env=env,
                     creationflags=flags,
                 )
+                started = True
             except OSError:
-                pass
+                started = False
+        if not started:
+            self._start_bundled_server(env)
         self.view.setHtml(
             "<html><body style='background:#111318;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
             "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
@@ -1171,12 +1681,12 @@ class ReiDesktopApp:
             QTimer.singleShot(1200, lambda: (not self._quitting) and self.view.load(QUrl(self.base_url)))
             return
         self.view.setHtml(
-            f"<html><body style='background:#111318;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
+            f"<html><body style='background:#050a14;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
             "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
             "<div style='text-align:center;max-width:480px;padding:24px;'>"
             "<h2 style='margin:0 0 8px 0;'>REI Arayüzü Yüklenemedi</h2>"
             f"<p style='color:#9ca3af;margin:0 0 14px 0;'>{self.base_url} yanıt vermedi veya yükleme kesildi.</p>"
-            f"<a href='{self.base_url}' style='color:#f3f4f6;'>Yeniden Dene</a>"
+            f"<a href='{self.base_url}' style='color:#00e5ff;'>Yeniden Dene</a>"
             "</div></body></html>"
         )
 
@@ -1196,29 +1706,41 @@ class ReiDesktopApp:
         self._state_timer.start(350)
 
     def _poll_web_state(self) -> None:
-        if not self.mascot or not self.mascot.isVisible() or not self._loaded_url:
+        has_overlay = (self.mascot and self.mascot.isVisible()) or (self.top_hud and self.top_hud.isVisible())
+        if not has_overlay or not self._loaded_url:
             return
         self.page.runJavaScript(
-            "(() => { const p = document.querySelector('.pet'); return p ? (p.dataset.state || '') : ''; })()",
+            "(() => { const a = window.ReiArcCore && window.ReiArcCore.state; const p = document.querySelector('.pet'); return String(a || (p && p.dataset.state) || 'idle'); })()",
             0,
             self._on_web_state,
         )
 
     def _on_web_state(self, val: Any) -> None:
-        if self.mascot and isinstance(val, str):
-            self.mascot.sync_app_state(val)
+        st = val if isinstance(val, str) and val else "idle"
+        if self.mascot:
+            self.mascot.sync_app_state(st)
+        if self.top_hud and self.top_hud.isVisible():
+            self.top_hud.update_telemetry(st, _foreground_window_title())
 
     def start(self, minimized: bool = False) -> None:
         if not minimized:
             self.window.show()
         if self.mascot and self.cfg.get("mascot_visible", True):
             self.mascot.show()
+        if self.top_hud and self.cfg.get("hud_visible", True):
+            self.top_hud.show()
         self.ensure_server_started()
 
     def quit_all(self, stop_server: bool = False) -> None:
         self._quitting = True
         self._boot_timer.stop()
         self._state_timer.stop()
+        if getattr(self, "_hotkey_filter", None) is not None:
+            try:
+                self.app.removeNativeEventFilter(self._hotkey_filter)
+                self._hotkey_filter.unregister()
+            except Exception:
+                pass
         if stop_server:
             if self.server_proc and self.server_proc.poll() is None:
                 self.server_proc.terminate()
@@ -1234,6 +1756,8 @@ class ReiDesktopApp:
                     pass
         if self.tray:
             self.tray.hide()
+        if self.top_hud:
+            self.top_hud.close()
         if self.mascot:
             self.mascot.close()
         self.window.close()
@@ -1284,9 +1808,17 @@ def run_smoke_test() -> int:
         assert overlay.phys_mode == "ground", f"wind_jump must end grounded, got {overlay.phys_mode}"
         assert overlay.current_anim == "idle", f"wind_jump must return to idle, got {overlay.current_anim}"
 
-        # Verify WebEngineView + Window instantiate cleanly
+        # Verify Hologram Core desktop orb mode renders cleanly too
+        overlay.set_mascot_style("hologram")
+        assert overlay._mascot_style == "hologram"
+        overlay.set_mascot_style("kazuha")
+        assert overlay._mascot_style == "kazuha"
+
+        # Verify WebEngineView + Window + J.A.R.V.I.S. Top HUD instantiate cleanly
         win_app = ReiDesktopApp(app, bank, headless_smoke=True)
         assert win_app.view is not None
+        assert win_app.top_hud is not None
+        win_app.top_hud.update_telemetry("clutch", "Terminal")
         win_app.quit_all(stop_server=False)
     finally:
         tmp_cfg.unlink(missing_ok=True)

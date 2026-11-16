@@ -40,14 +40,15 @@
   <!-- Biến --ic-* cho icon dùng trong content: của CSS. Phải đứng TRƯỚC style.css
        vì style.css tham chiếu các biến này. -->
   <link rel="stylesheet" href="/static/vendor/lucide-icons.css?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=179">
-  <link rel="stylesheet" href="/static/rei.css?v=8">
-  <link rel="stylesheet" href="/static/console.css?v=141">
+  <link rel="stylesheet" href="/static/style.css?v=180">
+  <link rel="stylesheet" href="/static/rei.css?v=9">
+  <link rel="stylesheet" href="/static/console.css?v=142">
   <!-- Áp tông đã lưu TRƯỚC khi vẽ để không nháy tối rồi mới đổi sang sáng.
        Giá trị cũ "dim" (tông tối-nhạt, gỡ ở 0.9.250) quy về tối; theme.js sẽ ghi đè lại.
        Chưa chọn gì thì SÁNG (2026-11-05; trước đó là "auto"). Chế độ "auto" (0.74.0) tính theo khung giờ "HH:MM-HH:MM", cùng quy tắc với lightAt() trong
        theme.js (vắt qua nửa đêm được, hai mốc trùng là tối): sửa một bên thì sửa cả bên kia. -->
   <script>(function(){try{var m=localStorage.getItem('rei.theme'),L=m!=='dark'&&m!=='dim';if(m==='auto'){var p=/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(localStorage.getItem('rei.theme.schedule')||'')||[0,6,0,18,0],a=p[1]*60+ +p[2],b=p[3]*60+ +p[4],d=new Date(),n=d.getHours()*60+d.getMinutes();L=a!==b&&(a<b?n>=a&&n<b:n>=a||n<b);}if(L)document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+  <script>(function(){try{if(localStorage.getItem('rei.hud')!=='classic')document.documentElement.setAttribute('data-hud','jarvis');}catch(e){}})();</script>
 </head>
 <body>
   <!-- Start-up screen (2026-11-09, boot-splash.js): on screen from the first paint, gone once the first page has its
@@ -756,7 +757,6 @@
               x-html="$store.nav.collapseIcon"></button>
       <div class="rf-meta">
         <div class="rf-ver" id="railVersion">v0.0.0</div>
-        <a class="rf-author" href="https://rei.local" target="_blank" rel="noopener">by Rei Foundation</a>
       </div>
     </div>
   </nav>
@@ -1091,7 +1091,8 @@
        hàm vẽ lại theo tông ngay lúc parse, nếu window.reiTheme chưa có thì chúng
        đăng ký hụt và các lớp canvas kẹt ở bảng màu tối. -->
   <script src="/static/theme.js?v=5"></script>
-  <script src="/static/ui-sound.js?v=1"></script>
+  <script src="/static/ui-sound.js?v=2"></script>
+  <script src="/static/jarvis-core.js?v=1"></script>
   <!-- Voice V1: đạo diễn hội thoại (thuần) phải nạp TRƯỚC voice.js và app.js. -->
   <script src="/static/voice-turn.js?v=3"></script>
   <script src="/static/voice-turn-policy.js?v=1"></script>
@@ -1102,7 +1103,7 @@
   <script src="/static/voice-chunker.js?v=2"></script>
   <script src="/static/voice-lang.js?v=1"></script>
   <script src="/static/voice.js?v=29"></script>
-  <script src="/static/graph.js?v=17"></script>
+  <script src="/static/graph.js?v=18"></script>
   <script src="/static/pan-zoom.js?v=1"></script>
   <script src="/static/chat-render.js?v=24"></script>
   <script src="/static/code-hl.js?v=1"></script>
@@ -1240,7 +1241,7 @@
   <script src="/static/login-vault.js?v=2"></script>
   <script src="/static/messenger-connect.js?v=3"></script>
   <script src="/static/voice-catalog.js?v=1"></script>
-  <script src="/static/console.js?v=214"></script>
+  <script src="/static/console.js?v=215"></script>
   <script src="/static/mobile-chat.js?v=17"></script>
   <script src="/static/brain-view.js?v=1"></script>
   <script src="/static/push.js?v=3"></script>
@@ -1253,14 +1254,14 @@
        (setOrbState -> ReiPet.setState), và sau console.js để trang Cài đặt vẽ được thẻ chọn. -->
   <!-- Mascot menu the owner arranges (Settings > Mascot): load BEFORE pet.js, which builds its menu from it. -->
   <script src="/static/pet-menu.js?v=4"></script>
-  <script src="/static/pet.js?v=9"></script>
+  <script src="/static/pet.js?v=10"></script>
   <script src="/static/agent-avatar.js?v=4"></script>
   <!-- (Nút đổi tông TỐI ↔ SÁNG: theme.js đã nạp ở đầu khối script phía trên) -->
   <!-- Alpine self-host (dashboard/vendor): bản unpkg đo được 2.1s lúc first load + chết khi offline -->
   <script defer src="/static/vendor/alpinejs-3.14.1.min.js?v=1"></script>
   <script src="/static/rei-gesture-logic.js?v=2"></script>
-  <script src="/static/rei-gesture.js?v=8"></script>
-  <script src="/static/rei-face.js?v=5"></script>
-  <script src="/static/rei-panel.js?v=8"></script>
+  <script src="/static/rei-gesture.js?v=9"></script>
+  <script src="/static/rei-face.js?v=6"></script>
+  <script src="/static/rei-panel.js?v=9"></script>
 </body>
 </html>

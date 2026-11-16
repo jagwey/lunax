@@ -1,45 +1,67 @@
-#reiHud {
+/* Unified side-by-side Optic Telemetry Bar (top-right below header, never stacks or covers composer) */
+#reiOpticBar {
   position: fixed;
+  top: 62px;
   right: 16px;
-  top: 214px;
-  bottom: auto;
-  left: auto;
-  max-width: min(320px, calc(100vw - 32px));
-  z-index: 90;
+  z-index: 95;
   display: flex;
-  gap: 8px;
+  flex-direction: row-reverse;
   align-items: center;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(12, 16, 22, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f4f7fb;
-  font: 12px/1.2 sans-serif;
+  gap: 6px;
+  max-width: calc(100vw - 32px);
   pointer-events: none;
   transition: right 160ms ease, top 160ms ease;
 }
-#reiHud .rei-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #8b939e;
+#reiHud {
+  position: relative;
+  right: auto;
+  top: auto;
+  max-width: min(320px, calc(100vw - 140px));
+  z-index: 90;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(6, 15, 30, 0.86);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(10px);
+  color: #dff4ff;
+  font: 11.5px/1.2 var(--mono, monospace);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
 }
-#reiHud.on .rei-dot { background: #ff2a2a; box-shadow: 0 0 0 3px rgba(255, 42, 42, 0.25); }
-#reiHud.on.hand .rei-dot { background: #3dd68c; box-shadow: 0 0 0 3px rgba(61, 214, 140, 0.30); }
-#reiHud.mute .rei-dot { background: #8b939e; box-shadow: none; }
+#reiHud .rei-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #64748b;
+}
+#reiHud.on .rei-dot { background: #00e5ff; box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.25); }
+#reiHud.on.hand .rei-dot { background: #10e89b; box-shadow: 0 0 0 3px rgba(16, 232, 155, 0.30); }
+#reiHud.on.clutch .rei-dot { background: #ff9e2c; box-shadow: 0 0 0 3px rgba(255, 158, 44, 0.32); }
+#reiHud.mute .rei-dot { background: #64748b; box-shadow: none; }
+#reiHud .rei-gesture {
+  color: #67f0ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #reiCamera,
 #reiCameraStream {
   position: fixed;
   right: 16px;
-  top: 98px;
+  top: 96px;
   bottom: auto;
-  width: 176px;
-  height: 99px;
-  object-fit: contain;
+  width: 192px;
+  height: 108px;
+  object-fit: cover;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: #0b0e16;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(0, 229, 255, 0.34);
+  background: #050a14;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), 0 0 16px rgba(0, 229, 255, 0.12);
   transform: scaleX(-1);
   z-index: 85;
   opacity: 0.96;
@@ -47,95 +69,130 @@
   transition: right 160ms ease, top 160ms ease, width 180ms ease, height 180ms ease, opacity 120ms ease;
 }
 #reiCameraStream { transform: none; }
-#reiCameraStream[data-ready="0"] { opacity: 0; pointer-events: none; }
+/* Hide unready stream img with display:none so Chromium never renders a broken-image icon */
+#reiCameraStream[data-ready="0"] { display: none; pointer-events: none; }
 #reiCamZoomBtn {
   position: fixed;
-  right: 21px;
-  top: 103px;
+  right: 22px;
+  top: 102px;
   z-index: 89;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 21px;
-  padding: 2px 7px;
+  height: 22px;
+  padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(11, 14, 22, 0.84);
-  color: #f4f7fb;
-  font: 10px/1.1 sans-serif;
+  border: 1px solid rgba(0, 229, 255, 0.36);
+  background: rgba(5, 13, 26, 0.86);
+  color: #aef4ff;
+  font: 10.5px/1.1 var(--mono, monospace);
   cursor: pointer;
   backdrop-filter: blur(8px);
   transition: right 160ms ease, top 160ms ease, background 120ms ease, border-color 120ms ease;
 }
 #reiCamZoomBtn:hover {
-  background: rgba(24, 32, 48, 0.94);
-  border-color: rgba(61, 214, 140, 0.55);
+  background: rgba(8, 26, 48, 0.96);
+  border-color: rgba(0, 229, 255, 0.72);
 }
 body:not(:has(#reiCameraStream[data-ready="1"], #reiCamera)) #reiCamZoomBtn { display: none; }
-body:not(:has(#reiCamera, #reiCameraStream)) #reiHud { top: 98px; }
-body:not(:has(#reiCamera, #reiCameraStream)) .rei-face-hud { top: 132px; }
-#reiHud { top: 204px; }
-.rei-face-hud { top: 238px; }
 body:has(#setCamImg):not(.rei-cam-large) #reiCamera,
 body:has(#setCamImg):not(.rei-cam-large) #reiCameraStream,
 body:has(#setCamImg):not(.rei-cam-large) #reiCamZoomBtn {
   display: none;
 }
-body:has(#setCamImg):not(.rei-cam-large) #reiHud { top: 98px; }
-body:has(#setCamImg):not(.rei-cam-large) .rei-face-hud { top: 132px; }
+body:has(.rei-panel:not([hidden])) #reiOpticBar {
+  right: min(472px, calc(100vw - 196px));
+}
 body:has(.rei-panel:not([hidden])) #reiCamera,
-body:has(.rei-panel:not([hidden])) #reiCameraStream,
-body:has(.rei-panel:not([hidden])) #reiHud,
-body:has(.rei-panel:not([hidden])) .rei-face-hud {
+body:has(.rei-panel:not([hidden])) #reiCameraStream {
   right: min(472px, calc(100vw - 196px));
 }
 body:has(.rei-panel:not([hidden])) #reiCamZoomBtn {
-  right: min(477px, calc(100vw - 191px));
+  right: min(478px, calc(100vw - 190px));
 }
 body.rei-cam-large #reiCamera,
 body.rei-cam-large #reiCameraStream {
-  width: min(600px, calc(100vw - 48px));
+  width: min(640px, calc(100vw - 48px));
   height: auto;
   aspect-ratio: 16 / 9;
-  max-height: calc(100vh - 200px);
+  max-height: calc(100vh - 210px);
   right: 20px;
-  top: 82px;
+  top: 78px;
   border-radius: 16px;
-  border: 2px solid rgba(61, 214, 140, 0.55);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  border: 1.5px solid rgba(0, 229, 255, 0.65);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 28px rgba(0, 229, 255, 0.22);
   z-index: 420;
 }
 body.rei-cam-large #reiCamZoomBtn {
   right: 30px;
-  top: 92px;
+  top: 88px;
   z-index: 425;
   height: auto;
   padding: 5px 11px;
   font-size: 12px;
-  border-color: rgba(61, 214, 140, 0.55);
+  border-color: rgba(0, 229, 255, 0.6);
 }
-body.rei-cam-large #reiHud {
-  top: 428px;
-  bottom: auto;
+body.rei-cam-large #reiOpticBar {
+  top: 52px;
   right: 20px;
   z-index: 426;
 }
-body.rei-cam-large .rei-face-hud {
-  top: 462px;
-  bottom: auto;
+#reiLargeDock {
+  display: none;
+  position: fixed;
   right: 20px;
+  top: calc(78px + min(360px, (100vh - 210px)) + 8px);
+  width: min(640px, calc(100vw - 48px));
   z-index: 426;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(5, 13, 27, 0.92);
+  border: 1px solid rgba(0, 229, 255, 0.34);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(12px);
+  color: #e2f5ff;
+  font: 12px/1.3 var(--mono, monospace);
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
+body.rei-cam-large #reiLargeDock { display: flex; }
+#reiLargeDock .rei-dock-pill {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.24);
+  font-size: 11px;
+}
+#reiLargeDock .rei-dock-pill.clutch {
+  border-color: rgba(255, 158, 44, 0.65);
+  color: #ffba52;
+  background: rgba(255, 158, 44, 0.14);
+}
+#reiLargeDock .rei-dock-estop {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 59, 78, 0.62);
+  background: rgba(255, 59, 78, 0.18);
+  color: #ff98a2;
+  font: 700 11px/1.1 var(--mono, monospace);
+  cursor: pointer;
+}
+#reiLargeDock .rei-dock-estop:hover { background: rgba(255, 59, 78, 0.32); color: #fff; }
 body.rei-cam-large:has(.rei-panel:not([hidden])) #reiCamera,
-body.rei-cam-large:has(.rei-panel:not([hidden])) #reiCameraStream {
+body.rei-cam-large:has(.rei-panel:not([hidden])) #reiCameraStream,
+body.rei-cam-large:has(.rei-panel:not([hidden])) #reiLargeDock {
   width: min(560px, calc(100vw - 492px));
   right: 472px;
 }
 body.rei-cam-large:has(.rei-panel:not([hidden])) #reiCamZoomBtn {
   right: 482px;
 }
-body.rei-cam-large:has(.rei-panel:not([hidden])) #reiHud,
-body.rei-cam-large:has(.rei-panel:not([hidden])) .rei-face-hud {
+body.rei-cam-large:has(.rei-panel:not([hidden])) #reiOpticBar {
   right: 472px;
 }
 .rei-nav { display: flex; gap: 6px; align-items: center; }
@@ -206,27 +263,27 @@ body.rei-cam-large:has(.rei-panel:not([hidden])) .rei-face-hud {
 .rei-input { width: 100%; margin: 6px 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--hairline, #444); background: var(--bg3, #22222e); color: inherit; }
 html.rei-focus .notification-badge { display: none !important; }
 .rei-face-hud {
-  position: fixed;
-  right: 16px;
-  top: 244px;
+  position: relative;
+  right: auto;
+  top: auto;
   bottom: auto;
   left: auto;
   z-index: 90;
-  font: 12px/1.2 sans-serif;
-  color: #f4f7fb;
-  background: rgba(12, 16, 22, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  font: 11.5px/1.2 var(--mono, monospace);
+  color: #cfe8ff;
+  background: rgba(6, 15, 30, 0.86);
+  border: 1px solid rgba(0, 229, 255, 0.24);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: 5px 10px;
   pointer-events: none;
-  transition: right 160ms ease, top 160ms ease;
+  white-space: nowrap;
 }
 @media (max-width: 720px) {
-  #reiCamera, #reiCameraStream { width: 108px; height: 81px; top: 56px; right: 10px; }
-  #reiHud { top: 143px; right: 10px; font-size: 11px; }
-  .rei-face-hud { top: 173px; right: 10px; font-size: 11px; }
-  body:not(:has(#reiCamera, #reiCameraStream)) #reiHud { top: 56px; }
-  body:not(:has(#reiCamera, #reiCameraStream)) .rei-face-hud { top: 86px; }
+  #reiOpticBar { top: 52px; right: 10px; gap: 4px; }
+  #reiHud, .rei-face-hud { font-size: 10.5px; padding: 4px 8px; }
+  #reiCamera, #reiCameraStream { width: 116px; height: 66px; top: 82px; right: 10px; }
 }
 .rei-face-hud.owner { color: #8ee0b0; }
 .rei-face-hud.detected { color: #7dd3fc; border-color: rgba(125, 211, 252, 0.35); }
@@ -351,20 +408,50 @@ html.rei-focus .notification-badge { display: none !important; }
   position: fixed;
   left: -100px;
   top: -100px;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  border: 2px solid #3dd68c;
-  background: rgba(61, 214, 140, 0.22);
-  box-shadow: 0 0 12px rgba(61, 214, 140, 0.45);
+  border: 1.5px solid #00e5ff;
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.25) 0%, rgba(0, 229, 255, 0.04) 70%);
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.55);
   pointer-events: none;
   z-index: 900;
   transform: translate(-50%, -50%);
   opacity: 0;
-  transition: opacity 120ms ease, transform 60ms linear;
+  transition: opacity 120ms ease, transform 60ms linear, border-color 120ms ease;
+}
+#reiCursor::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px #00e5ff;
+  transform: translate(-50%, -50%);
+}
+#reiCursor::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 229, 255, 0.45);
 }
 #reiCursor.on { opacity: 1; }
-#reiCursor.pinch { background: rgba(61, 214, 140, 0.78); transform: translate(-50%, -50%) scale(0.76); }
+#reiCursor.pinch {
+  border-color: #10e89b;
+  box-shadow: 0 0 18px rgba(16, 232, 155, 0.72);
+  transform: translate(-50%, -50%) scale(0.72);
+}
+#reiCursor.clutch {
+  border-color: #ff9e2c;
+  background: radial-gradient(circle, rgba(255, 158, 44, 0.28) 0%, rgba(255, 158, 44, 0.05) 70%);
+  box-shadow: 0 0 18px rgba(255, 158, 44, 0.68);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+#reiCursor.clutch::after { border-color: rgba(255, 158, 44, 0.85); }
 
 /* Keep pairing readable on dark themes and mascot below control panels. */
 .rei-qr svg { background: white; padding: 12px; max-width: 100%; height: auto; border-radius: 12px; }

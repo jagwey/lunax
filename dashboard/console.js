@@ -8505,10 +8505,15 @@
     const T = window.reiTheme;
     if (!box || !T || !T.mode) return;
     const mode = T.mode();
+    const H = window.reiHud;
+    const hudMode = H && H.mode ? H.mode() : "jarvis";
     const sch = T.schedule();
     // Khoá viết rõ từng cái (không ghép chuỗi) để test_i18n soát được chúng có trong từ điển.
     const segBtn = (v, lb, d) => `<button type="button" class="seg-btn ${mode === v ? "sel" : ""}" data-theme-mode="${v}"
       aria-pressed="${mode === v}"><span class="seg-lb">${esc(lb)}</span>
+      <span class="seg-d">${esc(d)}</span></button>`;
+    const hudBtn = (v, lb, d) => `<button type="button" class="seg-btn ${hudMode === v ? "sel" : ""}" data-hud-mode="${v}"
+      aria-pressed="${hudMode === v}"><span class="seg-lb">${esc(lb)}</span>
       <span class="seg-d">${esc(d)}</span></button>`;
     const now = mode === "auto" ? themeNowText(T) : "";
     // (i) helpers as local copies: a test runs this body on its own (0.214.0).
@@ -8518,6 +8523,11 @@
     // Hai ô giờ chỉ VẼ khi đang tự động, không dùng thuộc tính hidden: .qs-field là flex và
     // display của nó đè hidden (đã cắn một lần ở thẻ giọng nói).
     box.innerHTML = `
+      <div class="popover-label">${esc(t("settings.theme.hud_title"))}</div>
+      <div class="seg" role="group" aria-label="${esc(t("settings.theme.hud_title"))}" style="margin-bottom:12px">
+        ${hudBtn("jarvis", t("settings.theme.hud_jarvis"), t("settings.theme.hud_jarvis_d"))}
+        ${hudBtn("classic", t("settings.theme.hud_classic"), t("settings.theme.hud_classic_d"))}
+      </div>
       <div class="popover-label">${esc(t("settings.theme.title"))}${infoBtn()}</div>
       ${infoBody(esc(t("settings.theme.hint")))}
       <div class="seg" role="group" aria-label="${esc(t("settings.theme.title"))}">
@@ -8535,8 +8545,14 @@
         <input type="time" class="js-input" id="vpThemeDark" value="${esc(sch.dark)}">
       </div>
       <div class="qs-hint" role="status">${esc(now)}</div>` : ""}`;
+    box.querySelectorAll("[data-hud-mode]").forEach(b => {
+      b.onclick = () => { if (H && H.setMode) H.setMode(b.dataset.hudMode); };
+    });
     box.querySelectorAll("[data-theme-mode]").forEach(b => {
-      b.onclick = () => T.setMode(b.dataset.themeMode);   // sự kiện rei-theme-change vẽ lại thẻ
+      b.onclick = () => {
+        if (b.dataset.themeMode === "light" && H && H.isJarvis && H.isJarvis()) H.setMode("classic");
+        T.setMode(b.dataset.themeMode);
+      };
     });
     const inL = box.querySelector("#vpThemeLight");
     const inD = box.querySelector("#vpThemeDark");

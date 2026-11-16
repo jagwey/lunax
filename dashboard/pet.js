@@ -143,7 +143,7 @@
   // Mặc định là LINH VẬT CHÍNH THỨC: ngôi sao màu cam, trùng logo (chủ dự án chốt 24/09, 0.64.47).
   // `image`: the owner's own picture (a name from the /avatars store, "" = the drawn face). `favicon`: also use that
   // picture as the browser tab icon, so several Rei open side by side tell apart at a glance (owner, 2026-11-07).
-  var MAC_DINH = { enabled: true, shape: "star", palette: "cam", side: "right", pos: 0.62, size: 128, eye: "den", eyeSize: 1, color: "#fd6100", eyeColor: "#2a62b0", image: "", favicon: true };
+  var MAC_DINH = { enabled: true, shape: "star", palette: "cam", side: "right", pos: 0.62, size: 128, eye: "den", eyeSize: 1, color: "#fd6100", eyeColor: "#2a62b0", image: "", favicon: true, visual: "kazuha" };
   // Same name rule as server/avatar_upload.py: 20 hex characters of a content hash plus the real image type.
   var ANH_TEN = /^[0-9a-f]{20}\.(png|jpg|webp|gif)$/;
   function anhHopLe(v) { return typeof v === "string" && ANH_TEN.test(v); }
@@ -572,6 +572,7 @@
     c.enabled = c.enabled !== false;
     c.image = anhHopLe(c.image) ? c.image : "";
     c.favicon = c.favicon !== false;
+    c.visual = c.visual === "hologram" ? "hologram" : "kazuha";
     return c;
   }
 
@@ -586,6 +587,7 @@
     el.innerHTML =
       '<button type="button" class="pet-body" aria-label="Rei">' +
         '<div class="pet-kazuha" aria-hidden="true"></div>' +
+        '<div class="pet-holo" aria-hidden="true"><div class="pet-holo-outer"><div class="pet-holo-ring"></div><div class="pet-holo-core"></div></div></div>' +
         '<svg viewBox="0 0 320 320" aria-hidden="true">' +
           '<defs><clipPath id="reiPetClip"><path class="pet-clip"></path></clipPath></defs>' +
           '<g class="pet-rig">' +
@@ -687,13 +689,14 @@
     }
     if (gEyes) gEyes.style.display = cfg.image ? "none" : "";
     el.dataset.photo = cfg.image ? "1" : "0";
-    el.dataset.kazuha = cfg.image ? "0" : "1";
+    el.dataset.hologram = (!cfg.image && cfg.visual === "hologram") ? "1" : "0";
+    el.dataset.kazuha = (!cfg.image && cfg.visual !== "hologram") ? "1" : "0";
     var tone = toneCua(cfg.palette, cfg.color);
     el.style.setProperty("--pet-face", tone[0]);
     el.style.setProperty("--pet-ring", tone[1]);
     el.style.setProperty("--pet-eye", mauMatCfg());
     el.dataset.side = cfg.side;
-    if (cfg.side === "left") cfg.pos = Math.min(0.66, cfg.pos);
+    if (cfg.side === "left") cfg.pos = Math.min(0.54, cfg.pos);
     // Cỡ đi bằng BIẾN CSS chứ không phải style.width trực tiếp: menu, viền focus và luật màn
     // hẹp đều ăn theo cùng một con số, khai một chỗ thì không có chỗ nào lệch.
     el.style.setProperty("--pet-size", cfg.size + "px");
@@ -1439,13 +1442,20 @@
     };
     var h = "";
     if (o.mascot && !v.image) {
+      var isHolo = v.visual === "hologram";
       h += '<div class="pet-kazuha-hero">' +
         '<img class="pet-kazuha-portrait" src="/static/mascot/portrait.png" alt="Kaedehara Kazuha">' +
         '<div class="pet-kazuha-meta">' +
-          '<b>Kaedehara Kazuha</b>' +
-          '<span>56 karelik animasyon · ekran kenarında canlı tepki</span>' +
+          '<b>' + (isHolo ? "J.A.R.V.I.S. Hologram" : "Kaedehara Kazuha") + '</b>' +
+          '<span>' + (isHolo ? "Arc Reactor çekirdek halkası · canlı tepki" : "56 karelik animasyon · ekran kenarında canlı tepki") + '</span>' +
         '</div>' +
       '</div>';
+      h += '<div class="settings-card-head pet-ed-head"><b>Görünüm Modu</b>' +
+        '<span class="gcard-tag" data-pet-tag="visual">' + (isHolo ? "Hologram" : "Kazuha") + '</span></div>' +
+        '<div class="pet-visual-row" role="group">' +
+          '<button type="button" class="gcard-btn ' + (!isHolo ? "" : "ghost") + '" data-pet-visual="kazuha" aria-pressed="' + (!isHolo) + '">Kaedehara Kazuha</button>' +
+          '<button type="button" class="gcard-btn ' + (isHolo ? "" : "ghost") + '" data-pet-visual="hologram" aria-pressed="' + isHolo + '">Arc Hologram</button>' +
+        '</div>';
       h += anhHtml(v);
       h += dau(t("settings.pet_size", "Size"), "size", nhanCo(v.size)) +
         truot("data-pet-size", CO_MIN, CO_MAX, 2, v.size, t("pet.size.nho", "Small"), t("pet.size.rat_lon", "Extra large"), t("settings.pet_size", "Size"));
@@ -1537,7 +1547,7 @@
     if (o4 && o4 !== dangGo) o4.value = (mauMatCua(v.eye, v.eyeColor) || MAU_MAT.den.mau).toUpperCase();
   }
   var THUOC_TINH_ED = ["data-pet-shape", "data-pet-palette", "data-pet-eye", "data-pet-size", "data-pet-eye-size",
-    "data-pet-color", "data-pet-eye-color", "data-pet-color-hex", "data-pet-eye-color-hex", "data-pet-side"];
+    "data-pet-color", "data-pet-eye-color", "data-pet-color-hex", "data-pet-eye-color-hex", "data-pet-side", "data-pet-visual"];
   // Gắn bộ chỉnh vào `host` (chỗ đã đổ editorHtml vào). `onChange(patch, tam)`: `tam` = đang
   // kéo / đang rê trong bảng chọn màu, chưa phải lựa chọn cuối (xem setCfg).
   // Nghe bằng ỦY QUYỀN trên host chứ không gắn từng nút: phần hình dáng được vẽ lại liên tục
@@ -1576,12 +1586,13 @@
     host.addEventListener("click", function (e) {
       if (e.target.closest("[data-pet-upload]")) { var f = host.querySelector("[data-pet-file]"); if (f) f.click(); return; }
       if (e.target.closest("[data-pet-unimg]")) { doi({ image: "" }); return; }
-      var b = e.target.closest("[data-pet-shape], [data-pet-palette], [data-pet-eye], [data-pet-side]");
+      var b = e.target.closest("[data-pet-shape], [data-pet-palette], [data-pet-eye], [data-pet-side], [data-pet-visual]");
       if (!b || !host.contains(b)) return;
       if (b.dataset.petShape) doi({ shape: b.dataset.petShape });
       else if (b.dataset.petPalette) doi({ palette: b.dataset.petPalette });
       else if (b.dataset.petEye) doi({ eye: b.dataset.petEye });
       else if (b.dataset.petSide) doi({ side: b.dataset.petSide });
+      else if (b.dataset.petVisual) doi({ visual: b.dataset.petVisual });
     });
     function nghe(e, tam) {
       var x = e.target;
@@ -1645,7 +1656,14 @@
       if (dung) {
         o.classList.add("brand-pet");
         if (!cfg.image) {
-          o.innerHTML = '<img class="brand-kazuha-mark" src="/static/mascot/portrait.png" alt="Rei" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:6px;display:block">';
+          if (cfg.visual === "hologram") {
+            o.innerHTML = '<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true">' +
+              '<circle cx="16" cy="16" r="13" fill="rgba(0,229,255,0.12)" stroke="#00e5ff" stroke-width="2"/>' +
+              '<circle cx="16" cy="16" r="7" fill="none" stroke="#67f0ff" stroke-width="1.6" stroke-dasharray="5 3"/>' +
+              '<circle cx="16" cy="16" r="3" fill="#ffffff"/></svg>';
+          } else {
+            o.innerHTML = '<img class="brand-kazuha-mark" src="/static/mascot/portrait.png" alt="Rei" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:6px;display:block">';
+          }
         } else {
           o.innerHTML = chanDung(cfg.shape, cfg.palette, optsCfg());
         }

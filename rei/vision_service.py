@@ -1411,8 +1411,19 @@ class VisionService:
         if face_norm_box is not None:
             nx1, ny1, nx2, ny2 = face_norm_box
             fx1, fy1, fx2, fy2 = int(nx1 * w), int(ny1 * h), int(nx2 * w), int(ny2 * h)
-            color = (74, 222, 128) if (face_store.presence().get("identity") == "owner") else (251, 191, 36)
-            cv2.rectangle(canvas, (fx1, fy1), (fx2, fy2), color, 2)
+            is_owner = face_store.presence().get("identity") == "owner"
+            color = (155, 232, 16) if is_owner else (44, 158, 255)
+            # Biometric L-bracket corners around detected face
+            bw = max(10, min(24, (fx2 - fx1) // 4))
+            bh = max(10, min(24, (fy2 - fy1) // 4))
+            for cx0, cy0, dx, dy in (
+                (fx1, fy1, 1, 1), (fx2, fy1, -1, 1),
+                (fx1, fy2, 1, -1), (fx2, fy2, -1, -1),
+            ):
+                cv2.line(canvas, (cx0, cy0), (cx0 + dx * bw, cy0), color, 2, cv2.LINE_AA)
+                cv2.line(canvas, (cx0, cy0), (cx0, cy0 + dy * bh), color, 2, cv2.LINE_AA)
+            bio_lbl = "BIYOMETRI: SAHIP" if is_owner else "BIYOMETRI: TARAMA"
+            cv2.putText(canvas, bio_lbl, (fx1, max(38, fy1 - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.38, color, 1, cv2.LINE_AA)
 
         overlay = dict(self._preview_overlay or {})
         roles = overlay.get("roles") or []
@@ -1434,38 +1445,55 @@ class VisionService:
             role, rpose = roles[idx_i] if idx_i < len(roles) else ("pointer" if idx_i == 0 else "action", "none")
             is_ptr = role == "pointer"
             is_clutch = is_ptr and rpose == "clutch"
-            line_col = (0, 170, 255) if is_clutch else ((80, 225, 130) if is_ptr else (250, 185, 70))
+            # BGR J.A.R.V.I.S. tones: clutch amber (#ff9e2c -> 44,158,255), pointer arc cyan (#00e5ff -> 255,229,0), action ice-mint
+            line_col = (44, 158, 255) if is_clutch else ((255, 229, 0) if is_ptr else (155, 232, 16) if rpose not in ("none", "other", "") else (248, 189, 56))
             pxs = [(int(p["x"] * w), int(p["y"] * h)) for p in pts]
             for a, b in _HAND_CONNECTIONS:
                 if a < len(pxs) and b < len(pxs):
                     cv2.line(canvas, pxs[a], pxs[b], line_col, 2, cv2.LINE_AA)
             if not is_ptr and len(pxs) > 12:
                 if rpose in ("pinch", "left_drag"):
-                    cv2.line(canvas, pxs[4], pxs[8], (74, 245, 160), 3, cv2.LINE_AA)
+                    cv2.line(canvas, pxs[4], pxs[8], (155, 232, 16), 3, cv2.LINE_AA)
                 elif rpose == "middle_pinch":
-                    cv2.line(canvas, pxs[4], pxs[12], (50, 210, 255), 3, cv2.LINE_AA)
+                    cv2.line(canvas, pxs[4], pxs[12], (255, 229, 0), 3, cv2.LINE_AA)
             for i, (cx, cy) in enumerate(pxs):
                 if is_ptr and i == 8:
-                    tip_col = (0, 180, 255) if is_clutch else (100, 255, 160)
-                    cv2.circle(canvas, (cx, cy), 6, tip_col, -1, cv2.LINE_AA)
+                    tip_col = (44, 158, 255) if is_clutch else (255, 229, 0)
+                    cv2.circle(canvas, (cx, cy), 4, (255, 255, 255), -1, cv2.LINE_AA)
                     cv2.circle(canvas, (cx, cy), 9, tip_col, 1, cv2.LINE_AA)
+                    cv2.circle(canvas, (cx, cy), 14, tip_col, 1, cv2.LINE_AA)
+                    cv2.line(canvas, (cx - 17, cy), (cx - 11, cy), tip_col, 1, cv2.LINE_AA)
+                    cv2.line(canvas, (cx + 11, cy), (cx + 17, cy), tip_col, 1, cv2.LINE_AA)
+                    cv2.line(canvas, (cx, cy - 17), (cx, cy - 11), tip_col, 1, cv2.LINE_AA)
+                    cv2.line(canvas, (cx, cy + 11), (cx, cy + 17), tip_col, 1, cv2.LINE_AA)
+                elif is_clutch and i == 0:
+                    cv2.circle(canvas, (cx, cy), 14, (44, 158, 255), 2, cv2.LINE_AA)
+                    cv2.circle(canvas, (cx, cy), 4, (44, 158, 255), -1, cv2.LINE_AA)
                 elif i in (4, 8, 12, 16, 20):
                     cv2.circle(canvas, (cx, cy), 4, line_col, -1, cv2.LINE_AA)
                 else:
-                    cv2.circle(canvas, (cx, cy), 2, (244, 244, 245), -1, cv2.LINE_AA)
+                    cv2.circle(canvas, (cx, cy), 2, (235, 248, 255), -1, cv2.LINE_AA)
             if pxs:
                 prefix = "SAG" if is_ptr else "SOL"
                 tag_txt = _TAG_MAP.get(rpose, "EL" if rpose in ("none", "other", "") else rpose.upper())
                 role_tags.append(f"{prefix}: {tag_txt}")
-                lbl_x = max(8, min(w - 92, pxs[0][0] - 28))
-                lbl_y = max(36, min(h - 10, pxs[0][1] + 18))
-                cv2.putText(canvas, f"{prefix} {tag_txt}", (lbl_x, lbl_y), cv2.FONT_HERSHEY_SIMPLEX, 0.44, line_col, 1, cv2.LINE_AA)
+                lbl_x = max(8, min(w - 110, pxs[0][0] - 28))
+                lbl_y = max(38, min(h - 26, pxs[0][1] + 18))
+                cv2.putText(canvas, f"{prefix} // {tag_txt}", (lbl_x, lbl_y), cv2.FONT_HERSHEY_SIMPLEX, 0.42, line_col, 1, cv2.LINE_AA)
 
-        banner = " | ".join(role_tags) if role_tags else "EL BEKLENIYOR"
-        cv2.rectangle(canvas, (6, 6), (min(w - 6, 18 + len(banner) * 8), 28), (12, 16, 24), -1)
-        dot_col = (74, 222, 128) if hand_list else (140, 150, 165)
-        cv2.circle(canvas, (17, 17), 4, dot_col, -1, cv2.LINE_AA)
-        cv2.putText(canvas, banner, (27, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (240, 246, 252), 1, cv2.LINE_AA)
+        banner = "OPTIK // " + (" | ".join(role_tags) if role_tags else "EL BEKLENIYOR")
+        cv2.rectangle(canvas, (4, 4), (min(w - 4, 24 + len(banner) * 8), 27), (20, 10, 5), -1)
+        cv2.rectangle(canvas, (4, 4), (min(w - 4, 24 + len(banner) * 8), 27), (160, 140, 20), 1)
+        dot_col = (155, 232, 16) if hand_list else (248, 189, 56)
+        cv2.circle(canvas, (15, 16), 4, dot_col, -1, cv2.LINE_AA)
+        cv2.putText(canvas, banner, (25, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 244, 224), 1, cv2.LINE_AA)
+
+        # Bottom subtle FPS / Two-Hand strip
+        fps_val = int(round(float(self._metrics.get("actual_fps") or 0)))
+        two_hand_on = bool(self.cfg.get("two_hand_mode", True))
+        fps_str = f"TAKIP {fps_val} FPS | 2-EL {'ON' if two_hand_on else 'OFF'}"
+        cv2.rectangle(canvas, (4, h - 22), (min(w - 4, 20 + len(fps_str) * 7), h - 4), (20, 10, 5), -1)
+        cv2.putText(canvas, fps_str, (10, h - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (220, 205, 130), 1, cv2.LINE_AA)
 
         ok, buf = cv2.imencode(".jpg", canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 76])
         if ok:

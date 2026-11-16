@@ -13,18 +13,42 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONObject;
 
-/** Talks to the Rei 3 server on this PC: USB (adb reverse) or LAN, with the dashboard token. */
+/** Talks to the Rei 3 server on this PC: USB (adb reverse) or multi-host LAN, with the dashboard token. */
 final class Api {
     static final String BASE = "http://127.0.0.1:7777";
 
     static String base(Context context) {
         return context.getSharedPreferences("rei", 0).getString("server_url", BASE);
+    }
+
+    static void setBase(Context context, String normalizedUrl) {
+        if (normalizedUrl == null || normalizedUrl.trim().isEmpty()) return;
+        context.getSharedPreferences("rei", 0).edit().putString("server_url", normalizedUrl.trim()).apply();
+    }
+
+    static String normalizeBaseUrl(String raw) throws Exception {
+        String address = raw == null ? "" : raw.trim();
+        if (address.isEmpty()) address = BASE;
+        if (!address.contains("://")) address = "http://" + address;
+        URL url = new URL(address);
+        String protocol = url.getProtocol();
+        if (!protocol.equals("http") && !protocol.equals("https")) throw new Exception("Sadece http veya https desteklenir.");
+        if (url.getUserInfo() != null) throw new Exception("Adres içinde kullanıcı bilgisi olamaz.");
+        String hostPart = url.getHost();
+        if (hostPart == null || hostPart.isEmpty()) throw new Exception("Sunucu adresi geçersiz.");
+        if (hostPart.contains(":")) hostPart = "[" + hostPart + "]";
+        int portNum = url.getPort();
+        int finalPort = portNum == -1 ? (protocol.equals("https") ? 443 : 7777) : portNum;
+        return protocol + "://" + hostPart + ":" + finalPort;
     }
 
     static void configure(Context context, String address, String ignoredPin) throws Exception {
@@ -35,30 +59,109 @@ final class Api {
         address = address == null ? "" : address.trim();
         token = token == null ? "" : token.trim();
         if (address.isEmpty()) address = BASE;
+        LinkedHashSet<String> candidates = new LinkedHashSet<>();
         if (address.startsWith("rei://")) {
             Uri uri = Uri.parse(address);
             String host = uri.getQueryParameter("host");
             String port = uri.getQueryParameter("port");
+            String hostsCsv = uri.getQueryParameter("hosts");
             if (token.isEmpty()) token = uri.getQueryParameter("token");
             if (token != null) token = token.trim();
-            if (host == null || host.trim().isEmpty()) throw new Exception("QR icinde bilgisayar IP adresi yok.");
+            if (host == null || host.trim().isEmpty()) throw new Exception("QR içinde bilgisayar IP adresi yok.");
             String cleanPort = (port == null || port.trim().isEmpty()) ? "7777" : port.trim();
-            address = "http://" + host.trim() + ":" + cleanPort;
+            String primary = normalizeBaseUrl("http://" + host.trim() + ":" + cleanPort);
+            candidates.add(primary);
+            if (hostsCsv != null && !hostsCsv.trim().isEmpty()) {
+                for (String item : hostsCsv.split(",")) {
+                    String h = item == null ? "" : item.trim();
+                    if (!h.isEmpty()) {
+                        try {
+                            candidates.add(normalizeBaseUrl("http://" + h + ":" + cleanPort));
+                        } catch (Exception ignored) { }
+                    }
+                }
+            }
+            candidates.add("http://127.0.0.1:" + cleanPort);
+            address = primary;
         } else {
-            if (!address.contains("://")) address = "http://" + address;
+            address = normalizeBaseUrl(address);
+            candidates.add(address);
         }
-        URL url = new URL(address);
-        String protocol = url.getProtocol();
-        if (!protocol.equals("http") && !protocol.equals("https")) throw new Exception("Only http or https.");
-        if (url.getUserInfo() != null) throw new Exception("No user info in the address.");
-        String hostPart = url.getHost();
-        if (hostPart == null || hostPart.isEmpty()) throw new Exception("Sunucu adresi gecersiz.");
-        if (hostPart.contains(":")) hostPart = "[" + hostPart + "]";
-        int portNum = url.getPort();
-        String normalized = protocol + "://" + hostPart + ":" + (portNum == -1 ? (protocol.equals("https") ? 443 : 7777) : portNum);
-        SharedPreferences.Editor edit = context.getSharedPreferences("rei", 0).edit().putString("server_url", normalized);
-        edit.apply();
+        SharedPreferences pref = context.getSharedPreferences("rei", 0);
+        String existingCsv = pref.getString("candidate_urls", "");
+        if (!existingCsv.isEmpty()) {
+            for (String prev : existingCsv.split(",")) {
+                if (prev != null && !prev.trim().isEmpty()) candidates.add(prev.trim());
+            }
+        }
+        candidates.add(BASE);
+        pref.edit()
+            .putString("server_url", address)
+            .putString("candidate_urls", joinCsv(candidates))
+            .apply();
         if (token != null && !token.isEmpty()) saveToken(context, token);
+    }
+
+    private static String joinCsv(Iterable<String> items) {
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        for (String s : items) {
+            if (s == null || s.trim().isEmpty()) continue;
+            if (count > 0) sb.append(',');
+            sb.append(s.trim());
+            count++;
+            if (count >= 8) break;
+        }
+        return sb.toString();
+    }
+
+    static List<String> hostCandidates(Context context, String preferred) {
+        LinkedHashSet<String> list = new LinkedHashSet<>();
+        if (preferred != null && !preferred.trim().isEmpty()) {
+            try {
+                list.add(normalizeBaseUrl(preferred));
+            } catch (Exception ignored) { }
+        }
+        SharedPreferences pref = context.getSharedPreferences("rei", 0);
+        String cur = pref.getString("server_url", "");
+        if (!cur.trim().isEmpty()) list.add(cur.trim());
+        String csv = pref.getString("candidate_urls", "");
+        if (!csv.trim().isEmpty()) {
+            for (String item : csv.split(",")) {
+                if (item != null && !item.trim().isEmpty()) list.add(item.trim());
+            }
+        }
+        list.add(BASE);
+        return new ArrayList<>(list);
+    }
+
+    static boolean probeHealth(String baseUrl, int timeoutMs) {
+        HttpURLConnection conn = null;
+        try {
+            String clean = baseUrl.trim().replaceAll("/+$", "");
+            conn = (HttpURLConnection) new URL(clean + "/rei/health").openConnection();
+            conn.setConnectTimeout(timeoutMs);
+            conn.setReadTimeout(timeoutMs);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestProperty("Accept", "application/json");
+            int code = conn.getResponseCode();
+            return code >= 200 && code < 300;
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    static String resolveReachableBase(Context context, String preferred) {
+        List<String> candidates = hostCandidates(context, preferred);
+        for (String candidate : candidates) {
+            if (probeHealth(candidate, 1100)) {
+                setBase(context, candidate);
+                return candidate;
+            }
+        }
+        return null;
     }
 
     static class ApiError extends Exception {
@@ -122,7 +225,7 @@ final class Api {
         connection.setRequestProperty("Accept", "application/json");
         if (!pairing) {
             String token = token(context);
-            if (token.isEmpty()) throw new ApiError(401, "Pair with the QR on the Rei dashboard.");
+            if (token.isEmpty()) throw new ApiError(401, "Panodaki QR ile veya 6 haneli PIN ile eslestir.");
             connection.setRequestProperty("Authorization", "Bearer " + token);
             connection.setRequestProperty("X-Rei-Token", token);
         }
@@ -149,7 +252,7 @@ final class Api {
             String text = output.toString("UTF-8");
             if (text.isEmpty()) text = "{}";
             JSONObject value = new JSONObject(text);
-            if (status >= 400) throw new ApiError(status, value.optString("error", "Request failed."));
+            if (status >= 400) throw new ApiError(status, value.optString("error", "Istek basarisiz."));
             return value;
         } catch (IOException io) {
             throw new IOException("Baglanti hatasi (" + endpoint + "): " + io.getMessage(), io);

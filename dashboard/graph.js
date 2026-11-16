@@ -28,6 +28,8 @@ const CAT_COLORS_DARK = ["#8b93ff", "#3fdc9a", "#f0a24a", "#ff7a9c", "#4aa8ff", 
   "#f0c853", "#5ad1c4", "#e07ad1", "#7ed957", "#ff9f6b", "#9fb0cf"];
 const CAT_COLORS_LIGHT = ["#4a52c9", "#0f8f63", "#b46a10", "#c93b62", "#1668c4", "#7340c9",
   "#96760a", "#0e8b81", "#a83c95", "#3e8f22", "#c9551f", "#5a688a"];
+const CAT_COLORS_JARVIS = ["#00e5ff", "#38bdf8", "#10e89b", "#ff9e2c", "#60a5fa", "#22d3ee",
+  "#fbbf24", "#2dd4bf", "#818cf8", "#34d399", "#fb7185", "#93c5fd"];
 
 // Bảng đang dùng + các màu phụ thuộc tông của lớp vẽ. Đổi tông thì hoán bảng rồi
 // vẽ lại; không rebuild đồ thị nên vị trí node và trạng thái hover giữ nguyên.
@@ -57,6 +59,17 @@ const INK_LIGHT = {
   labelText: "rgba(32,28,44,0.97)",
 };
 const INK_DARK = INK;
+const INK_JARVIS = {
+  hoverCore: "#e6fbff",
+  fallback: "#00e5ff",
+  glowCore: "rgba(220,252,255,0.96)",
+  glowStops: [[0.24, 0.92], [0.58, 0.36]],
+  linkIdle: "rgba(0,210,255,0.11)",
+  linkOn: "rgba(0,229,255,0.58)",
+  linkOff: "rgba(0,140,200,0.025)",
+  labelHalo: "rgba(3,8,18,0.88)",
+  labelText: "rgba(222,247,255,0.97)",
+};
 
 function _catOf(node) {
   const segs = (node.path || "").split("/");
@@ -116,9 +129,15 @@ function _glowSprite(color) {
 
 // Đổi tông: hoán bảng màu + bảng mực, gán lại màu cho node đang có, rồi vẽ lại.
 // Không nạp lại dữ liệu nên toạ độ node, cụm đang rọi sáng và node đang trỏ giữ nguyên.
+function _isJarvisHud() {
+  return typeof document !== "undefined" && document.documentElement
+    ? document.documentElement.getAttribute("data-hud") === "jarvis"
+    : false;
+}
 function _applyGraphTheme(light) {
-  CAT_COLORS = light ? CAT_COLORS_LIGHT : CAT_COLORS_DARK;
-  INK = light ? INK_LIGHT : INK_DARK;
+  var j = _isJarvisHud();
+  CAT_COLORS = j ? CAT_COLORS_JARVIS : (light ? CAT_COLORS_LIGHT : CAT_COLORS_DARK);
+  INK = j ? INK_JARVIS : (light ? INK_LIGHT : INK_DARK);
   if (window.__reiCatIdx) window.__reiCatMap = _mapFromIdx(window.__reiCatIdx);
   const g = window.__reiGraph;
   if (g && g._recolor) g._recolor();
@@ -137,6 +156,9 @@ function _themeIsLight() {
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("rei-theme-change", function (e) {
     _applyGraphTheme(!!(e && e.detail && e.detail.light));
+  });
+  window.addEventListener("rei-hud-change", function () {
+    _applyGraphTheme(_themeIsLight());
   });
 }
 _applyGraphTheme(_themeIsLight());

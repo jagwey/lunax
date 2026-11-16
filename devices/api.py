@@ -56,26 +56,71 @@ def _lan_host() -> str:
 
 def _all_lan_hosts() -> list[str]:
     primary = _lan_host()
-    found: list[str] = []
+    candidates: list[str] = []
     if primary and primary != "127.0.0.1":
-        found.append(primary)
+        candidates.append(primary)
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             ip = info[4][0]
             if not ip or ip.startswith("127.") or ip.startswith("169.254."):
                 continue
-            if ip not in found:
-                found.append(ip)
+            if ip not in candidates:
+                candidates.append(ip)
     except OSError:
         pass
-    return found or [primary]
+    def _rank(ip: str) -> tuple[int, str]:
+        if ip == primary:
+            return (0, ip)
+        if ip.startswith("192.168.") or ip.startswith("10."):
+            return (1, ip)
+        return (2, ip)
+    candidates.sort(key=_rank)
+    return candidates or [primary]
+
+
+def _netsh_tcp_port_allowed(port: int) -> bool:
+    """Fast non-admin check via netsh whether an inbound TCP Allow rule covers `port`."""
+    try:
+        proc = subprocess.run(
+            ["netsh", "advfirewall", "firewall", "show", "rule", f"name=REI TCP {int(port)}"],
+            capture_output=True, text=True, timeout=2.0,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        out = proc.stdout or ""
+        if proc.returncode == 0 and f"{int(port)}" in out and ("Allow" in out or "İzin Ver" in out):
+            return True
+    except Exception:
+        pass
+    try:
+        proc = subprocess.run(
+            ["netsh", "advfirewall", "firewall", "show", "rule", "name=all"],
+            capture_output=True, text=True, timeout=3.0,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        blocks = re.split(r"\r?\n\s*\r?\n", proc.stdout or "")
+        port_s = str(int(port))
+        for blk in blocks:
+            if not re.search(r"Protocol:\s*TCP", blk, re.I):
+                continue
+            if not re.search(r"Direction:\s*In", blk, re.I):
+                continue
+            if not re.search(r"Action:\s*(Allow|İzin Ver)", blk, re.I):
+                continue
+            m = re.search(r"LocalPort:\s*([^\r\n]+)", blk, re.I)
+            if not m:
+                continue
+            ports = [p.strip() for p in m.group(1).split(",")]
+            if port_s in ports:
+                return True
+    except Exception:
+        pass
+    return False
 
 
 def _network_diag(port: int = 7777) -> dict:
     """Fast read-only Windows firewall / network-profile check for phone LAN pairing."""
     if os.environ.get("REI_TEST") == "1" or sys.platform != "win32":
         return {"wifi_public": False, "firewall_ok": True, "profiles": [], "firewall_cmd": ""}
-    exe = os.path.normcase(os.path.abspath(sys.executable))
     fw_cmd = (
         f"New-NetFirewallRule -DisplayName 'REI TCP {int(port)}' "
         f"-Direction Inbound -Protocol TCP -LocalPort {int(port)} -Action Allow -Profile Any"
@@ -83,14 +128,9 @@ def _network_diag(port: int = 7777) -> dict:
     ps_script = (
         "$ErrorActionPreference='SilentlyContinue';"
         "$profs=@(Get-NetConnectionProfile | Select-Object Name,NetworkCategory);"
-        f"$exe='{exe.replace(chr(39), chr(39)*2)}';"
-        f"$port='{int(port)}';"
-        "$appOk=@(Get-NetFirewallApplicationFilter | Where-Object { $_.Program -and $_.Program.ToLower() -eq $exe } | "
-        "ForEach-Object { $_ | Get-NetFirewallRule | Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' } }).Count -gt 0;"
-        "$portOk=@(Get-NetFirewallPortFilter | Where-Object { $_.Protocol -eq 'TCP' -and ($_.LocalPort -eq $port -or $_.LocalPort -contains $port) } | "
-        "ForEach-Object { $_ | Get-NetFirewallRule | Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' } }).Count -gt 0;"
-        "@{profiles=$profs; firewall_ok=($appOk -or $portOk)} | ConvertTo-Json -Compress"
+        "@{profiles=$profs} | ConvertTo-Json -Compress"
     )
+    profs: list = []
     try:
         proc = subprocess.run(
             ["powershell", "-NoProfile", "-Command", ps_script],
@@ -99,13 +139,13 @@ def _network_diag(port: int = 7777) -> dict:
         )
         raw = (proc.stdout or "").strip()
         data = json.loads(raw) if raw.startswith("{") else {}
+        profs = data.get("profiles") or []
     except Exception:
-        return {"wifi_public": False, "firewall_ok": True, "profiles": [], "firewall_cmd": fw_cmd}
-    profs = data.get("profiles") or []
+        profs = []
     if isinstance(profs, dict):
         profs = [profs]
     wifi_public = any(str(p.get("NetworkCategory", "")).lower() == "public" for p in profs if isinstance(p, dict))
-    firewall_ok = bool(data.get("firewall_ok", False))
+    firewall_ok = _netsh_tcp_port_allowed(port)
     return {
         "wifi_public": wifi_public,
         "firewall_ok": firewall_ok,
@@ -131,7 +171,8 @@ def rei_pair(request: Request):
     host = _lan_host()
     hosts = _all_lan_hosts()
     port = request.url.port or 7777
-    payload = "rei://pair?host=%s&port=%s&token=%s" % (host, port, quote(guard.token(), safe=""))
+    hosts_param = ("&hosts=" + quote(",".join(hosts[:4]), safe="")) if len(hosts) > 1 else ""
+    payload = "rei://pair?host=%s&port=%s&token=%s%s" % (host, port, quote(guard.token(), safe=""), hosts_param)
     try:
         import segno
         buf = io.BytesIO()
@@ -148,6 +189,54 @@ def rei_pair(request: Request):
         "code": _pair_pin(),
         "svg": svg,
         "network": _network_diag(port),
+    }
+
+
+@router.post("/rei/firewall")
+async def rei_open_firewall(request: Request):
+    """Open inbound TCP port for LAN phone companion (Windows UAC elevation if needed)."""
+    denied = _deny(request)
+    if denied:
+        return denied
+    if not guard.is_loopback(_ip(request)):
+        return JSONResponse({"ok": False, "error": "localhost only"}, status_code=403)
+    port = int(request.url.port or os.getenv("REI_PORT", "7777") or 7777)
+    if sys.platform != "win32":
+        return {"ok": True, "firewall_ok": True, "port": port}
+    if _netsh_tcp_port_allowed(port):
+        return {"ok": True, "firewall_ok": True, "port": port, "note": "already allowed"}
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    rule_name = f"REI TCP {port}"
+    # Try direct netsh first (succeeds when already elevated).
+    direct = subprocess.run(
+        [
+            "netsh", "advfirewall", "firewall", "add", "rule",
+            f"name={rule_name}", "dir=in", "action=allow", "protocol=TCP",
+            f"localport={port}", "profile=any",
+        ],
+        capture_output=True, text=True, timeout=6, creationflags=flags,
+    )
+    if direct.returncode == 0 and _netsh_tcp_port_allowed(port):
+        return {"ok": True, "firewall_ok": True, "port": port}
+    # Prompt user once with UAC elevation so Windows opens TCP 7777 across all Wi-Fi profiles.
+    inner = (
+        f"netsh advfirewall firewall delete rule name='{rule_name}' | Out-Null; "
+        f"netsh advfirewall firewall add rule name='{rule_name}' dir=in action=allow "
+        f"protocol=TCP localport={port} profile=any"
+    )
+    elev = subprocess.run(
+        [
+            "powershell", "-NoProfile", "-Command",
+            f"Start-Process -FilePath powershell -Verb RunAs -Wait -ArgumentList '-NoProfile -WindowStyle Hidden -Command {inner.replace(chr(39), chr(39)*2)}'",
+        ],
+        capture_output=True, text=True, timeout=45, creationflags=flags,
+    )
+    ok = _netsh_tcp_port_allowed(port)
+    return {
+        "ok": ok,
+        "firewall_ok": ok,
+        "port": port,
+        "error": "" if ok else ((elev.stderr or elev.stdout or direct.stderr or "Yönetici izni verilmedi").strip()),
     }
 
 

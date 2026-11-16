@@ -194,6 +194,7 @@ function setOrbState(state, label, petState) {
   // `petState` chỉ khác `state` ở chỗ orb không vẽ riêng: "hearing" (mic đã bắt được giọng,
   // orb vẫn hiện lớp listening như lúc chờ nghe).
   try { if (window.ReiPet) window.ReiPet.setState(petState || state || "idle"); } catch (e) {}
+  try { if (window.ReiArcCore) window.ReiArcCore.setState(petState || state || "idle"); } catch (e) {}
   try { if (window.ReiWorkspace) window.ReiWorkspace.onChatState(state || "idle"); } catch (e) {}
 }
 

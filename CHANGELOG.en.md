@@ -8,6 +8,12 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.0.4] - 2026-11-15
+### Improved
+- System-wide J.A.R.V.I.S. Tactical HUD overhaul: live Arc Reactor Canvas core, Hologram orb mascot mode on dashboard and desktop, floating Windows Top HUD with Ctrl+Alt+Space hotkey, and obsidian OLED Android companion UI.
+- Fixed phone companion pairing across QR (`&hosts=` multi-LAN + USB `adb reverse` fallback), 6-digit PIN probing, and Windows Firewall port 7777 automation.
+- Fixed secondary optic stream broken image badge and upgraded two-hand vision telemetry overlays with E-STOP safety dock.
+
 ## [3.0.1] - 2026-11-13
 ### Added
 - Android companion `com.jagwey.rei.companion` 3.0.1: chat, voice, QR pairing, device status, and remote commands. The release asset is an unsigned APK.

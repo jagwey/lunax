@@ -6,6 +6,12 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.0.4] - 2026-11-15
+### Cải thiện
+- Giao diện J.A.R.V.I.S. Tactical HUD toàn hệ thống: lõi Arc Reactor Canvas tương tác theo trạng thái, chế độ linh vật Hologram 3D trên web & desktop, thanh HUD nổi trên Windows (kèm phím tắt Ctrl+Alt+Space) và giao diện OLED cyan trên Android.
+- Khắc phục triệt để ghép nối điện thoại qua QR, mã PIN 6 số đa địa chỉ LAN & USB ADB reverse cùng tường lửa Windows 7777.
+- Sửa lỗi khung xem trước camera phụ và bổ sung điều khiển hai tay (debriyaj, nhấp trái/phải, cuộn, dừng khẩn cấp E-STOP).
+
 ## [3.0.1] - 2026-11-13
 ### Thêm mới
 - Android companion `com.jagwey.rei.companion` 3.0.1: sohbet, ses, QR eslestirme, cihaz durumu, uzaktan komut. Imzasiz APK yayin varligi.
