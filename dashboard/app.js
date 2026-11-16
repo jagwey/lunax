@@ -579,6 +579,12 @@ function capNhatThanhGoi() {
   }
   callBar.setState(st, info);
 }
+window.addEventListener("rei:i18n", () => {
+  if (callBar && handsFree) {
+    callBar.setEngine(tenDuongGoi());
+    capNhatThanhGoi();
+  }
+});
 // Tắt mic giữa cuộc gọi: Rei vẫn nói được, chỉ không nghe. Live tắt track; đường Cơ bản dừng
 // nghe và vòng giữ mic (bên dưới) không mở lại cho tới khi bật lại.
 function datTatMic(muted) {

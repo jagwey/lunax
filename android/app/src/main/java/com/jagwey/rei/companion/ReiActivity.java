@@ -30,7 +30,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ReiActivity extends Activity {
-    public static final String VERSION = "3.0.4";
+    public static final String VERSION = "3.0.5";
     final int BG = Color.rgb(4, 8, 18),
         CARD = Color.rgb(10, 19, 36),
         RAISED = Color.rgb(16, 29, 53),
@@ -256,21 +256,21 @@ public class ReiActivity extends Activity {
         LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, -2, 1);
         ip.leftMargin = dp(12);
         top.addView(info, ip);
-        coreStateLabel = label(online ? "SISTEM HAZIR // " + liveState.toUpperCase() : "BEKLEMEDE // BAGLANTI YOK", 13, online ? ACCENT : WARN);
+        coreStateLabel = label(online ? "SİSTEM HAZIR // " + stateLabelTr(liveState) : "BEKLEMEDE // BAĞLANTI YOK", 13, online ? ACCENT : WARN);
         coreStateLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         info.addView(coreStateLabel);
-        info.addView(label(online ? providerLabel : "QR veya 6 haneli PIN ile bilgisayara baglan", 12, MUTED));
+        info.addView(label(online ? providerLabel : "QR veya 6 haneli PIN ile bilgisayara bağlan", 12, MUTED));
 
         LinearLayout gridRow1 = new LinearLayout(this);
         gridRow1.setPadding(0, dp(8), 0, 0);
         deck.addView(gridRow1);
         teleLink = metricCell(gridRow1, "HAT", linkModeLabel(), online ? GOOD : WARN);
-        teleReactor = metricCell(gridRow1, "REAKTOR", reactorSummary, ACCENT);
+        teleReactor = metricCell(gridRow1, "REAKTÖR", reactorSummary, ACCENT);
 
         LinearLayout gridRow2 = new LinearLayout(this);
         gridRow2.setPadding(0, dp(6), 0, 0);
         deck.addView(gridRow2);
-        teleCamera = metricCell(gridRow2, "OPTIK", cameraSummary, INK);
+        teleCamera = metricCell(gridRow2, "OPTİK", cameraSummary, INK);
         teleTarget = metricCell(gridRow2, "HEDEF", "PC + ADB", MUTED);
         return deck;
     }
@@ -538,12 +538,54 @@ public class ReiActivity extends Activity {
         return box;
     }
 
+    static String stateLabelTr(String mode) {
+        String m = mode == null ? "idle" : mode.trim().toLowerCase();
+        switch (m) {
+            case "idle": return "HAZIR";
+            case "listening":
+            case "hearing": return "DİNLİYOR";
+            case "thinking": return "DÜŞÜNÜYOR";
+            case "writing": return "YAZIYOR";
+            case "speaking":
+            case "talking": return "KONUŞUYOR";
+            case "gesture": return "EL KONTROLÜ";
+            case "clutch": return "DEBRİYAJ";
+            case "estop": return "ACİL DURUM";
+            case "alert": return "UYARI";
+            case "connecting":
+            case "reconnecting": return "BAĞLANIYOR";
+            case "waiting": return "BEKLİYOR";
+            case "paused": return "DURAKLATILDI";
+            case "error": return "HATA";
+            case "offline": return "ÇEVRİMDIŞI";
+            default: return m.toUpperCase();
+        }
+    }
+
+    static String reactorColorTr(String color) {
+        String c = color == null ? "" : color.trim().toLowerCase();
+        if (c.isEmpty() || c.equals("cyan") || c.equals("#00e5ff")) return "Camgöbeği";
+        if (c.equals("red") || c.equals("#ff2a2a") || c.equals("#ff3b4e") || c.equals("#ef4444")) return "Kırmızı";
+        if (c.equals("amber") || c.equals("orange") || c.equals("#ff9e2c") || c.equals("#f59e0b")) return "Kehribar";
+        if (c.equals("green") || c.equals("#2ee6a6") || c.equals("#10b981")) return "Yeşil";
+        if (c.equals("blue") || c.equals("#3b82f6") || c.equals("#8ab4ff")) return "Mavi";
+        if (c.equals("white") || c.equals("#ffffff")) return "Beyaz";
+        if (c.startsWith("#")) return "Özel";
+        return color;
+    }
+
+    static String reactorSummaryTr(String color, String mode) {
+        String c = reactorColorTr(color);
+        String m = stateLabelTr(mode);
+        return (c + " · " + m).trim();
+    }
+
     void updateDeckVisuals() {
         String st = online ? liveState : "offline";
         if (coreOrb != null) coreOrb.setState(st);
         if (focusOrb != null) focusOrb.setState(st);
         if (coreStateLabel != null) {
-            coreStateLabel.setText(online ? "SISTEM HAZIR // " + st.toUpperCase() : "BEKLEMEDE // BAGLANTI YOK");
+            coreStateLabel.setText(online ? "SİSTEM HAZIR // " + stateLabelTr(st) : "BEKLEMEDE // BAĞLANTI YOK");
             coreStateLabel.setTextColor(st.equals("estop") || st.equals("alert") ? CRIT : (online ? ACCENT : WARN));
         }
         if (teleLink != null) {
@@ -558,7 +600,7 @@ public class ReiActivity extends Activity {
         if (destroyed) return;
         boolean changed = online != connected;
         online = connected;
-        pill.setText(connected ? (Api.base(this).contains("127.0.0.1") ? "USB AKTIF" : "WIFI AKTIF") : (needsPair ? "ESLEŞTİR" : "OFFLINE"));
+        pill.setText(connected ? (Api.base(this).contains("127.0.0.1") ? "USB AKTİF" : "WIFI AKTİF") : (needsPair ? "EŞLEŞTİR" : "ÇEVRİMDIŞI"));
         pill.setTextColor(connected ? GOOD : WARN);
         updateDeckVisuals();
         if (connectionBox != null) {
@@ -597,8 +639,8 @@ public class ReiActivity extends Activity {
                 boolean ready = health.optBoolean("ok");
                 String st = stateObj.optString("state", "idle");
                 JSONObject reactor = stateObj.optJSONObject("reactor");
-                String rSum = reactor != null ? (reactor.optString("color", "cyan") + " " + reactor.optString("mode", "")).trim() : "Aktif";
-                String cSum = stateObj.optBoolean("camera_active", false) ? "Aktif" : "Kapali";
+                String rSum = reactor != null ? reactorSummaryTr(reactor.optString("color", "cyan"), reactor.optString("mode", st)) : "Aktif";
+                String cSum = stateObj.optBoolean("camera_active", false) ? "Aktif" : "Kapalı";
 
                 main.post(() -> {
                     checking = false;
@@ -912,12 +954,12 @@ public class ReiActivity extends Activity {
         String mode = state.optString("state", "idle");
         liveState = mode;
         if (focusOrb != null) focusOrb.setState(mode);
-        TextView big = label("MOD // " + mode.toUpperCase(), 20, mode.equals("alert") || mode.equals("estop") ? CRIT : ACCENT);
+        TextView big = label("MOD // " + stateLabelTr(mode), 20, mode.equals("alert") || mode.equals("estop") ? CRIT : ACCENT);
         big.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         focusBox.addView(big);
         JSONObject reactor = state.optJSONObject("reactor");
         if (reactor != null) {
-            focusBox.addView(label("Arc Reactor: " + reactor.optString("color", "cyan") + " · " + reactor.optString("mode", "idle"), 14, INK));
+            focusBox.addView(label("Arc Reaktörü: " + reactorSummaryTr(reactor.optString("color", "cyan"), reactor.optString("mode", mode)), 14, INK));
         }
         JSONArray devices = state.optJSONArray("devices");
         if (devices != null) {

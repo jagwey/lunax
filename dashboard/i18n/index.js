@@ -44,12 +44,32 @@
   var _batDau = Date.now();
   var _hoiHen = 0;        // hẹn giờ thử lại khi từ điển gốc không về (xem _choMayChu)
   var KHOA_HOI_SUC = "rei.i18n_reload_at";
+  var KHOA_BAK = "rei.i18n_bak.";
+  var _goc_live = false;
 
+  function _co_ls_that() {
+    try {
+      return typeof window !== "undefined" && !!(window.location && /^https?:/.test(window.location.protocol)) && typeof localStorage !== "undefined";
+    } catch (e) { return false; }
+  }
   function _doc_luu() {
     try { return localStorage.getItem(KHOA_LUU) || ""; } catch (e) { return ""; }
   }
   function _ghi_luu(ma) {
     try { localStorage.setItem(KHOA_LUU, ma); } catch (e) { /* chế độ riêng tư */ }
+  }
+  function _doc_bak(ma) {
+    if (!_co_ls_that() || !/^[a-z]{2,3}$/.test(String(ma || ""))) return null;
+    try {
+      var raw = localStorage.getItem(KHOA_BAK + ma);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      return (d && typeof d === "object" && !Array.isArray(d)) ? d : null;
+    } catch (e) { return null; }
+  }
+  function _luu_bak(ma, d) {
+    if (!_co_ls_that() || !d || typeof d !== "object" || !Object.keys(d).length) return;
+    try { localStorage.setItem(KHOA_BAK + ma, JSON.stringify(d)); } catch (e) { /* quota */ }
   }
 
   /* Tra một key. `bien` là object thay chỗ {ten}.
@@ -127,10 +147,25 @@
     // code mới gọi khoá mới, từ điển cũ không có, cả trang in nguyên mã khoá kiểu
     // `models.st_connected` (khách báo 2026-08-30, bản 0.52.1).
     var p = fetch("/static/i18n/" + ma + ".json", { cache: "no-cache" })
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.json().then(function (d) {
+          if (d && typeof d === "object") {
+            if (ma === GOC) _goc_live = true;
+            _luu_bak(ma, d);
+          }
+          return d;
+        });
+      })
       .catch(function () { return null; });
     // Hỏng thì bỏ khỏi cache: lần sau (mạng đã về) còn được thử lại.
-    _cache[ma] = p.then(function (d) { if (!d) delete _cache[ma]; return d; });
+    _cache[ma] = p.then(function (d) {
+      if (!d) {
+        delete _cache[ma];
+        return _doc_bak(ma);
+      }
+      return d;
+    });
     return _cache[ma];
   }
   function _tai(ma) {
@@ -181,7 +216,7 @@
       // dictionary that only failed to load this time comes back on the next load.
       if (lang !== GOC && lang !== DU_PHONG && !kq[2]) lang = DU_PHONG;
       // Từ điển gốc rỗng = không tải được (vi.json không bao giờ rỗng): chờ máy chủ rồi hồi lại, xem _choMayChu.
-      if (!kq[0] || !Object.keys(kq[0]).length) _choMayChu(ma, 0);
+      if (!kq[0] || !Object.keys(kq[0]).length || (_co_ls_that() && !_goc_live)) _choMayChu(ma, 0);
       _lang = lang;
       _goc = kq[0] || {};
       _en = kq[1] || {};
@@ -281,6 +316,20 @@
   };
   // Bí danh ngắn: `t("nav.viec")` đọc dễ hơn `ReiI18n.t("nav.viec")` ở chỗ dựng HTML.
   window.t = t;
+
+  // Seed dictionaries synchronously from localStorage backup when running in a browser so
+  // initial render and offline/reconnect boot never expose raw keys before fetch resolves.
+  (function _nap_bak_som() {
+    if (!_co_ls_that()) return;
+    var ma0 = _doc_luu() || (_ngon_ngu_trinh_duyet()[0] === GOC ? GOC : DU_PHONG);
+    var g0 = _doc_bak(GOC);
+    var e0 = _doc_bak(DU_PHONG);
+    var t0 = (ma0 === GOC) ? g0 : (ma0 === DU_PHONG ? e0 : (_doc_bak(ma0) || e0));
+    if (g0) _goc = g0;
+    if (e0) _en = e0;
+    if (t0) _tu = t0;
+    _lang = ma0 || DU_PHONG;
+  })();
 
   // Nạp NGAY, không chờ ai gọi. Script này đứng đầu danh sách trong index.html nên nó khởi
   // động sớm nhất có thể; các script sau vẫn chạy ngay (fetch là bất đồng bộ) và tự vẽ lại

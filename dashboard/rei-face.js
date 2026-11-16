@@ -125,19 +125,19 @@
       el.textContent = state.name || "Operatör";
       el.className = "rei-face-hud owner";
     } else if (state.identity === "unknown") {
-      el.textContent = "tanınmayan yüz";
+      el.textContent = "Tanınmayan yüz";
       el.className = "rei-face-hud unknown";
     } else if (state.modelError) {
-      el.textContent = "yüz modeli hatası";
+      el.textContent = "Yüz modeli hatası";
       el.className = "rei-face-hud error";
     } else if (state.faceVisible && !state.enrolled) {
-      el.textContent = "yüz algılandı · kayıtlı değil";
+      el.textContent = "Yüz algılandı · kayıtlı değil";
       el.className = "rei-face-hud detected";
     } else if (camOpen && !state.landmarkerReady) {
-      el.textContent = "yüz modeli yükleniyor";
+      el.textContent = "Yüz modeli yükleniyor";
       el.className = "rei-face-hud absent";
     } else {
-      el.textContent = state.enrolled ? "yüz yok" : "yüz bekleniyor";
+      el.textContent = state.enrolled ? "Yüz yok" : "Yüz bekleniyor";
       el.className = "rei-face-hud absent";
     }
     updatePanelLive();

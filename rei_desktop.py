@@ -28,6 +28,7 @@ from typing import Any
 from PySide6.QtCore import (
     QAbstractNativeEventFilter,
     QEasingCurve,
+    QObject,
     QPoint,
     QPointF,
     QRect,
@@ -995,7 +996,7 @@ class _MiniArcGauge(QWidget):
         self.update()
 
     def _step(self) -> None:
-        step = 11.0 if self._state in ("thinking", "writing", "speaking", "talking", "listening") else 3.5
+        step = 11.0 if self._state in ("thinking", "writing", "speaking", "talking", "listening", "reconnecting", "connecting") else 3.5
         self._angle = (self._angle + step) % 360.0
         if self.isVisible():
             self.update()
@@ -1005,7 +1006,7 @@ class _MiniArcGauge(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         if self._state in ("estop", "alert", "error"):
             accent = QColor("#ff3b4e")
-        elif self._state in ("clutch", "thinking", "writing"):
+        elif self._state in ("clutch", "thinking", "writing", "reconnecting", "connecting", "waiting", "paused", "offline"):
             accent = QColor("#ff9e2c")
         elif self._state in ("speaking", "talking"):
             accent = QColor("#2ee6a6")
@@ -1032,16 +1033,22 @@ class JarvisTopHudOverlay(QWidget):
     hide_requested = Signal()
 
     _STATE_LABELS = {
-        "idle": "BEKLEMEDE",
-        "listening": "DINLIYOR",
-        "hearing": "DINLIYOR",
-        "thinking": "DUSUNUYOR",
+        "idle": "HAZIR",
+        "listening": "DİNLİYOR",
+        "hearing": "DİNLİYOR",
+        "thinking": "DÜŞÜNÜYOR",
         "writing": "YAZIYOR",
-        "speaking": "KONUSUYOR",
-        "talking": "KONUSUYOR",
-        "gesture": "OPTIK KONTROL",
-        "clutch": "DEBRIYAJ",
-        "estop": "E-STOP",
+        "speaking": "KONUŞUYOR",
+        "talking": "KONUŞUYOR",
+        "gesture": "EL KONTROLÜ",
+        "clutch": "DEBRİYAJ",
+        "connecting": "BAĞLANIYOR",
+        "reconnecting": "BAĞLANIYOR",
+        "waiting": "BEKLİYOR",
+        "paused": "DURAKLATILDI",
+        "error": "HATA",
+        "offline": "ÇEVRİMDIŞI",
+        "estop": "ACİL DURUM",
         "alert": "UYARI",
     }
 
@@ -1072,7 +1079,7 @@ class JarvisTopHudOverlay(QWidget):
         self.gauge = _MiniArcGauge(self)
         layout.addWidget(self.gauge)
 
-        self.status_lbl = QLabel("REI // BEKLEMEDE", self)
+        self.status_lbl = QLabel("REI // HAZIR", self)
         self.status_lbl.setStyleSheet(
             "color: #d9f7ff; font: 700 10.5px 'Consolas', 'Segoe UI', sans-serif;"
             "background: transparent; letter-spacing: 0.6px;"
@@ -1130,7 +1137,7 @@ class JarvisTopHudOverlay(QWidget):
         self.status_lbl.setText(txt)
         if st in ("estop", "alert", "error"):
             self.status_lbl.setStyleSheet("color: #ff9ba5; font: 700 10.5px 'Consolas', sans-serif; background: transparent;")
-        elif st in ("clutch", "thinking", "writing"):
+        elif st in ("clutch", "thinking", "writing", "reconnecting", "connecting", "waiting", "paused", "offline"):
             self.status_lbl.setStyleSheet("color: #ffd18a; font: 700 10.5px 'Consolas', sans-serif; background: transparent;")
         else:
             self.status_lbl.setStyleSheet("color: #d9f7ff; font: 700 10.5px 'Consolas', sans-serif; background: transparent;")
@@ -1143,7 +1150,7 @@ class JarvisTopHudOverlay(QWidget):
         painter.setBrush(QColor(5, 10, 20, 224))
         if self._state in ("estop", "alert", "error"):
             border = QColor(255, 59, 78, 170)
-        elif self._state in ("clutch", "thinking", "writing"):
+        elif self._state in ("clutch", "thinking", "writing", "reconnecting", "connecting", "waiting", "paused", "offline"):
             border = QColor(255, 158, 44, 155)
         else:
             border = QColor(0, 229, 255, 130)
@@ -1285,6 +1292,13 @@ class ReiExternalRedirectPage(QWebEnginePage):
         return False
 
 
+class _ServerWatchdogBridge(QObject):
+    """Marshals background server health checks and restart triggers onto the Qt UI thread."""
+
+    health_checked = Signal(bool)
+    recover_requested = Signal()
+
+
 class ReiDesktopApp:
     """Coordinates backend server lifecycle, WebEngine window, system tray, and Kazuha mascot."""
 
@@ -1302,6 +1316,9 @@ class ReiDesktopApp:
         self._loaded_url = False
         self._load_retries = 0
         self._reverse_attempted = False
+        self._recovering = False
+        self._watchdog_misses = 0
+        self._watchdog_inflight = False
 
         self.icon = self._load_app_icon()
         self.app.setWindowIcon(self.icon)
@@ -1364,6 +1381,12 @@ class ReiDesktopApp:
         self._state_timer = QTimer(self.window)
         self._state_timer.timeout.connect(self._poll_web_state)
 
+        self._watchdog_bridge = _ServerWatchdogBridge(self.window)
+        self._watchdog_bridge.health_checked.connect(self._on_watchdog_checked)
+        self._watchdog_bridge.recover_requested.connect(self._recover_dead_server)
+        self._watchdog_timer = QTimer(self.window)
+        self._watchdog_timer.timeout.connect(self._check_server_health)
+
     def _load_app_icon(self) -> QIcon:
         for rel in (
             ("dashboard", "mascot", "kazuha.ico"),
@@ -1404,6 +1427,9 @@ class ReiDesktopApp:
 
         act_wind = menu.addAction("Chihayaburu Oynat (E)")
         act_wind.triggered.connect(lambda: self.mascot and self.mascot.play_action("wind_jump", manual=True))
+
+        act_restart_srv = menu.addAction("Sunucuyu Yeniden Başlat")
+        act_restart_srv.triggered.connect(self.restart_server)
 
         menu.addSeparator()
         act_quit_ui = menu.addAction("Uygulamadan Çık (Sunucu Arka Planda Kalsın)")
@@ -1587,10 +1613,7 @@ class ReiDesktopApp:
         threading.Thread(target=_serve, daemon=True, name="rei-embedded-uvicorn").start()
         return True
 
-    def ensure_server_started(self) -> None:
-        if self.is_server_up():
-            self._load_dashboard()
-            return
+    def _spawn_server_process(self) -> None:
         main_py = self.app_root / "server" / "main.py"
         if not main_py.exists():
             alt = self.app_root / "_internal" / "server" / "main.py"
@@ -1608,36 +1631,119 @@ class ReiDesktopApp:
             flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             try:
                 log_file = open(log_path, "ab")
-                self.server_proc = subprocess.Popen(
-                    [py_exe, str(main_py)],
-                    cwd=str(main_py.parent.parent),
-                    stdout=log_file,
-                    stderr=subprocess.STDOUT,
-                    env=env,
-                    creationflags=flags,
-                )
+                try:
+                    self.server_proc = subprocess.Popen(
+                        [py_exe, str(main_py)],
+                        cwd=str(main_py.parent.parent),
+                        stdout=log_file,
+                        stderr=subprocess.STDOUT,
+                        env=env,
+                        creationflags=flags,
+                    )
+                finally:
+                    log_file.close()
                 started = True
             except OSError:
                 started = False
         if not started:
             self._start_bundled_server(env)
+
+    def _begin_wait_for_server(self, title: str = "REI başlatılıyor...", subtitle: str = "Yerel sunucu hazırlanıyor, lütfen bekleyin.") -> None:
         self.view.setHtml(
             "<html><body style='background:#111318;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
             "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
             "<div style='text-align:center'>"
-            "<h2 style='margin:0 0 8px 0;font-weight:600;'>REI başlatılıyor...</h2>"
-            "<p style='color:#9ca3af;margin:0;'>Yerel sunucu hazırlanıyor, lütfen bekleyin.</p>"
+            f"<h2 style='margin:0 0 8px 0;font-weight:600;'>{title}</h2>"
+            f"<p style='color:#9ca3af;margin:0;'>{subtitle}</p>"
             "</div></body></html>"
         )
         self._boot_deadline = time.monotonic() + 45.0
         self._boot_timer.start(300)
 
+    def ensure_server_started(self) -> None:
+        if self.is_server_up():
+            self._load_dashboard()
+            return
+        self._spawn_server_process()
+        self._begin_wait_for_server()
+
+    def _check_server_health(self) -> None:
+        if self._quitting or self.headless_smoke or self._recovering or self._boot_timer.isActive() or self._watchdog_inflight:
+            return
+        self._watchdog_inflight = True
+
+        def _worker() -> None:
+            up = self.is_server_up()
+            if not self._quitting:
+                self._watchdog_bridge.health_checked.emit(up)
+
+        threading.Thread(target=_worker, daemon=True, name="rei-watchdog").start()
+
+    def _on_watchdog_checked(self, up: bool) -> None:
+        self._watchdog_inflight = False
+        if self._quitting:
+            return
+        if up:
+            self._watchdog_misses = 0
+            return
+        self._watchdog_misses += 1
+        if self.top_hud and self.top_hud.isVisible():
+            self.top_hud.update_telemetry("reconnecting")
+        if self._watchdog_misses >= 2:
+            self._watchdog_misses = 0
+            self._recover_dead_server()
+
+    def _recover_dead_server(self) -> None:
+        if self._quitting or self._recovering or self.headless_smoke:
+            return
+        self._recovering = True
+        self._loaded_url = False
+        self._state_timer.stop()
+        if self.top_hud and self.top_hud.isVisible():
+            self.top_hud.update_telemetry("reconnecting")
+        self._spawn_server_process()
+        self._begin_wait_for_server(
+            "REI sunucusu yeniden başlatılıyor...",
+            "Yerel sunucu bağlantısı kesildi; otomatik olarak yeniden başlatılıyor.",
+        )
+
+    def restart_server(self) -> None:
+        if self._quitting or self._recovering:
+            return
+        self._watchdog_misses = 0
+
+        def _stop_and_trigger() -> None:
+            if self.server_proc and self.server_proc.poll() is None:
+                try:
+                    self.server_proc.terminate()
+                    self.server_proc.wait(timeout=3.0)
+                except Exception:
+                    pass
+            stop_ps1 = self.app_root / "stop-rei.ps1"
+            if stop_ps1.exists():
+                try:
+                    subprocess.run(
+                        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(stop_ps1)],
+                        cwd=str(self.app_root),
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                        timeout=6.0,
+                        check=False,
+                    )
+                except Exception:
+                    pass
+            if not self._quitting:
+                self._watchdog_bridge.recover_requested.emit()
+
+        threading.Thread(target=_stop_and_trigger, daemon=True, name="rei-srv-restart").start()
+
     def _poll_server_ready(self) -> None:
         if self.is_server_up():
+            self._recovering = False
             self._boot_timer.stop()
             self._load_dashboard()
             return
         if time.monotonic() >= self._boot_deadline:
+            self._recovering = False
             self._boot_timer.stop()
             self.view.setHtml(
                 f"<html><body style='background:#111318;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
@@ -1704,6 +1810,8 @@ class ReiDesktopApp:
         self._ensure_usb_reverse()
         self.view.load(QUrl(self.base_url))
         self._state_timer.start(350)
+        if not self.headless_smoke:
+            self._watchdog_timer.start(5000)
 
     def _poll_web_state(self) -> None:
         has_overlay = (self.mascot and self.mascot.isVisible()) or (self.top_hud and self.top_hud.isVisible())
@@ -1735,6 +1843,7 @@ class ReiDesktopApp:
         self._quitting = True
         self._boot_timer.stop()
         self._state_timer.stop()
+        self._watchdog_timer.stop()
         if getattr(self, "_hotkey_filter", None) is not None:
             try:
                 self.app.removeNativeEventFilter(self._hotkey_filter)

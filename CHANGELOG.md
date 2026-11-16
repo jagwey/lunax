@@ -6,6 +6,13 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.0.5] - 2026-11-16
+### İyileştirmeler & Düzeltmeler
+- `dashboard/index.html` içindeki tüm Vietnamca varsayılan metinler, başlıklar, yer tutucular, kurulum sihirbazı ve giriş/ayar pencereleri tam Türkçe varsayılanlara geçirildi; `/brand-logo` görsellerine `/static/mascot/portrait.png` yedeklemesi eklendi.
+- Çevrimdışı / sunucu bağlantısı kesildiğinde ham i18n anahtarlarının (`page.settings.label`, `settings.tab.general`, `nav.group.*`, `star.rail`) ve bozuk ikonların görünmemesi için `dashboard/sw.js` (`rei-khung-v2`) tüm çekirdek sözlükleri ve marka görsellerini ön belleğe alır; `dashboard/i18n/index.js` ise `localStorage` üzerinden anında senkron sözlük yedeği yükler.
+- `rei_desktop.py` masaüstü uygulamasına 5 saniyelik arka plan sunucu sağlık bekçisi (`_watchdog_timer` / `_recover_dead_server`), sistem tepsisine `Sunucuyu Yeniden Başlat` komutu ve tam Türkçe aksanlı J.A.R.V.I.S. Üst HUD durum etiketleri (`BAĞLANIYOR`, `DİNLİYOR`, `DÜŞÜNÜYOR`, `EL KONTROLÜ`, `ACİL DURUM`) eklendi.
+- `dashboard/style.css` (`· yazılıyor`), `dashboard/rei-face.js` (`Yüz bekleniyor`), `dashboard/i18n/tr.json` (`{n} Konu`) ve Android Companion `ReiActivity.java` telemetri/durum etiketleri (`Camgöbeği · EL KONTROLÜ`, `SİSTEM HAZIR`) Türkçeleştirildi.
+
 ## [3.0.4] - 2026-11-15
 ### Cải thiện
 - Giao diện J.A.R.V.I.S. Tactical HUD toàn hệ thống: lõi Arc Reactor Canvas tương tác theo trạng thái, chế độ linh vật Hologram 3D trên web & desktop, thanh HUD nổi trên Windows (kèm phím tắt Ctrl+Alt+Space) và giao diện OLED cyan trên Android.

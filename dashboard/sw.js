@@ -14,7 +14,15 @@
    503, 504, 520-530) mới đưa ra bản tốt gần nhất đã thấy, để người dùng thấy Rei kèm dải "Đang kết nối lại" thay cho
    trang lỗi. Bản đó có thể cũ hơn máy chủ: freshness.js hỏi phiên bản ngay khi máy chủ lên lại và tải lại trang khi
    lệch. Mọi yêu cầu khác service worker không đụng tới, nên lý do "không cache" ở trên vẫn nguyên. */
-const KHO = "rei-khung-v1";
+const KHO = "rei-khung-v2";
+const SAN_SANG = [
+  "/",
+  "/static/i18n/tr.json",
+  "/static/i18n/vi.json",
+  "/static/i18n/en.json",
+  "/brand-logo",
+  "/static/mascot/portrait.png",
+];
 const tam = (s) => s === 502 || s === 503 || s === 504 || (s >= 520 && s <= 530);
 
 function khoaKhung(req) {
@@ -23,10 +31,22 @@ function khoaKhung(req) {
   if (u.origin !== self.location.origin) return "";
   if (req.mode === "navigate" && u.pathname === "/") return u.origin + "/";
   if (/^\/static\/i18n\/[a-z]{2,3}\.json$/.test(u.pathname)) return u.origin + u.pathname;
+  if (u.pathname === "/brand-logo" || u.pathname === "/static/mascot/portrait.png") return u.origin + u.pathname;
   return "";
 }
 
-self.addEventListener("install", (e) => self.skipWaiting());
+self.addEventListener("install", (e) => {
+  e.waitUntil((async () => {
+    try {
+      const kho = await caches.open(KHO);
+      await Promise.allSettled(SAN_SANG.map(async (url) => {
+        const r = await fetch(new Request(url, { cache: "no-cache" }));
+        if (r && r.ok && !r.redirected) await kho.put(self.location.origin + url, r.clone());
+      }));
+    } catch (err) {}
+    await self.skipWaiting();
+  })());
+});
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
   // Kho của phiên bản trước (đổi tên KHO) thì dọn.
   for (const k of await caches.keys()) if (k.indexOf("rei-khung-") === 0 && k !== KHO) await caches.delete(k);

@@ -2878,7 +2878,7 @@ body.jv-lb-open { overflow: hidden; }        /* khoá cuộn nền để lăn ch
 .code-wrap:hover .code-copy { opacity: 1; }
 .code-wrap .code-block { margin: 0; border-radius: 0 0 8px 8px; border-top: none; }
 .code-wrap.code-live { outline: 1px solid var(--accent-line); }
-.code-wrap.code-live .code-lang::after { content: " · dang go"; color: var(--accent); }
+.code-wrap.code-live .code-lang::after { content: " · yazılıyor"; color: var(--accent); }
 .code-block .tok-c { color: var(--tok-c); font-style: italic; }
 .code-block .tok-s { color: var(--tok-s); }
 .code-block .tok-n { color: var(--tok-n); }

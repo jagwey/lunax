@@ -8,6 +8,13 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.0.5] - 2026-11-16
+### Fixed & Improved
+- Replaced all hardcoded Vietnamese HTML defaults, placeholders, titles, setup wizard, auth, and settings modal strings in `dashboard/index.html` with Turkish defaults, and added `/static/mascot/portrait.png` `onerror` fallbacks on all `/brand-logo` images.
+- Hardened offline / reconnect resilience against bare i18n keys (`page.settings.label`, `settings.tab.general`, `nav.group.*`) and broken logo badges: `dashboard/sw.js` (`rei-khung-v2`) now precaches i18n dictionaries, `/brand-logo`, and portrait fallback, while `dashboard/i18n/index.js` keeps a synchronous `localStorage` dictionary backup.
+- Added automatic backend server watchdog recovery (`_watchdog_timer` / `_recover_dead_server`) and a `Sunucuyu Yeniden Başlat` tray action to `rei_desktop.py`, alongside full Turkish J.A.R.V.I.S. Top HUD status labels (`BAĞLANIYOR`, `DİNLİYOR`, `DÜŞÜNÜYOR`, `EL KONTROLÜ`, `ACİL DURUM`).
+- Localized remaining minor strings in `dashboard/style.css`, `dashboard/rei-face.js`, `dashboard/i18n/tr.json`, and Android Companion `ReiActivity.java` telemetry (`SİSTEM HAZIR // ...`, reactor color/mode labels).
+
 ## [3.0.4] - 2026-11-15
 ### Improved
 - System-wide J.A.R.V.I.S. Tactical HUD overhaul: live Arc Reactor Canvas core, Hologram orb mascot mode on dashboard and desktop, floating Windows Top HUD with Ctrl+Alt+Space hotkey, and obsidian OLED Android companion UI.

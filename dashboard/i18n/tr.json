@@ -6691,7 +6691,7 @@
   "th.waiting": "Yeni açılan Threads sekmesinde giriş yapın, ardından buraya geri dönün.",
   "th.open": "Threads giriş sayfasını aç",
   "th.done": "@{user} bağlandı. Webhook'un çalışıp çalışmadığını görmek için bağlı listesinde Kontrol et'e tıklayın.",
-  "th.n": "{n} Threads",
+  "th.n": "{n} Konu",
   "th.relogin": "Tekrar giriş yap",
   "ht.th_comment": "Threads yanıtı",
   "ht.rm_delete_sub_th": "Ayrıca yanıtı Threads üzerinde gizler",
