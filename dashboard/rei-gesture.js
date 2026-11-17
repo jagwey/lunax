@@ -46,7 +46,7 @@
   var smooth = L.createOneEuro ? L.createOneEuro(1.15, 0.35) : null;
   var prevPinchJs = false;
   var prevMidPinchJs = false;
-  var CFG_VERSION = 306;
+  var CFG_VERSION = 307;
   var dominant = "right";
   var trail = [];
   var prevHandDist = 0;
@@ -68,10 +68,13 @@
     open_palm: "Açık Avuç · Dinle",
     fist: "Yumruk",
     clutch: "Sağ Yumruk · Debriyaj (İmleç Durdu)",
-    pinch: "Baş+İşaret · Sol Tık",
+    pinch: "Sol OK (Baş+İşaret) · Sol Tık",
     middle_pinch: "Baş+Orta · Sağ Tık",
-    left_fist: "Sol Yumruk · Çift Sol Tık",
-    left_drag: "Sol Çimdik · Sürükle",
+    left_v: "Sol V İşareti (İşaret+Orta) · Sağ Tık",
+    left_fist: "Sol Yumruk · Çift Tık",
+    left_drag: "Sol OK Basılı Tut · Sürükle",
+    left_ready: "Sol El Hazır (Açık Avuç)",
+    left_wait: "Sol El · Hazırlanıyor",
     point: "İşaret · İmleç",
     two: "İki Parmak · Kaydır / Savur",
     thumbs_up: "Başparmak Yukarı · Onayla",
@@ -828,19 +831,33 @@
     var rawHanded = (result && result.handedness ? result.handedness : []).map(function (cats) {
       return (cats && cats[0] && (cats[0].categoryName || cats[0].displayName)) || "";
     });
-    var picked = L.pickHands ? L.pickHands(rawHands, rawHanded, dominant, false) : { pointer: rawHands[0], action: rawHands[1] || null };
-    var lm = picked.pointer || picked.action || rawHands[0];
+    var picked = L.pickHands ? L.pickHands(rawHands, rawHanded, dominant, false, cfg.twoHandMode !== false) : { pointer: rawHands[0], action: rawHands[1] || null };
+    if (!picked.pointer) {
+      var soleAct = picked.action;
+      var actRes = (soleAct && L.classifyActionHand) ? L.classifyActionHand(soleAct) : { name: "none" };
+      var actTag = actRes.name === "vsign" ? "left_v" : (actRes.name === "fist" ? "left_fist" : (actRes.name === "open" ? "left_ready" : actRes.name));
+      metrics.rightPose = dominant === "left" ? actTag : "none";
+      metrics.leftPose = dominant === "left" ? "none" : actTag;
+      metrics.rawPose = actTag;
+      metrics.activePose = actTag;
+      metrics.rawConfidence = soleAct ? 88 : 0;
+      consider({ name: "none", confidence: 0, landmarks: null });
+      return;
+    }
+    var lm = picked.pointer;
     var pose = L.classifyHand(lm, { prevPinch: prevPinchJs, prevMiddlePinch: prevMidPinchJs });
     prevPinchJs = pose.name === "pinch";
     prevMidPinchJs = pose.name === "middle_pinch";
     metrics.rawPose = pose.name || "none";
     metrics.rawConfidence = Math.round((pose.confidence || 0) * 100);
+    var actCls = picked.action && (L.classifyActionHand ? L.classifyActionHand(picked.action) : L.classifyHand(picked.action));
+    var actLabel = actCls ? (actCls.name === "vsign" ? "left_v" : (actCls.name === "fist" ? "left_fist" : (actCls.name === "open" ? "left_ready" : actCls.name))) : "none";
     if (dominant === "left") {
       metrics.leftPose = metrics.rawPose;
-      metrics.rightPose = picked.action ? L.classifyHand(picked.action).name : "none";
+      metrics.rightPose = actLabel;
     } else {
       metrics.rightPose = metrics.rawPose;
-      metrics.leftPose = picked.action ? L.classifyHand(picked.action).name : "none";
+      metrics.leftPose = actLabel;
     }
     pose.landmarks = lm;
     if (picked.action && picked.pointer) {

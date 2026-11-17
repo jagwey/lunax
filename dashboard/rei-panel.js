@@ -275,13 +275,13 @@
     var guide = document.createElement("div");
     guide.className = "rei-gesture-guide";
     var COMMANDS = [
-      ["point", "Sağ İşaret Parmağı", "İmleci masaüstünde akıcı yönet"],
+      ["point", "Sağ İşaret Parmağı", "İmleci yönet (Sol el asla oynatmaz)"],
       ["clutch", "Sağ Yumruk · Debriyaj", "İmleci olduğu yerde dondur (elini yeniden konumla)"],
-      ["pinch", "Sol Başparmak + İşaret", "Sol tık (basılı tut = sol sürükle)"],
-      ["middle_pinch", "Sol Başparmak + Orta", "Sağ tık"],
+      ["pinch", "Sol OK (Baş+İşaret)", "Sol tık (basılı tut = sol sürükle)"],
+      ["left_v", "Sol V İşareti (İşaret+Orta)", "Sağ tık"],
       ["left_fist", "Sol Yumruk", "Çift sol tık"],
       ["two", "Sağ İki Parmak (V)", "Kaydır + hızlı savurarak sekme değiştir"],
-      ["open_palm", "Açık Avuç", "Rei sesli dinlemeyi uyandır"],
+      ["open_palm", "Açık Avuç", "El hazır / Rei sesli dinlemeyi uyandır"],
       ["thumb_down", "Başparmak Aşağı", "Acil gizlilik (kamera + mikrofonu sustur)"]
     ];
     guide.innerHTML = "<div class='rei-gesture-guide-title'>İki Elli Komutlar Rehberi</div><div class='rei-cmd-grid'></div>";
@@ -322,7 +322,7 @@
         liveBox.textContent = "El bekleniyor — elinizi kamera kadrajına getirin." + (m.lastAction ? " Son: " + ((G && G.poseLabel && G.poseLabel(m.lastAction)) || m.lastAction) : "");
       }
       Object.keys(cmdRows).forEach(function (k) {
-        var hit = (k === activePose) || (k === rPose) || (k === lPose) || (k === "pinch" && lPose === "left_drag");
+        var hit = (k === activePose) || (k === rPose) || (k === lPose) || (k === "pinch" && lPose === "left_drag") || (k === "open_palm" && lPose === "left_ready");
         cmdRows[k].classList.toggle("active", !!hit);
       });
       syncLargeBtn();
@@ -423,7 +423,7 @@
 
     var twoRow = document.createElement("label");
     twoRow.className = "rei-cam-check";
-    twoRow.innerHTML = "<input type='checkbox'> <span>İki el modu (Sol el tık/sağ tık/çift tık, Sağ yumruk debriyaj)</span>";
+    twoRow.innerHTML = "<input type='checkbox'> <span>İki el modu (Sol el YALNIZCA tık — OK sol, V sağ, Yumruk çift tık)</span>";
     var twoCb = twoRow.querySelector("input");
     twoCb.checked = c.twoHandMode !== false;
     twoCb.onchange = function () {

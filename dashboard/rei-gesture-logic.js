@@ -142,6 +142,49 @@
     return { name: name, confidence: name === "none" ? 0 : confidence, pinchNorm: Number(pinchNorm.toFixed(3)), middlePinchNorm: Number(midNorm.toFixed(3)) };
   }
 
+  function folded(lm, name) {
+    var j = JOINTS[name];
+    return dist2d(lm[j[2]], lm[0]) < dist2d(lm[j[1]], lm[0]) * 1.02;
+  }
+
+  function classifyActionHand(landmarks, opts) {
+    if (!landmarks || landmarks.length !== 21) return { name: "none", pinchNorm: 9.9, palmScale: 0 };
+    opts = opts || {};
+    var ps = Math.max(0.02, dist2d(landmarks[9], landmarks[0]), dist2d(landmarks[5], landmarks[17]), dist2d(landmarks[5], landmarks[0]));
+    var ext = {
+      index: extended(landmarks, "index", ps),
+      middle: extended(landmarks, "middle", ps),
+      ring: extended(landmarks, "ring", ps),
+      pinky: extended(landmarks, "pinky", ps)
+    };
+    var fold = {
+      index: folded(landmarks, "index"),
+      middle: folded(landmarks, "middle"),
+      ring: folded(landmarks, "ring"),
+      pinky: folded(landmarks, "pinky")
+    };
+    var nExt = (ext.index ? 1 : 0) + (ext.middle ? 1 : 0) + (ext.ring ? 1 : 0) + (ext.pinky ? 1 : 0);
+    var nFold = (fold.index ? 1 : 0) + (fold.middle ? 1 : 0) + (fold.ring ? 1 : 0) + (fold.pinky ? 1 : 0);
+    var pinchNorm = dist2d(landmarks[4], landmarks[8]) / ps;
+    var dzOk = Math.abs((landmarks[4].z || 0) - (landmarks[8].z || 0)) < ps * 0.70;
+    var lim = opts.prevPose === "pinch" ? 0.50 : 0.34;
+    var notFoldCount = (!fold.middle ? 1 : 0) + (!fold.ring ? 1 : 0) + (!fold.pinky ? 1 : 0);
+    var othersFree = (notFoldCount >= 2) || (!fold.middle && ext.middle && nFold <= 2);
+    var indexReach = dist2d(landmarks[8], landmarks[0]) > dist2d(landmarks[5], landmarks[0]) * 0.95;
+
+    var name = "other";
+    if (pinchNorm <= lim && dzOk && othersFree && indexReach && !(nFold >= 3 && nExt === 0)) {
+      name = "pinch";
+    } else if (nFold >= 4 || (nFold === 3 && nExt === 0)) {
+      name = "fist";
+    } else if (ext.index && ext.middle && !ext.ring && !ext.pinky && pinchNorm > 0.50 && dist2d(landmarks[12], landmarks[0]) >= dist2d(landmarks[8], landmarks[0]) * 0.78) {
+      name = "vsign";
+    } else if (nExt === 4 || (nExt === 3 && ext.index && ext.middle && pinchNorm > 0.48)) {
+      name = "open";
+    }
+    return { name: name, pinchNorm: Number(pinchNorm.toFixed(3)), palmScale: Number(ps.toFixed(4)), extended: nExt, folded: nFold };
+  }
+
   function createDebouncer(holdMs) {
     var current = "";
     var since = 0;
@@ -259,11 +302,12 @@
     return { x: cx, y: cy, moved: true };
   }
 
-  function pickHands(hands, handedness, dominant, mirroredOutput) {
+  function pickHands(hands, handedness, dominant, mirroredOutput, twoHandMode) {
     if (!hands || !hands.length) return { pointer: null, action: null, pointerRole: "right" };
     var dom = dominant === "left" ? "left" : "right";
     var domSlot = dom === "left" ? "Left" : "Right";
     var actSlot = dom === "left" ? "Right" : "Left";
+    var twoOn = twoHandMode !== false;
     var slots = {};
     var valid = hands.map(function (lm, idx) {
       var raw = handedness && handedness[idx] ? String(handedness[idx]).toLowerCase() : "";
@@ -282,7 +326,12 @@
         slots.Left = rFirst ? b.lm : a.lm;
       }
     } else {
-      slots[domSlot] = valid[0].lm;
+      var sole = valid[0];
+      if (twoOn && sole.lbl && sole.lbl === actSlot) {
+        slots[actSlot] = sole.lm;
+      } else {
+        slots[domSlot] = sole.lm;
+      }
     }
     return {
       pointer: slots[domSlot] || null,
@@ -362,6 +411,7 @@
     DEFAULT_MAP: DEFAULT_MAP,
     EXTRA: EXTRA,
     classifyHand: classifyHand,
+    classifyActionHand: classifyActionHand,
     createDebouncer: createDebouncer,
     createSwipe: createSwipe,
     createOneEuro: createOneEuro,

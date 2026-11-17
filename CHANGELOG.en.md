@@ -8,6 +8,12 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.0.7] - 2026-11-17
+### Fixed & Improved
+- **Strict Left-Hand Click-Only Role (`vision_service.py`, `rei-gesture-logic.js`, `rei-gesture.js`)**: In two-hand mode, the physical Left/action hand can **never** claim the pointer slot or move the cursor even when it is the only hand in view; it strictly performs click/drag commands at the current cursor position.
+- **Ergonomic & Disjoint Left-Hand Vocabulary (`classify_action_hand`)**: Replaced the cramped thumb-to-middle pinch with a distinct, non-overlapping command set: **OK pinch (thumb + index)** for Left Click / Hold Drag, **V-sign (index + middle)** for Right Click (`left_v`), **Closed Fist** for Double Click (`left_fist`), and **Open Palm** for Ready/Re-arm.
+- **Anti-Transition Misfire Hardening (`_step_action_hand`)**: Added entry settle gating (`140 ms`), fist-exit uncurl guard (`360 ms`), wrist velocity rejection, direct pinch-to-fist release suppression, updated live HUD overlays, and synchronized Camera panel & Settings command guides.
+
 ## [3.0.6] - 2026-11-16
 ### Fixed & Improved
 - **Critical Physical Handedness Fix (`rei/vision_service.py`)**: Corrected MediaPipe's inverted handedness output on horizontally mirrored selfie frames (`cv2.flip(..., 1)`) so the physical right hand maps cleanly to `Right` (`pointer`/`clutch`) and physical left hand maps to `Left` (`action`). Added temporal wrist track continuity (`_slot_tracks`), single-hand flip protection, and a sharper 640px inference resolution path (+0.4 ms cost, 4x fingertip pixel detail).

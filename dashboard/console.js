@@ -8580,13 +8580,13 @@
       twoHandMode: true, extrapolate: true, osControl: true, dominant: "right", largeMode: false
     };
     const CMDS = [
-      ["point", "Sağ İşaret Parmağı", "İmleci masaüstünde akıcı yönet"],
+      ["point", "Sağ İşaret Parmağı", "İmleci yönet (Sol el asla oynatmaz)"],
       ["clutch", "Sağ Yumruk · Debriyaj", "İmleci olduğu yerde dondur (elini rahatça geri al)"],
-      ["pinch", "Sol Başparmak + İşaret", "Sol tık (basılı tutunca sol sürükle)"],
-      ["middle_pinch", "Sol Başparmak + Orta", "Sağ tık"],
+      ["pinch", "Sol OK (Baş+İşaret)", "Sol tık (basılı tutunca sol sürükle)"],
+      ["left_v", "Sol V İşareti (İşaret+Orta)", "Sağ tık"],
       ["left_fist", "Sol Yumruk", "Çift sol tık"],
       ["two", "Sağ İki Parmak (V)", "Kaydır + hızlı savurarak sekme değiştir"],
-      ["open_palm", "Açık Avuç", "Rei sesli dinlemeyi uyandır"],
+      ["open_palm", "Açık Avuç", "El hazır / Rei sesli dinlemeyi uyandır"],
       ["thumb_down", "Başparmak Aşağı", "Acil gizlilik (kamera + mikrofonu sustur)"]
     ];
 
@@ -8630,7 +8630,7 @@
             <label class="rei-cam-field"><span id="setCamSensLbl">İmleç Hassasiyeti</span><input id="setCamSens" type="range" min="0.8" max="2.0" step="0.05"></label>
             <label class="rei-cam-field"><span id="setCamHoldLbl">Komut Bekleme Süresi</span><input id="setCamHold" type="range" min="140" max="400" step="10"></label>
             <label class="rei-cam-field"><span id="setCamConfLbl">Hareket Güven Eşiği</span><input id="setCamConf" type="range" min="0.55" max="0.90" step="0.01"></label>
-            <label class="rei-cam-check"><input type="checkbox" id="setCamTwoHand"> <span>İki el modu (Sol el sol/sağ/çift tık, Sağ yumruk debriyaj)</span></label>
+            <label class="rei-cam-check"><input type="checkbox" id="setCamTwoHand"> <span>İki el modu (Sol el YALNIZCA tık — OK sol, V sağ, Yumruk çift tık)</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamOs"> <span>Uygulama dışında da masaüstü imleç ve tıklamaları yönet</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamShortcuts"> <span>Klavye kısayollarına izin ver (Ctrl+Tab sekme / Enter)</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamExt"> <span>Hızlı savurmada 1-2 kare kayıp tahmini kullan</span></label>
@@ -8734,7 +8734,7 @@
       if (grid) {
         grid.querySelectorAll(".rei-cmd-item").forEach(item => {
           const k = item.dataset.pose;
-          const hit = k === m.rawPose || k === m.rightPose || k === m.leftPose || (k === "clutch" && m.clutchActive) || (k === "pinch" && m.leftPose === "left_drag");
+          const hit = k === m.rawPose || k === m.rightPose || k === m.leftPose || (k === "clutch" && m.clutchActive) || (k === "pinch" && m.leftPose === "left_drag") || (k === "open_palm" && m.leftPose === "left_ready");
           item.classList.toggle("active", !!hit);
         });
       }

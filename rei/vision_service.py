@@ -57,10 +57,13 @@ _POSE_LABELS_TR = {
     "open_palm": "Açık Avuç · Dinle",
     "fist": "Yumruk",
     "clutch": "Sağ Yumruk · Debriyaj (İmleç Durdu)",
-    "pinch": "Baş+İşaret · Sol Tık",
+    "pinch": "Sol OK (Baş+İşaret) · Sol Tık",
     "middle_pinch": "Baş+Orta · Sağ Tık",
-    "left_fist": "Sol Yumruk · Çift Sol Tık",
-    "left_drag": "Baş+İşaret Basılı · Sürükle",
+    "left_v": "Sol V İşareti (İşaret+Orta) · Sağ Tık",
+    "left_fist": "Sol Yumruk · Çift Tık",
+    "left_drag": "Sol OK Basılı Tut · Sürükle",
+    "left_ready": "Sol El Hazır (Açık Avuç)",
+    "left_wait": "Sol El · Avucunu Aç (Hazırla)",
     "point": "İşaret Parmağı · İmleç",
     "two": "İki Parmak · Kaydır / Savur",
     "swipe_left": "Sola Savurma · Önceki Sekme",
@@ -255,6 +258,59 @@ def classify_hand(
         "pinch_norm": round(pinch_norm, 3),
         "middle_pinch_norm": round(mid_norm, 3),
         "palm_scale": round(palm_scale, 4),
+    }
+
+
+def _folded(landmarks: list[dict], name: str) -> bool:
+    """Finger tip curled back toward the wrist (tip no farther from wrist than its PIP joint)."""
+    _mcp, pip, _dip, tip = _JOINTS[name]
+    return _dist2d(landmarks[tip], landmarks[0]) < _dist2d(landmarks[pip], landmarks[0]) * 1.02
+
+
+def classify_action_hand(landmarks: list[dict] | None, prev_pose: str = "") -> dict:
+    """Classify the LEFT/action hand into a small, mutually exclusive click vocabulary.
+
+    pinch  = OK sign (thumb tip on index tip, other fingers NOT folded)  -> left click / hold = drag
+    vsign  = V sign (index + middle up, ring + pinky down, thumb away)  -> right click
+    fist   = all four fingers folded                                     -> double click
+    open   = open palm (ready / re-arm)
+    other  = anything in between (never fires)
+    """
+    if not landmarks or len(landmarks) != 21:
+        return {"name": "none", "pinch_norm": 9.9, "palm_scale": 0.0}
+    ps = max(0.02, _dist2d(landmarks[9], landmarks[0]), _dist2d(landmarks[5], landmarks[17]), _dist2d(landmarks[5], landmarks[0]))
+    ext = {n: _extended(landmarks, n, ps) for n in ("index", "middle", "ring", "pinky")}
+    fold = {n: _folded(landmarks, n) for n in ("index", "middle", "ring", "pinky")}
+    n_ext = sum(ext.values())
+    n_fold = sum(fold.values())
+
+    pinch_norm = _dist2d(landmarks[4], landmarks[8]) / ps
+    pinch_dz_ok = abs(float(landmarks[4].get("z", 0.0)) - float(landmarks[8].get("z", 0.0))) < ps * 0.70
+    lim = 0.50 if prev_pose == "pinch" else 0.34
+    others_free = (sum(1 for n in ("middle", "ring", "pinky") if not fold[n]) >= 2) or (
+        not fold["middle"] and ext["middle"] and n_fold <= 2
+    )
+    index_reach = _dist2d(landmarks[8], landmarks[0]) > _dist2d(landmarks[5], landmarks[0]) * 0.95
+
+    name = "other"
+    if pinch_norm <= lim and pinch_dz_ok and others_free and index_reach and not (n_fold >= 3 and n_ext == 0):
+        name = "pinch"
+    elif n_fold >= 4 or (n_fold == 3 and n_ext == 0):
+        name = "fist"
+    elif (
+        ext["index"] and ext["middle"] and not ext["ring"] and not ext["pinky"]
+        and pinch_norm > 0.50
+        and _dist2d(landmarks[12], landmarks[0]) >= _dist2d(landmarks[8], landmarks[0]) * 0.78
+    ):
+        name = "vsign"
+    elif n_ext == 4 or (n_ext == 3 and ext["index"] and ext["middle"] and pinch_norm > 0.48):
+        name = "open"
+    return {
+        "name": name,
+        "pinch_norm": round(pinch_norm, 3),
+        "palm_scale": round(ps, 4),
+        "extended": n_ext,
+        "folded": n_fold,
     }
 
 
@@ -560,9 +616,14 @@ class VisionService:
         self._last_any_hand_at = 0.0
         self._slot_tracks: dict[str, tuple[float, float, float]] = {}
 
-        # Left/action hand state machine (pinch = left click / hold drag, middle_pinch = right click, fist = double click)
+        # Left/action hand state machine (OK pinch = left click / hold drag, V sign = right click, fist = double click)
         self._left_prev_pinch = False
         self._left_prev_mid_pinch = False
+        self._left_armed = True
+        self._left_enter_t = 0.0
+        self._left_fist_exit_until = 0.0
+        self._left_wrist: tuple[float, float, float] | None = None
+        self._left_speed = 0.0
         self._left_raw_pose = "idle"
         self._left_raw_frames = 0
         self._left_raw_since = 0.0
@@ -969,23 +1030,32 @@ class VisionService:
                     slots["Left"] = lo[4]
         else:
             lbl, score, wx, wy, lm = parsed[0]
-            if lbl in ("Right", "Left"):
-                # Prevent 1-frame chirality flip when the same dominant hand rotates palm/back in place.
-                tr_dom = self._slot_tracks.get(dom_slot)
-                if (
-                    lbl != dom_slot
-                    and tr_dom is not None
-                    and (t_now - tr_dom[2]) < 0.40
-                    and math.hypot(wx - tr_dom[0], wy - tr_dom[1]) < 0.16
-                    and score < 0.92
-                ):
-                    slots[dom_slot] = lm
-                elif lbl == act_slot and score < 0.72 and (dom == "right" and wx > 0.52 or dom == "left" and wx < 0.48):
-                    slots[dom_slot] = lm
-                else:
-                    slots[lbl] = lm
-            else:
+
+            def _near(slot: str) -> tuple[bool, float]:
+                tr = self._slot_tracks.get(slot)
+                if not tr:
+                    return False, 9.9
+                age = t_now - tr[2]
+                if age >= 0.45:
+                    return False, age
+                return (math.hypot(wx - tr[0], wy - tr[1]) < 0.14), age
+
+            near_dom, dom_age = _near(dom_slot)
+            near_act, act_age = _near(act_slot)
+            if near_dom and not near_act and (dom_age < 0.22 or lbl != act_slot or score < 0.82) and not (lbl == act_slot and score >= 0.88):
+                # Same hand as last frame: 1-frame chirality flips (palm/back rotation) are ignored.
                 slots[dom_slot] = lm
+            elif near_act and not near_dom and (act_age < 0.22 or lbl != dom_slot or score < 0.82) and not (lbl == dom_slot and score >= 0.88):
+                slots[act_slot] = lm
+            elif lbl in ("Right", "Left") and score >= 0.78:
+                slots[lbl] = lm
+            else:
+                # Weak label: mirrored selfie frame puts the physical right hand on the right half.
+                pos_lbl = "Right" if wx >= 0.5 else "Left"
+                if lbl in ("Right", "Left") and score >= 0.65 and (lbl == pos_lbl or abs(wx - 0.5) < 0.12):
+                    slots[lbl] = lm
+                else:
+                    slots[pos_lbl] = lm
 
         for sk in ("Right", "Left"):
             hlm = slots.get(sk)
@@ -998,6 +1068,38 @@ class VisionService:
             if v is not None
         }
 
+    def _left_reset(self) -> None:
+        self._left_pinch_since = None
+        self._left_prev_pinch = False
+        self._left_prev_mid_pinch = False
+        self._left_raw_pose = "idle"
+        self._left_raw_frames = 0
+        self._left_raw_since = 0.0
+        self._left_step_t = 0.0
+        self._left_pose = "idle"
+        self._left_saw_open = False
+        self._left_armed = True
+        self._left_enter_t = 0.0
+        self._left_fist_exit_until = 0.0
+        self._left_wrist = None
+        self._left_speed = 0.0
+
+    def _left_display(self) -> str:
+        if self._left_dragging:
+            return "left_drag"
+        p = self._left_pose
+        if p == "pinch":
+            return "pinch" if self._left_pinch_since is not None else "left_wait"
+        if p == "vsign":
+            return "left_v"
+        if p == "fist":
+            return "left_fist"
+        if p == "open":
+            return "left_ready"
+        if p in ("idle", "none"):
+            return "none"
+        return "left_ready" if self._left_armed else "left_wait"
+
     def _step_action_hand(
         self,
         action_lm: list[dict] | None,
@@ -1007,39 +1109,44 @@ class VisionService:
         pointer_out: dict | None,
         in_rei: bool,
     ) -> str:
-        """Process action hand clicks: pinch=left click/drag, middle_pinch=right click, fist=double click."""
+        """Left/action hand: NEVER moves the cursor, only clicks.
+
+        OK pinch (thumb+index, others free) = left click on release, hold = drag
+        V sign (index+middle up)             = right click
+        Fist (all fingers folded)            = double click
+        Open palm                            = ready / re-arm
+        """
         if action_lm is None:
+            # Short dropouts (finger occlusion while pinching) must not drop a drag or reset state.
+            if self._left_last_seen > 0 and (now_s - self._left_last_seen) < 0.25:
+                return self._left_display()
             if self._left_dragging:
                 if os_active:
                     self.os_input.mouse_up("left")
                 self._emit_event("mouse_up", "pinch", pointer_out, in_rei)
                 self._left_dragging = False
-            self._left_pinch_since = None
-            self._left_prev_pinch = False
-            self._left_prev_mid_pinch = False
-            self._left_raw_pose = "idle"
-            self._left_raw_frames = 0
-            self._left_step_t = 0.0
-            self._left_pose = "idle"
-            self._left_saw_open = False
+            self._left_reset()
             return "none"
 
         if self._left_step_t > 0:
             self._left_raw_dt = max(0.005, now_s - self._left_step_t)
         self._left_step_t = now_s
         self._left_last_seen = now_s
-        cls = classify_hand(
-            action_lm,
-            prev_pinch=self._left_prev_pinch,
-            prev_middle_pinch=self._left_prev_mid_pinch,
-        )
-        raw_name = cls["name"]
-        conf = float(cls["confidence"])
-        raw_pose = raw_name if (conf >= self.cfg["confidence"] or (raw_name in ("pinch", "middle_pinch", "fist") and conf >= 0.78)) else "other"
-        if raw_pose in ("open_palm", "point", "two"):
-            self._left_saw_open = True
-        self._left_prev_pinch = raw_pose == "pinch"
-        self._left_prev_mid_pinch = raw_pose == "middle_pinch"
+        if self._left_enter_t <= 0.0:
+            self._left_enter_t = now_s
+            self._left_armed = True
+
+        cls = classify_action_hand(action_lm, prev_pose=self._left_pose)
+        raw_pose = cls["name"]
+        ps = max(0.02, float(cls.get("palm_scale") or 0.02))
+
+        # Wrist speed in palm-lengths per second (scale invariant): fast moving hands are in transition.
+        wx, wy = float(action_lm[0]["x"]), float(action_lm[0]["y"])
+        if self._left_wrist is not None:
+            dt_w = max(0.005, now_s - self._left_wrist[2])
+            inst = math.hypot(wx - self._left_wrist[0], wy - self._left_wrist[1]) / ps / dt_w
+            self._left_speed = self._left_speed * 0.55 + inst * 0.45
+        self._left_wrist = (wx, wy, now_s)
 
         if raw_pose == self._left_raw_pose:
             self._left_raw_frames += 1
@@ -1049,17 +1156,43 @@ class VisionService:
             self._left_raw_since = now_s
 
         high_fps = self._left_raw_dt < 0.032
-        min_frames = 3 if high_fps else 2
-        min_hold_s = 0.055 if high_fps else 0.045
-        if raw_pose == "fist":
-            min_frames = 4 if high_fps else 3
-            min_hold_s = 0.14 if self._left_saw_open else 0.22
+        need = {
+            "pinch": ((3, 0.055) if high_fps else (2, 0.045)),
+            "vsign": ((4, 0.140) if high_fps else (3, 0.140)),
+            "fist": ((4, 0.160) if high_fps else (3, 0.160)),
+            "open": ((2, 0.035) if high_fps else (2, 0.035)),
+        }.get(raw_pose, ((2, 0.055) if high_fps else (2, 0.055)))
+        max_speed = {"pinch": 6.0, "vsign": 3.5, "fist": 3.5}.get(raw_pose, 99.0)
+        if raw_pose != "open" and (self._left_speed > max_speed or (now_s - self._left_enter_t) < 0.14):
+            # Let hand settle on entry & ignore fast cross-frame transitions before firing clicks.
+            self._left_raw_frames = 1
+            self._left_raw_since = now_s
 
-        confirmed = self._left_pose
-        if self._left_raw_frames >= min_frames and (now_s - self._left_raw_since) >= min_hold_s and raw_pose != self._left_pose:
+        stable = self._left_raw_frames >= need[0] and (now_s - self._left_raw_since) >= need[1]
+
+        # Clear fist exit guard immediately once fingers are truly open, or hold for 0.36s.
+        if raw_pose == "open" and stable:
+            self._left_armed = True
+            self._left_saw_open = True
+            self._left_fist_exit_until = 0.0
+        elif (
+            raw_pose == "other"
+            and self._left_raw_frames >= 2
+            and (now_s - self._left_raw_since) >= 0.22
+            and self._left_pose != "fist"
+            and now_s >= self._left_fist_exit_until
+        ):
+            self._left_armed = True
+
+        if raw_pose in ("pinch", "vsign") and now_s < self._left_fist_exit_until:
+            stable = False
+
+        if stable and raw_pose != self._left_pose:
             old_pose = self._left_pose
             self._left_pose = raw_pose
-            confirmed = raw_pose
+
+            if old_pose == "fist" and raw_pose != "open":
+                self._left_fist_exit_until = now_s + 0.36
 
             if old_pose == "pinch":
                 if self._left_dragging:
@@ -1067,30 +1200,32 @@ class VisionService:
                         self.os_input.mouse_up("left")
                     self._emit_event("mouse_up", "pinch", pointer_out, in_rei)
                     self._left_dragging = False
-                elif self._left_pinch_since is not None and raw_pose != "idle":
+                elif self._left_pinch_since is not None and raw_pose not in ("idle", "fist"):
                     if permitted and self.cfg["click_on_pinch"] and now_s >= self._left_action_cooldowns.get("click", 0.0):
-                        self._left_action_cooldowns["click"] = now_s + 0.24
+                        self._left_action_cooldowns["click"] = now_s + 0.16
                         if os_active:
                             self.os_input.click("left")
                         self._emit_event("click", "pinch", pointer_out, in_rei)
                 self._left_pinch_since = None
 
             if raw_pose == "pinch":
-                self._left_pinch_since = now_s
-            elif raw_pose == "middle_pinch":
-                if permitted and now_s >= self._left_action_cooldowns.get("right_click", 0.0):
-                    self._left_action_cooldowns["right_click"] = now_s + 0.34
+                self._left_pinch_since = now_s if self._left_armed else None
+            elif raw_pose == "vsign":
+                if self._left_armed and permitted and now_s >= self._left_action_cooldowns.get("right_click", 0.0):
+                    self._left_action_cooldowns["right_click"] = now_s + 0.60
+                    self._left_armed = False
                     if os_active:
                         self.os_input.click("right")
-                    self._emit_event("right_click", "middle_pinch", pointer_out, in_rei)
+                    self._emit_event("right_click", "left_v", pointer_out, in_rei)
             elif raw_pose == "fist":
-                if permitted and now_s >= self._left_action_cooldowns.get("double_click", 0.0):
-                    self._left_action_cooldowns["double_click"] = now_s + 0.65
+                if self._left_armed and permitted and now_s >= self._left_action_cooldowns.get("double_click", 0.0):
+                    self._left_action_cooldowns["double_click"] = now_s + 0.75
+                    self._left_armed = False
                     if os_active:
                         self.os_input.double_click("left")
                     self._emit_event("double_click", "left_fist", pointer_out, in_rei)
 
-        # Promote held pinch to left-button drag after click_hold_ms
+        # Promote a held OK pinch to a left-button drag after click_hold_ms.
         click_hold_s = max(0.15, float(self.cfg.get("click_hold_ms", 260)) / 1000.0)
         if (
             self._left_pose == "pinch"
@@ -1106,11 +1241,7 @@ class VisionService:
                 self.os_input.mouse_down("left")
             self._emit_event("mouse_down", "left_drag", pointer_out, in_rei)
 
-        if self._left_dragging:
-            return "left_drag"
-        if confirmed == "fist":
-            return "left_fist"
-        return confirmed if confirmed != "idle" else raw_pose
+        return self._left_display()
 
     def process_landmarks(
         self,
@@ -1214,19 +1345,11 @@ class VisionService:
         lm = assigned.get("pointer")
         action_lm = assigned.get("action") if two_hand_on else None
         valid_hands = [h for h in (hands or []) if isinstance(h, list) and len(h) == 21]
-        if len(valid_hands) == 1 and lm is None and assigned.get("action") is not None:
-            sole_lm = assigned["action"]
-            sole_pose = classify_hand(sole_lm)["name"]
-            two_hand_recent = (
-                two_hand_on
-                and self._last_pt_t > 0
-                and (now_s - self._last_pt_t) < 0.6
-                and self._left_last_seen >= self._last_pt_t - 0.15
-            )
-            # Single unidentified/opposite-labeled hand should steer or clutch safely instead of misfiring double-clicks.
-            if sole_pose in ("point", "open_palm", "pinch", "two") or not two_hand_recent:
-                lm = sole_lm
-                action_lm = None
+        if not two_hand_on and lm is None and assigned.get("action") is not None:
+            # One-hand mode: whichever single hand is visible steers and clicks.
+            lm = assigned["action"]
+            action_lm = None
+        # Two-hand mode: the left/action hand NEVER becomes the pointer, even when it is the only hand in view.
 
         pointer_out = None
         right_pose = "none"
@@ -1287,7 +1410,7 @@ class VisionService:
                         self._clutch_off_y = 1.0 - sm_y
 
                     # Pinch-lock: hold pointer anchored during single-hand air-click so finger curl never drifts off target.
-                    left_absent_now = action_lm is None and not (two_hand_on and self._left_last_seen > 0 and (now_s - self._left_last_seen) < 0.9)
+                    left_absent_now = (not two_hand_on) and action_lm is None
                     if eff_name == "pinch" and left_absent_now and self._hover_anchor is not None:
                         sx, sy = self._hover_anchor
                         speed = 0.0
@@ -1309,7 +1432,8 @@ class VisionService:
 
             if os_active and not clutch_active:
                 left_recent = action_lm is not None or (self._left_last_seen > 0 and (now_s - self._left_last_seen) < 0.8)
-                can_steer = eff_name == "point" or (eff_name == "pinch" and not left_recent)
+                # Two-hand mode: right-hand pinch is just pointing (clicks belong to the left hand only).
+                can_steer = eff_name == "point" or (eff_name == "pinch" and (two_hand_on or not left_recent))
                 if pointer_out and can_steer:
                     self.os_input.move_norm(pointer_out["x"], pointer_out["y"], margin=self.cfg["edge_margin"])
                     self._scroll_ref_y = None
@@ -1334,8 +1458,8 @@ class VisionService:
 
         left_pose = self._step_action_hand(action_lm, now_s, permitted, os_active, pointer_out, in_rei)
 
-        # Single-hand pinch click fallback ONLY when two-hand left action hand is absent & verified across consecutive frames
-        left_present_or_recent = action_lm is not None or (two_hand_on and self._left_last_seen > 0 and (now_s - self._left_last_seen) < 0.9)
+        # Single-hand pinch click ONLY in one-hand mode (two-hand mode: clicks come from the left hand alone)
+        left_present_or_recent = two_hand_on or action_lm is not None
         if not left_present_or_recent and lm is not None and eff_name == "pinch":
             step_dt = (now_s - self._single_pinch_last_t) if self._single_pinch_last_t > 0 else 0.05
             self._single_pinch_last_t = now_s
@@ -1395,7 +1519,8 @@ class VisionService:
                 self._emit_event(action, trigger, pointer_out, in_rei)
 
         display_pose = "clutch" if clutch_active else (
-            left_pose if left_pose in ("pinch", "middle_pinch", "left_fist", "left_drag") else right_pose
+            left_pose if left_pose in ("pinch", "left_v", "middle_pinch", "left_fist", "left_drag")
+            else (left_pose if (lm is None and left_pose != "none") else right_pose)
         )
         if conf <= 0.0 and action_lm is not None and left_pose != "none":
             conf = 0.88
@@ -1625,8 +1750,11 @@ class VisionService:
             "open_palm": "DINLE",
             "pinch": "SOL TIK",
             "left_drag": "SURUKLE",
+            "left_v": "SAG TIK",
             "middle_pinch": "SAG TIK",
             "left_fist": "CIFT TIK",
+            "left_ready": "HAZIR",
+            "left_wait": "BEKLE",
             "thumbs_up": "ONAY",
             "thumb_down": "SUSTUR",
         }
@@ -1637,7 +1765,8 @@ class VisionService:
             is_ptr = role == "pointer"
             is_clutch = is_ptr and rpose == "clutch"
             # BGR J.A.R.V.I.S. tones: clutch amber (#ff9e2c -> 44,158,255), pointer arc cyan (#00e5ff -> 255,229,0), action ice-mint
-            line_col = (44, 158, 255) if is_clutch else ((255, 229, 0) if is_ptr else (155, 232, 16) if rpose not in ("none", "other", "") else (248, 189, 56))
+            action_active = rpose in ("pinch", "left_drag", "left_v", "middle_pinch", "left_fist")
+            line_col = (44, 158, 255) if is_clutch else ((255, 229, 0) if is_ptr else (155, 232, 16) if action_active else ((248, 189, 56) if rpose == "left_ready" else (180, 140, 80)))
             pxs = [(int(p["x"] * w), int(p["y"] * h)) for p in pts]
             for a, b in _HAND_CONNECTIONS:
                 if a < len(pxs) and b < len(pxs):
@@ -1645,8 +1774,14 @@ class VisionService:
             if not is_ptr and len(pxs) > 12:
                 if rpose in ("pinch", "left_drag"):
                     cv2.line(canvas, pxs[4], pxs[8], (155, 232, 16), 3, cv2.LINE_AA)
+                    cv2.circle(canvas, pxs[8], 7, (155, 232, 16), 2, cv2.LINE_AA)
+                elif rpose == "left_v":
+                    cv2.circle(canvas, pxs[8], 7, (255, 229, 0), 2, cv2.LINE_AA)
+                    cv2.circle(canvas, pxs[12], 7, (255, 229, 0), 2, cv2.LINE_AA)
                 elif rpose == "middle_pinch":
                     cv2.line(canvas, pxs[4], pxs[12], (255, 229, 0), 3, cv2.LINE_AA)
+                elif rpose == "left_fist" and len(pxs) > 0:
+                    cv2.circle(canvas, pxs[0], 12, (155, 232, 16), 2, cv2.LINE_AA)
             for i, (cx, cy) in enumerate(pxs):
                 if is_ptr and i == 8:
                     tip_col = (44, 158, 255) if is_clutch else (255, 229, 0)

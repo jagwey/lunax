@@ -6,6 +6,12 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.0.7] - 2026-11-17
+### İyileştirmeler & Düzeltmeler
+- **Sol El Sadece Tıklama Kilidi (`vision_service.py`, `rei-gesture-logic.js`, `rei-gesture.js`)**: İki el modunda sol el artık sağ el kadrajda olmasa bile **kesinlikle imleci hareket ettiremez** (`pointer` slotuna geçemez); yalnızca mevcut imleç noktasında tıklama/sürükleme komutları üretir.
+- **Yeni Kolay & Birbirinden Ayrışık Sol El Komutları (`classify_action_hand`)**: Hatalı tetiklemeye açık `Başparmak + Orta Parmak` hareketi kaldırılıp geometrik olarak tamamen farklı üçlüye geçildi: **👌 Baş+İşaret (OK)** = Sol Tık / Basılı Tut = Sürükle, **✌ V İşareti (İşaret + Orta)** = Sağ Tık (`left_v`), **✊ Yumruk** = Çift Tık (`left_fist`), **✋ Açık Avuç** = Hazır.
+- **Geçiş ve Yanlış Tık Koruması (`_step_action_hand`)**: Yumruk açılırken veya el hızla kadraja girerken geçişteki ara pozların yanlış tık üretmesini önleyen `140 ms` giriş dengeleme penceresi, `360 ms` yumruk çıkış koruması, bilek hız sınırı ve canlı önizleme (`SOL // SAG TIK`, `SOL // CIFT TIK`, `SOL // HAZIR`) göstergeleri eklendi; **Kamera ve El** paneli ile **Ayarlar → Kamera** rehberleri güncellendi.
+
 ## [3.0.6] - 2026-11-16
 ### İyileştirmeler & Düzeltmeler
 - **Kritik Sağ/Sol El Düzeltmesi (`rei/vision_service.py`)**: Aynalanmış (`cv2.flip`) kamera görüntüsünde MediaPipe'ın ters ürettiği el yönü (`Left` <-> `Right`) fiziksel yöne çevrildi (`Right` = Sağ El, `Left` = Sol El). Ayrıca 2 el ve tek el geçişlerinde ani el sıçramasını/karışmasını önleyen zamansal bilek takip sürekliliği (`_slot_tracks`) ve çözünürlüğü 4 kat artıran `640px` giriş yolu eklendi.

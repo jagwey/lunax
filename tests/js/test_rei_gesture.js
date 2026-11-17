@@ -132,9 +132,36 @@ const stp = L.cursorStep(0.55, 0.55, 0.50, 0.50, 0.004, 1.8);
 assert.equal(stp.x, 0.55);
 assert.equal(stp.y, 0.55);
 
-// Physical hand picker preserves Right pointer & Left action slots cleanly
-const picked = L.pickHands([open, fist], ["Left", "Right"], "right", false);
+// Physical hand picker preserves Right pointer & Left action slots cleanly, and Left NEVER steers in two-hand mode
+const picked = L.pickHands([open, fist], ["Left", "Right"], "right", false, true);
 assert.equal(picked.pointer, fist);
 assert.equal(picked.action, open);
+const leftOnlyTwo = L.pickHands([point], ["Left"], "right", false, true);
+assert.equal(leftOnlyTwo.pointer, null);
+assert.equal(leftOnlyTwo.action, point);
+const leftOnlyOne = L.pickHands([point], ["Left"], "right", false, false);
+assert.equal(leftOnlyOne.pointer, point);
+
+// Action-hand vocabulary: OK pinch vs V sign vs fist vs open palm
+const okLeft = lm({
+  0: wrist,
+  12: { x: 0.45, y: 0.2, z: 0 }, 10: { x: 0.46, y: 0.55, z: 0 },
+  16: { x: 0.55, y: 0.22, z: 0 }, 14: { x: 0.54, y: 0.55, z: 0 },
+  20: { x: 0.65, y: 0.28, z: 0 }, 18: { x: 0.62, y: 0.58, z: 0 },
+  6: { x: 0.44, y: 0.58, z: 0 }, 8: { x: 0.40, y: 0.50, z: 0 },
+  4: { x: 0.405, y: 0.505, z: 0 }, 3: { x: 0.45, y: 0.62, z: 0 }
+});
+const vLeft = lm({
+  0: wrist,
+  8: { x: 0.44, y: 0.20, z: 0 }, 6: { x: 0.45, y: 0.55, z: 0 },
+  12: { x: 0.54, y: 0.20, z: 0 }, 10: { x: 0.52, y: 0.55, z: 0 },
+  16: { x: 0.56, y: 0.72, z: 0 }, 14: { x: 0.56, y: 0.60, z: 0 },
+  20: { x: 0.60, y: 0.72, z: 0 }, 18: { x: 0.60, y: 0.60, z: 0 },
+  4: { x: 0.40, y: 0.72, z: 0 }, 3: { x: 0.42, y: 0.62, z: 0 }
+});
+assert.equal(L.classifyActionHand(okLeft).name, "pinch");
+assert.equal(L.classifyActionHand(vLeft).name, "vsign");
+assert.equal(L.classifyActionHand(fist).name, "fist");
+assert.equal(L.classifyActionHand(open).name, "open");
 
 console.log("rei gesture: classify, debounce, either-trigger, estop, latency, euro, knn");

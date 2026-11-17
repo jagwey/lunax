@@ -30,7 +30,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ReiActivity extends Activity {
-    public static final String VERSION = "3.0.6";
+    public static final String VERSION = "3.0.7";
     final int BG = Color.rgb(4, 8, 18),
         CARD = Color.rgb(10, 19, 36),
         RAISED = Color.rgb(16, 29, 53),

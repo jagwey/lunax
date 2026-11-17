@@ -24,6 +24,7 @@ from rei.os_input import OsInputController, VK_CONTROL, VK_ESCAPE, VK_SHIFT, VK_
 from rei.vision_service import (
     OneEuroFilter,
     VisionService,
+    classify_action_hand,
     classify_hand,
     crop_face_112,
     eye_aspect_ratio,
@@ -126,6 +127,26 @@ def test_pose_classification_and_hysteresis() -> None:
     pinch_relaxed[4] = {"x": 0.525, "y": 0.485, "z": 0.0}
     assert classify_hand(pinch_relaxed)["name"] == "pinch"
 
+    # Left-hand dedicated action vocabulary (OK pinch, V right-click, Fist double-click, Open ready)
+    ok_left = _base_hand()
+    _extend(ok_left, "middle", x=0.46, y=0.22)
+    _extend(ok_left, "ring", x=0.40, y=0.24)
+    _extend(ok_left, "pinky", x=0.34, y=0.28)
+    ok_left[6] = {"x": 0.52, "y": 0.50, "z": 0.0}
+    ok_left[8] = {"x": 0.54, "y": 0.46, "z": 0.0}
+    ok_left[4] = {"x": 0.545, "y": 0.465, "z": 0.0}
+    assert classify_action_hand(ok_left)["name"] == "pinch"
+
+    v_left = _base_hand()
+    _extend(v_left, "index", x=0.58, y=0.22)
+    _extend(v_left, "middle", x=0.48, y=0.22)
+    assert classify_action_hand(v_left)["name"] == "vsign"
+
+    fist_touch = _base_hand()
+    fist_touch[4] = dict(fist_touch[8])  # thumb resting directly over folded index must STILL be fist!
+    assert classify_action_hand(fist_touch)["name"] == "fist"
+    assert classify_action_hand(palm)["name"] == "open"
+
     up = _base_hand()
     up[3] = {"x": 0.45, "y": 0.62, "z": 0.0}
     up[4] = {"x": 0.45, "y": 0.30, "z": 0.0}
@@ -182,14 +203,22 @@ def test_global_os_input_and_owner_gate() -> None:
         svc.process_landmarks([point], None, now_s=1.0)
         assert any(e["kind"] == "move" for e in ctrl.events)
 
-        # Pinch triggers exactly 1 debounced click
+        # Two-hand mode: right-hand pinch does NOT click accidentally; switching to one-hand triggers 1 click
         ctrl.events.clear()
         pinch = _base_hand()
         _extend(pinch, "index", x=0.50, y=0.45)
         pinch[4] = {"x": 0.51, "y": 0.46, "z": 0.0}
-        svc.process_landmarks([pinch], None, now_s=1.5)
-        svc.process_landmarks([pinch], None, now_s=1.55)
+        svc.process_landmarks([pinch], None, now_s=1.40, handedness=["Right"])
+        svc.process_landmarks([pinch], None, now_s=1.45, handedness=["Right"])
+        assert sum(1 for e in ctrl.events if e["kind"] == "click") == 0
+
+        ctrl.events.clear()
+        svc.update_config({"two_hand_mode": False})
+        svc.process_landmarks([point], None, now_s=1.48, handedness=["Right"])
+        svc.process_landmarks([pinch], None, now_s=1.52, handedness=["Right"])
+        svc.process_landmarks([pinch], None, now_s=1.57, handedness=["Right"])
         assert sum(1 for e in ctrl.events if e["kind"] == "click") == 1
+        svc.update_config({"two_hand_mode": True})
 
         # Right-hand fist acts as Debriyaj (clutch): cursor pauses, zero Esc sent
         ctrl.events.clear()
@@ -206,57 +235,75 @@ def test_global_os_input_and_owner_gate() -> None:
         assert st_resumed["clutch_active"] is False
         assert abs(st_resumed["pointer"]["x"] - last_locked["x"]) < 0.02
 
-        # Two-hand commands: Right points while Left triggers left click, right click, double click, and drag
+        # Two-hand commands: Right points while Left triggers V-sign right-click, fist double-click, OK pinch click & drag
         palm_idle = _base_hand()
         for f, xf in (("index", 0.40), ("middle", 0.48), ("ring", 0.56), ("pinky", 0.64)):
             _extend(palm_idle, f, x=xf, y=0.22)
-        svc.process_landmarks([point, palm_idle], None, now_s=2.30, handedness=["Right", "Left"])
-        svc.process_landmarks([point, palm_idle], None, now_s=2.35, handedness=["Right", "Left"])
+        svc.process_landmarks([point, palm_idle], None, now_s=2.20, handedness=["Right", "Left"])
+        svc.process_landmarks([point, palm_idle], None, now_s=2.36, handedness=["Right", "Left"])
+        svc.process_landmarks([point, palm_idle], None, now_s=2.42, handedness=["Right", "Left"])
 
-        # Left Thumb + Middle -> Right Click
+        # Left V sign (index + middle up) -> Right Click (needs ~150ms steady hold)
         ctrl.events.clear()
-        mp_left = _base_hand()
-        _extend(mp_left, "middle", x=0.52, y=0.44)
-        mp_left[4] = {"x": 0.525, "y": 0.45, "z": 0.0}
-        svc.process_landmarks([point, mp_left], None, now_s=2.45, handedness=["Right", "Left"])
-        svc.process_landmarks([point, mp_left], None, now_s=2.50, handedness=["Right", "Left"])
+        v_left = _base_hand()
+        _extend(v_left, "index", x=0.42, y=0.22)
+        _extend(v_left, "middle", x=0.34, y=0.22)
+        for t in (2.50, 2.55, 2.60, 2.66):
+            st_v = svc.process_landmarks([point, v_left], None, now_s=t, handedness=["Right", "Left"])
+        assert st_v["left_pose"] == "left_v", st_v
         assert sum(1 for e in ctrl.events if e["kind"] == "click" and e["button"] == "right") == 1
 
-        # Left Fist -> Double Left Click (one-shot on transition)
+        # Re-arm cleanly with open palm -> Left Fist -> Double Left Click (one-shot)
         ctrl.events.clear()
-        svc.process_landmarks([point, palm_idle], None, now_s=2.60, handedness=["Right", "Left"])
-        svc.process_landmarks([point, palm_idle], None, now_s=2.65, handedness=["Right", "Left"])
+        svc.process_landmarks([point, palm_idle], None, now_s=2.80, handedness=["Right", "Left"])
+        svc.process_landmarks([point, palm_idle], None, now_s=2.85, handedness=["Right", "Left"])
         left_fist = _base_hand()
-        svc.process_landmarks([point, left_fist], None, now_s=2.75, handedness=["Right", "Left"])
-        svc.process_landmarks([point, left_fist], None, now_s=2.82, handedness=["Right", "Left"])
-        svc.process_landmarks([point, left_fist], None, now_s=2.90, handedness=["Right", "Left"])
+        for t in (3.00, 3.06, 3.12, 3.18):
+            st_f = svc.process_landmarks([point, left_fist], None, now_s=t, handedness=["Right", "Left"])
+        assert st_f["left_pose"] == "left_fist", st_f
         assert sum(1 for e in ctrl.events if e["kind"] == "double_click" and e["button"] == "left") == 1
 
-        # Left Thumb + Index quick pinch -> Left Click on release; long hold -> drag down/up
+        # Opening from fist through partial OK shape must NOT misfire a stray click; true open re-arms
         ctrl.events.clear()
-        svc.process_landmarks([point, palm_idle], None, now_s=3.00, handedness=["Right", "Left"])
-        svc.process_landmarks([point, palm_idle], None, now_s=3.05, handedness=["Right", "Left"])
-        svc.process_landmarks([point, pinch], None, now_s=3.15, handedness=["Right", "Left"])
-        svc.process_landmarks([point, pinch], None, now_s=3.20, handedness=["Right", "Left"])
-        svc.process_landmarks([point, palm_idle], None, now_s=3.26, handedness=["Right", "Left"])
-        svc.process_landmarks([point, palm_idle], None, now_s=3.31, handedness=["Right", "Left"])
+        ok_left = _base_hand()
+        _extend(ok_left, "middle", x=0.46, y=0.22)
+        _extend(ok_left, "ring", x=0.40, y=0.24)
+        _extend(ok_left, "pinky", x=0.34, y=0.28)
+        ok_left[6] = {"x": 0.52, "y": 0.50, "z": 0.0}
+        ok_left[8] = {"x": 0.54, "y": 0.46, "z": 0.0}
+        ok_left[4] = {"x": 0.545, "y": 0.465, "z": 0.0}
+        svc.process_landmarks([point, ok_left], None, now_s=3.24, handedness=["Right", "Left"])
+        svc.process_landmarks([point, ok_left], None, now_s=3.30, handedness=["Right", "Left"])
+        assert sum(1 for e in ctrl.events if e["kind"] == "click") == 0
+
+        # Left OK pinch (after open palm) -> Left Click on release; long hold -> drag down/up
+        ctrl.events.clear()
+        svc.process_landmarks([point, palm_idle], None, now_s=3.70, handedness=["Right", "Left"])
+        svc.process_landmarks([point, palm_idle], None, now_s=3.75, handedness=["Right", "Left"])
+        for t in (3.85, 3.90, 3.95):
+            svc.process_landmarks([point, ok_left], None, now_s=t, handedness=["Right", "Left"])
+        svc.process_landmarks([point, palm_idle], None, now_s=4.00, handedness=["Right", "Left"])
+        svc.process_landmarks([point, palm_idle], None, now_s=4.05, handedness=["Right", "Left"])
         assert sum(1 for e in ctrl.events if e["kind"] == "click" and e["button"] == "left") == 1
 
-        # Long hold Left pinch triggers drag down, then palm releases drag up
+        # Long hold Left OK pinch triggers drag down, brief drop <0.2s preserves drag, open palm releases drag up
         ctrl.events.clear()
-        svc.process_landmarks([point, pinch], None, now_s=3.50, handedness=["Right", "Left"])
-        svc.process_landmarks([point, pinch], None, now_s=3.55, handedness=["Right", "Left"])
-        st_drag = svc.process_landmarks([point, pinch], None, now_s=3.90, handedness=["Right", "Left"])
+        svc.process_landmarks([point, ok_left], None, now_s=4.25, handedness=["Right", "Left"])
+        svc.process_landmarks([point, ok_left], None, now_s=4.30, handedness=["Right", "Left"])
+        svc.process_landmarks([point, ok_left], None, now_s=4.35, handedness=["Right", "Left"])
+        st_drag = svc.process_landmarks([point, ok_left], None, now_s=4.65, handedness=["Right", "Left"])
         assert st_drag["left_dragging"] is True
         assert any(e["kind"] == "down" and e["button"] == "left" for e in ctrl.events)
-        svc.process_landmarks([point, palm_idle], None, now_s=3.96, handedness=["Right", "Left"])
-        st_rel = svc.process_landmarks([point, palm_idle], None, now_s=4.02, handedness=["Right", "Left"])
+        st_drop = svc.process_landmarks([point], None, now_s=4.72, handedness=["Right"])
+        assert st_drop["left_dragging"] is True  # brief 70ms occlusion must not cancel active drag
+        svc.process_landmarks([point, palm_idle], None, now_s=4.78, handedness=["Right", "Left"])
+        st_rel = svc.process_landmarks([point, palm_idle], None, now_s=4.84, handedness=["Right", "Left"])
         assert st_rel["left_dragging"] is False
         assert any(e["kind"] == "up" and e["button"] == "left" for e in ctrl.events)
 
-        # Two-hand skeleton preview renders cleanly into JPEG bytes
+        # Two-hand skeleton preview renders cleanly into JPEG bytes for both OK pinch & V sign
         blank = np.zeros((240, 320, 3), dtype=np.uint8)
-        svc._render_preview(blank, [point, mp_left], None, frame_bgr=blank)
+        svc._render_preview(blank, [point, v_left], None, frame_bgr=blank)
         assert svc.get_preview_jpeg() and len(svc.get_preview_jpeg()) > 500
 
         # Two fingers swipe right switches tabs externally (Ctrl+Tab)
@@ -264,11 +311,11 @@ def test_global_os_input_and_owner_gate() -> None:
         two_a = _base_hand()
         _extend(two_a, "index", x=0.30, y=0.22)
         _extend(two_a, "middle", x=0.36, y=0.22)
-        svc.process_landmarks([two_a], None, now_s=4.50)
+        svc.process_landmarks([two_a], None, now_s=5.20, handedness=["Right"])
         two_b = _base_hand()
         _extend(two_b, "index", x=0.72, y=0.22)
         _extend(two_b, "middle", x=0.78, y=0.22)
-        svc.process_landmarks([two_b], None, now_s=4.65)
+        svc.process_landmarks([two_b], None, now_s=5.35, handedness=["Right"])
         assert any(e["kind"] == "hotkey" and e["vks"] == [VK_CONTROL, VK_TAB] for e in ctrl.events)
 
         # Enroll owner, verify absent/unknown blocks non-estop OS control when owner_only=True
@@ -278,7 +325,7 @@ def test_global_os_input_and_owner_gate() -> None:
         assert enr["ok"] is True
         face_store.observe(None)  # absent
         ctrl.events.clear()
-        svc.process_landmarks([point], None, now_s=5.5)
+        svc.process_landmarks([point], None, now_s=6.2, handedness=["Right"])
         assert ctrl.events == []
 
 
@@ -314,10 +361,18 @@ def test_single_hand_fallback_and_os_block_status() -> None:
         svc._fg_cache = {"title": "Google Chrome", "is_rei": False}
         svc._fg_cache_at = 10_000.0
 
-        # Single hand mislabeled as opposite handedness still steers OS cursor
+        # Critical invariant: in Two-Hand mode (default), Left hand ALONE NEVER moves the cursor!
+        point_left = _base_hand()
+        _extend(point_left, "index", x=0.32, y=0.34)
+        st_left = svc.process_landmarks([point_left], None, now_s=1.0, handedness=["Left"], handedness_scores=[0.95])
+        assert st_left["pointer"] is None, st_left
+        assert not any(e["kind"] == "move" for e in ctrl.events), ctrl.events
+
+        # In One-Hand mode (two_hand_mode=False), any single hand steers OS cursor cleanly
+        svc.update_config({"two_hand_mode": False})
         point = _base_hand()
         _extend(point, "index", x=0.64, y=0.34)
-        st = svc.process_landmarks([point], None, now_s=1.0, handedness=["Left"])
+        st = svc.process_landmarks([point], None, now_s=1.2, handedness=["Left"], handedness_scores=[0.95])
         assert st["pointer"] is not None
         assert st["right_pose"] == "point"
         assert any(e["kind"] == "move" for e in ctrl.events)
@@ -391,8 +446,8 @@ def test_anti_false_triggers_scale_and_tracking() -> None:
             _extend(left_h, f, x=xf, y=0.30)
         svc.process_landmarks([right_h, left_h], None, now_s=4.00, handedness=["Right", "Left"], handedness_scores=[0.95, 0.95])
         # Next frame: low-confidence flipped labels + swapped list order -> continuity keeps true slots!
-        st_cont = svc.process_landmarks([left_h, right_h], None, now_s=4.03, handedness=["Right", "Left"], handedness_scores=[0.60, 0.60])
-        assert st_cont["right_pose"] == "point" and st_cont["left_pose"] == "open_palm", st_cont
+        st_cont = svc.process_landmarks([left_h, right_h], None, now_s=4.05, handedness=["Right", "Left"], handedness_scores=[0.60, 0.60])
+        assert st_cont["right_pose"] == "point" and st_cont["left_pose"] == "left_ready", st_cont
 
         # 6. Sole hand momentary mislabel as Left fist safely clutches instead of firing random double-click
         ctrl.events.clear()
@@ -408,6 +463,32 @@ def test_anti_false_triggers_scale_and_tracking() -> None:
         svc.process_landmarks([t_a], None, now_s=7.00, handedness=["Right"])
         svc.process_landmarks([t_b], None, now_s=7.15, handedness=["Right"])
         assert not any(e["kind"] == "hotkey" for e in ctrl.events)
+
+        # 8. Sole Left hand moving near center even shortly after Right hand left stays Action-only (never steers cursor)
+        ctrl.events.clear()
+        svc.process_landmarks([p1], None, now_s=8.00, handedness=["Right"], handedness_scores=[0.95])
+        left_solo = _base_hand(); left_solo[0] = {"x": 0.42, "y": 0.78, "z": 0.0}
+        _extend(left_solo, "index", x=0.40, y=0.28)
+        ctrl.events.clear()
+        st_solo_l = svc.process_landmarks([left_solo], None, now_s=8.25, handedness=["Left"], handedness_scores=[0.90])
+        assert st_solo_l["pointer"] is None, st_solo_l
+        assert not any(e["kind"] == "move" for e in ctrl.events)
+
+        # 9. Left hand alone can STILL click at current cursor position without moving the cursor
+        ctrl.events.clear()
+        palm_l = _base_hand(); palm_l[0] = {"x": 0.30, "y": 0.78, "z": 0.0}
+        for f, xf in (("index", 0.20), ("middle", 0.26), ("ring", 0.32), ("pinky", 0.38)):
+            _extend(palm_l, f, x=xf, y=0.22)
+        v_l = _base_hand(); v_l[0] = {"x": 0.30, "y": 0.78, "z": 0.0}
+        _extend(v_l, "index", x=0.26, y=0.22)
+        _extend(v_l, "middle", x=0.34, y=0.22)
+        svc.process_landmarks([palm_l], None, now_s=9.00, handedness=["Left"], handedness_scores=[0.95])
+        svc.process_landmarks([palm_l], None, now_s=9.15, handedness=["Left"], handedness_scores=[0.95])
+        svc.process_landmarks([palm_l], None, now_s=9.21, handedness=["Left"], handedness_scores=[0.95])
+        for t in (9.30, 9.36, 9.42, 9.48):
+            svc.process_landmarks([v_l], None, now_s=t, handedness=["Left"], handedness_scores=[0.95])
+        assert sum(1 for e in ctrl.events if e["kind"] == "click" and e["button"] == "right") == 1
+        assert not any(e["kind"] == "move" for e in ctrl.events)
 
 
 if __name__ == "__main__":
