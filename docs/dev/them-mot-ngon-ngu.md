@@ -179,3 +179,4 @@ Nhắc lại: đây KHÔNG phải danh sách thứ tiếng Rei nói được. Re
 |----|-----|-------------------|-----------------|-------------|
 | `vi` | Tiếng Việt | đủ | đủ | gốc |
 | `en` | English | đủ | đủ | đủ |
+| `tr` | Türkçe | đủ | đủ | yok |

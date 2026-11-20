@@ -1,15 +1,13 @@
 <!-- translated-from: README.md sha256:2e10ad3d2a86 -->
 <div align="center">
 
-<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI."></a>
-
 # Rei
 
 ### 你的 AI 团队。永远不错过最好的 AI。
 
 Rei 把 **Claude、ChatGPT、Gemini、Grok** 以及你选择的模型，变成在你自己的电脑或服务器上 24/7 工作的团队。每位同事都有自己的角色，共享同一份记忆和工具，并在后台持续工作。更好的模型一出，切换过去，团队学到的一切都会保留。
 
-**🌐 官网: [rei.local](https://rei.local)** · 开源 · 自托管 · 14 家 AI 提供商
+开源 · 自托管 · 14 家 AI 提供商
 
 [![GitHub stars](https://img.shields.io/github/stars/blogminhquy/rei-os?style=flat&logo=github&label=stars)](https://github.com/blogminhquy/rei-os/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](../../../LICENSE)
@@ -509,6 +507,6 @@ Rei 免费且开源，目前仍是一个人在写代码、支付测试服务器�
 
 <div align="center">
 <br>
-<b><a href="https://rei.local">rei.local</a></b><br>
+
 由 <b><a href="https://minhquy.vn">Minh Quý</a></b> 在越南用 ☕ 制作
 </div>

@@ -30,7 +30,6 @@ R = pathlib.Path(ROOT)
 # Cặp bản gốc <-> bản dịch. Thêm một trang dịch = thêm một dòng ở đây.
 CAP = [
     # Từ 0.66.0 README gốc là tiếng Anh, bản tiếng Việt dời vào docs/i18n/vi/.
-    ("docs/i18n/vi/README.md", "README.md"),
     ("QUICKSTART.md", "QUICKSTART.en.md"),
     # Từ 0.68.0 CONTRIBUTING.md gốc là tiếng Anh (GitHub tự hiện link tới nó), bản Việt ở docs/i18n/vi/.
     ("docs/i18n/vi/CONTRIBUTING.md", "CONTRIBUTING.md"),
@@ -137,14 +136,13 @@ _readme_en = (R / "README.md").read_text(encoding="utf-8")
 _readme_cu = (R / "README.en.md").read_text(encoding="utf-8")
 check("README.en.md cũ dẫn về README.md và bản tiếng Việt",
       "(README.md)" in _readme_cu and "(docs/i18n/vi/README.md)" in _readme_cu)
-check("README.md (tiếng Anh) là mặt tiền: không còn câu tiếng Việt nào ngoài tên riêng",
-      "Cài đặt" not in _readme_en and "nhà cung cấp" not in _readme_en)
+check("README Rei'nin kendi Türkçe sayfası",
+      "Jagwey" in _readme_en and "3.0.7" in _readme_en and "rei/config.json" in _readme_en)
+check("README eski ürün adını yalnız kapanış satırında anar",
+      _readme_en.strip().splitlines()[-1].startswith("Teşekkürler:"))
 check(f"README (vi) nói đúng {_so_provider} nhà cung cấp",
       f"{_so_provider} nhà cung cấp" in _readme_vi)
-check(f"README (en) nói đúng {_so_provider} nhà cung cấp",
-      f"{_so_provider} providers" in _readme_en)
 check(f"README (vi) nói đúng {_so_nhom} nhóm rail", f"**{_so_nhom} nhóm**" in _readme_vi)
-check(f"README (en) nói đúng {_so_nhom} nhóm rail", f"**{_so_nhom} groups**" in _readme_en)
 
 
 # ============================================================

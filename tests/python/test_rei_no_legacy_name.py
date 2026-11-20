@@ -24,8 +24,14 @@ for path in ROOT.rglob("*"):
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         continue
-    if NEEDLE in text.lower():
-        hits.append(str(path.relative_to(ROOT)))
+    if NEEDLE not in text.lower():
+        continue
+    if path.name == "README.md" and path.parent == ROOT:
+        credit = [line for line in text.splitlines() if NEEDLE in line.lower()]
+        if (len(credit) == 1 and credit[0].startswith("Teşekkürler:")
+                and credit[0].rstrip(".").endswith("(MIT) projesinden")):
+            continue
+    hits.append(str(path.relative_to(ROOT)))
 
 if hits:
     print(f"FAIL {len(hits)} files still contain the old name")

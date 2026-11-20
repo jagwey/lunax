@@ -1,15 +1,13 @@
 <!-- translated-from: README.md sha256:2e10ad3d2a86 -->
 <div align="center">
 
-<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI."></a>
-
 # Rei
 
 ### Tim AI Anda. Jangan pernah ketinggalan AI terbaik.
 
 Rei mengubah **Claude, ChatGPT, Gemini, Grok** dan model pilihan Anda menjadi satu tim yang bekerja 24/7 di mesin atau server Anda sendiri. Setiap rekan punya peran, berbagi memori dan tool yang sama, dan terus bekerja di background. Saat model yang lebih baik rilis, cukup ganti dan semua yang sudah dipelajari tim tetap ada.
 
-**🌐 Situs web: [rei.local](https://rei.local)** · Open source · Self-hosted · 14 penyedia AI
+Open source · Self-hosted · 14 penyedia AI
 
 [![GitHub stars](https://img.shields.io/github/stars/blogminhquy/rei-os?style=flat&logo=github&label=stars)](https://github.com/blogminhquy/rei-os/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](../../../LICENSE)
@@ -509,6 +507,6 @@ Tidak bisa berdonasi? Menggunakan Rei, mengirim masukan, atau membuka pull reque
 
 <div align="center">
 <br>
-<b><a href="https://rei.local">rei.local</a></b><br>
+
 Dibuat dengan ☕ di Vietnam oleh <b><a href="https://minhquy.vn">Minh Quý</a></b>
 </div>

@@ -1,15 +1,13 @@
 <!-- translated-from: README.md sha256:2e10ad3d2a86 -->
 <div align="center">
 
-<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI."></a>
-
 # Rei
 
 ### Sua equipe de IA. Nunca perca a melhor IA.
 
 O Rei transforma **Claude, ChatGPT, Gemini, Grok** e os modelos que você escolher em uma equipe que trabalha 24/7 na sua própria máquina ou servidor. Cada colega tem um papel, compartilha a mesma memória e as mesmas ferramentas, e continua trabalhando em segundo plano. Quando sai um modelo melhor, você troca e mantém tudo o que eles aprenderam.
 
-**🌐 Site: [rei.local](https://rei.local)** · Código aberto · Self-hosted · 14 provedores de IA
+Código aberto · Self-hosted · 14 provedores de IA
 
 [![GitHub stars](https://img.shields.io/github/stars/blogminhquy/rei-os?style=flat&logo=github&label=stars)](https://github.com/blogminhquy/rei-os/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](../../../LICENSE)
@@ -509,6 +507,6 @@ Não pode doar? Usar o Rei, mandar feedback ou abrir um pull request também con
 
 <div align="center">
 <br>
-<b><a href="https://rei.local">rei.local</a></b><br>
+
 Feito com ☕ no Vietnã por <b><a href="https://minhquy.vn">Minh Quý</a></b>
 </div>

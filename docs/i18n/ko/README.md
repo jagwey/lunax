@@ -1,15 +1,13 @@
 <!-- translated-from: README.md sha256:2e10ad3d2a86 -->
 <div align="center">
 
-<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI."></a>
-
 # Rei
 
 ### 당신의 AI 팀. 최고의 AI를 놓치지 마세요.
 
 Rei는 **Claude, ChatGPT, Gemini, Grok** 그리고 직접 고른 모델을 내 컴퓨터나 서버에서 24시간 일하는 팀으로 만듭니다. 동료마다 역할이 있고, 같은 기억과 도구를 공유하며, 백그라운드에서 계속 일합니다. 더 좋은 모델이 나오면 바꾸기만 하면 되고, 팀이 배운 것은 모두 그대로 남습니다.
 
-**🌐 웹사이트: [rei.local](https://rei.local)** · 오픈 소스 · 셀프 호스팅 · 14개 AI 제공자
+오픈 소스 · 셀프 호스팅 · 14개 AI 제공자
 
 [![GitHub stars](https://img.shields.io/github/stars/blogminhquy/rei-os?style=flat&logo=github&label=stars)](https://github.com/blogminhquy/rei-os/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](../../../LICENSE)
@@ -509,6 +507,6 @@ Rei는 무료 오픈 소스이며, 아직 한 사람이 코드를 쓰고 테스�
 
 <div align="center">
 <br>
-<b><a href="https://rei.local">rei.local</a></b><br>
+
 베트남에서 ☕ 와 함께 <b><a href="https://minhquy.vn">Minh Quý</a></b> 가 만들었습니다
 </div>

@@ -1,15 +1,13 @@
 <!-- translated-from: README.md sha256:2e10ad3d2a86 -->
 <div align="center">
 
-<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI."></a>
-
 # Rei
 
 ### Tu equipo de IA. Nunca te pierdas la mejor IA.
 
 Rei convierte a **Claude, ChatGPT, Gemini, Grok** y los modelos que elijas en un equipo que trabaja 24/7 en tu propia máquina o servidor. Cada compañero tiene un rol, comparte la misma memoria y herramientas, y sigue trabajando en segundo plano. Cuando sale un modelo mejor, cambias y conservas todo lo que aprendieron.
 
-**🌐 Sitio web: [rei.local](https://rei.local)** · Código abierto · Autoalojado · 14 proveedores de IA
+Código abierto · Autoalojado · 14 proveedores de IA
 
 [![GitHub stars](https://img.shields.io/github/stars/blogminhquy/rei-os?style=flat&logo=github&label=stars)](https://github.com/blogminhquy/rei-os/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](../../../LICENSE)
@@ -509,6 +507,6 @@ Rei es gratuito y de código abierto, y sigue siendo una sola persona la que esc
 
 <div align="center">
 <br>
-<b><a href="https://rei.local">rei.local</a></b><br>
+
 Hecho con ☕ en Vietnam por <b><a href="https://minhquy.vn">Minh Quý</a></b>
 </div>
