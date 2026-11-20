@@ -50,7 +50,7 @@ Right-click `Rei-Setup.exe`, **Properties**, **Digital Signatures**: a signed fi
 Get-AuthenticodeSignature .\Rei-Setup.exe | Format-List Status, SignerCertificate
 ```
 
-`Status` must be `Valid`. A file that claims to be the REI installer and is signed by someone else, or a signed file that misbehaves, is a security problem: please report it as described in [SECURITY.md](../SECURITY.md).
+`Status` must be `Valid`. A file that claims to be the REI installer and is signed by someone else, or a signed file that misbehaves, is a security problem: please report it as described in SECURITY.md.
 
 ## For the maintainer: switching signing on
 

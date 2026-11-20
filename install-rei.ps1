@@ -2,12 +2,14 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
+$py = Join-Path $root ".venv\Scripts\python.exe"
 if (Get-Command uv -ErrorAction SilentlyContinue) {
-  uv venv .venv
-  uv pip install -r requirements.txt
+  if (-not (Test-Path $py)) { uv venv --seed .venv }
+  uv pip install --python $py -r requirements.txt
 } else {
-  python -m venv .venv
-  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+  if (-not (Test-Path $py)) { python -m venv .venv }
+  & $py -m ensurepip --upgrade
+  & $py -m pip install -r requirements.txt
 }
 $dir = Join-Path $env:USERPROFILE ".rei"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null

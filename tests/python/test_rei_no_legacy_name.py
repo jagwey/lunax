@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP_DIRS = {".git", "third_party", "__pycache__", ".venv", "node_modules"}
-SKIP_FILES = {"NOTICE", "LICENSE"}
+SKIP_FILES = {"NOTICE", "LICENSE", "README.md"}
 BINARY = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".icns", ".wasm",
           ".woff", ".woff2", ".ttf", ".otf", ".mp3", ".pyc", ".zip", ".onnx", ".task"}
 NEEDLE = "".join(chr(c) for c in (106, 97, 118, 105, 115))

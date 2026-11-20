@@ -41,4 +41,4 @@ If you run Rei as a chatbot for your own customers (Telegram, Zalo, Messenger an
 
 ## Questions
 
-Open an issue at <https://github.com/blogminhquy/rei-os/issues>. For a security problem, follow [SECURITY.md](SECURITY.md).
+Open an issue at <https://github.com/blogminhquy/rei-os/issues>. For a security problem, follow SECURITY.md.

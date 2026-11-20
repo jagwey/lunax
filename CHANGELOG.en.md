@@ -8,6 +8,11 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.0.8] - 2026-11-20
+### Fixed & Improved
+- The Windows installer installs requirements with `uv pip install --python` when the venv comes from `uv venv` and has no pip. Without uv it runs `ensurepip` first. `install.ps1` and `install-rei.ps1` share that path.
+- README is now Rei's own page. The upstream marketing page, screenshots, and the copied community files are gone. LICENSE and NOTICE stay.
+
 ## [3.0.7] - 2026-11-17
 ### Fixed & Improved
 - **Strict Left-Hand Click-Only Role (`vision_service.py`, `rei-gesture-logic.js`, `rei-gesture.js`)**: In two-hand mode, the physical Left/action hand can **never** claim the pointer slot or move the cursor even when it is the only hand in view; it strictly performs click/drag commands at the current cursor position.

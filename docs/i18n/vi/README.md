@@ -28,7 +28,7 @@ Rei biến **Claude, ChatGPT, Gemini, Grok** và các model bạn chọn thành 
 </p>
 <!-- flags:end -->
 
-[🇬🇧 English](../../../README.md) · 🇻🇳 **Tiếng Việt** · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md) · [🌍 Giúp dịch](CONTRIBUTING.md#dịch-thuật)
+[🇬🇧 English](../../../README.md) · 🇻🇳 **Tiếng Việt** · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md)
 
 </div>
 
@@ -440,10 +440,10 @@ rei-os/
 ## 🤝 Đóng góp
 
 Báo lỗi, góp ý, bản dịch và Pull Request đều được chào đón, viết tiếng Việt hay tiếng Anh đều được.
-Đọc [hướng dẫn đóng góp](CONTRIBUTING.md) trước (cách dựng môi trường, chạy test, quy ước code).
+Đọc hướng dẫn đóng góp trước (cách dựng môi trường, chạy test, quy ước code).
 Người đóng góp quốc tế có [ARCHITECTURE.md](../../../ARCHITECTURE.md) và
 [bảng từ điển định danh tiếng Việt](../../dev/GLOSSARY.md) bằng tiếng Anh. Tham gia là đồng ý theo
-[Quy tắc ứng xử](../../../CODE_OF_CONDUCT.md); lỗi bảo mật báo riêng theo [SECURITY.md](../../../SECURITY.md).
+Quy tắc ứng xử; lỗi bảo mật báo riêng theo SECURITY.md.
 
 ---
 

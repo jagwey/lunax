@@ -36,7 +36,7 @@ Rei transforme **Claude, ChatGPT, Gemini, Grok** et les modèles de votre choix 
 </p>
 <!-- flags:end -->
 
-[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · 🇫🇷 **Français** · [🇮🇩 Bahasa Indonesia](../id/README.md) · [🌍 Aider à traduire](../../../CONTRIBUTING.md#translations)
+[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · 🇫🇷 **Français** · [🇮🇩 Bahasa Indonesia](../id/README.md)
 
 [Démarrage rapide](#-démarrage-rapide) · [Pourquoi Rei](#-pourquoi-rei-) · [Cerveaux](#-12-cerveaux-une-seule-boîte-à-outils) · [Fonctionnalités](#-fonctionnalités) · [Installation](#-installation) · [Documentation](../../../docs/en/README.md) · [Soutien](#-soutenir-rei)
 
@@ -46,7 +46,7 @@ Rei transforme **Claude, ChatGPT, Gemini, Grok** et les modèles de votre choix 
 
 </div>
 
-> 🌍 Ceci est une traduction automatique du README anglais. Rei vous répond dans la langue dans laquelle vous lui écrivez ; l'interface est pour l'instant disponible en anglais et en vietnamien. La documentation complète est en anglais ([docs/en](../../../docs/en/README.md)). Les corrections sont les bienvenues ([CONTRIBUTING](../../../CONTRIBUTING.md#translations)).
+> 🌍 Ceci est une traduction automatique du README anglais. Rei vous répond dans la langue dans laquelle vous lui écrivez ; l'interface est pour l'instant disponible en anglais et en vietnamien. La documentation complète est en anglais ([docs/en](../../../docs/en/README.md)). Les corrections sont les bienvenues (CONTRIBUTING).
 
 ---
 
@@ -410,7 +410,7 @@ Chaque ligne peut rester vide, Rei fonctionne quand même. Copiez `env.example` 
 - **Vos propres plugins sont chargés par défaut, mais chacun reste éteint tant que vous ne l'activez pas** dans l'app ; définissez `REI_ENABLE_USER_PLUGINS=false` pour tous les désactiver.
 - **Les permissions des connexions sont appliquées** par le hub, pas par le modèle : un compte en lecture seule ne peut pas servir à envoyer, payer ou publier.
 
-Vous avez trouvé une vulnérabilité ? Merci de suivre [SECURITY.md](../../../SECURITY.md) plutôt que d'ouvrir une issue publique.
+Vous avez trouvé une vulnérabilité ? Merci de suivre SECURITY.md plutôt que d'ouvrir une issue publique.
 
 ---
 
@@ -461,7 +461,7 @@ rei-os/
 | **README et guide de démarrage rapide** | 🇬🇧 English · 🇻🇳 Tiếng Việt · 🇨🇳 简体中文 · 🇪🇸 Español · 🇯🇵 日本語 · 🇮🇳 हिन्दी · 🇧🇷 Português · 🇰🇷 한국어 · 🇷🇺 Русский · 🇩🇪 Deutsch · 🇫🇷 Français · 🇮🇩 Bahasa Indonesia |
 | **Documentation complète** | 🇬🇧 English · 🇻🇳 Tiếng Việt |
 
-Ajouter une langue est une modification de données, pas de code : une entrée dans `server/lang_registry.py` plus un fichier `dashboard/i18n/<code>.json`, et éventuellement `system/mcp-catalog.<code>.json`. Tout ce qui n'est pas encore traduit s'affiche en anglais. Consultez [CONTRIBUTING.md](../../../CONTRIBUTING.md#translations) si vous souhaitez aider.
+Ajouter une langue est une modification de données, pas de code : une entrée dans `server/lang_registry.py` plus un fichier `dashboard/i18n/<code>.json`, et éventuellement `system/mcp-catalog.<code>.json`. Tout ce qui n'est pas encore traduit s'affiche en anglais. Consultez CONTRIBUTING.md si vous souhaitez aider.
 
 ---
 
@@ -471,13 +471,13 @@ Rapports de bugs, idées, traductions et pull requests sont tous les bienvenus, 
 
 | Commencez ici | Ce que vous y trouverez |
 |---|---|
-| [CONTRIBUTING.md](../../../CONTRIBUTING.md) | L'installation de l'environnement, l'exécution des tests (`python tests/run.py`), les conventions de code |
+| CONTRIBUTING.md | L'installation de l'environnement, l'exécution des tests (`python tests/run.py`), les conventions de code |
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | Comment les éléments s'articulent, et une carte des modules du serveur |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | La base de code a été écrite en vietnamien : ce glossaire décode des noms comme `nhac_hen` (rappel) |
 | [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Traduire Rei dans votre langue, étape par étape |
 | [Modèles d'issues](https://github.com/blogminhquy/rei-os/issues/new/choose) | Rapport de bug, demande de fonctionnalité, proposition de traduction |
 
-Merci de respecter le [Code de conduite](../../../CODE_OF_CONDUCT.md) et de signaler les problèmes de sécurité en privé, comme décrit dans [SECURITY.md](../../../SECURITY.md).
+Merci de respecter le Code de conduite et de signaler les problèmes de sécurité en privé, comme décrit dans SECURITY.md.
 
 Si Rei vous est utile, une ⭐ sur le dépôt aide d'autres personnes à le découvrir.
 

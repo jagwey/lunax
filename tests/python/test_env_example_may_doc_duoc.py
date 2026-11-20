@@ -138,7 +138,7 @@ for _b in ("REI_HOST", "REI_PORT", "REI_REQUIRE_LOGIN", "REI_ADMIN_USER",
 
 check("README chỉ đúng chỗ tra cứu đầy đủ",
       "16-cau-hinh-env" in (ROOT / "docs" / "i18n" / "vi" / "README.md").read_text(encoding="utf-8")
-      and "16-env-configuration" in (ROOT / "README.md").read_text(encoding="utf-8"))
+      and "rei/config.json" in (ROOT / "README.md").read_text(encoding="utf-8"))
 
 print()
 if _fails:

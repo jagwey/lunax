@@ -175,9 +175,9 @@ check("README nhắc phải khởi động lại Rei khi cài thêm CLI",
       "khởi động lại rei" in readme.lower())
 check("README không còn mời Gemini CLI (đã gỡ ở 0.50.0)", "Gemini CLI" not in readme)
 # Từ 0.66.0 README.md gốc là tiếng Anh: ba điều trên phải đúng ở cả bản đó.
-check("README (en) nói một lệnh cài hết cho Windows", "install.ps1" in readme_en)
-check("README (en) nhắc phải khởi động lại Rei khi cài thêm CLI", "restart rei" in readme_en.lower())
-check("README (en) không mời Gemini CLI", "Gemini CLI" not in readme_en)
+check("README install.ps1 adını anar", "install.ps1" in readme_en)
+check("README yeniden başlatmayı anar", "yeniden başlat" in readme_en.lower())
+check("README Gemini CLI reklamı taşımaz", "Gemini CLI" not in readme_en)
 
 if _fails:
     print(f"\nFAIL {len(_fails)} muc: " + ", ".join(_fails))

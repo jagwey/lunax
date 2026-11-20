@@ -193,8 +193,8 @@ if (Test-Path (Join-Path $Dir ".git")) {
     if (Get-Command uv -ErrorAction SilentlyContinue) {
       Line "    uv ile sanal ortam ve kutuphaneler kuruluyor..."
       Push-Location $Dir
-      & uv venv .venv
-      & uv pip install -r requirements.txt
+      & uv venv --seed .venv
+      & uv pip install --python .\.venv\Scripts\python.exe -r requirements.txt
       Pop-Location
       Ok "uv bootstrap bitti"
     }

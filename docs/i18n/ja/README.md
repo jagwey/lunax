@@ -36,7 +36,7 @@ Rei は **Claude、ChatGPT、Gemini、Grok** やあなたが選んだモデル�
 </p>
 <!-- flags:end -->
 
-[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · 🇯🇵 **日本語** · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md) · [🌍 翻訳に協力する](../../../CONTRIBUTING.md#translations)
+[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · 🇯🇵 **日本語** · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md)
 
 [クイックスタート](#-クイックスタート) · [Rei を選ぶ理由](#-rei-を選ぶ理由) · [頭脳](#-12-の頭脳ひとつのツールキット) · [機能](#-機能) · [インストール](#-インストール) · [ドキュメント](../../../docs/en/README.md) · [支援](#-rei-を支援する)
 
@@ -46,7 +46,7 @@ Rei は **Claude、ChatGPT、Gemini、Grok** やあなたが選んだモデル�
 
 </div>
 
-> 🌍 このページは英語版 README の自動翻訳です。Rei 自体は、あなたが書いた言語でそのまま返答します。インターフェースは現在、英語とベトナム語で提供されています。詳しいドキュメントは英語版（[docs/en](../../../docs/en/README.md)）をご覧ください。翻訳の修正はいつでも歓迎します（[CONTRIBUTING](../../../CONTRIBUTING.md#translations)）。
+> 🌍 このページは英語版 README の自動翻訳です。Rei 自体は、あなたが書いた言語でそのまま返答します。インターフェースは現在、英語とベトナム語で提供されています。詳しいドキュメントは英語版（[docs/en](../../../docs/en/README.md)）をご覧ください。翻訳の修正はいつでも歓迎します（CONTRIBUTING）。
 
 ---
 
@@ -410,7 +410,7 @@ Rei を開くと、セットアップウィザードがブラウザの言語で�
 - **自作 Plugin はデフォルトで読み込まれますが、アプリでオンにするまで各 Plugin はオフのまま** です。すべて止めるには `REI_ENABLE_USER_PLUGINS=false` を設定します。
 - **接続の権限はモデルではなくハブが強制します**：読み取り専用のアカウントを使って送信、支払い、公開を行うことはできません。
 
-脆弱性を見つけた場合は、公開の Issue を立てるのではなく [SECURITY.md](../../../SECURITY.md) の手順に従ってください。
+脆弱性を見つけた場合は、公開の Issue を立てるのではなく SECURITY.md の手順に従ってください。
 
 ---
 
@@ -461,7 +461,7 @@ rei-os/
 | **README とクイックスタート** | 🇬🇧 English · 🇻🇳 Tiếng Việt · 🇨🇳 简体中文 · 🇪🇸 Español · 🇯🇵 日本語 · 🇮🇳 हिन्दी · 🇧🇷 Português · 🇰🇷 한국어 · 🇷🇺 Русский · 🇩🇪 Deutsch · 🇫🇷 Français · 🇮🇩 Bahasa Indonesia |
 | **詳細ドキュメント** | 🇬🇧 English · 🇻🇳 Tiếng Việt |
 
-言語の追加はコードの変更ではなく、データの変更です。`server/lang_registry.py` へのエントリ 1 件と `dashboard/i18n/<code>.json` 1 ファイル、必要に応じて `system/mcp-catalog.<code>.json` を追加するだけです。まだ翻訳されていない部分は英語で表示されます。協力していただける方は [CONTRIBUTING.md](../../../CONTRIBUTING.md#translations) をご覧ください。
+言語の追加はコードの変更ではなく、データの変更です。`server/lang_registry.py` へのエントリ 1 件と `dashboard/i18n/<code>.json` 1 ファイル、必要に応じて `system/mcp-catalog.<code>.json` を追加するだけです。まだ翻訳されていない部分は英語で表示されます。協力していただける方は CONTRIBUTING.md をご覧ください。
 
 ---
 
@@ -471,13 +471,13 @@ rei-os/
 
 | まずはここから | 得られるもの |
 |---|---|
-| [CONTRIBUTING.md](../../../CONTRIBUTING.md) | 環境構築、テストの実行（`python tests/run.py`）、コード規約 |
+| CONTRIBUTING.md | 環境構築、テストの実行（`python tests/run.py`）、コード規約 |
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | 各部品の組み合わさり方と、サーバーモジュールの地図 |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | コードベースはベトナム語で書かれています。`nhac_hen`（リマインダー）のような名前をここで読み解けます |
 | [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Rei をあなたの言語に翻訳する手順を、一歩ずつ解説 |
 | [Issue テンプレート](https://github.com/blogminhquy/rei-os/issues/new/choose) | バグ報告、機能リクエスト、翻訳の申し出 |
 
-[行動規範](../../../CODE_OF_CONDUCT.md) を守ってください。また、セキュリティ上の問題は [SECURITY.md](../../../SECURITY.md) の説明に従って非公開で報告してください。
+行動規範 を守ってください。また、セキュリティ上の問題は SECURITY.md の説明に従って非公開で報告してください。
 
 Rei が役に立ったら、リポジトリに ⭐ を付けていただけると、ほかの人が見つけやすくなります。
 

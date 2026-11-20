@@ -6,6 +6,11 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.0.8] - 2026-11-20
+### İyileştirmeler & Düzeltmeler
+- Windows kurucusu `uv venv` ile oluşan pip'siz ortamda `uv pip install --python` kullanır. `uv` yoksa `ensurepip` çalışır. `install.ps1` ve `install-rei.ps1` aynı yolu izler.
+- README Rei'nin kendi Türkçe sayfası oldu. Yukarı akış pazarlama metni, ekran görüntüleri ve topluluk dosyaları (`CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`) kaldırıldı. Lisans ve NOTICE duruyor.
+
 ## [3.0.7] - 2026-11-17
 ### İyileştirmeler & Düzeltmeler
 - **Sol El Sadece Tıklama Kilidi (`vision_service.py`, `rei-gesture-logic.js`, `rei-gesture.js`)**: İki el modunda sol el artık sağ el kadrajda olmasa bile **kesinlikle imleci hareket ettiremez** (`pointer` slotuna geçemez); yalnızca mevcut imleç noktasında tıklama/sürükleme komutları üretir.

@@ -177,18 +177,30 @@ Ok "$pyv"
 
 # ---------------------------------------------------------------- [2] venv + deps
 Step 2 "Cai thu vien Python (venv)"
+$vpy = Join-Path $Root ".venv\Scripts\python.exe"
 if (-not (Test-Path ".venv")) {
-  & $script:PyExe @script:PyArgs -m venv .venv
+  if (Get-Command uv -ErrorAction SilentlyContinue) {
+    & uv venv --seed .venv
+  } else {
+    & $script:PyExe @script:PyArgs -m venv .venv
+  }
   if ($LASTEXITCODE -ne 0) { Err "Khong tao duoc .venv"; exit 1 }
 }
-$vpy = Join-Path $Root ".venv\Scripts\python.exe"
 if (-not (Test-Path $vpy)) { Err "Thieu .venv\Scripts\python.exe - xoa thu muc .venv roi chay lai."; exit 1 }
 Line "    Dang tai va cai thu vien, buoc nay lau nhat (2-5 phut)..."
-Invoke-Capped -File $vpy -Arguments "-m pip install --upgrade pip -q --disable-pip-version-check" -Minutes 15 | Out-Null
-$pipCode = Invoke-Capped -File $vpy -Arguments "-m pip install -r requirements.txt --disable-pip-version-check" -Minutes 60
+$uvCmd = Get-Command uv -ErrorAction SilentlyContinue
+if ($uvCmd) {
+  # uv venv does not ship pip. uv pip installs into that interpreter.
+  $pipCode = Invoke-Capped -File $uvCmd.Source -Arguments "pip install --python `"$vpy`" -r requirements.txt" -Minutes 60
+} else {
+  & $vpy -m ensurepip --upgrade
+  if ($LASTEXITCODE -ne 0) { Err "ensurepip basarisiz"; exit 1 }
+  Invoke-Capped -File $vpy -Arguments "-m pip install --upgrade pip -q --disable-pip-version-check" -Minutes 15 | Out-Null
+  $pipCode = Invoke-Capped -File $vpy -Arguments "-m pip install -r requirements.txt --disable-pip-version-check" -Minutes 60
+}
 if ($pipCode -ne 0) {
   Err "pip install THAT BAI. Server se bao 'thieu claude-agent-sdk' neu bo qua buoc nay."
-  Line "    Thu lai: .venv\Scripts\python.exe -m pip install -r requirements.txt"
+  Line "    Thu lai: uv pip install --python .venv\Scripts\python.exe -r requirements.txt"
   Line "    Hay gap loi UnicodeDecodeError thi may dang thieu Visual C++ Build Tools / mang chan pypi."
   exit 1
 }

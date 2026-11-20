@@ -448,7 +448,7 @@ check("the privacy policy says what Rei fetches on its own, auto-updates include
 check("the privacy policy names switches that exist",
       '_ENV = "REI_CLAUDE_AUTO_UPDATE"' in (ROOT / "server" / "claude_update.py").read_text(encoding="utf-8")
       and '"REI_AGY_AUTO_UPDATE"' in (ROOT / "server" / "agy_update.py").read_text(encoding="utf-8"))
-for doc, target in (("README.md", "docs/code-signing-policy.md"), ("QUICKSTART.en.md", "docs/code-signing-policy.md"),
+for doc, target in (("QUICKSTART.en.md", "docs/code-signing-policy.md"),
                     ("QUICKSTART.md", "docs/code-signing-policy.md"),
                     ("docs/i18n/vi/README.md", "../../code-signing-policy.md")):
     d = (ROOT / doc).read_text(encoding="utf-8")

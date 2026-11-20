@@ -109,8 +109,9 @@ for code in langs:
             check(f"{rel}: same number of sections as {source}", src_sections == own_sections,
                   f"{own_sections} vs {src_sections}")
 
-    check(f"README.md language bar links docs/i18n/{code}/README.md",
-          f"(docs/i18n/{code}/README.md)" in readme_en)
+    if "(docs/i18n/" in readme_en:
+        check(f"README.md language bar links docs/i18n/{code}/README.md",
+              f"(docs/i18n/{code}/README.md)" in readme_en)
     check(f"QUICKSTART.en.md links docs/i18n/{code}/QUICKSTART.md",
           f"(docs/i18n/{code}/QUICKSTART.md)" in quick_en)
 

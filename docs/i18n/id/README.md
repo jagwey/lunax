@@ -36,7 +36,7 @@ Rei mengubah **Claude, ChatGPT, Gemini, Grok** dan model pilihan Anda menjadi sa
 </p>
 <!-- flags:end -->
 
-[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · 🇮🇩 **Bahasa Indonesia** · [🌍 Bantu menerjemahkan](../../../CONTRIBUTING.md#translations)
+[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · 🇮🇩 **Bahasa Indonesia**
 
 [Mulai cepat](#-mulai-cepat) · [Mengapa Rei](#-mengapa-rei) · [Otak](#-12-otak-satu-toolkit) · [Fitur](#-fitur) · [Instalasi](#-instalasi) · [Dokumentasi](../../../docs/en/README.md) · [Dukungan](#-dukung-rei)
 
@@ -46,7 +46,7 @@ Rei mengubah **Claude, ChatGPT, Gemini, Grok** dan model pilihan Anda menjadi sa
 
 </div>
 
-> 🌍 Ini adalah terjemahan otomatis dari README berbahasa Inggris. Rei membalas dalam bahasa apa pun yang Anda gunakan saat menulis; antarmukanya untuk saat ini tersedia dalam bahasa Inggris dan Vietnam. Dokumentasi lengkap tersedia dalam bahasa Inggris ([docs/en](../../../docs/en/README.md)). Koreksi sangat kami sambut ([CONTRIBUTING](../../../CONTRIBUTING.md#translations)).
+> 🌍 Ini adalah terjemahan otomatis dari README berbahasa Inggris. Rei membalas dalam bahasa apa pun yang Anda gunakan saat menulis; antarmukanya untuk saat ini tersedia dalam bahasa Inggris dan Vietnam. Dokumentasi lengkap tersedia dalam bahasa Inggris ([docs/en](../../../docs/en/README.md)). Koreksi sangat kami sambut (CONTRIBUTING).
 
 ---
 
@@ -410,7 +410,7 @@ Setiap baris boleh dibiarkan kosong dan Rei tetap berjalan. Salin `env.example` 
 - **Plugin buatan Anda dimuat secara default, tetapi tiap plugin tetap mati sampai Anda menyalakannya** di aplikasi; atur `REI_ENABLE_USER_PLUGINS=false` untuk mematikan semuanya.
 - **Izin koneksi ditegakkan** oleh hub, bukan oleh model: akun read-only tidak bisa dipakai untuk mengirim, membayar, atau memublikasikan.
 
-Menemukan celah keamanan? Silakan ikuti [SECURITY.md](../../../SECURITY.md), jangan membuka issue publik.
+Menemukan celah keamanan? Silakan ikuti SECURITY.md, jangan membuka issue publik.
 
 ---
 
@@ -461,7 +461,7 @@ rei-os/
 | **README dan panduan mulai cepat** | 🇬🇧 English · 🇻🇳 Tiếng Việt · 🇨🇳 简体中文 · 🇪🇸 Español · 🇯🇵 日本語 · 🇮🇳 हिन्दी · 🇧🇷 Português · 🇰🇷 한국어 · 🇷🇺 Русский · 🇩🇪 Deutsch · 🇫🇷 Français · 🇮🇩 Bahasa Indonesia |
 | **Dokumentasi lengkap** | 🇬🇧 English · 🇻🇳 Tiếng Việt |
 
-Menambahkan bahasa adalah perubahan data, bukan perubahan kode: satu entri di `server/lang_registry.py` ditambah satu `dashboard/i18n/<code>.json`, dan opsional `system/mcp-catalog.<code>.json`. Apa pun yang belum diterjemahkan akan tampil dalam bahasa Inggris. Lihat [CONTRIBUTING.md](../../../CONTRIBUTING.md#translations) jika Anda ingin membantu.
+Menambahkan bahasa adalah perubahan data, bukan perubahan kode: satu entri di `server/lang_registry.py` ditambah satu `dashboard/i18n/<code>.json`, dan opsional `system/mcp-catalog.<code>.json`. Apa pun yang belum diterjemahkan akan tampil dalam bahasa Inggris. Lihat CONTRIBUTING.md jika Anda ingin membantu.
 
 ---
 
@@ -471,13 +471,13 @@ Laporan bug, ide, terjemahan, dan pull request semuanya disambut, dalam bahasa I
 
 | Mulai dari sini | Yang Anda dapatkan |
 |---|---|
-| [CONTRIBUTING.md](../../../CONTRIBUTING.md) | Setup, menjalankan test (`python tests/run.py`), konvensi kode |
+| CONTRIBUTING.md | Setup, menjalankan test (`python tests/run.py`), konvensi kode |
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | Bagaimana bagian-bagiannya saling terhubung, dan peta modul server |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | Codebase-nya ditulis dalam bahasa Vietnam: file ini menerjemahkan nama seperti `nhac_hen` (pengingat) |
 | [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Menerjemahkan Rei ke bahasa Anda, langkah demi langkah |
 | [Template issue](https://github.com/blogminhquy/rei-os/issues/new/choose) | Laporan bug, permintaan fitur, tawaran terjemahan |
 
-Mohon ikuti [Code of Conduct](../../../CODE_OF_CONDUCT.md), dan laporkan masalah keamanan secara privat seperti dijelaskan di [SECURITY.md](../../../SECURITY.md).
+Mohon ikuti Code of Conduct, dan laporkan masalah keamanan secara privat seperti dijelaskan di SECURITY.md.
 
 Jika Rei bermanfaat bagi Anda, satu ⭐ di repo ini membantu orang lain menemukannya.
 

@@ -197,8 +197,27 @@ jobs:
   # ra `success`; đỏ, bị huỷ hay bị bỏ qua đều tính là trượt.
   # `if: always()` là bắt buộc: thiếu nó thì job phụ thuộc đỏ làm job này bị BỎ QUA, mà GitHub coi check bị bỏ qua là ĐẠT,
   # tức là PR có test đỏ vẫn merge được. Không dùng `!cancelled()` vì cùng lý do: huỷ lượt chạy thì check này phải đỏ.
+  uv-venv:
+    name: install.ps1 on a uv venv
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: uv venv has no pip, install.ps1 still installs requirements
+        shell: pwsh
+        run: |
+          uv venv .venv
+          $py = ".\.venv\Scripts\python.exe"
+          & $py -c "import pip"
+          if ($LASTEXITCODE -eq 0) { throw "uv venv unexpectedly included pip; the regression is not covered" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -NoStart -SkipCli -NoAutostart
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 failed on a uv venv" }
+          & $py -c "import fastapi"
+          if ($LASTEXITCODE -ne 0) { throw "requirements were not installed into the uv venv" }
+
   test:
-    needs: [python, chung, changelog]
+    needs: [python, chung, changelog, uv-venv]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -207,11 +226,13 @@ jobs:
           KQ_PYTHON: ${{ needs.python.result }}
           KQ_CHUNG: ${{ needs.chung.result }}
           KQ_CHANGELOG: ${{ needs.changelog.result }}
+          KQ_UV: ${{ needs.uv-venv.result }}
         run: |
           echo "Test Python (4 nhóm): $KQ_PYTHON"
           echo "Byte-compile, import, test JS: $KQ_CHUNG"
           echo "Changelog fragment: $KQ_CHANGELOG"
-          [ "$KQ_PYTHON" = "success" ] && [ "$KQ_CHUNG" = "success" ] && [ "$KQ_CHANGELOG" = "success" ] || {
+          echo "uv venv: $KQ_UV"
+          [ "$KQ_PYTHON" = "success" ] && [ "$KQ_CHUNG" = "success" ] && [ "$KQ_CHANGELOG" = "success" ] && [ "$KQ_UV" = "success" ] || {
             echo "Có job không xanh (failure / cancelled / skipped đều không tính là đạt)."
             exit 1
           }

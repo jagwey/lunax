@@ -1,4 +1,4 @@
-# Rei 3.0.1 durum
+# Rei 3.0.8 durum
 
 Kişisel asistan. Ayrıntılı sürüm notu [CHANGELOG.md](CHANGELOG.md) içindedir. Kaldırılan kurulum yolları [docs/REMOVED.md](docs/REMOVED.md) dosyasındadır.
 
@@ -17,7 +17,7 @@ Kişisel asistan. Ayrıntılı sürüm notu [CHANGELOG.md](CHANGELOG.md) içinde
 
 ## Şu anki durum
 
-Sürüm numarası 3.0.1. Desteklenen açılış Windows'ta `REI.bat`, geliştirmede `server` içinde `python main.py`. Telefon uygulaması `com.jagwey.rei.companion`, eşleştirme panodaki QR ile yapılır.
+Sürüm numarası 3.0.8. Desteklenen açılış Windows'ta `REI.bat`, geliştirmede `server` içinde `python main.py`. Telefon uygulaması `com.jagwey.rei.companion`, eşleştirme panodaki QR ile yapılır.
 
 ## Sıradaki iş
 

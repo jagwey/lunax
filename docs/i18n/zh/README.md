@@ -36,7 +36,7 @@ Rei 把 **Claude、ChatGPT、Gemini、Grok** 以及你选择的模型，变成�
 </p>
 <!-- flags:end -->
 
-[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · 🇨🇳 **简体中文** · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md) · [🌍 帮助翻译](../../../CONTRIBUTING.md#translations)
+[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · 🇨🇳 **简体中文** · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md)
 
 [快速开始](#-快速开始) · [为什么选择 Rei](#-为什么选择-rei) · [大脑](#-12-种大脑一套工具) · [功能](#-功能特性) · [安装](#-安装) · [文档](../../../docs/en/README.md) · [支持](#-支持-rei)
 
@@ -46,7 +46,7 @@ Rei 把 **Claude、ChatGPT、Gemini、Grok** 以及你选择的模型，变成�
 
 </div>
 
-> 🌍 本文是英文 README 的自动翻译版本。无论你用哪种语言书写，Rei 都会用同一种语言回复；界面本身目前提供英文和越南语。完整文档为英文版（[docs/en](../../../docs/en/README.md)）。欢迎提交修正（[CONTRIBUTING](../../../CONTRIBUTING.md#translations)）。
+> 🌍 本文是英文 README 的自动翻译版本。无论你用哪种语言书写，Rei 都会用同一种语言回复；界面本身目前提供英文和越南语。完整文档为英文版（[docs/en](../../../docs/en/README.md)）。欢迎提交修正（CONTRIBUTING）。
 
 ---
 
@@ -410,7 +410,7 @@ Dashboard:                             http://localhost:7777
 - **你自己的 Plugin 默认会加载，但每个 Plugin 在你于应用中开启前都保持关闭**；设置 `REI_ENABLE_USER_PLUGINS=false` 可全部关闭。
 - **连接权限由 Hub 强制执行**，而不是由模型：只读账号无法被用来发送消息、付款或发布内容。
 
-发现了漏洞？请按照 [SECURITY.md](../../../SECURITY.md) 的说明处理，而不是公开提交 issue。
+发现了漏洞？请按照 SECURITY.md 的说明处理，而不是公开提交 issue。
 
 ---
 
@@ -461,7 +461,7 @@ rei-os/
 | **README 和快速开始** | 🇬🇧 English · 🇻🇳 Tiếng Việt · 🇨🇳 简体中文 · 🇪🇸 Español · 🇯🇵 日本語 · 🇮🇳 हिन्दी · 🇧🇷 Português · 🇰🇷 한국어 · 🇷🇺 Русский · 🇩🇪 Deutsch · 🇫🇷 Français · 🇮🇩 Bahasa Indonesia |
 | **完整文档** | 🇬🇧 English · 🇻🇳 Tiếng Việt |
 
-新增一种语言只需改动数据，而不必改代码：在 `server/lang_registry.py` 中添加一个条目，再加一个 `dashboard/i18n/<code>.json`，可选再加 `system/mcp-catalog.<code>.json`。尚未翻译的内容会以英文显示。如果你愿意帮忙，请参阅 [CONTRIBUTING.md](../../../CONTRIBUTING.md#translations)。
+新增一种语言只需改动数据，而不必改代码：在 `server/lang_registry.py` 中添加一个条目，再加一个 `dashboard/i18n/<code>.json`，可选再加 `system/mcp-catalog.<code>.json`。尚未翻译的内容会以英文显示。如果你愿意帮忙，请参阅 CONTRIBUTING.md。
 
 ---
 
@@ -471,13 +471,13 @@ rei-os/
 
 | 从这里开始 | 你能得到什么 |
 |---|---|
-| [CONTRIBUTING.md](../../../CONTRIBUTING.md) | 环境搭建、运行测试（`python tests/run.py`）、代码规范 |
+| CONTRIBUTING.md | 环境搭建、运行测试（`python tests/run.py`）、代码规范 |
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | 各部分如何协同工作，以及服务器模块地图 |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | 代码库是用越南语编写的：这里解释诸如 `nhac_hen`（提醒）之类的名称 |
 | [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | 一步步把 Rei 翻译成你的语言 |
 | [Issue 模板](https://github.com/blogminhquy/rei-os/issues/new/choose) | Bug 报告、功能请求、翻译意向 |
 
-请遵守[行为准则](../../../CODE_OF_CONDUCT.md)，并按照 [SECURITY.md](../../../SECURITY.md) 中的说明私下报告安全问题。
+请遵守行为准则，并按照 SECURITY.md 中的说明私下报告安全问题。
 
 如果 Rei 对你有用，在仓库上点一个 ⭐ 能帮助更多人发现它。
 

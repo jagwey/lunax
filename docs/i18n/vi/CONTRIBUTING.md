@@ -1,12 +1,11 @@
 # Đóng góp cho Rei
 
-*[English](../../../CONTRIBUTING.md) · **Tiếng Việt***
+**Tiếng Việt**
 
 Cảm ơn bạn đã muốn đóng góp. Từ 0.68.0, bản gốc của hướng dẫn này là bản tiếng Anh ở gốc repo
 (để người đóng góp ở mọi nước đọc được); bản tiếng Việt này đi song song và nói cùng một nội dung.
 
-Tham gia là đồng ý theo [Quy tắc ứng xử](../../../CODE_OF_CONDUCT.md). Lỗi bảo mật báo theo
-[SECURITY.md](../../../SECURITY.md), không bao giờ qua Issue công khai.
+Bu depo kişisel bir projedir. Güvenlik notunu herkese açık issue olarak yazmayın.
 
 ## Góp sức theo cách nào
 

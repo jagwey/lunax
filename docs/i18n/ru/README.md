@@ -36,7 +36,7 @@ Rei превращает **Claude, ChatGPT, Gemini, Grok** и выбранные
 </p>
 <!-- flags:end -->
 
-[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · 🇷🇺 **Русский** · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md) · [🌍 Помочь с переводом](../../../CONTRIBUTING.md#translations)
+[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · 🇷🇺 **Русский** · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md)
 
 [Быстрый старт](#-быстрый-старт) · [Почему Rei](#-почему-rei) · [Мозги](#-12-мозгов-один-набор-инструментов) · [Возможности](#-возможности) · [Установка](#-установка) · [Документация](../../../docs/en/README.md) · [Поддержка](#-поддержать-rei)
 
@@ -46,7 +46,7 @@ Rei превращает **Claude, ChatGPT, Gemini, Grok** и выбранные
 
 </div>
 
-> 🌍 Это автоматический перевод английского README. Rei отвечает на том языке, на котором вы пишете; интерфейс пока доступен на английском и вьетнамском. Полная документация на английском ([docs/en](../../../docs/en/README.md)). Исправления приветствуются ([CONTRIBUTING](../../../CONTRIBUTING.md#translations)).
+> 🌍 Это автоматический перевод английского README. Rei отвечает на том языке, на котором вы пишете; интерфейс пока доступен на английском и вьетнамском. Полная документация на английском ([docs/en](../../../docs/en/README.md)). Исправления приветствуются (CONTRIBUTING).
 
 ---
 
@@ -410,7 +410,7 @@ Dashboard:                             http://localhost:7777
 - **Ваши собственные плагины загружаются по умолчанию, но каждый остаётся выключенным, пока вы не включите его** в приложении; чтобы отключить все, задайте `REI_ENABLE_USER_PLUGINS=false`.
 - **Права подключений обеспечивает** хаб, а не модель: аккаунт только для чтения нельзя использовать для отправки, оплаты или публикации.
 
-Нашли уязвимость? Пожалуйста, следуйте [SECURITY.md](../../../SECURITY.md), а не открывайте публичный issue.
+Нашли уязвимость? Пожалуйста, следуйте SECURITY.md, а не открывайте публичный issue.
 
 ---
 
@@ -461,7 +461,7 @@ rei-os/
 | **README и быстрый старт** | 🇬🇧 English · 🇻🇳 Tiếng Việt · 🇨🇳 简体中文 · 🇪🇸 Español · 🇯🇵 日本語 · 🇮🇳 हिन्दी · 🇧🇷 Português · 🇰🇷 한국어 · 🇷🇺 Русский · 🇩🇪 Deutsch · 🇫🇷 Français · 🇮🇩 Bahasa Indonesia |
 | **Полная документация** | 🇬🇧 English · 🇻🇳 Tiếng Việt |
 
-Добавление языка это изменение данных, а не кода: одна запись в `server/lang_registry.py` плюс один файл `dashboard/i18n/<code>.json`, и по желанию `system/mcp-catalog.<code>.json`. Всё, что ещё не переведено, показывается на английском. Если хотите помочь, смотрите [CONTRIBUTING.md](../../../CONTRIBUTING.md#translations).
+Добавление языка это изменение данных, а не кода: одна запись в `server/lang_registry.py` плюс один файл `dashboard/i18n/<code>.json`, и по желанию `system/mcp-catalog.<code>.json`. Всё, что ещё не переведено, показывается на английском. Если хотите помочь, смотрите CONTRIBUTING.md.
 
 ---
 
@@ -471,13 +471,13 @@ rei-os/
 
 | С чего начать | Что это даёт |
 |---|---|
-| [CONTRIBUTING.md](../../../CONTRIBUTING.md) | Настройка окружения, запуск тестов (`python tests/run.py`), соглашения по коду |
+| CONTRIBUTING.md | Настройка окружения, запуск тестов (`python tests/run.py`), соглашения по коду |
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | Как связаны части системы, и карта серверных модулей |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | Код написан с вьетнамскими именами: здесь расшифрованы названия вроде `nhac_hen` (напоминание) |
 | [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Пошаговый перевод Rei на ваш язык |
 | [Шаблоны issue](https://github.com/blogminhquy/rei-os/issues/new/choose) | Сообщение об ошибке, запрос функции, предложение перевода |
 
-Пожалуйста, соблюдайте [Кодекс поведения](../../../CODE_OF_CONDUCT.md) и сообщайте о проблемах безопасности приватно, как описано в [SECURITY.md](../../../SECURITY.md).
+Пожалуйста, соблюдайте Кодекс поведения и сообщайте о проблемах безопасности приватно, как описано в SECURITY.md.
 
 Если Rei вам полезен, ⭐ репозиторию поможет другим людям его найти.
 

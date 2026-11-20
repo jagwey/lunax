@@ -36,7 +36,7 @@ Rei **Claude, ChatGPT, Gemini, Grok** और आपके चुने हुए
 </p>
 <!-- flags:end -->
 
-[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · 🇮🇳 **हिन्दी** · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md) · [🌍 अनुवाद में मदद करें](../../../CONTRIBUTING.md#translations)
+[🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · 🇮🇳 **हिन्दी** · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md)
 
 [क्विक स्टार्ट](#-क्विक-स्टार्ट) · [Rei क्यों](#-rei-क्यों) · [ब्रेन](#-12-ब्रेन-एक-toolkit) · [फ़ीचर्स](#-फ़ीचर्स) · [इंस्टॉल](#-इंस्टॉलेशन) · [Docs](../../../docs/en/README.md) · [सपोर्ट](#-rei-को-सपोर्ट-करें)
 
@@ -46,7 +46,7 @@ Rei **Claude, ChatGPT, Gemini, Grok** और आपके चुने हुए
 
 </div>
 
-> 🌍 यह अंग्रेज़ी README का स्वचालित (automatic) अनुवाद है। आप जिस भाषा में लिखते हैं, Rei उसी भाषा में जवाब देता है; इंटरफ़ेस फ़िलहाल अंग्रेज़ी और वियतनामी में उपलब्ध है। पूरा documentation अंग्रेज़ी में है ([docs/en](../../../docs/en/README.md))। सुधार का स्वागत है ([CONTRIBUTING](../../../CONTRIBUTING.md#translations))।
+> 🌍 यह अंग्रेज़ी README का स्वचालित (automatic) अनुवाद है। आप जिस भाषा में लिखते हैं, Rei उसी भाषा में जवाब देता है; इंटरफ़ेस फ़िलहाल अंग्रेज़ी और वियतनामी में उपलब्ध है। पूरा documentation अंग्रेज़ी में है ([docs/en](../../../docs/en/README.md))। सुधार का स्वागत है (CONTRIBUTING)।
 
 ---
 
@@ -410,7 +410,7 @@ Rei खोलिए और setup wizard आपको आपके browser की
 - **आपके अपने plugins default रूप से load होते हैं, पर हर plugin तब तक बंद रहता है जब तक आप उसे app में चालू नहीं करते**; सभी को बंद करने के लिए `REI_ENABLE_USER_PLUGINS=false` सेट करें।
 - **Connection permissions hub लागू करता है**, model नहीं: read-only account से send, payment या publish नहीं किया जा सकता।
 
-कोई vulnerability मिली? कृपया public issue खोलने के बजाय [SECURITY.md](../../../SECURITY.md) का पालन कीजिए।
+कोई vulnerability मिली? कृपया public issue खोलने के बजाय SECURITY.md का पालन कीजिए।
 
 ---
 
@@ -461,7 +461,7 @@ rei-os/
 | **README और quick start** | 🇬🇧 English · 🇻🇳 Tiếng Việt · 🇨🇳 简体中文 · 🇪🇸 Español · 🇯🇵 日本語 · 🇮🇳 हिन्दी · 🇧🇷 Português · 🇰🇷 한국어 · 🇷🇺 Русский · 🇩🇪 Deutsch · 🇫🇷 Français · 🇮🇩 Bahasa Indonesia |
 | **पूरा documentation** | 🇬🇧 English · 🇻🇳 Tiếng Việt |
 
-नई भाषा जोड़ना data का बदलाव है, code का नहीं: `server/lang_registry.py` में एक entry और एक `dashboard/i18n/<code>.json`, और चाहें तो `system/mcp-catalog.<code>.json`। जो कुछ अभी अनुवादित नहीं है, वह अंग्रेज़ी में दिखता है। अगर आप मदद करना चाहें तो [CONTRIBUTING.md](../../../CONTRIBUTING.md#translations) देखिए।
+नई भाषा जोड़ना data का बदलाव है, code का नहीं: `server/lang_registry.py` में एक entry और एक `dashboard/i18n/<code>.json`, और चाहें तो `system/mcp-catalog.<code>.json`। जो कुछ अभी अनुवादित नहीं है, वह अंग्रेज़ी में दिखता है। अगर आप मदद करना चाहें तो CONTRIBUTING.md देखिए।
 
 ---
 
@@ -471,13 +471,13 @@ Bug reports, ideas, अनुवाद और pull requests, सबका स्
 
 | यहाँ से शुरू कीजिए | इससे आपको क्या मिलता है |
 |---|---|
-| [CONTRIBUTING.md](../../../CONTRIBUTING.md) | Setup, tests चलाना (`python tests/run.py`), code conventions |
+| CONTRIBUTING.md | Setup, tests चलाना (`python tests/run.py`), code conventions |
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | सारे हिस्से आपस में कैसे जुड़ते हैं, और server modules का नक्शा |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | Code base वियतनामी में लिखा गया था: यह `nhac_hen` (reminder) जैसे नामों का मतलब समझाता है |
 | [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Rei को अपनी भाषा में अनुवाद करना, कदम-दर-कदम |
 | [Issue templates](https://github.com/blogminhquy/rei-os/issues/new/choose) | Bug report, feature request, अनुवाद की पेशकश |
 
-कृपया [Code of Conduct](../../../CODE_OF_CONDUCT.md) का पालन कीजिए, और security समस्याओं की रिपोर्ट [SECURITY.md](../../../SECURITY.md) में बताए तरीके से निजी रूप से कीजिए।
+कृपया Code of Conduct का पालन कीजिए, और security समस्याओं की रिपोर्ट SECURITY.md में बताए तरीके से निजी रूप से कीजिए।
 
 अगर Rei आपके काम आता है, तो repo पर एक ⭐ दूसरे लोगों को इसे ढूँढने में मदद करता है।
 
