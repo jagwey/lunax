@@ -1,9 +1,9 @@
 ---
-bump: patch
+bump: minor
 title: Move windows with the Spider-Man hand sign
 ---
 ## vi
-### Mới
+### Thêm mới
 - **Di chuyển cửa sổ bằng dấu tay Người Nhện.** Giơ ngón trỏ và ngón út của tay phải, gập hai ngón giữa, giữ khoảng 0,12 giây để nắm cửa sổ dưới con trỏ, rồi di tay để kéo nó. Một mạng nhện hoạt hình bắn ra từ điểm nắm, bao trọn đúng khung cửa sổ, bám theo gần như tức thì và co giãn theo khi cửa sổ đổi kích thước. Bỏ dấu tay là thả.
 
 ## en
