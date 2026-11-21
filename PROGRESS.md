@@ -146,3 +146,4 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
 
 - 2026-11-21: v3.1.0 yayınlandı: görünen ad Rei -> Lunax (dahili REI_*/yollar aynı). Repo jagwey/lunax; release jagwey/lunax + jagwey/rei-releases (v3.1.0, exe+portable, APK yok). PC kurulumu C:\Users\Osman\Rei güncellendi.
 - 2026-11-21: Installer yukseltme hatasi duzeltildi (bootstrap.ps1 klasorleri ic ice kopyaliyordu: server\server). v3.1.0 assetleri yeniden yuklendi. PC: eski REI kaldirildi, Lunax kuruldu; data yedegi %TEMP%\rei-data-backup-202611211616.zip.
+- 2026-11-21: Android APK 3.1.0 (versionCode 30100, etiket Lunax, 3.0.7 ile ayni debug imza) iki release e yuklendi. Gradle Unicode yolda (プロジェクト/İ) "Bad pathname" verir: android/ klasorunu %TEMP%\lunax-android e kopyalayip orada `gradle assembleDebug -PreiCode=.. -PreiVersion=..` calistir. Lunax da hic MCP/Google baglantisi kayitli degil (mcp_servers.json yok). baseline-65f99e1 worktree kalintisi silindi.
