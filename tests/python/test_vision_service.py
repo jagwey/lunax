@@ -29,6 +29,7 @@ from rei.vision_service import (
     crop_face_112,
     eye_aspect_ratio,
     face_box_from_landmarks,
+    hand_near_face,
 )
 
 
@@ -217,6 +218,38 @@ def test_spider_pose_grabs_moves_and_drops_window() -> None:
         assert web.active
         svc.process_landmarks([], None, now_s=1.50)
         assert not web.active and web.events[-1]["kind"] == "release"
+
+
+def test_hand_at_face_fires_no_gesture() -> None:
+    spider = _base_hand()  # palm center ~ (0.5, 0.66)
+    _extend(spider, "index", x=0.45, y=0.30)
+    _extend(spider, "pinky", x=0.58, y=0.32)
+    chin_zone = (0.35, 0.30, 0.65, 0.62)  # palm sits just under the chin
+    far_zone = (0.05, 0.00, 0.25, 0.20)
+    assert hand_near_face(spider, chin_zone)
+    assert not hand_near_face(spider, far_zone)
+    assert not hand_near_face(spider, None)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["REI_FACES_DIR"] = tmp
+        face_store.reset()
+        svc = VisionService(os_input=OsInputController(dry_run=True))
+        svc._fg_cache = {"title": "Notepad", "is_rei": False}
+        svc._fg_cache_at = 10_000.0
+
+        svc._face_zone, svc._face_zone_at = chin_zone, 1.0
+        for i in range(10):
+            st = svc.process_landmarks([spider], None, now_s=1.0 + i * 0.04, handedness=["Right"])
+        assert not svc._web.active and st["hand_count"] == 0
+        assert svc._metrics["face_guard_blocked"] == 1
+
+        svc._face_zone, svc._face_zone_at = far_zone, 1.40  # hand moved away from the face
+        svc.process_landmarks([spider], None, now_s=1.45, handedness=["Right"])
+        svc.process_landmarks([spider], None, now_s=1.60, handedness=["Right"])
+        assert not svc._web.active  # still in the 0.35s cool-down
+        for i in range(6):
+            svc.process_landmarks([spider], None, now_s=1.80 + i * 0.04, handedness=["Right"])
+        assert svc._web.active
 
 
 def test_global_os_input_and_owner_gate() -> None:

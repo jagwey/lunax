@@ -364,6 +364,32 @@ def face_box_from_landmarks(landmarks: list[dict] | None, width: int, height: in
     return (x1, y1, x2, y2)
 
 
+def face_norm_box(landmarks: list[dict] | None) -> tuple[float, float, float, float] | None:
+    """Normalized face box padded 25% per side (same space as hand landmarks)."""
+    if not landmarks:
+        return None
+    xs = [float(p["x"]) for p in landmarks]
+    ys = [float(p["y"]) for p in landmarks]
+    pad_x, pad_y = (max(xs) - min(xs)) * 0.25, (max(ys) - min(ys)) * 0.25
+    return (min(xs) - pad_x, min(ys) - pad_y, max(xs) + pad_x, max(ys) + pad_y)
+
+
+def hand_near_face(hand: list[dict] | None, box: tuple[float, float, float, float] | None) -> bool:
+    """True when a hand rests on the chin/cheek or is at the mouth (eating, drinking, thinking)."""
+    if not box or not hand or len(hand) != 21:
+        return False
+    x1, y1, x2, y2 = box
+    def inside(p, bottom):
+        return x1 <= float(p["x"]) <= x2 and y1 <= float(p["y"]) <= bottom
+    # Palm under the chin counts too, so the zone reaches 30% of the face box below it.
+    chin_bottom = y2 + (y2 - y1) * 0.30
+    palm = [hand[i] for i in (0, 5, 9, 13, 17)]
+    center = {"x": sum(float(p["x"]) for p in palm) / 5.0, "y": sum(float(p["y"]) for p in palm) / 5.0}
+    if inside(center, chin_bottom):
+        return True
+    return sum(1 for i in (4, 8, 12, 16, 20) if inside(hand[i], y2)) >= 2
+
+
 def crop_face_112(frame_rgb, box: tuple[int, int, int, int]):
     """Crop RGB face box and resize cleanly to 112x112 for ArcFace."""
     import cv2
@@ -470,6 +496,7 @@ def _load_initial_cfg() -> dict:
         "edge_margin": 0.10,
         "click_on_pinch": True,
         "scroll_on_two": True,
+        "face_guard": bool(raw.get("face_guard", True)),
         "camera_index": int(raw.get("camera_index") or 0),
     }
 
@@ -656,6 +683,10 @@ class VisionService:
         self._face_present = False
         self._face_norm_box: tuple[float, float, float, float] | None = None
         self._face_box: tuple[int, int, int, int] | None = None
+        # Face guard: last known face box (kept briefly when a hand hides the face) + per-hand block timers.
+        self._face_zone: tuple[float, float, float, float] | None = None
+        self._face_zone_at = 0.0
+        self._face_block_until: dict[str, float] = {}
         self._last_hand_landmarks: list[dict] = []
 
         self._event_seq = 0
@@ -1330,6 +1361,28 @@ class VisionService:
             if run_arcface:
                 face_store.observe(None)
 
+        # --- 1b. Face guard: a hand on the chin or at the mouth is not a gesture ---
+        if face:
+            self._face_zone, self._face_zone_at = face_norm_box(face), now_s
+        all_hands = hands
+        zone = self._face_zone if (now_s - self._face_zone_at) <= 1.5 else None
+        if hands and self.cfg.get("face_guard", True):
+            keep = []
+            for i, hand_lm in enumerate(hands):
+                side = (handedness[i] if handedness and i < len(handedness) else "") or f"#{i}"
+                if hand_near_face(hand_lm, zone):
+                    # Stay blocked a moment after the hand leaves, so lowering it fires nothing.
+                    self._face_block_until[side] = now_s + 0.35
+                if now_s >= self._face_block_until.get(side, 0.0):
+                    keep.append(i)
+            if len(keep) != len(hands):
+                hands = [hands[i] for i in keep]
+                if handedness:
+                    handedness = [handedness[i] for i in keep if i < len(handedness)]
+                if handedness_scores:
+                    handedness_scores = [handedness_scores[i] for i in keep if i < len(handedness_scores)]
+        self._metrics["face_guard_blocked"] = len(all_hands or []) - len(hands or [])
+
         # --- 2. Two-Hand / Single-Hand Tracking & Global OS Control ---
         self._last_hand_landmarks = hands[0] if hands else []
         self._metrics["hand_count"] = len(hands)
@@ -1571,7 +1624,7 @@ class VisionService:
         self._metrics["pointer"] = pointer_out
 
         roles = []
-        for idx_h, hand_lm in enumerate(hands):
+        for idx_h, hand_lm in enumerate(all_hands):
             if hand_lm is lm:
                 roles.append(("pointer", right_pose))
             elif hand_lm is action_lm:
@@ -1722,6 +1775,7 @@ class VisionService:
                         min(1.0, max(xs) + pad_x),
                         min(1.0, max(ys) + pad_y),
                     )
+                    self._face_zone, self._face_zone_at = face_norm_box(face_lms), now_s
                     arc_interval = 0.06 if enrolling else (0.20 if face_store.presence().get("identity") != "owner" else 0.60)
                     if enrolling or (now_s - self._last_face_check) >= arc_interval:
                         self._last_face_check = now_s
