@@ -27,8 +27,8 @@ warn() { echo -e "    ${YELLOW}[!]${NC} $*"; }
 fail() {
   echo -e "    ${RED}[LOI]${NC} $*"
   echo ""
-  echo "Cai dat chua xong. Sua xong thi mo lai REI, cac buoc da xong se duoc bo qua."
-  echo "Setup did not finish. Fix the line above, then open REI again."
+  echo "Cai dat chua xong. Sua xong thi mo lai Lunax, cac buoc da xong se duoc bo qua."
+  echo "Setup did not finish. Fix the line above, then open Lunax again."
   exit 1
 }
 
@@ -36,7 +36,7 @@ export PATH="$HOME/.local/bin:$HOME/.rei/node/bin:/opt/homebrew/bin:/usr/local/b
 
 echo ""
 echo " =========================================="
-echo "  REI - kiem tra va cai nhung gi may con thieu"
+echo "  Lunax - kiem tra va cai nhung gi may con thieu"
 echo "  Thu muc cai: $REI_HOME"
 echo " =========================================="
 
@@ -52,7 +52,7 @@ if ! xcode-select -p >/dev/null 2>&1 || ! git --version >/dev/null 2>&1; then
     sleep 5
   done
 fi
-git --version >/dev/null 2>&1 || fail "Chua co Git. Chay: xcode-select --install, cai xong roi mo lai REI."
+git --version >/dev/null 2>&1 || fail "Chua co Git. Chay: xcode-select --install, cai xong roi mo lai Lunax."
 ok "$(git --version)"
 
 # ---------------------------------------------------------------- [B] python
@@ -66,7 +66,7 @@ have_py() {
   return 1
 }
 if ! have_py; then
-  warn "Chua co Python 3.10+ (macOS chi kem 3.9). Dang tai Python 3.12 rieng cho Rei (uv)..."
+  warn "Chua co Python 3.10+ (macOS chi kem 3.9). Dang tai Python 3.12 rieng cho Lunax (uv)..."
   if ! command -v uv >/dev/null 2>&1; then
     curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh >/dev/null 2>&1 || true
   fi
@@ -79,22 +79,22 @@ if ! have_py; then
     fi
   fi
 fi
-have_py || fail "Chua cai duoc Python 3.12. Tai o https://www.python.org/downloads/macos/ roi mo lai REI."
+have_py || fail "Chua cai duoc Python 3.12. Tai o https://www.python.org/downloads/macos/ roi mo lai Lunax."
 for c in python3.12 python3.11 python3.13 python3.10 python3; do
   if command -v "$c" >/dev/null 2>&1 && py_ok "$c"; then ok "$("$c" --version) ($(command -v "$c"))"; break; fi
 done
 
 # ---------------------------------------------------------------- [C] source
-step C "Tai Rei ve may"
+step C "Tai Lunax ve may"
 if [ -d "$REI_HOME/.git" ]; then
-  ok "Da co ban Rei o $REI_HOME, giu nguyen (cap nhat bang nut Cap nhat trong app)"
+  ok "Da co ban Lunax o $REI_HOME, giu nguyen (cap nhat bang nut Cap nhat trong app)"
 else
   if [ -e "$REI_HOME" ] && [ -n "$(ls -A "$REI_HOME" 2>/dev/null)" ]; then
-    fail "Thu muc $REI_HOME da co file nhung khong phai ban Rei tai bang git. Doi ten no roi mo lai REI."
+    fail "Thu muc $REI_HOME da co file nhung khong phai ban Lunax tai bang git. Doi ten no roi mo lai Lunax."
   fi
   # blob:none keeps every commit (the updater merges and rolls back on them) and downloads
   # file contents only when needed.
-  git clone --filter=blob:none --branch "$BRANCH" "$REPO" "$REI_HOME" || fail "Khong tai duoc Rei (kiem tra mang Internet)."
+  git clone --filter=blob:none --branch "$BRANCH" "$REPO" "$REI_HOME" || fail "Khong tai duoc Lunax (kiem tra mang Internet)."
   ok "Da tai ve $REI_HOME"
 fi
 
@@ -104,5 +104,5 @@ cd "$REI_HOME" || fail "Khong vao duoc $REI_HOME"
 bash ./install.sh || fail "install.sh bao loi, doc cac dong phia tren."
 
 echo ""
-ok "Xong. Lan sau mo Rei bang REI trong Launchpad hoac thu muc Applications."
-echo "    Done. Next time, open REI from Launchpad or Applications. You can close this window."
+ok "Xong. Lan sau mo Lunax bang Lunax trong Launchpad hoac thu muc Applications."
+echo "    Done. Next time, open Lunax from Launchpad or Applications. You can close this window."

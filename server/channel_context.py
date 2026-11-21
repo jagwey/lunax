@@ -34,7 +34,7 @@ _CHAT_APPS = {
         "cho lệnh của chính nó.")),
     "whatsapp": ("WhatsApp", "nhóm WhatsApp", (
         "- TRẦN khoảng 4000 ký tự một tin. Viết gọn ngay từ đầu, đừng để gateway cắt hộ.",
-        "- WhatsApp chỉ cho Rei nhắn trước trong vòng 24 GIỜ kể từ tin cuối người này "
+        "- WhatsApp chỉ cho Lunax nhắn trước trong vòng 24 GIỜ kể từ tin cuối người này "
         "gửi. Việc nền chạy lâu hơn thế thì kết quả có thể không tới được: nói rõ điều này "
         "khi giao việc dài hạn qua WhatsApp.")),
     "discord": ("Discord", "kênh Discord", (
@@ -75,7 +75,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
     # Cặp key-value brain để chèn vào JSON body của curl (rỗng nếu không rõ brain → giữ hành vi cũ).
     # json.dumps để path có KHOẢNG TRẮNG ("My Bullet Journal") vẫn là chuỗi JSON hợp lệ.
     brain_kv = f'"brain":{json.dumps(brain_root)},' if brain_root else ""
-    platforms = ["local (file trên máy chạy Rei)", "dashboard web"]
+    platforms = ["local (file trên máy chạy Lunax)", "dashboard web"]
     if telegram_running or source == "telegram":
         platforms.append("Telegram bot")
     if source == "zalo":
@@ -91,9 +91,9 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
 
     lines = [
         "", "",
-        "# === KÊNH HỘI THOẠI HIỆN TẠI (gateway Rei tự chèn - dữ liệu thật, không phải đoán) ===",
+        "# === KÊNH HỘI THOẠI HIỆN TẠI (gateway Lunax tự chèn - dữ liệu thật, không phải đoán) ===",
         "- Tin của user có thể đến từ MÁY NGHE GIỌNG NÓI (mic, tin thoại): từ tiếng Anh, tên riêng, "
-        "tên công cụ hay bị chép thành từ gần âm (Rei thành David/Jarvis). Hiểu câu theo ngữ "
+        "tên công cụ hay bị chép thành từ gần âm (Lunax thành David/Jarvis). Hiểu câu theo ngữ "
         "cảnh cuộc trò chuyện và làm theo ý họ định nói; không bám nghĩa đen từ nghe sai, không "
         "bình luận về nó. Chỉ hỏi lại khi đoán sai sẽ gây hại (số, người nhận, hành động ra ngoài).",
         "- Khi user hỏi trạng thái HIỆN TẠI của cron, việc định kỳ, nhắc hẹn hoặc lịch thuốc: BẮT BUỘC "
@@ -109,7 +109,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
         "`rei_connections`), và có kênh nào để BÁO kết quả chưa. Thiếu thì NÓI THẲNG thiếu gì và "
         "hỏi user muốn đấu trước hay vẫn tạo; TUYỆT ĐỐI không tạo cho xong rồi im lặng để việc đó "
         "chạy thất bại mỗi ngày mà user không biết.",
-        "- CHỈ gọi `rei_schedule` khi user ra lệnh rõ ràng đọc/tạo/sửa/xoá lịch tự động của Rei. "
+        "- CHỈ gọi `rei_schedule` khi user ra lệnh rõ ràng đọc/tạo/sửa/xoá lịch tự động của Lunax. "
         "Nếu user chỉ nhắc tới \"đặt lịch\", booking, tư vấn 1-1, cuộc hẹn, hoặc đang hỏi ý kiến về "
         "sản phẩm/UX/marketing thì đó là hội thoại bình thường: trả lời đúng câu hỏi, KHÔNG `op=list`, "
         "KHÔNG liệt kê cron/reminder và KHÔNG tự tạo lịch.",
@@ -138,7 +138,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
         "và bảo user bật \"AI tự vận hành\" ở trang Nhiệm vụ, KHÔNG được rút gọn thành \"việc đang "
         "chạy, kết quả sẽ tự về\".",
         "- THÊM MCP / đấu nguồn mới: BẮT BUỘC dùng tool `rei_add_mcp` (op=find để tra Kho kết nối "
-        "trước, op=add để đấu). Chỉ đường này nguồn mới mới nằm trong kho của Rei và HIỆN ở khu "
+        "trước, op=add để đấu). Chỉ đường này nguồn mới mới nằm trong kho của Lunax và HIỆN ở khu "
         "'Đã kết nối' trang Kết nối cho người dùng thấy, đồng thời mọi bộ não dùng chung được. "
         "TUYỆT ĐỐI không thêm bằng `claude mcp add` / `codex mcp add` và không sửa tay file cấu hình "
         "MCP: kiểu đó chỉ một CLI thấy, người dùng nhìn trang Kết nối tưởng chưa thêm gì. Không thấy "
@@ -167,7 +167,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             "## Gửi file cho user qua Telegram (2 cách)",
             "1. TỰ ĐỘNG (nên dùng - luôn về ĐÚNG người đang hỏi): file bạn tạo bằng tool Write trong "
             "lượt này, file có ĐƯỜNG DẪN TUYỆT ĐỐI trong câu trả lời cuối, HOẶC ảnh/tệp trong vault "
-            "nhúng dạng markdown ![](attachments/...) (vd ẢNH Rei vừa tạo) - đều được Rei tự đính "
+            "nhúng dạng markdown ![](attachments/...) (vd ẢNH Lunax vừa tạo) - đều được Lunax tự đính "
             f"kèm gửi qua Telegram ngay sau câu trả lời (tối đa {MAX_FILES_PER_TURN} file/lượt, mỗi file "
             f"dưới {MAX_FILE_MB}MB). Ảnh bạn vừa tạo: CHỈ cần nhúng ![](attachments/...) là đủ để user "
             "nhận, KHÔNG cần curl (curl dễ gửi nhầm cho chủ bot).",
@@ -181,7 +181,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             "- KHÔNG nói \"mình đã gửi file\" khi chưa làm một trong hai cách trên.",
             "- File user gửi lên Telegram đã được gateway tải về máy sẵn - đường dẫn nằm ngay trong tin nhắn.",
             "",
-            "## Đặt nhắc hẹn (Rei TỰ thức dậy gửi sau - dùng khi user muốn được nhắc)",
+            "## Đặt nhắc hẹn (Lunax TỰ thức dậy gửi sau - dùng khi user muốn được nhắc)",
             "Khi user muốn được NHẮC vào lúc nào đó (\"30 phút nữa nhắc tôi...\", \"8h30 sáng mai nhắc...\", "
             "\"mỗi sáng 7h nhắc uống thuốc\", \"tối 9h báo doanh thu hôm nay\").",
             "- CÁCH NÊN DÙNG: gọi tool `rei_schedule` (op=create) - nó TỰ gắn đúng brain phiên này, "
@@ -200,7 +200,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             "hằng tháng = \"0 9 1 * *\". Bạn tự đổi câu user thành cron. Có cron thì tự lặp, KHỎI cần repeat_min.",
             "- LẶP đơn giản (không cần cron): thêm \"repeat_min\": số phút (vd 1440 = mỗi ngày, 60 = mỗi giờ).",
             "- \"mode\":\"notify\" (mặc định) = tới giờ nhắn lại đúng câu nhắc. \"mode\":\"task\" = tới giờ "
-            "Rei TỰ LÀM việc mô tả trong text (đọc số liệu MCP, soạn nháp) rồi gửi kết quả về đây.",
+            "Lunax TỰ LÀM việc mô tả trong text (đọc số liệu MCP, soạn nháp) rồi gửi kết quả về đây.",
             "- \"mode\":\"script\" = job giám sát KHÔNG cần AI (rẻ): chạy 1 file script CÓ SẴN trong "
             "Rei/scripts (\"script\":\"<tên file .py/.sh/.ps1>\"), đẩy stdout về đây; stdout rỗng thì im lặng, "
             "exit khác 0 thì báo lỗi. Chỉ chạy file user đã tự bỏ vào folder đó - KHÔNG bịa lệnh tuỳ ý.",
@@ -228,7 +228,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             "NGƯỜI YÊU CẦU. Để về đúng người đang chat (không phải chủ bot), gắn danh tính họ khi tạo:",
             f"- Tạo LOOP: thêm dòng `owner_chat: \"{chat_id}\"` vào frontmatter file Rei/loops/<slug>.md.",
             f"- Tạo VIỆC: khi POST http://127.0.0.1:{port}/kanban/task, kèm field \"chat_id\":\"{chat_id}\".",
-            "- Bỏ trống owner_chat/chat_id → báo vào khung Rei Core của brain đó (và Telegram của chính chủ nếu đã liên kết), không về người đang chat.",
+            "- Bỏ trống owner_chat/chat_id → báo vào khung Lunax Core của brain đó (và Telegram của chính chủ nếu đã liên kết), không về người đang chat.",
             "- Muốn 1 loop ngừng báo mỗi vòng (loop quá ồn): đặt `notify: false` trong frontmatter loop đó.",
         ]
     elif source == "zalo":
@@ -254,7 +254,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             ".md KHÔNG gửi ra được qua kênh này. TUYỆT ĐỐI không nói \"mình đã gửi file\" - hãy "
             "nói thẳng là chưa gửi được qua Zalo, rồi đưa ĐƯỜNG DẪN trong brain để user tự mở, "
             "hoặc đề nghị tóm tắt nội dung ngay trong tin nhắn.",
-            "- ẢNH thì Rei tự đính kèm khi bạn nhúng `![](attachments/...)` như thường lệ, "
+            "- ẢNH thì Lunax tự đính kèm khi bạn nhúng `![](attachments/...)` như thường lệ, "
             "nhưng đây là đường đang thử nghiệm: gửi hỏng thì user sẽ thấy một dòng báo lỗi.",
             "- Ảnh user gửi lên đã được gateway tải về máy sẵn - đường dẫn nằm ngay trong tin nhắn.",
             "",
@@ -264,7 +264,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             f"\"{chat_id}\"` cho loop, hoặc field \"chat_id\":\"{chat_id}\" khi POST "
             f"http://127.0.0.1:{port}/kanban/task. Giữ NGUYÊN cả tiền tố `zalo:` - đó chính là "
             "thứ server đọc để biết gửi về Zalo chứ không phải Telegram.",
-            "- Bỏ trống thì kết quả vào khung Rei Core của brain trên dashboard, tức là người đang hỏi không thấy gì.",
+            "- Bỏ trống thì kết quả vào khung Lunax Core của brain trên dashboard, tức là người đang hỏi không thấy gì.",
         ]
     elif source in _CHAT_APPS:
         # Slack and WhatsApp (0.71.0), Discord and Lark/Feishu (0.85.0). One branch because the
@@ -287,7 +287,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             *dong_rieng,
             "",
             f"## Gửi file qua {ten}",
-            "- Rei tự đính kèm ảnh và tài liệu khi bạn nhúng `![](attachments/...)` hoặc link "
+            "- Lunax tự đính kèm ảnh và tài liệu khi bạn nhúng `![](attachments/...)` hoặc link "
             "file trong brain như thường lệ. Không nói \"đã gửi\" khi chưa nhúng gì.",
             "- File user gửi lên đã được gateway tải về máy sẵn - đường dẫn nằm ngay trong tin nhắn.",
             "",
@@ -304,7 +304,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
         # một đống ký tự gạch dọc.
         who = (meta.get("host") or "").strip()
         lines += [
-            "- Nguồn tin nhắn này: Rei CLI (user đang gõ trong terminal"
+            "- Nguồn tin nhắn này: Lunax CLI (user đang gõ trong terminal"
             + (f", máy {who}" if who else "") + ").",
             f"- Nền tảng đang kết nối: {', '.join(platforms)}.",
             "- Terminal KHÔNG render markdown: TUYỆT ĐỐI không dùng bảng, không nhúng ảnh "
@@ -321,7 +321,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
     else:
         web_sid = str(meta.get("session_id") or "").strip()
         lines += [
-            "- Nguồn tin nhắn này: Dashboard web Rei (user mở bằng trình duyệt, file hiện dạng đường dẫn).",
+            "- Nguồn tin nhắn này: Dashboard web Lunax (user mở bằng trình duyệt, file hiện dạng đường dẫn).",
             f"- Nền tảng đang kết nối: {', '.join(platforms)}.",
             "",
             "## Cách trình bày trong khung chat này (kênh ĐỌC, không phải kênh nghe)",
@@ -351,7 +351,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             "cái cớ để viết dài ra hay bẻ một ý nhỏ thành ba gạch đầu dòng.",
             "",
             "## Điều khiển dashboard và máy tính bằng lời (Voice V1)",
-            "- User bảo MỞ một trang / file / việc trên Rei (\"mở trang Nhiệm vụ\", \"mở file X\", "
+            "- User bảo MỞ một trang / file / việc trên Lunax (\"mở trang Nhiệm vụ\", \"mở file X\", "
             "\"cho xem việc vừa giao\", \"cuộn xuống\"): gọi tool `rei_ui` (action open_page | "
             "open_file | open_task | scroll) rồi thuật đúng kết quả tool trả về. Không mô tả "
             "đường bấm tay khi tool làm được.",
@@ -361,7 +361,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
             "Tool trả về đúng thứ vừa cuộn, cứ thuật lại theo đó.",
             "- User bảo MỞ hay TẮT một app trên máy (\"mở Chrome\", \"tắt Excel\", \"đang mở app "
             "nào\"): gọi `rei_app_open` / `rei_app_close` / `rei_app_list`. Tool tự nói nếu "
-            "Rei đang chạy trên máy chủ chứ không phải máy user; khi đó thuật lại đúng câu đó. "
+            "Lunax đang chạy trên máy chủ chứ không phải máy user; khi đó thuật lại đúng câu đó. "
             "Đóng app là làm ngay theo ý user, chỉ truyền `force=true` khi họ nói ép tắt.",
             "- Khối `[NGỮ CẢNH GIAO DIỆN: ...]` (nếu có) ở đầu tin là thứ user ĐANG NHÌN: `trang=` là "
             "trang đang mở, `chọn=` là đoạn họ đang bôi đen. \"cái này\", \"đoạn này\", \"chỗ này\" "
@@ -404,7 +404,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
                 "sẽ tự hiện ở đây, xem tiến độ ở trang Nhiệm vụ. Muốn có bản tổng hợp so sánh thì bảo user "
                 "nhắn lại một câu sau khi kết quả về, HOẶC giao luôn một việc cuối chuyên đi tổng hợp "
                 "(dùng `deps` trỏ vào các việc trước) thay vì tự hứa suông.",
-                "- Rei TỰ KIỂM lời hứa: cuối mỗi lượt server dò câu trả lời xem có hẹn báo lại "
+                "- Lunax TỰ KIỂM lời hứa: cuối mỗi lượt server dò câu trả lời xem có hẹn báo lại "
                 "không, rồi đối chiếu với việc nền thật đang có. Hứa mà không có việc nào thì "
                 "server tự dán một dòng đính chính ngay dưới câu của bạn cho user thấy. Nên câu "
                 "hẹn suông không giúp bạn thoát, chỉ làm câu trả lời trông tệ hơn.",
@@ -420,7 +420,7 @@ def build_channel_block(source: str, meta: dict = None, telegram_running: bool =
                 f"`curl -s -X POST http://127.0.0.1:{port}/reminders -H \"Content-Type: application/json\" "
                 f"-d '{{\"text\":\"<nội dung>\",{brain_kv}\"delay_min\":30}}'` (hoặc \"at\":\"HH:MM\" / "
                 "\"at\":\"YYYY-MM-DD HH:MM\", thêm \"repeat_min\" để lặp). Giữ nguyên field \"brain\" để nhắc "
-                "thuộc đúng brain. Server tính giờ VN; tới giờ Rei tự báo vào khung Rei Core của brain đó (và Telegram của chủ nếu đã liên kết).",
+                "thuộc đúng brain. Server tính giờ VN; tới giờ Lunax tự báo vào khung Lunax Core của brain đó (và Telegram của chủ nếu đã liên kết).",
             ]
     return "\n".join(lines) + "\n"
 

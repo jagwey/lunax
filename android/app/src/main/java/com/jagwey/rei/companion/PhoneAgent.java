@@ -48,7 +48,7 @@ public class PhoneAgent extends AccessibilityService {
         if(args.optString("action").equals("observe")){execute(id,args);return;}
         if(approval!=null){answer(id,false,"Başka bir telefon onayı bekleniyor.",null);return;}
         approval=new LinearLayout(this);approval.setOrientation(LinearLayout.VERTICAL);approval.setPadding(24,24,24,24);approval.setBackgroundColor(Color.rgb(12,35,47));
-        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(17);title.setText("REI telefon işlemi\n"+args.optString("action")+"\n"+args.optString("package")+"\n"+args.optString("text").substring(0,Math.min(200,args.optString("text").length())));approval.addView(title);
+        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(17);title.setText("Lunax telefon işlemi\n"+args.optString("action")+"\n"+args.optString("package")+"\n"+args.optString("text").substring(0,Math.min(200,args.optString("text").length())));approval.addView(title);
         Button yes=new Button(this);yes.setText("Bu işleme izin ver");approval.addView(yes);
         Button no=new Button(this);no.setText("Reddet");approval.addView(no);
         final String source=Api.base(this);

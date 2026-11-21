@@ -277,8 +277,8 @@ def update(reason: str = "manual", *, fetch=None, pip_install=None, smoke=None, 
     res = {"ok": False, "ts": now, "reason": reason, "bad": bad, "changed": False}
     if deploy_info.deploy_mode() == "docker":
         res.update(docker=True, error=localefmt.chu(
-            "Bản Docker nhận Claude Agent SDK mới theo mỗi bản cập nhật Rei, không cập nhật riêng được.",
-            "The Docker build gets a new Claude Agent SDK with each Rei update; it cannot be updated on its own."))
+            "Bản Docker nhận Claude Agent SDK mới theo mỗi bản cập nhật Lunax, không cập nhật riêng được.",
+            "The Docker build gets a new Claude Agent SDK with each Lunax update; it cannot be updated on its own."))
         return res                      # not stored: nothing was tried, and the image is read-only for this user
     cur = installed()
     res["from"] = res["to"] = cur

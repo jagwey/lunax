@@ -152,7 +152,7 @@
   }
 
   /* A4: dòng quyền của thẻ (thiết kế A4 mục 8). Chỉ hiển thị; kho mới là căn cứ. Cho phép gửi đúng yêu cầu, đường,
-     bản nháp và sha đang hiện; thẻ cũ thì server trả 409 và thẻ vẽ lại. Rei không cấp quyền ghi từ lời chat. */
+     bản nháp và sha đang hiện; thẻ cũ thì server trả 409 và thẻ vẽ lại. Lunax không cấp quyền ghi từ lời chat. */
   function kb(n) {
     var v = Number(n) || 0;
     return (Math.round(v / 102.4) / 10).toLocaleString();
@@ -367,7 +367,7 @@
 
   /* 0.175.0 (chủ repo 16/10/2026: "đã ấn Đúng ý rồi mà thẻ cứ hiện hoài"): thẻ tự THU GỌN khi không còn câu hỏi nào chờ chủ
      TRẢ LỜI. Thẻ chỉ mở đủ khi chủ phải đọc kỹ rồi quyết: chưa xác nhận cách hiểu, chờ duyệt sản phẩm, xin quyền ghi file, file
-     bị sửa ngoài Rei. Trục trặc vận hành (đang dừng, bị chặn, bộ não việc nền hỏng, mất theo dõi) KHÔNG cần đọc lại cả danh
+     bị sửa ngoài Lunax. Trục trặc vận hành (đang dừng, bị chặn, bộ não việc nền hỏng, mất theo dõi) KHÔNG cần đọc lại cả danh
      sách ràng buộc: bản gọn tự nói trạng thái bằng một dòng cảnh báo và để sẵn đúng nút cần bấm. Thuần để test. */
   var LY_DO_EM = ["", "healthy", "scheduled", "discovery_done"];
   function canChu(g) {

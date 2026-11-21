@@ -1,13 +1,13 @@
 <!-- translated-from: README.md sha256:2e10ad3d2a86 -->
 <div align="center">
 
-<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI."></a>
+<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Lunax: Your AI Workforce. Never miss the best AI."></a>
 
-# Rei
+# Lunax
 
 ### आपकी AI टीम। सबसे अच्छा AI कभी न चूकें।
 
-Rei **Claude, ChatGPT, Gemini, Grok** और आपके चुने हुए models को आपकी अपनी मशीन या server पर 24/7 काम करने वाली टीम में बदल देता है। हर साथी की अपनी भूमिका होती है, सब एक ही memory और tools साझा करते हैं, और background में काम करते रहते हैं। बेहतर model आए तो बदल दीजिए, टीम ने जो कुछ सीखा वह सब बना रहता है।
+Lunax **Claude, ChatGPT, Gemini, Grok** और आपके चुने हुए models को आपकी अपनी मशीन या server पर 24/7 काम करने वाली टीम में बदल देता है। हर साथी की अपनी भूमिका होती है, सब एक ही memory और tools साझा करते हैं, और background में काम करते रहते हैं। बेहतर model आए तो बदल दीजिए, टीम ने जो कुछ सीखा वह सब बना रहता है।
 
 **🌐 वेबसाइट: [rei.local](https://rei.local)** · Open source · Self-hosted · 14 AI providers
 
@@ -38,21 +38,21 @@ Rei **Claude, ChatGPT, Gemini, Grok** और आपके चुने हुए
 
 [🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · [🇯🇵 日本語](../ja/README.md) · 🇮🇳 **हिन्दी** · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md) · [🌍 अनुवाद में मदद करें](../../../CONTRIBUTING.md#translations)
 
-[क्विक स्टार्ट](#-क्विक-स्टार्ट) · [Rei क्यों](#-rei-क्यों) · [ब्रेन](#-12-ब्रेन-एक-toolkit) · [फ़ीचर्स](#-फ़ीचर्स) · [इंस्टॉल](#-इंस्टॉलेशन) · [Docs](../../../docs/en/README.md) · [सपोर्ट](#-rei-को-सपोर्ट-करें)
+[क्विक स्टार्ट](#-क्विक-स्टार्ट) · [Lunax क्यों](#-lunax-क्यों) · [ब्रेन](#-12-ब्रेन-एक-toolkit) · [फ़ीचर्स](#-फ़ीचर्स) · [इंस्टॉल](#-इंस्टॉलेशन) · [Docs](../../../docs/en/README.md) · [सपोर्ट](#-lunax-को-सपोर्ट-करें)
 
 <br>
 
-<img src="../../../docs/assets/screenshots/graph.jpg" alt="1,633 notes और 2,413 links वाले एक असली Brain पर Rei का dashboard: बाईं ओर file tree, बीच में knowledge graph और नीचे chat bar" width="100%">
+<img src="../../../docs/assets/screenshots/graph.jpg" alt="1,633 notes और 2,413 links वाले एक असली Brain पर Lunax का dashboard: बाईं ओर file tree, बीच में knowledge graph और नीचे chat bar" width="100%">
 
 </div>
 
-> 🌍 यह अंग्रेज़ी README का स्वचालित (automatic) अनुवाद है। आप जिस भाषा में लिखते हैं, Rei उसी भाषा में जवाब देता है; इंटरफ़ेस फ़िलहाल अंग्रेज़ी और वियतनामी में उपलब्ध है। पूरा documentation अंग्रेज़ी में है ([docs/en](../../../docs/en/README.md))। सुधार का स्वागत है ([CONTRIBUTING](../../../CONTRIBUTING.md#translations))।
+> 🌍 यह अंग्रेज़ी README का स्वचालित (automatic) अनुवाद है। आप जिस भाषा में लिखते हैं, Lunax उसी भाषा में जवाब देता है; इंटरफ़ेस फ़िलहाल अंग्रेज़ी और वियतनामी में उपलब्ध है। पूरा documentation अंग्रेज़ी में है ([docs/en](../../../docs/en/README.md))। सुधार का स्वागत है ([CONTRIBUTING](../../../CONTRIBUTING.md#translations))।
 
 ---
 
 ## ⚡ क्विक स्टार्ट
 
-**सबसे आसान तरीका: अपने ही AI से इंस्टॉल करवाइए।** अपनी मशीन पर Claude Code या Codex को इस repo का link दीजिए और कहिए *"मेरे लिए Rei इंस्टॉल कर दो"*। उसे बस एक command चलानी होती है:
+**सबसे आसान तरीका: अपने ही AI से इंस्टॉल करवाइए।** अपनी मशीन पर Claude Code या Codex को इस repo का link दीजिए और कहिए *"मेरे लिए Lunax इंस्टॉल कर दो"*। उसे बस एक command चलानी होती है:
 
 | मशीन | एक ही command सब कुछ इंस्टॉल कर देती है |
 |---|---|
@@ -63,17 +63,17 @@ Rei **Claude, ChatGPT, Gemini, Grok** और आपके चुने हुए
 फिर **http://localhost:7777** खोलिए। Installer Python, चारों subscription CLI ब्रेन (`claude`, `codex`, `agy`, `grok`) और एक `.env` सेट करता है, फिर server शुरू कर देता है। हर ब्रेन में sign in आप **dashboard के Models page पर** करते हैं, अब commands टाइप करने की ज़रूरत नहीं।
 
 > [!NOTE]
-> Rei पहले से चल रहा था और उसके **बाद** आपने कोई और CLI इंस्टॉल की? **Rei को restart कीजिए।** चलता हुआ process वही PATH रखता है जिसके साथ वह शुरू हुआ था, इसलिए बाद में इंस्टॉल की गई CLI उसे दिखाई नहीं देती।
+> Lunax पहले से चल रहा था और उसके **बाद** आपने कोई और CLI इंस्टॉल की? **Lunax को restart कीजिए।** चलता हुआ process वही PATH रखता है जिसके साथ वह शुरू हुआ था, इसलिए बाद में इंस्टॉल की गई CLI उसे दिखाई नहीं देती।
 
 <p align="center">
-<img src="../../../docs/assets/diagrams/install-terminal.svg" width="100%" alt="Animated terminal: एक लाइन वाला installer Python, चारों subscription CLI ब्रेन और एक .env सेट करता है, फिर बताता है कि Rei http://localhost:7777 पर चल रहा है">
+<img src="../../../docs/assets/diagrams/install-terminal.svg" width="100%" alt="Animated terminal: एक लाइन वाला installer Python, चारों subscription CLI ब्रेन और एक .env सेट करता है, फिर बताता है कि Lunax http://localhost:7777 पर चल रहा है">
 </p>
 
 ---
 
-## 🤔 Rei क्यों?
+## 🤔 Lunax क्यों?
 
-Rei कोई chatbot **नहीं** है। यह एक **self-hosted agentic AI** है जो आपकी अपनी मशीन या VPS पर चलता है: यह files पढ़ता और लिखता है, MCP के ज़रिए tools call करता है, skills चलाता है, background काम queue करता है और खुद को schedule करता है। यह सब एक **आवाज़ से चलने वाले dashboard** के पीछे है, जिसके साथ एक **Second Brain** (memory + wiki) है जो समय के साथ ज्ञान जमा करता जाता है।
+Lunax कोई chatbot **नहीं** है। यह एक **self-hosted agentic AI** है जो आपकी अपनी मशीन या VPS पर चलता है: यह files पढ़ता और लिखता है, MCP के ज़रिए tools call करता है, skills चलाता है, background काम queue करता है और खुद को schedule करता है। यह सब एक **आवाज़ से चलने वाले dashboard** के पीछे है, जिसके साथ एक **Second Brain** (memory + wiki) है जो समय के साथ ज्ञान जमा करता जाता है।
 
 ### वह lock-in जिसके बारे में कोई पहले नहीं बताता
 
@@ -88,9 +88,9 @@ Rei कोई chatbot **नहीं** है। यह एक **self-hosted age
 
 तो आप वहीं रुक जाते हैं। इसलिए नहीं कि पुराना model अब भी सबसे अच्छा है, बल्कि इसलिए कि छोड़ने का मतलब है शून्य से शुरू करना। और जब vendor दाम बढ़ाता है, limits कड़ी करता है, कोई model बंद करता है या आपका account lock कर देता है, तो कोई plan B नहीं होता।
 
-### Rei इसे उलट देता है: model किराए पर लीजिए, Brain अपना रखिए
+### Lunax इसे उलट देता है: model किराए पर लीजिए, Brain अपना रखिए
 
-Rei में model एक ऐसा पुर्ज़ा है जिसे आप बदल सकते हैं। आप जो कुछ भी बनाते हैं, वह आपके पास रहता है, ऐसी files के रूप में जिन्हें आप खोल सकते हैं:
+Lunax में model एक ऐसा पुर्ज़ा है जिसे आप बदल सकते हैं। आप जो कुछ भी बनाते हैं, वह आपके पास रहता है, ऐसी files के रूप में जिन्हें आप खोल सकते हैं:
 
 | आप क्या बनाते हैं | यह कहाँ रहता है | Format |
 |---|---|---|
@@ -105,13 +105,13 @@ Rei में model एक ऐसा पुर्ज़ा है जिसे �
 
 - **नया model आया? Models page पर switch कीजिए और काम जारी रखिए।** वह वही memory पढ़ता है, वही skills, agents और workflows चलाता है, और MCP Hub के ज़रिए वही connections call करता है। न कुछ migrate करना, न कुछ दोबारा बनाना।
 - **एक साथ कई ब्रेन इस्तेमाल कीजिए।** बातचीत के लिए एक दमदार model, background काम के लिए एक सस्ता model, private notes के लिए एक local Ollama model, और सब एक ही Brain पर काम करते हुए।
-- **Rei के बिना भी पढ़ा जा सकता है।** आपका Brain markdown का एक folder है। इसे Obsidian या किसी भी editor में खोलिए। अगर Rei कल गायब हो जाए, तब भी आपका ज्ञान plain text में वहीं मौजूद रहेगा।
+- **Lunax के बिना भी पढ़ा जा सकता है।** आपका Brain markdown का एक folder है। इसे Obsidian या किसी भी editor में खोलिए। अगर Lunax कल गायब हो जाए, तब भी आपका ज्ञान plain text में वहीं मौजूद रहेगा।
 - **Versioned और portable।** हर learning pass एक git commit है जिसे आप एक tap में undo कर सकते हैं, और पूरा Brain आपकी अपनी private GitHub repo से sync हो सकता है, जो आपके laptop और VPS के बीच शेयर होती है।
-- **आपका data आपके hardware पर रहता है।** बीच में कोई Rei cloud नहीं है। Request सिर्फ़ उसी model provider के पास जाती है जिसे आपने उसके लिए चुना है, और local Ollama model के साथ वह आपकी मशीन से बाहर ही नहीं जाती।
+- **आपका data आपके hardware पर रहता है।** बीच में कोई Lunax cloud नहीं है। Request सिर्फ़ उसी model provider के पास जाती है जिसे आपने उसके लिए चुना है, और local Ollama model के साथ वह आपकी मशीन से बाहर ही नहीं जाती।
 
-### Rei बनाम एक आम chatbot
+### Lunax बनाम एक आम chatbot
 
-| | एक आम chatbot | **Rei** |
+| | एक आम chatbot | **Lunax** |
 |---|---|---|
 | **ब्रेन** | एक ही model से बंधा, हर message पर एक stateless API call | **बदला जा सकता है**: 12 providers, हर एक के साथ tools, MCP, skills और sessions का पूरा सेट, Ollama के ज़रिए आपकी अपनी मशीन पर चलने वाले models भी |
 | **मेमोरी** | हर session के बाद सब भूल जाता है | **एक जीवंत Second Brain** जो आपको याद रखता है और हर बातचीत के साथ और समृद्ध होता है |
@@ -121,20 +121,20 @@ Rei में model एक ऐसा पुर्ज़ा है जिसे �
 | **आपका काम** | Vendor के servers पर, vendor के format में ही रह जाता है | **आपकी मशीन पर plain files**: history, memory, skills, agents और workflows किसी भी नए model के साथ चलते हैं |
 | **Deployment** | किसी और का cloud | **Self-hosted**: one-click [Hostinger](https://www.hostinger.com?REFERRALCODE=REIOS), Docker, या कोई भी VPS |
 
-> 💡 **फ़लसफ़ा: क्षमता Rei में रहती है, model में नहीं।** हर ब्रेन को एक ही साझा connection hub (MCP Hub) के ज़रिए एक जैसा toolbox मिलता है। Claude से Gemini पर जाने में आपका कुछ नहीं जाता, सिवाय shell access के, जो सिर्फ़ CLI engines के पास होता है।
+> 💡 **फ़लसफ़ा: क्षमता Lunax में रहती है, model में नहीं।** हर ब्रेन को एक ही साझा connection hub (MCP Hub) के ज़रिए एक जैसा toolbox मिलता है। Claude से Gemini पर जाने में आपका कुछ नहीं जाता, सिवाय shell access के, जो सिर्फ़ CLI engines के पास होता है।
 
 <p align="center">
-<img src="../../../docs/assets/diagrams/chat-to-action.svg" width="100%" alt="Animated diagram: एक chat message Rei में जाता है, जो काम पूरा करने वाला सबसे छोटा tool चुनता है, सीधे जवाब देने से लेकर task queue करने, agent, workflow, reminder या loop बनाने तक">
+<img src="../../../docs/assets/diagrams/chat-to-action.svg" width="100%" alt="Animated diagram: एक chat message Lunax में जाता है, जो काम पूरा करने वाला सबसे छोटा tool चुनता है, सीधे जवाब देने से लेकर task queue करने, agent, workflow, reminder या loop बनाने तक">
 </p>
 
 ---
 
 ## 🧠 12 ब्रेन, एक toolkit
 
-**Models** page पर ब्रेन चुनिए और जब चाहें बदल दीजिए। Rei आज **12 providers** को सपोर्ट करता है।
+**Models** page पर ब्रेन चुनिए और जब चाहें बदल दीजिए। Lunax आज **12 providers** को सपोर्ट करता है।
 
 <p align="center">
-<img src="../../../docs/assets/diagrams/swappable-brain.svg" width="100%" alt="Animated diagram: बीच में Rei core और उसके चारों ओर उसका toolkit (MCP Hub, Skills, Second Brain, Tasks, Schedules, Plugins), जबकि 12 ब्रेन बारी-बारी से जुड़ते हैं और हर tool जलता रहता है">
+<img src="../../../docs/assets/diagrams/swappable-brain.svg" width="100%" alt="Animated diagram: बीच में Lunax core और उसके चारों ओर उसका toolkit (MCP Hub, Skills, Second Brain, Tasks, Schedules, Plugins), जबकि 12 ब्रेन बारी-बारी से जुड़ते हैं और हर tool जलता रहता है">
 </p>
 
 | ब्रेन | भुगतान कैसे होता है | Shell, web, sub-agents |
@@ -143,15 +143,15 @@ Rei में model एक ऐसा पुर्ज़ा है जिसे �
 | **ChatGPT** (Codex के ज़रिए) | आपका ChatGPT plan | ✅ |
 | **Grok Build** | आपका SuperGrok या X Premium+ plan | ✅ |
 | **Antigravity CLI** | आपका Google plan (Antigravity IDE वाली ही model lineup, Claude समेत) | Shell ✅ |
-| **OpenRouter** | API key (एक key के पीछे सैकड़ों models) | Rei tools के ज़रिए |
-| **OpenAI API** · **Anthropic API** · **Google Gemini** · **Groq** | API key | Rei tools के ज़रिए |
-| **Ollama Cloud** · **इसी मशीन पर Ollama** | API key, या अपने hardware पर मुफ़्त | Rei tools के ज़रिए |
-| **कोई भी OpenAI-compatible endpoint** | जो भी वह endpoint माँगे | Rei tools के ज़रिए |
+| **OpenRouter** | API key (एक key के पीछे सैकड़ों models) | Lunax tools के ज़रिए |
+| **OpenAI API** · **Anthropic API** · **Google Gemini** · **Groq** | API key | Lunax tools के ज़रिए |
+| **Ollama Cloud** · **इसी मशीन पर Ollama** | API key, या अपने hardware पर मुफ़्त | Lunax tools के ज़रिए |
+| **कोई भी OpenAI-compatible endpoint** | जो भी वह endpoint माँगे | Lunax tools के ज़रिए |
 
 हर ब्रेन आपके जुड़े हुए MCP servers को call कर सकता है, Brain को पढ़ और लिख सकता है, skills चला सकता है, Kanban में काम queue कर सकता है, और agents, workflows, loops और reminders बना सकता है। CLI engines इसके अलावा **shell commands** चलाते हैं, **web से fetch और search** करते हैं, और **parallel sub-agents** शुरू करते हैं।
 
 > [!WARNING]
-> **किसी subscription से background काम करवाने से पहले एक बात।** Anthropic, Claude Pro/Max को Claude Code के **सामान्य निजी इस्तेमाल** तक सीमित रखता है। लगातार background execution (loops, reminders, Kanban jobs, chatbots), VPS पर चलाना, या कई लोगों का एक ही account शेयर करना, ये सब उस दायरे से बाहर हैं, इसलिए account **block होने का जोखिम** है, हालाँकि अब तक Rei के पास ऐसा कोई मामला दर्ज नहीं है। अगर आपके साथ ऐसा हो, तो कृपया [Issues](https://github.com/blogminhquy/rei-os/issues/new/choose) में developer को बताइए। Rei आपका login token कभी नहीं पढ़ता: यह असली `claude` binary चलाता है, लेकिन इससे चौबीसों घंटे का background इस्तेमाल जायज़ नहीं हो जाता। सुरक्षित रहने के लिए Models page पर Claude Code को **API key** पर चलाइए, या **background-work model** को किसी दूसरे provider पर सेट कीजिए। यही सावधानी xAI plan पर भी लागू होती है। देखें `server/claude_auth.py`।
+> **किसी subscription से background काम करवाने से पहले एक बात।** Anthropic, Claude Pro/Max को Claude Code के **सामान्य निजी इस्तेमाल** तक सीमित रखता है। लगातार background execution (loops, reminders, Kanban jobs, chatbots), VPS पर चलाना, या कई लोगों का एक ही account शेयर करना, ये सब उस दायरे से बाहर हैं, इसलिए account **block होने का जोखिम** है, हालाँकि अब तक Lunax के पास ऐसा कोई मामला दर्ज नहीं है। अगर आपके साथ ऐसा हो, तो कृपया [Issues](https://github.com/blogminhquy/rei-os/issues/new/choose) में developer को बताइए। Lunax आपका login token कभी नहीं पढ़ता: यह असली `claude` binary चलाता है, लेकिन इससे चौबीसों घंटे का background इस्तेमाल जायज़ नहीं हो जाता। सुरक्षित रहने के लिए Models page पर Claude Code को **API key** पर चलाइए, या **background-work model** को किसी दूसरे provider पर सेट कीजिए। यही सावधानी xAI plan पर भी लागू होती है। देखें `server/claude_auth.py`।
 
 ---
 
@@ -166,15 +166,15 @@ Rei में model एक ऐसा पुर्ज़ा है जिसे �
 <td width="50%" valign="top">
 
 ### 🗣️ इससे बात कीजिए
-- **Hands-free आवाज़**: आप बोलिए, Rei सुनता है और बोलकर जवाब देता है (default रूप से मुफ़्त Edge TTS, या OpenAI और ElevenLabs)।
+- **Hands-free आवाज़**: आप बोलिए, Lunax सुनता है और बोलकर जवाब देता है (default रूप से मुफ़्त Edge TTS, या OpenAI और ElevenLabs)।
 - **Chat sessions** जिन्हें आप save कर सकते हैं, दोबारा खोल सकते हैं और full-text search कर सकते हैं। लंबे sessions काटे नहीं जाते, बल्कि summaries में compact हो जाते हैं।
-- **Telegram, Slack, WhatsApp, Zalo, एक CLI और एक web dashboard**, सब एक ही Rei से बात करते हैं ([Slack और WhatsApp का setup](../../../docs/en/29-slack-whatsapp.md))।
-- **कोई भी भाषा**: आप जिस भाषा में लिखते हैं, Rei उसी में जवाब देता है। इंटरफ़ेस अंग्रेज़ी और वियतनामी में आता है।
+- **Telegram, Slack, WhatsApp, Zalo, एक CLI और एक web dashboard**, सब एक ही Lunax से बात करते हैं ([Slack और WhatsApp का setup](../../../docs/en/29-slack-whatsapp.md))।
+- **कोई भी भाषा**: आप जिस भाषा में लिखते हैं, Lunax उसी में जवाब देता है। इंटरफ़ेस अंग्रेज़ी और वियतनामी में आता है।
 
 ### 🧠 सब कुछ याद रखिए
 - **Second Brain**: एक markdown vault (Obsidian-compatible), जिसमें long-term memory, एक Wiki और कच्चे Sources हैं।
 - `[[wikilink]]` से जुड़े आपके notes का **knowledge graph**, एक हल्के canvas पर जो offline भी चलता है।
-- **Self-learning**: हर बातचीत के बाद Rei memories, wiki ज्ञान और skills निकालता है। हर learning pass एक git commit होता है, इसलिए उसे **एक tap में undo** किया जा सकता है।
+- **Self-learning**: हर बातचीत के बाद Lunax memories, wiki ज्ञान और skills निकालता है। हर learning pass एक git commit होता है, इसलिए उसे **एक tap में undo** किया जा सकता है।
 - **GitHub पर backup**: हर Brain की एक private repo के साथ two-way sync, जो आपके laptop और VPS के बीच शेयर होती है।
 
 </td>
@@ -187,7 +187,7 @@ Rei में model एक ऐसा पुर्ज़ा है जिसे �
 - **Chatbots**: किसी agent को उसके अपने Telegram, Slack, WhatsApp या Zalo bot पर अपने customers के सामने रखिए, एक shared inbox के साथ जिसे आप कभी भी अपने हाथ में ले सकते हैं।
 
 ### 🔌 कुछ भी जोड़िए
-- **MCP connection store**, हर service के लिए कई accounts और तीन permission levels के साथ, जिन्हें Rei **सख़्ती से लागू** करता है।
+- **MCP connection store**, हर service के लिए कई accounts और तीन permission levels के साथ, जिन्हें Lunax **सख़्ती से लागू** करता है।
 - **Skills और plugins**: एक folder डालिए और हर engine के लिए know-how (skill) या एक native Python tool (plugin) जोड़िए।
 - आप जिस ChatGPT plan में पहले से signed in हैं, उसी पर **image generation**।
 - **Usage tracking**: हर दिन, हर provider के हिसाब से tokens और खर्च, इस बँटवारे के साथ कि क्या आपने टाइप किया और क्या अपने आप चला।
@@ -244,12 +244,12 @@ flowchart LR
 ## 🚀 इंस्टॉलेशन
 
 > [!IMPORTANT]
-> Rei मशीन पर **पूरे अधिकारों** के साथ एक AI ब्रेन चलाता है। जब यह public रूप से चलता है (Docker, VPS, Hostinger), तो Rei **खुद ही login ज़रूरी कर देता है**: app खोलते ही account बनाने या sign in करने की screen आती है, और password के बिना कोई इसे चला नहीं सकता।
+> Lunax मशीन पर **पूरे अधिकारों** के साथ एक AI ब्रेन चलाता है। जब यह public रूप से चलता है (Docker, VPS, Hostinger), तो Lunax **खुद ही login ज़रूरी कर देता है**: app खोलते ही account बनाने या sign in करने की screen आती है, और password के बिना कोई इसे चला नहीं सकता।
 
 <details open>
 <summary><b>विकल्प 1: Hostinger Docker Manager (domain + HTTPS, एक click में)</b></summary>
 
-> 🛒 **अभी VPS नहीं है?** [Hostinger VPS यहाँ से लीजिए](https://www.hostinger.com?REFERRALCODE=REIOS)। इसमें Docker Manager पहले से है, इसलिए Rei एक click में install होता है। तैयार होने पर नीचे के steps पर लौट आइए।
+> 🛒 **अभी VPS नहीं है?** [Hostinger VPS यहाँ से लीजिए](https://www.hostinger.com?REFERRALCODE=REIOS)। इसमें Docker Manager पहले से है, इसलिए Lunax एक click में install होता है। तैयार होने पर नीचे के steps पर लौट आइए।
 
 Hostinger VPS → **Docker Manager → Compose → URL** → Hostinger वाली file paste कीजिए और **Deploy** दबाइए:
 
@@ -257,7 +257,7 @@ Hostinger VPS → **Docker Manager → Compose → URL** → Hostinger वाल
 https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
 ```
 
-**Environment** box में सिर्फ़ तीन fields चाहिए: `DOMAIN_NAME`, `REI_ADMIN_USER`, `REI_ADMIN_PASSWORD`, साथ में एक वैकल्पिक `REI_AUTO_UPDATE` (इसे `true` करने पर Rei हर दिन खुद को update करता है)।
+**Environment** box में सिर्फ़ तीन fields चाहिए: `DOMAIN_NAME`, `REI_ADMIN_USER`, `REI_ADMIN_PASSWORD`, साथ में एक वैकल्पिक `REI_AUTO_UPDATE` (इसे `true` करने पर Lunax हर दिन खुद को update करता है)।
 
 `DOMAIN_NAME` सेट कीजिए ताकि Hostinger का Traefik HTTPS जारी करे:
 - **मुफ़्त link** (domain खरीदने की ज़रूरत नहीं): `DOMAIN_NAME=rei.<vps-hostname>.hstgr.cloud` (hostname hPanel → VPS में मिलेगा, जैसे `rei.srv1562015.hstgr.cloud`)।
@@ -330,7 +330,7 @@ Dashboard:                             http://localhost:7777
 </details>
 
 <details>
-<summary><b>एक VPS पर कई Rei instances</b></summary>
+<summary><b>एक VPS पर कई Lunax instances</b></summary>
 
 हर instance के ब्रेन, settings और accounts पूरी तरह अलग रहते हैं। उनके बीच सिर्फ़ तीन values अलग होती हैं: `REI_NAME`, `REI_HOST_PORT`, `DOMAIN_NAME`।
 
@@ -344,16 +344,16 @@ Dashboard:                             http://localhost:7777
 
 ### 🎬 पहली बार चलाना
 
-Rei खोलिए और setup wizard आपको आपके browser की भाषा में पूरी प्रक्रिया से गुज़ारता है:
+Lunax खोलिए और setup wizard आपको आपके browser की भाषा में पूरी प्रक्रिया से गुज़ारता है:
 
 1. **Admin account**: public रूप से चलाते समय ज़रूरी है, ताकि अजनबी अंदर न आ सकें।
 2. **एक ब्रेन चुनिए**: किसी subscription से एक बार sign in कीजिए, या एक API key paste कीजिए। Claude Code card पर एक **"Runs on"** switch है, जो आपके signed-in plan और एक Anthropic API key के बीच चुनता है।
 3. **एक model चुनिए**: बाद में provider बदलने पर कोई फ़ीचर नहीं खोता (shell commands को छोड़कर, जो सिर्फ़ CLI engines के पास हैं)।
-4. **Connections जोड़िए** (वैकल्पिक): **Connections** खोलिए, कोई service चुनिए और एक key paste कीजिए या QR code scan कीजिए। उसके बाद Rei उसके असली आंकड़ों पर report करता है।
+4. **Connections जोड़िए** (वैकल्पिक): **Connections** खोलिए, कोई service चुनिए और एक key paste कीजिए या QR code scan कीजिए। उसके बाद Lunax उसके असली आंकड़ों पर report करता है।
 
 ---
 
-## 📖 Rei का इस्तेमाल
+## 📖 Lunax का इस्तेमाल
 
 बाईं rail pages को **6 groups** में बाँटती है। हर page की guide [docs/en/](../../../docs/en/README.md) में है।
 
@@ -363,21 +363,21 @@ Rei खोलिए और setup wizard आपको आपके browser की
 | **Code** | Terminal, Coding | [Code terminal](../../../docs/en/27-code-terminal.md) |
 | **Capabilities** | Partners (agents और workflows), Chatbot, Skills, Plugins | [Agents and workflows](../../../docs/en/07-agents-and-workflows.md) · [Chatbots](../../../docs/en/25-chatbots.md) · [Customer conversations](../../../docs/en/28-customer-conversations.md) · [Skills](../../../docs/en/06-skills.md) · [Plugins](../../../docs/en/20-plugins.md) |
 | **Work** | Tasks, Scheduled | [Tasks (Kanban)](../../../docs/en/21-kanban-work.md) · [Recurring jobs and reminders](../../../docs/en/08-recurring-jobs.md) |
-| **Connections** | Connections, Rei Store, Channels, Models | [Connections and business data](../../../docs/en/09-connections-and-business-data.md) · [Telegram](../../../docs/en/11-telegram.md) · [Zalo](../../../docs/en/12-zalo-agent-mcp.md) · [Models and engines](../../../docs/en/10-models-and-engines.md) |
-| **System** | Settings, Share links, Account | [Getting started](../../../docs/en/01-getting-started.md) · [Security and accounts](../../../docs/en/14-security-and-accounts.md) · [Usage and cost](../../../docs/en/23-usage-and-cost.md) · [Rei CLI](../../../docs/en/24-cli.md) |
+| **Connections** | Connections, Lunax Store, Channels, Models | [Connections and business data](../../../docs/en/09-connections-and-business-data.md) · [Telegram](../../../docs/en/11-telegram.md) · [Zalo](../../../docs/en/12-zalo-agent-mcp.md) · [Models and engines](../../../docs/en/10-models-and-engines.md) |
+| **System** | Settings, Share links, Account | [Getting started](../../../docs/en/01-getting-started.md) · [Security and accounts](../../../docs/en/14-security-and-accounts.md) · [Usage and cost](../../../docs/en/23-usage-and-cost.md) · [Lunax CLI](../../../docs/en/24-cli.md) |
 
 और भी: [Second Brain: memory, Wiki and INGEST](../../../docs/en/13-second-brain.md) · [GitHub backup](../../../docs/en/18-github-backup.md) · [Tasks and Dataview in notes](../../../docs/en/19-tasks-and-dataview.md) · [Branding and custom domains](../../../docs/en/15-branding-and-domains.md) · [Troubleshooting](../../../docs/en/17-troubleshooting.md)
 
 ### कुछ चीज़ें आज़माइए
 
-- **आंकड़े पूछिए:** *"आज का revenue कल की तुलना में कैसा है?"* Rei सही connection को call करता है और असली आंकड़ों के साथ सुझाव भी देता है।
-- **ज्ञान पचाइए:** कोई file या note डाल दीजिए। Rei उसका सार निकालता है, insight निकालता है, उसे Wiki में लिखता है और tasks सुझाता है।
+- **आंकड़े पूछिए:** *"आज का revenue कल की तुलना में कैसा है?"* Lunax सही connection को call करता है और असली आंकड़ों के साथ सुझाव भी देता है।
+- **ज्ञान पचाइए:** कोई file या note डाल दीजिए। Lunax उसका सार निकालता है, insight निकालता है, उसे Wiki में लिखता है और tasks सुझाता है।
 - **Background काम सौंपिए:** **Tasks** → **+ Assign goal** → *"इस हफ़्ते की sales का सार निकालो, धीमे बिकने वाला stock ढूँढो, उसे आगे बढ़ाने के लिए तीन captions का draft बनाओ"*। AI उसका spec बनाता है, उसे चलाता है और नतीजे वापस भेजता है।
 - **कुछ schedule कीजिए:** *"हर कार्यदिवस सुबह 8:30 बजे मुझे ads budget चेक करने की याद दिलाना"*, chat में या **Scheduled** page पर।
-- **अपनी आवाज़ का इस्तेमाल कीजिए:** mic दबाइए (या hands-free चालू कीजिए), बोलिए, और Rei बोलकर जवाब देता है।
+- **अपनी आवाज़ का इस्तेमाल कीजिए:** mic दबाइए (या hands-free चालू कीजिए), बोलिए, और Lunax बोलकर जवाब देता है।
 
 <div align="center">
-<img src="../../../docs/assets/screenshots/mobile.jpg" alt="फ़ोन पर Rei: ऊपर knowledge graph, उसके नीचे बातचीत और सबसे नीचे chat bar" width="300">
+<img src="../../../docs/assets/screenshots/mobile.jpg" alt="फ़ोन पर Lunax: ऊपर knowledge graph, उसके नीचे बातचीत और सबसे नीचे chat bar" width="300">
 <br><sub>आपके फ़ोन पर भी चलता है: इसे home screen पर जोड़िए और यह एक app की तरह खुलता है।</sub>
 </div>
 
@@ -385,7 +385,7 @@ Rei खोलिए और setup wizard आपको आपके browser की
 
 ## ⚙️ Configuration (`.env`)
 
-हर लाइन ख़ाली रह सकती है और Rei फिर भी चलता है। `env.example` → `.env` copy कीजिए और जो चाहिए वह जोड़िए। हर variable की व्याख्या के साथ पूरी सूची [docs/en/16-env-configuration.md](../../../docs/en/16-env-configuration.md) में है।
+हर लाइन ख़ाली रह सकती है और Lunax फिर भी चलता है। `env.example` → `.env` copy कीजिए और जो चाहिए वह जोड़िए। हर variable की व्याख्या के साथ पूरी सूची [docs/en/16-env-configuration.md](../../../docs/en/16-env-configuration.md) में है।
 
 | Variable | मतलब | Default |
 |---|---|---|
@@ -424,7 +424,7 @@ App में: **Settings → Updates → Update now**, progress bar के स�
 
 | समस्या | क्या करें |
 |---|---|
-| Models page कहता है कि कोई CLI इंस्टॉल नहीं है, जबकि वह है | **Rei को restart कीजिए**: चलता हुआ process वही PATH रखता है जो उसके शुरू होने के समय था। |
+| Models page कहता है कि कोई CLI इंस्टॉल नहीं है, जबकि वह है | **Lunax को restart कीजिए**: चलता हुआ process वही PATH रखता है जो उसके शुरू होने के समय था। |
 | Port 7777 पहले से इस्तेमाल में है और नया build शुरू नहीं होता | पहले पुराना process रोकिए (`stop-rei.bat`, या PID को kill कीजिए), फिर दोबारा शुरू कीजिए। |
 | Hostinger image pull नहीं कर पाता | GHCR package को **Public** कीजिए और GitHub Action build पूरा होने का इंतज़ार कीजिए। |
 | कोई ब्रेन कहता है कि वह signed in नहीं है | **Models** → उस provider का card → sign in। |
@@ -455,7 +455,7 @@ rei-os/
 
 | क्या | आज की भाषाएँ |
 |---|---|
-| **Rei के जवाब** | कोई भी भाषा: आप जिस भाषा में लिखते हैं उसी में जवाब देता है, या उस भाषा में जिसे आप Settings में pin करें |
+| **Lunax के जवाब** | कोई भी भाषा: आप जिस भाषा में लिखते हैं उसी में जवाब देता है, या उस भाषा में जिसे आप Settings में pin करें |
 | **Dashboard और server messages** | 🇬🇧 English · 🇻🇳 Tiếng Việt, हर device के हिसाब से: जब तक आप कोई भाषा न चुनें, हर browser की अपनी भाषा होती है |
 | **Connection store, plugins, नए ब्रेन की starter files** | 🇬🇧 English · 🇻🇳 Tiếng Việt |
 | **README और quick start** | 🇬🇧 English · 🇻🇳 Tiếng Việt · 🇨🇳 简体中文 · 🇪🇸 Español · 🇯🇵 日本語 · 🇮🇳 हिन्दी · 🇧🇷 Português · 🇰🇷 한국어 · 🇷🇺 Русский · 🇩🇪 Deutsch · 🇫🇷 Français · 🇮🇩 Bahasa Indonesia |
@@ -474,12 +474,12 @@ Bug reports, ideas, अनुवाद और pull requests, सबका स्
 | [CONTRIBUTING.md](../../../CONTRIBUTING.md) | Setup, tests चलाना (`python tests/run.py`), code conventions |
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | सारे हिस्से आपस में कैसे जुड़ते हैं, और server modules का नक्शा |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | Code base वियतनामी में लिखा गया था: यह `nhac_hen` (reminder) जैसे नामों का मतलब समझाता है |
-| [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Rei को अपनी भाषा में अनुवाद करना, कदम-दर-कदम |
+| [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Lunax को अपनी भाषा में अनुवाद करना, कदम-दर-कदम |
 | [Issue templates](https://github.com/blogminhquy/rei-os/issues/new/choose) | Bug report, feature request, अनुवाद की पेशकश |
 
 कृपया [Code of Conduct](../../../CODE_OF_CONDUCT.md) का पालन कीजिए, और security समस्याओं की रिपोर्ट [SECURITY.md](../../../SECURITY.md) में बताए तरीके से निजी रूप से कीजिए।
 
-अगर Rei आपके काम आता है, तो repo पर एक ⭐ दूसरे लोगों को इसे ढूँढने में मदद करता है।
+अगर Lunax आपके काम आता है, तो repo पर एक ⭐ दूसरे लोगों को इसे ढूँढने में मदद करता है।
 
 [![Star History Chart](https://api.star-history.com/svg?repos=blogminhquy/rei-os&type=Date)](https://star-history.com/#blogminhquy/rei-os&Date)
 
@@ -488,7 +488,7 @@ Bug reports, ideas, अनुवाद और pull requests, सबका स्
 ## 🙏 आभार
 
 - **ब्रेन:** [Claude Code](https://claude.com/claude-code) और [Claude Agent SDK](https://docs.claude.com/en/api/agent-sdk/overview) (Anthropic), [Codex CLI](https://developers.openai.com/codex/cli) (OpenAI), [Grok Build](https://x.ai) (xAI), [Antigravity](https://antigravity.google) (Google), साथ ही [OpenRouter](https://openrouter.ai), OpenAI, [Google Gemini](https://ai.google.dev), Anthropic, [Groq](https://groq.com) और [Ollama](https://ollama.com) की APIs।
-- **Tool standard:** [Model Context Protocol](https://modelcontextprotocol.io)। Rei का पूरा connection store इसी पर चलता है।
+- **Tool standard:** [Model Context Protocol](https://modelcontextprotocol.io)। Lunax का पूरा connection store इसी पर चलता है।
 - Second Brain और digital Bullet Journal के patterns।
 
 ## 📄 License
@@ -497,15 +497,15 @@ Bug reports, ideas, अनुवाद और pull requests, सबका स्
 
 ---
 
-## ☕ Rei को सपोर्ट करें
+## ☕ Lunax को सपोर्ट करें
 
-Rei मुफ़्त और open source है, और इसका code अब भी एक ही व्यक्ति लिखता है और test servers का खर्च भी वही उठाता है। अगर Rei आपके काम या ज़िंदगी में मदद करता है, तो एक छोटा-सा दान bug fixes और नए फ़ीचर्स के लिए और समय देता है।
+Lunax मुफ़्त और open source है, और इसका code अब भी एक ही व्यक्ति लिखता है और test servers का खर्च भी वही उठाता है। अगर Lunax आपके काम या ज़िंदगी में मदद करता है, तो एक छोटा-सा दान bug fixes और नए फ़ीचर्स के लिए और समय देता है।
 
 - 🌍 **PayPal**: [paypal.me/quy01](https://paypal.me/quy01)
 - 🏦 **MB Bank** (वियतनाम): `6636966369`
 - 📱 **MoMo wallet** (वियतनाम): `0372752740`
 
-दान नहीं कर सकते? Rei का इस्तेमाल करना, feedback भेजना या pull request खोलना भी सपोर्ट ही है।
+दान नहीं कर सकते? Lunax का इस्तेमाल करना, feedback भेजना या pull request खोलना भी सपोर्ट ही है।
 
 <div align="center">
 <br>

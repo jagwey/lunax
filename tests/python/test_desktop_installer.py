@@ -90,7 +90,7 @@ for name, src in (("bootstrap.ps1", boot), ("bootstrap.sh", boot_sh)):
     check(f"{name} does not shallow-clone (--depth breaks the updater merge)",
           not any("git clone" in ln and "--depth" in ln for ln in src.splitlines()))
     check(f"{name} leaves an existing clone alone (it holds the brain)", ".git" in src and "giu nguyen" in src)
-    check(f"{name} refuses to clone over a non-empty folder", "khong phai ban Rei" in src)
+    check(f"{name} refuses to clone over a non-empty folder", "khong phai ban Lunax" in src)
 check("bootstrap.ps1 hands over to install.ps1 -NoStart and checks its exit code",
       '-File `"$inst`" -NoStart"' in boot and "if ($instCode -ne 0)" in boot.split("install.ps1")[-1])
 check("bootstrap.sh runs install.sh", "bash ./install.sh" in boot_sh)
@@ -425,7 +425,7 @@ check("the English page before the install is ASCII, the Vietnamese one UTF-8 wi
 for name, page in (("en", info_en.decode("ascii")), ("vi", info_vi.decode("utf-8-sig"))):
     check(f"the {name} page names every change Setup makes, the privacy statement and how to uninstall",
           all(w in page for w in ("Git", "Python", "Node.js", "Claude Code", "Codex", "Antigravity", "Grok",
-                                  "Start menu", "PRIVACY.md", "Uninstall", "Rei")))
+                                  "Start menu", "PRIVACY.md", "Uninstall", "Lunax")))
     check(f"the {name} page has no em/en dash", "\u2014" not in page and "\u2013" not in page)
 check("the AI command-line tools and the start with Windows are tasks the person can untick",
       'Name: "autostart"; Description: "{cm:AutostartTask}"' in iss and 'Name: "brains"; Description: "{cm:BrainsTask}"' in iss

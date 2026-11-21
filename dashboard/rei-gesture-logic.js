@@ -236,7 +236,7 @@
 
   function estop(phrase, gesture) {
     var text = String(phrase || "").toLowerCase();
-    var said = text.indexOf("rei dur") !== -1;
+    var said = /(?:lunax|lunaks|luneks|lüneks|lunex|luniks|lunaz|luna\s*x|luna\s*ks|rei)\s+dur/.test(text);
     return said && gesture === "fist";
   }
 

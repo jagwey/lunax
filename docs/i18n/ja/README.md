@@ -1,13 +1,13 @@
 <!-- translated-from: README.md sha256:2e10ad3d2a86 -->
 <div align="center">
 
-<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Rei: Your AI Workforce. Never miss the best AI."></a>
+<a href="https://rei.local"><img src="../../assets/social-preview.png" width="100%" alt="Lunax: Your AI Workforce. Never miss the best AI."></a>
 
-# Rei
+# Lunax
 
 ### あなたの AI チーム。最高の AI を逃さない。
 
-Rei は **Claude、ChatGPT、Gemini、Grok** やあなたが選んだモデルを、自分のマシンやサーバー上で 24 時間 365 日働くチームに変えます。各メンバーは役割を持ち、同じ記憶とツールを共有し、バックグラウンドで働き続けます。より良いモデルが出たら切り替えるだけ。チームが学んだことはすべて残ります。
+Lunax は **Claude、ChatGPT、Gemini、Grok** やあなたが選んだモデルを、自分のマシンやサーバー上で 24 時間 365 日働くチームに変えます。各メンバーは役割を持ち、同じ記憶とツールを共有し、バックグラウンドで働き続けます。より良いモデルが出たら切り替えるだけ。チームが学んだことはすべて残ります。
 
 **🌐 ウェブサイト: [rei.local](https://rei.local)** · オープンソース · セルフホスト · 14 の AI プロバイダー
 
@@ -38,21 +38,21 @@ Rei は **Claude、ChatGPT、Gemini、Grok** やあなたが選んだモデル�
 
 [🇬🇧 English](../../../README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 简体中文](../zh/README.md) · [🇪🇸 Español](../es/README.md) · 🇯🇵 **日本語** · [🇮🇳 हिन्दी](../hi/README.md) · [🇧🇷 Português](../pt-BR/README.md) · [🇰🇷 한국어](../ko/README.md) · [🇷🇺 Русский](../ru/README.md) · [🇩🇪 Deutsch](../de/README.md) · [🇫🇷 Français](../fr/README.md) · [🇮🇩 Bahasa Indonesia](../id/README.md) · [🌍 翻訳に協力する](../../../CONTRIBUTING.md#translations)
 
-[クイックスタート](#-クイックスタート) · [Rei を選ぶ理由](#-rei-を選ぶ理由) · [頭脳](#-12-の頭脳ひとつのツールキット) · [機能](#-機能) · [インストール](#-インストール) · [ドキュメント](../../../docs/en/README.md) · [支援](#-rei-を支援する)
+[クイックスタート](#-クイックスタート) · [Lunax を選ぶ理由](#-lunax-を選ぶ理由) · [頭脳](#-12-の頭脳ひとつのツールキット) · [機能](#-機能) · [インストール](#-インストール) · [ドキュメント](../../../docs/en/README.md) · [支援](#-lunax-を支援する)
 
 <br>
 
-<img src="../../../docs/assets/screenshots/graph.jpg" alt="1,633 件のノートと 2,413 本のリンクを持つ実際の Brain で動く Rei のダッシュボード。左にファイルツリー、中央にナレッジグラフ、下部にチャットバー" width="100%">
+<img src="../../../docs/assets/screenshots/graph.jpg" alt="1,633 件のノートと 2,413 本のリンクを持つ実際の Brain で動く Lunax のダッシュボード。左にファイルツリー、中央にナレッジグラフ、下部にチャットバー" width="100%">
 
 </div>
 
-> 🌍 このページは英語版 README の自動翻訳です。Rei 自体は、あなたが書いた言語でそのまま返答します。インターフェースは現在、英語とベトナム語で提供されています。詳しいドキュメントは英語版（[docs/en](../../../docs/en/README.md)）をご覧ください。翻訳の修正はいつでも歓迎します（[CONTRIBUTING](../../../CONTRIBUTING.md#translations)）。
+> 🌍 このページは英語版 README の自動翻訳です。Lunax 自体は、あなたが書いた言語でそのまま返答します。インターフェースは現在、英語とベトナム語で提供されています。詳しいドキュメントは英語版（[docs/en](../../../docs/en/README.md)）をご覧ください。翻訳の修正はいつでも歓迎します（[CONTRIBUTING](../../../CONTRIBUTING.md#translations)）。
 
 ---
 
 ## ⚡ クイックスタート
 
-**いちばん簡単な方法：手元の AI にインストールさせる。** お使いのマシンの Claude Code か Codex にこのリポジトリのリンクを渡し、*「Rei をインストールして」* と頼んでください。必要なのはコマンドひとつだけです。
+**いちばん簡単な方法：手元の AI にインストールさせる。** お使いのマシンの Claude Code か Codex にこのリポジトリのリンクを渡し、*「Lunax をインストールして」* と頼んでください。必要なのはコマンドひとつだけです。
 
 | マシン | コマンドひとつで全部インストール |
 |---|---|
@@ -63,17 +63,17 @@ Rei は **Claude、ChatGPT、Gemini、Grok** やあなたが選んだモデル�
 あとは **http://localhost:7777** を開くだけです。インストーラーは Python、サブスクリプションで動く 4 つの CLI 頭脳（`claude`、`codex`、`agy`、`grok`）と `.env` をセットアップし、サーバーを起動します。各頭脳へのサインインは **ダッシュボードの Models ページ** で行えるので、もうコマンドを打つ必要はありません。
 
 > [!NOTE]
-> Rei の起動 **後に** CLI を追加でインストールした場合は、**Rei を再起動してください。** 実行中のプロセスは起動時の PATH を保持しているため、あとからインストールした CLI は見えません。
+> Lunax の起動 **後に** CLI を追加でインストールした場合は、**Lunax を再起動してください。** 実行中のプロセスは起動時の PATH を保持しているため、あとからインストールした CLI は見えません。
 
 <p align="center">
-<img src="../../../docs/assets/diagrams/install-terminal.svg" width="100%" alt="アニメーションするターミナル：1 行のインストーラーが Python、4 つのサブスクリプション CLI 頭脳、.env を準備し、Rei が http://localhost:7777 で動作中であることを表示します">
+<img src="../../../docs/assets/diagrams/install-terminal.svg" width="100%" alt="アニメーションするターミナル：1 行のインストーラーが Python、4 つのサブスクリプション CLI 頭脳、.env を準備し、Lunax が http://localhost:7777 で動作中であることを表示します">
 </p>
 
 ---
 
-## 🤔 Rei を選ぶ理由
+## 🤔 Lunax を選ぶ理由
 
-Rei はチャットボット **ではありません**。自分のマシンや VPS で動く **セルフホスト型のエージェント AI** です。ファイルを読み書きし、MCP 経由でツールを呼び出し、Skill を実行し、バックグラウンド作業をキューに積み、自分でスケジュールを組みます。これらすべてが **音声で操作できるダッシュボード** と、時間とともに知識を蓄積する **Second Brain**（メモリ + Wiki）の上にまとまっています。
+Lunax はチャットボット **ではありません**。自分のマシンや VPS で動く **セルフホスト型のエージェント AI** です。ファイルを読み書きし、MCP 経由でツールを呼び出し、Skill を実行し、バックグラウンド作業をキューに積み、自分でスケジュールを組みます。これらすべてが **音声で操作できるダッシュボード** と、時間とともに知識を蓄積する **Second Brain**（メモリ + Wiki）の上にまとまっています。
 
 ### 誰も警告してくれないロックイン
 
@@ -88,9 +88,9 @@ AI アプリをひとつ選んで、1 年間毎日使ってみてください。
 
 こうしてあなたは留まります。古いモデルが今でも一番だからではなく、離れればゼロからやり直しになるからです。そしてベンダーが値上げをしたり、利用制限を厳しくしたり、モデルを廃止したり、アカウントを停止したりしても、代わりの手立てはありません。
 
-### Rei はそれを逆転させます：モデルは借りて、Brain は自分で持つ
+### Lunax はそれを逆転させます：モデルは借りて、Brain は自分で持つ
 
-Rei では、モデルは交換できる部品にすぎません。あなたが積み上げたものはすべて、自分で開けるファイルとして手元に残ります。
+Lunax では、モデルは交換できる部品にすぎません。あなたが積み上げたものはすべて、自分で開けるファイルとして手元に残ります。
 
 | 積み上げるもの | 保存場所 | 形式 |
 |---|---|---|
@@ -105,13 +105,13 @@ Rei では、モデルは交換できる部品にすぎません。あなたが�
 
 - **新しいモデルが出ましたか？ Models ページで切り替えて、そのまま続けられます。** 同じ記憶を読み、同じ Skill、Agent、Workflow を実行し、MCP Hub を通じて同じ接続を呼び出します。移行も作り直しも要りません。
 - **複数の頭脳を同時に使えます。** 会話には強力なモデル、バックグラウンド作業には安価なモデル、プライベートなメモにはローカルの Ollama モデル。どれも同じ Brain の上で働きます。
-- **Rei がなくても読めます。** Brain は Markdown のフォルダなので、Obsidian でもどんなエディタでも開けます。明日 Rei がなくなっても、あなたの知識はプレーンテキストのまま残ります。
+- **Lunax がなくても読めます。** Brain は Markdown のフォルダなので、Obsidian でもどんなエディタでも開けます。明日 Lunax がなくなっても、あなたの知識はプレーンテキストのまま残ります。
 - **バージョン管理でき、持ち運べます。** 学習の 1 回 1 回が git コミットなのでワンタップで取り消せます。Brain 全体を自分のプライベートな GitHub リポジトリに同期して、ノート PC と VPS で共有することもできます。
-- **データは自分のハードウェアから出ません。** 間に Rei のクラウドはありません。リクエストはあなたがそのために選んだモデルプロバイダーにだけ送られ、ローカルの Ollama モデルならマシンの外に出ることすらありません。
+- **データは自分のハードウェアから出ません。** 間に Lunax のクラウドはありません。リクエストはあなたがそのために選んだモデルプロバイダーにだけ送られ、ローカルの Ollama モデルならマシンの外に出ることすらありません。
 
-### Rei と一般的なチャットボットの比較
+### Lunax と一般的なチャットボットの比較
 
-| | 一般的なチャットボット | **Rei** |
+| | 一般的なチャットボット | **Lunax** |
 |---|---|---|
 | **頭脳** | ひとつのモデルに固定。メッセージごとに状態を持たない API 呼び出しが 1 回 | **差し替え可能**：12 のプロバイダー。どれもツール、MCP、Skill、セッションをフルに使え、Ollama 経由で自分のマシン上のモデルも動かせる |
 | **記憶** | セッションが終わるたびに忘れる | あなたのことを覚え、会話のたびに厚みを増す **生きた Second Brain** |
@@ -121,20 +121,20 @@ Rei では、モデルは交換できる部品にすぎません。あなたが�
 | **あなたの成果** | ベンダーのサーバー上に、ベンダーの形式のまま残る | **自分のマシン上のプレーンなファイル**：履歴、記憶、Skill、Agent、Workflow をどの新しいモデルにも引き継げる |
 | **デプロイ** | 誰かのクラウド | **セルフホスト**：ワンクリックの [Hostinger](https://www.hostinger.com?REFERRALCODE=REIOS)、Docker、または任意の VPS |
 
-> 💡 **設計思想：能力はモデルではなく Rei に宿る。** どの頭脳も、ひとつの共有接続ハブ（MCP Hub）を通じて同じツール一式を受け取ります。Claude から Gemini に切り替えても失うものはありません。例外はシェルアクセスだけで、これは CLI エンジンにしかありません。
+> 💡 **設計思想：能力はモデルではなく Lunax に宿る。** どの頭脳も、ひとつの共有接続ハブ（MCP Hub）を通じて同じツール一式を受け取ります。Claude から Gemini に切り替えても失うものはありません。例外はシェルアクセスだけで、これは CLI エンジンにしかありません。
 
 <p align="center">
-<img src="../../../docs/assets/diagrams/chat-to-action.svg" width="100%" alt="アニメーション図：チャットのメッセージが Rei に入り、Rei はその仕事を終えられる最小のツールを選びます。直接回答からタスクのキュー登録、Agent、Workflow、リマインダー、Loop の作成まで">
+<img src="../../../docs/assets/diagrams/chat-to-action.svg" width="100%" alt="アニメーション図：チャットのメッセージが Lunax に入り、Lunax はその仕事を終えられる最小のツールを選びます。直接回答からタスクのキュー登録、Agent、Workflow、リマインダー、Loop の作成まで">
 </p>
 
 ---
 
 ## 🧠 12 の頭脳、ひとつのツールキット
 
-頭脳は **Models** ページで選び、いつでも好きなときに変更できます。Rei は現在 **12 のプロバイダー** に対応しています。
+頭脳は **Models** ページで選び、いつでも好きなときに変更できます。Lunax は現在 **12 のプロバイダー** に対応しています。
 
 <p align="center">
-<img src="../../../docs/assets/diagrams/swappable-brain.svg" width="100%" alt="アニメーション図：中央に Rei のコア、周囲にツールキット（MCP Hub、Skills、Second Brain、Tasks、Schedules、Plugins）。12 の頭脳が順番に接続され、ツールはずっと点灯したまま">
+<img src="../../../docs/assets/diagrams/swappable-brain.svg" width="100%" alt="アニメーション図：中央に Lunax のコア、周囲にツールキット（MCP Hub、Skills、Second Brain、Tasks、Schedules、Plugins）。12 の頭脳が順番に接続され、ツールはずっと点灯したまま">
 </p>
 
 | 頭脳 | 支払い方法 | シェル、Web、サブエージェント |
@@ -143,15 +143,15 @@ Rei では、モデルは交換できる部品にすぎません。あなたが�
 | **ChatGPT**（Codex 経由） | お使いの ChatGPT プラン | ✅ |
 | **Grok Build** | お使いの SuperGrok または X Premium+ プラン | ✅ |
 | **Antigravity CLI** | お使いの Google プラン（Antigravity IDE と同じモデル構成で、Claude も含む） | シェル ✅ |
-| **OpenRouter** | API キー（ひとつのキーで数百のモデル） | Rei のツール経由 |
-| **OpenAI API** · **Anthropic API** · **Google Gemini** · **Groq** | API キー | Rei のツール経由 |
-| **Ollama Cloud** · **このマシン上の Ollama** | API キー、または自前のハードウェアなら無料 | Rei のツール経由 |
-| **任意の OpenAI 互換エンドポイント** | そのエンドポイントが求めるもの | Rei のツール経由 |
+| **OpenRouter** | API キー（ひとつのキーで数百のモデル） | Lunax のツール経由 |
+| **OpenAI API** · **Anthropic API** · **Google Gemini** · **Groq** | API キー | Lunax のツール経由 |
+| **Ollama Cloud** · **このマシン上の Ollama** | API キー、または自前のハードウェアなら無料 | Lunax のツール経由 |
+| **任意の OpenAI 互換エンドポイント** | そのエンドポイントが求めるもの | Lunax のツール経由 |
 
 どの頭脳も、接続済みの MCP サーバーを呼び出し、Brain を読み書きし、Skill を実行し、Kanban の作業をキューに積み、Agent、Workflow、Loop、リマインダーを作成できます。CLI エンジンはそれに加えて **シェルコマンドの実行**、**Web の取得と検索**、**並列サブエージェントの起動** ができます。
 
 > [!WARNING]
-> **サブスクリプションにバックグラウンド作業をさせる前の注意点。** Anthropic は Claude Pro/Max の対象を、Claude Code の **通常の個人利用** に限定しています。継続的なバックグラウンド実行（Loop、リマインダー、Kanban ジョブ、チャットボット）、VPS 上での実行、複数人での 1 アカウント共有はいずれもその範囲外のため、**アカウントがロックされる** リスクがあります。ただし、これまで Rei で確認された事例はありません。万一起きた場合は [Issues](https://github.com/blogminhquy/rei-os/issues/new/choose) から開発者にお知らせください。Rei はあなたのログイントークンを読み取りません。本物の `claude` バイナリを実行しますが、だからといって 24 時間体制のバックグラウンド利用が正当になるわけではありません。安全を期すなら、Models ページで Claude Code を **API キー** で動かすよう設定するか、**バックグラウンド作業用モデル** を別のプロバイダーに向けてください。xAI のプランにも同じ注意が当てはまります。`server/claude_auth.py` を参照してください。
+> **サブスクリプションにバックグラウンド作業をさせる前の注意点。** Anthropic は Claude Pro/Max の対象を、Claude Code の **通常の個人利用** に限定しています。継続的なバックグラウンド実行（Loop、リマインダー、Kanban ジョブ、チャットボット）、VPS 上での実行、複数人での 1 アカウント共有はいずれもその範囲外のため、**アカウントがロックされる** リスクがあります。ただし、これまで Lunax で確認された事例はありません。万一起きた場合は [Issues](https://github.com/blogminhquy/rei-os/issues/new/choose) から開発者にお知らせください。Lunax はあなたのログイントークンを読み取りません。本物の `claude` バイナリを実行しますが、だからといって 24 時間体制のバックグラウンド利用が正当になるわけではありません。安全を期すなら、Models ページで Claude Code を **API キー** で動かすよう設定するか、**バックグラウンド作業用モデル** を別のプロバイダーに向けてください。xAI のプランにも同じ注意が当てはまります。`server/claude_auth.py` を参照してください。
 
 ---
 
@@ -166,15 +166,15 @@ Rei では、モデルは交換できる部品にすぎません。あなたが�
 <td width="50%" valign="top">
 
 ### 🗣️ 話しかける
-- **ハンズフリー音声**：話すと Rei が聞き取り、声で答えます（デフォルトは無料の Edge TTS、ほかに OpenAI と ElevenLabs も利用可能）。
+- **ハンズフリー音声**：話すと Lunax が聞き取り、声で答えます（デフォルトは無料の Edge TTS、ほかに OpenAI と ElevenLabs も利用可能）。
 - **チャットセッション** は保存、再開、全文検索ができます。長いセッションは途中で切られるのではなく、要約に圧縮されます。
-- **Telegram、Slack、WhatsApp、Zalo、CLI、Web ダッシュボード** のどれからでも、同じ Rei と話せます（[Slack と WhatsApp の設定](../../../docs/en/29-slack-whatsapp.md)）。
-- **どの言語でも**：Rei はあなたが書いた言語で返答します。インターフェースは英語とベトナム語で提供されています。
+- **Telegram、Slack、WhatsApp、Zalo、CLI、Web ダッシュボード** のどれからでも、同じ Lunax と話せます（[Slack と WhatsApp の設定](../../../docs/en/29-slack-whatsapp.md)）。
+- **どの言語でも**：Lunax はあなたが書いた言語で返答します。インターフェースは英語とベトナム語で提供されています。
 
 ### 🧠 すべてを記憶する
 - **Second Brain**：長期記憶、Wiki、生の Sources を備えた Markdown の Vault（Obsidian 互換）。
 - `[[wikilink]]` でつながったノートの **ナレッジグラフ** を、オフラインでも動く明るいキャンバスに表示します。
-- **自己学習**：会話のたびに Rei が記憶、Wiki の知識、Skill を抽出します。学習の 1 回 1 回が git コミットなので、**ワンタップで取り消せます**。
+- **自己学習**：会話のたびに Lunax が記憶、Wiki の知識、Skill を抽出します。学習の 1 回 1 回が git コミットなので、**ワンタップで取り消せます**。
 - **GitHub へのバックアップ**：すべての Brain をプライベートリポジトリと双方向に同期し、ノート PC と VPS で共有できます。
 
 </td>
@@ -187,7 +187,7 @@ Rei では、モデルは交換できる部品にすぎません。あなたが�
 - **チャットボット**：Agent を専用の Telegram、Slack、WhatsApp や Zalo ボットとして顧客の前に立たせ、共有受信箱からいつでも対応を引き継げます。
 
 ### 🔌 何でもつなぐ
-- **MCP 接続ストア**：サービスごとに複数アカウントを持て、3 段階の権限レベルを Rei が **強制** します。
+- **MCP 接続ストア**：サービスごとに複数アカウントを持て、3 段階の権限レベルを Lunax が **強制** します。
 - **Skill と Plugin**：フォルダを置くだけで、すべてのエンジン向けにノウハウ（Skill）やネイティブな Python ツール（Plugin）を追加できます。
 - **画像生成**：すでにサインイン済みの ChatGPT プランで行います。
 - **使用量の追跡**：日別、プロバイダー別のトークン数とコストを、あなたが入力した分と自動で動いた分に分けて表示します。
@@ -244,12 +244,12 @@ flowchart LR
 ## 🚀 インストール
 
 > [!IMPORTANT]
-> Rei はマシン上で **フル権限** を持つ AI 頭脳を動かします。公開環境（Docker、VPS、Hostinger）で動かす場合、Rei は **自動的にログインを必須にします**。アプリを開くとアカウント作成またはサインイン画面が表示され、パスワードなしでは誰も操作できません。
+> Lunax はマシン上で **フル権限** を持つ AI 頭脳を動かします。公開環境（Docker、VPS、Hostinger）で動かす場合、Lunax は **自動的にログインを必須にします**。アプリを開くとアカウント作成またはサインイン画面が表示され、パスワードなしでは誰も操作できません。
 
 <details open>
 <summary><b>方法 1：Hostinger Docker Manager（ドメイン + HTTPS、ワンクリック）</b></summary>
 
-> 🛒 **VPS をまだお持ちでない方へ：** [Hostinger VPS はこちら](https://www.hostinger.com?REFERRALCODE=REIOS)。Docker Manager が標準搭載なので、Rei はワンクリックで入ります。準備ができたら下の手順に戻ってください。
+> 🛒 **VPS をまだお持ちでない方へ：** [Hostinger VPS はこちら](https://www.hostinger.com?REFERRALCODE=REIOS)。Docker Manager が標準搭載なので、Lunax はワンクリックで入ります。準備ができたら下の手順に戻ってください。
 
 Hostinger VPS → **Docker Manager → Compose → URL** → Hostinger 用のファイルを貼り付けて **Deploy** を押します。
 
@@ -257,7 +257,7 @@ Hostinger VPS → **Docker Manager → Compose → URL** → Hostinger 用のフ
 https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
 ```
 
-**Environment** 欄に必要なのは `DOMAIN_NAME`、`REI_ADMIN_USER`、`REI_ADMIN_PASSWORD` の 3 項目だけです。任意で `REI_AUTO_UPDATE` も指定できます（`true` にすると Rei が毎日自動でアップデートします）。
+**Environment** 欄に必要なのは `DOMAIN_NAME`、`REI_ADMIN_USER`、`REI_ADMIN_PASSWORD` の 3 項目だけです。任意で `REI_AUTO_UPDATE` も指定できます（`true` にすると Lunax が毎日自動でアップデートします）。
 
 Hostinger の Traefik が HTTPS 証明書を発行できるよう、`DOMAIN_NAME` を設定します。
 - **無料のリンク**（ドメイン購入不要）：`DOMAIN_NAME=rei.<vps-hostname>.hstgr.cloud`（ホスト名は hPanel → VPS で確認できます。例：`rei.srv1562015.hstgr.cloud`）。
@@ -330,7 +330,7 @@ Dashboard:                             http://localhost:7777
 </details>
 
 <details>
-<summary><b>1 台の VPS で複数の Rei を動かす</b></summary>
+<summary><b>1 台の VPS で複数の Lunax を動かす</b></summary>
 
 Brain、設定、アカウントはインスタンスごとに完全に分離されます。インスタンス間で異なるのは `REI_NAME`、`REI_HOST_PORT`、`DOMAIN_NAME` の 3 つの値だけです。
 
@@ -344,16 +344,16 @@ Brain、設定、アカウントはインスタンスごとに完全に分離さ
 
 ### 🎬 初回起動
 
-Rei を開くと、セットアップウィザードがブラウザの言語で案内してくれます。
+Lunax を開くと、セットアップウィザードがブラウザの言語で案内してくれます。
 
 1. **管理者アカウント**：公開環境で動かす場合は必須です。部外者を締め出すためです。
 2. **頭脳を選ぶ**：サブスクリプションで一度サインインするか、API キーを貼り付けます。Claude Code のカードには、サインイン済みのプランと Anthropic API キーを切り替える **「Runs on」** スイッチがあります。
 3. **モデルを選ぶ**：あとでプロバイダーを切り替えても機能は失われません（CLI エンジンにしかないシェルコマンドを除きます）。
-4. **接続をつなぐ**（任意）：**Connections**（接続）を開き、サービスを選んでキーを貼り付けるか QR コードを読み取ります。以降、Rei はそこから得た実際の数値をもとに報告します。
+4. **接続をつなぐ**（任意）：**Connections**（接続）を開き、サービスを選んでキーを貼り付けるか QR コードを読み取ります。以降、Lunax はそこから得た実際の数値をもとに報告します。
 
 ---
 
-## 📖 Rei の使い方
+## 📖 Lunax の使い方
 
 左側のナビゲーションは、ページを **6 つのグループ** にまとめています。各ページのガイドは [docs/en/](../../../docs/en/README.md) にあります（英語）。
 
@@ -363,21 +363,21 @@ Rei を開くと、セットアップウィザードがブラウザの言語で�
 | **Code** | Terminal、Coding | [コードターミナル](../../../docs/en/27-code-terminal.md) |
 | **Capabilities** | Partners（Agent と Workflow）、Chatbot、Skills、Plugins | [Agent と Workflow](../../../docs/en/07-agents-and-workflows.md) · [チャットボット](../../../docs/en/25-chatbots.md) · [顧客との会話](../../../docs/en/28-customer-conversations.md) · [Skill](../../../docs/en/06-skills.md) · [Plugin](../../../docs/en/20-plugins.md) |
 | **Work** | Tasks、Scheduled | [タスク（Kanban）](../../../docs/en/21-kanban-work.md) · [定期ジョブとリマインダー](../../../docs/en/08-recurring-jobs.md) |
-| **Connections** | Connections、Rei Store、Channels、Models | [接続とビジネスデータ](../../../docs/en/09-connections-and-business-data.md) · [Telegram](../../../docs/en/11-telegram.md) · [Zalo](../../../docs/en/12-zalo-agent-mcp.md) · [モデルとエンジン](../../../docs/en/10-models-and-engines.md) |
-| **System** | Settings、Share links、Account | [はじめに](../../../docs/en/01-getting-started.md) · [セキュリティとアカウント](../../../docs/en/14-security-and-accounts.md) · [使用量とコスト](../../../docs/en/23-usage-and-cost.md) · [Rei CLI](../../../docs/en/24-cli.md) |
+| **Connections** | Connections、Lunax Store、Channels、Models | [接続とビジネスデータ](../../../docs/en/09-connections-and-business-data.md) · [Telegram](../../../docs/en/11-telegram.md) · [Zalo](../../../docs/en/12-zalo-agent-mcp.md) · [モデルとエンジン](../../../docs/en/10-models-and-engines.md) |
+| **System** | Settings、Share links、Account | [はじめに](../../../docs/en/01-getting-started.md) · [セキュリティとアカウント](../../../docs/en/14-security-and-accounts.md) · [使用量とコスト](../../../docs/en/23-usage-and-cost.md) · [Lunax CLI](../../../docs/en/24-cli.md) |
 
 その他：[Second Brain：メモリ、Wiki と INGEST](../../../docs/en/13-second-brain.md) · [GitHub へのバックアップ](../../../docs/en/18-github-backup.md) · [ノート内のタスクと Dataview](../../../docs/en/19-tasks-and-dataview.md) · [ブランディングと独自ドメイン](../../../docs/en/15-branding-and-domains.md) · [トラブルシューティング](../../../docs/en/17-troubleshooting.md)
 
 ### 試してみたいこと
 
-- **数字を聞く：** *「今日の売上は昨日と比べてどう？」* Rei が適切な接続を呼び出し、実際の数値と提案を添えて答えます。
-- **知識を取り込む：** ファイルやノートを放り込むだけ。Rei が要約し、洞察を抽出して Wiki に書き込み、タスクを提案します。
+- **数字を聞く：** *「今日の売上は昨日と比べてどう？」* Lunax が適切な接続を呼び出し、実際の数値と提案を添えて答えます。
+- **知識を取り込む：** ファイルやノートを放り込むだけ。Lunax が要約し、洞察を抽出して Wiki に書き込み、タスクを提案します。
 - **バックグラウンド作業を任せる：** **Tasks** → **+ Assign goal** → *「今週の売上をまとめて、動きの鈍い在庫を見つけ、それを売り込むキャプションを 3 案書いて」*。AI が仕様を立てて実行し、結果を報告します。
 - **予定を組む：** *「平日は毎朝 8:30 に広告予算を確認するようリマインドして」*。チャットからでも **Scheduled** ページからでも設定できます。
-- **声を使う：** マイクを押して（またはハンズフリーをオンにして）話すと、Rei が声で答えます。
+- **声を使う：** マイクを押して（またはハンズフリーをオンにして）話すと、Lunax が声で答えます。
 
 <div align="center">
-<img src="../../../docs/assets/screenshots/mobile.jpg" alt="スマートフォン上の Rei：上部にナレッジグラフ、その下に会話、最下部にチャットバー" width="300">
+<img src="../../../docs/assets/screenshots/mobile.jpg" alt="スマートフォン上の Lunax：上部にナレッジグラフ、その下に会話、最下部にチャットバー" width="300">
 <br><sub>スマートフォンでも動きます。ホーム画面に追加すれば、アプリのように開けます。</sub>
 </div>
 
@@ -385,7 +385,7 @@ Rei を開くと、セットアップウィザードがブラウザの言語で�
 
 ## ⚙️ 設定（`.env`）
 
-どの行も空のままで Rei は動きます。`env.example` → `.env` にコピーし、必要なものを追加してください。各変数の説明付きの完全な一覧は [docs/en/16-env-configuration.md](../../../docs/en/16-env-configuration.md) にあります。
+どの行も空のままで Lunax は動きます。`env.example` → `.env` にコピーし、必要なものを追加してください。各変数の説明付きの完全な一覧は [docs/en/16-env-configuration.md](../../../docs/en/16-env-configuration.md) にあります。
 
 | 変数 | 意味 | デフォルト |
 |---|---|---|
@@ -424,7 +424,7 @@ Rei を開くと、セットアップウィザードがブラウザの言語で�
 
 | 症状 | 対処 |
 |---|---|
-| CLI はインストール済みなのに、Models ページに未インストールと表示される | **Rei を再起動してください**：実行中のプロセスは起動時の PATH を保持しています。 |
+| CLI はインストール済みなのに、Models ページに未インストールと表示される | **Lunax を再起動してください**：実行中のプロセスは起動時の PATH を保持しています。 |
 | ポート 7777 が使用中で、新しいビルドが起動しない | 先に古いプロセスを停止し（`stop-rei.bat`、または PID を kill）、もう一度起動します。 |
 | Hostinger がイメージを取得できない | GHCR パッケージを **Public** にし、GitHub Action のビルド完了を待ちます。 |
 | 頭脳がサインインしていないと言う | **Models** → そのプロバイダーのカード → サインイン。 |
@@ -455,7 +455,7 @@ rei-os/
 
 | 対象 | 現在の対応言語 |
 |---|---|
-| **Rei の返答** | どの言語でも：あなたが書いた言語、または Settings で固定した言語で答えます |
+| **Lunax の返答** | どの言語でも：あなたが書いた言語、または Settings で固定した言語で答えます |
 | **ダッシュボードとサーバーのメッセージ** | 🇬🇧 English · 🇻🇳 Tiếng Việt。デバイスごとに設定され、言語を選ぶまでは各ブラウザの言語が使われます |
 | **接続ストア、Plugin、新しい Brain の初期ファイル** | 🇬🇧 English · 🇻🇳 Tiếng Việt |
 | **README とクイックスタート** | 🇬🇧 English · 🇻🇳 Tiếng Việt · 🇨🇳 简体中文 · 🇪🇸 Español · 🇯🇵 日本語 · 🇮🇳 हिन्दी · 🇧🇷 Português · 🇰🇷 한국어 · 🇷🇺 Русский · 🇩🇪 Deutsch · 🇫🇷 Français · 🇮🇩 Bahasa Indonesia |
@@ -474,12 +474,12 @@ rei-os/
 | [CONTRIBUTING.md](../../../CONTRIBUTING.md) | 環境構築、テストの実行（`python tests/run.py`）、コード規約 |
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | 各部品の組み合わさり方と、サーバーモジュールの地図 |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | コードベースはベトナム語で書かれています。`nhac_hen`（リマインダー）のような名前をここで読み解けます |
-| [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Rei をあなたの言語に翻訳する手順を、一歩ずつ解説 |
+| [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Lunax をあなたの言語に翻訳する手順を、一歩ずつ解説 |
 | [Issue テンプレート](https://github.com/blogminhquy/rei-os/issues/new/choose) | バグ報告、機能リクエスト、翻訳の申し出 |
 
 [行動規範](../../../CODE_OF_CONDUCT.md) を守ってください。また、セキュリティ上の問題は [SECURITY.md](../../../SECURITY.md) の説明に従って非公開で報告してください。
 
-Rei が役に立ったら、リポジトリに ⭐ を付けていただけると、ほかの人が見つけやすくなります。
+Lunax が役に立ったら、リポジトリに ⭐ を付けていただけると、ほかの人が見つけやすくなります。
 
 [![Star History Chart](https://api.star-history.com/svg?repos=blogminhquy/rei-os&type=Date)](https://star-history.com/#blogminhquy/rei-os&Date)
 
@@ -488,7 +488,7 @@ Rei が役に立ったら、リポジトリに ⭐ を付けていただける�
 ## 🙏 クレジット
 
 - **頭脳：** [Claude Code](https://claude.com/claude-code) と [Claude Agent SDK](https://docs.claude.com/en/api/agent-sdk/overview)（Anthropic）、[Codex CLI](https://developers.openai.com/codex/cli)（OpenAI）、[Grok Build](https://x.ai)（xAI）、[Antigravity](https://antigravity.google)（Google）、さらに [OpenRouter](https://openrouter.ai)、OpenAI、[Google Gemini](https://ai.google.dev)、Anthropic、[Groq](https://groq.com)、[Ollama](https://ollama.com) の各 API。
-- **ツールの標準規格：** [Model Context Protocol](https://modelcontextprotocol.io)。Rei の接続ストアは全面的にこれの上で動いています。
+- **ツールの標準規格：** [Model Context Protocol](https://modelcontextprotocol.io)。Lunax の接続ストアは全面的にこれの上で動いています。
 - Second Brain とデジタル Bullet Journal の手法。
 
 ## 📄 ライセンス
@@ -497,15 +497,15 @@ Rei が役に立ったら、リポジトリに ⭐ を付けていただける�
 
 ---
 
-## ☕ Rei を支援する
+## ☕ Lunax を支援する
 
-Rei は無料のオープンソースですが、いまもコードを書き、テストサーバーの費用を払っているのは一人の開発者です。Rei があなたの仕事や生活の役に立っているなら、少額の寄付がバグ修正や新機能のための時間につながります。
+Lunax は無料のオープンソースですが、いまもコードを書き、テストサーバーの費用を払っているのは一人の開発者です。Lunax があなたの仕事や生活の役に立っているなら、少額の寄付がバグ修正や新機能のための時間につながります。
 
 - 🌍 **PayPal**：[paypal.me/quy01](https://paypal.me/quy01)
 - 🏦 **MB Bank**（ベトナム）：`6636966369`
 - 📱 **MoMo ウォレット**（ベトナム）：`0372752740`
 
-寄付が難しくても、Rei を使うこと、フィードバックを送ること、プルリクエストを送ることも立派な支援です。
+寄付が難しくても、Lunax を使うこと、フィードバックを送ること、プルリクエストを送ることも立派な支援です。
 
 <div align="center">
 <br>

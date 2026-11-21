@@ -17,5 +17,5 @@ if (-not (Test-Path $tokenFile)) {
   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
   [Convert]::ToBase64String($bytes).TrimEnd("=") | Set-Content -Path $tokenFile -Encoding ascii -NoNewline
 }
-Write-Host "Rei hazir. REI.bat ile acin."
-Write-Host "Rei is ready. Start it with REI.bat."
+Write-Host "Lunax hazir. REI.bat ile acin."
+Write-Host "Lunax is ready. Start it with REI.bat."

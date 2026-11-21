@@ -53,4 +53,4 @@ def readout(dumpsys: str, name: str = "Jagwey") -> str:
 
 
 def wake_from_text(text: str) -> bool:
-    return bool(re.search(r"(?:^|[\s,!.?])rei(?:$|[\s,!.?])", str(text or ""), re.I))
+    return bool(re.search(r"(?:^|[\s,!.?])(?:lunax|lunaks|luneks|lüneks|lunex|luniks|lunaz|luna\s*x|luna\s*ks|rei)(?:$|[\s,!.?])", str(text or ""), re.I))

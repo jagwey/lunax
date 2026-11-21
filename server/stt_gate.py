@@ -36,7 +36,7 @@ SENTENCES = (
     ("e2", EN_VOICE, "Send an email to the customer about the new order", ()),
     ("m1", VI_VOICE, "Mở dashboard Facebook ads rồi báo cáo ROAS tuần này", ("dashboard", "Facebook ads", "ROAS")),
     ("m2", VI_VOICE, "Gửi email cho khách hàng về đơn hàng mới", ("email",)),
-    ("m3", VI_VOICE, "Rei ơi check inventory của sản phẩm bulong", ("Rei", "check", "inventory")),
+    ("m3", VI_VOICE, "Lunax ơi check inventory của sản phẩm bulong", ("Rei", "check", "inventory")),
     ("m4", VI_VOICE, "Tạo một workflow mới tên là daily report", ("workflow", "daily report")),
     ("m5", VI_VOICE, "Kết nối MCP của Pancake POS", ("MCP", "Pancake POS")),
     ("m6", VI_VOICE, "Đặt reminder họp team lúc ba giờ chiều", ("reminder", "team")),

@@ -20,7 +20,7 @@ import localefmt
 BG_WAIT_DEFAULT = "1800"     # REI_CLAUDE_BG_WAIT, seconds; 0 turns the wait off (old behaviour)
 BG_NUDGE_S = 20.0            # tasks done and Claude Code silent this long: Rei asks it to carry on
 BG_MAX_ROUNDS = 5            # a follow-up that starts more background work again: at most this many waits per turn
-BG_NUDGE = ("[Rei] Các việc chạy nền của lượt này đã xong. Đọc kết quả của chúng, làm nốt phần việc đang dở rồi báo "
+BG_NUDGE = ("[Lunax] Các việc chạy nền của lượt này đã xong. Đọc kết quả của chúng, làm nốt phần việc đang dở rồi báo "
             "kết quả cho người dùng. Đừng bật thêm việc nền mới nếu không thật cần.")
 
 
@@ -103,14 +103,14 @@ class BackgroundWait:
         import tien_trinh_nen
         if tien_trinh_nen.POSIX:
             return localefmt.chu(
-                f"\n\n_(Rei đã chờ việc chạy nền {mins} phút. Việc vẫn đang chạy tiếp, nên lượt này ngừng chờ để "
+                f"\n\n_(Lunax đã chờ việc chạy nền {mins} phút. Việc vẫn đang chạy tiếp, nên lượt này ngừng chờ để "
                 f"khung chat không bị giữ. REI_CLAUDE_BG_WAIT đổi thời gian chờ.)_",
-                f"\n\n_(Rei waited {mins} minutes for the background work. It is still running, so this turn stops "
+                f"\n\n_(Lunax waited {mins} minutes for the background work. It is still running, so this turn stops "
                 f"waiting and frees the chat. REI_CLAUDE_BG_WAIT changes the wait.)_")
         return localefmt.chu(
-            f"\n\n_(Rei đã chờ việc chạy nền {mins} phút mà chưa xong nên ngừng chờ. Nhắn \"làm tiếp\" khi muốn xem "
+            f"\n\n_(Lunax đã chờ việc chạy nền {mins} phút mà chưa xong nên ngừng chờ. Nhắn \"làm tiếp\" khi muốn xem "
             f"kết quả; REI_CLAUDE_BG_WAIT đổi thời gian chờ.)_",
-            f"\n\n_(Rei waited {mins} minutes for the background work and it is still not done, so it stopped "
+            f"\n\n_(Lunax waited {mins} minutes for the background work and it is still not done, so it stopped "
             f"waiting. Send \"carry on\" when you want the result; REI_CLAUDE_BG_WAIT changes the wait.)_")
 
 

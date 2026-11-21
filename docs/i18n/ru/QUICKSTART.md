@@ -1,28 +1,28 @@
 <!-- translated-from: QUICKSTART.en.md sha256:2f4928f341af -->
-# Rei - Быстрый старт
+# Lunax - Быстрый старт
 
 *[English](../../../QUICKSTART.en.md) · [Tiếng Việt](../../../QUICKSTART.md) · [简体中文](../zh/QUICKSTART.md) · [Español](../es/QUICKSTART.md) · [日本語](../ja/QUICKSTART.md) · [हिन्दी](../hi/QUICKSTART.md) · [Português](../pt-BR/QUICKSTART.md) · [한국어](../ko/QUICKSTART.md) · **Русский** · [Deutsch](../de/QUICKSTART.md) · [Français](../fr/QUICKSTART.md) · [Bahasa Indonesia](../id/QUICKSTART.md)*
 
 > Это автоматический перевод английского руководства по быстрому старту.
 
-Запустите Rei за несколько минут. Полные руководства: [docs/en/](../../../docs/en/README.md).
+Запустите Lunax за несколько минут. Полные руководства: [docs/en/](../../../docs/en/README.md).
 
 ## Личный компьютер (Windows, macOS) - скачайте установщик
 
-Установите Rei как обычное приложение: скачайте один файл, откройте его, и у вас появится значок REI для ежедневного запуска. Установщик проверяет, чего не хватает на компьютере (Git, Python, Node, ИИ-движки), и ставит только это.
+Установите Lunax как обычное приложение: скачайте один файл, откройте его, и у вас появится значок Lunax для ежедневного запуска. Установщик проверяет, чего не хватает на компьютере (Git, Python, Node, ИИ-движки), и ставит только это.
 
-- **Windows 10/11:** скачайте [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe), дважды щёлкните и нажимайте Next до конца. Чёрное окно показывает ход установки (несколько минут). После этого на рабочем столе и в меню «Пуск» появится значок REI.
-- **macOS 11 и новее:** скачайте [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg), откройте, перетащите **REI** в **Applications** и запустите из Launchpad. В первый раз откроется Терминал для установки (он может один раз попросить создать учётную запись администратора Rei и ввести пароль Mac).
+- **Windows 10/11:** скачайте [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe), дважды щёлкните и нажимайте Next до конца. Чёрное окно показывает ход установки (несколько минут). После этого на рабочем столе и в меню «Пуск» появится значок Lunax.
+- **macOS 11 и новее:** скачайте [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg), откройте, перетащите **Lunax** в **Applications** и запустите из Launchpad. В первый раз откроется Терминал для установки (он может один раз попросить создать учётную запись администратора Lunax и ввести пароль Mac).
 
-По щелчку на значке Rei открывается в отдельном окне (без адресной строки), запускается вместе с компьютером, а кнопка **Update** в приложении работает как обычно. Данные хранятся в папке `Rei` в папке пользователя; удаление приложения эту папку не трогает.
+По щелчку на значке Lunax открывается в отдельном окне (без адресной строки), запускается вместе с компьютером, а кнопка **Update** в приложении работает как обычно. Данные хранятся в папке `Rei` в папке пользователя; удаление приложения эту папку не трогает.
 
 Оба установщика пока не подписаны, поэтому компьютер один раз переспросит:
 - Windows пишет "Windows protected your PC": нажмите **More info**, затем **Run anyway**.
-- macOS сообщает, что не может открыть приложение: откройте **System Settings → Privacy & Security**, прокрутите вниз, нажмите **Open Anyway** и снова откройте REI.
+- macOS сообщает, что не может открыть приложение: откройте **System Settings → Privacy & Security**, прокрутите вниз, нажмите **Open Anyway** и снова откройте Lunax.
 
 ## Вариант 1 - VPS на Hostinger (Docker Manager, в один клик)
 
-> 🛒 **Ещё нет VPS?** [Возьмите VPS на Hostinger здесь](https://www.hostinger.com?REFERRALCODE=REIOS). Docker Manager там встроен, поэтому Rei ставится в один клик. Когда VPS будет готов, вернитесь к шагам ниже.
+> 🛒 **Ещё нет VPS?** [Возьмите VPS на Hostinger здесь](https://www.hostinger.com?REFERRALCODE=REIOS). Docker Manager там встроен, поэтому Lunax ставится в один клик. Когда VPS будет готов, вернитесь к шагам ниже.
 
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 2. Вставьте этот URL:

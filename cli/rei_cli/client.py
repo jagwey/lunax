@@ -12,7 +12,7 @@ class Client:
     def __init__(self, url: str, token: str = "", timeout: float = 900.0):
         if not url:
             raise LoiRei(
-                "Chưa biết Rei của bạn ở đâu.\n"
+                "Chưa biết Lunax của bạn ở đâu.\n"
                 "Chạy:  rei login <địa-chỉ>      ví dụ: rei login https://rei.example.com\n"
                 "Hoặc đặt biến môi trường REI_URL.")
         self.url = url.rstrip("/")
@@ -85,5 +85,5 @@ class Client:
     def _loi_mang(self, e) -> str:
         return (f"Không kết nối được tới {self.url}.\n"
                 f"Chi tiết: {type(e).__name__}: {e}\n"
-                "Kiểm tra: Rei có đang chạy không, địa chỉ có đúng không, "
+                "Kiểm tra: Lunax có đang chạy không, địa chỉ có đúng không, "
                 "và máy này có ra được tới đó không.")

@@ -397,8 +397,8 @@ async def _post_reminder(payload: dict, brain_name: str = "") -> str:
     if data.get("speak"):
         ra += " Kết quả sẽ kèm tin thoại đọc thành tiếng."
     if data.get("call"):
-        ra += (" Tới giờ Rei sẽ GỌI ĐẾN trên trang Rei đang mở: bấm Nghe là vào cuộc gọi và Rei đọc"
-               " kết quả; không mở Rei thì kết quả vẫn tới như tin nhắn thường.")
+        ra += (" Tới giờ Lunax sẽ GỌI ĐẾN trên trang Lunax đang mở: bấm Nghe là vào cuộc gọi và Lunax đọc"
+               " kết quả; không mở Lunax thì kết quả vẫn tới như tin nhắn thường.")
     return ra
 
 
@@ -691,7 +691,7 @@ def register(ctx) -> None:
             "ĐỦ ĐIỀU KIỆN MỚI TẠO: trước khi op=create, tự hỏi việc này tới giờ chạy có ĐỦ thứ "
             "cần không (nguồn dữ liệu đã đấu chưa, kênh báo kết quả đã có chưa). Thiếu thì NÓI "
             "THẲNG thiếu gì và hỏi user, KHÔNG tạo trước rồi im lặng để nó chạy thất bại mỗi ngày. "
-            "CHỈ GỌI khi user ra lệnh rõ ràng với lịch tự động của Rei; KHÔNG gọi chỉ vì câu có "
+            "CHỈ GỌI khi user ra lệnh rõ ràng với lịch tự động của Lunax; KHÔNG gọi chỉ vì câu có "
             "'đặt lịch', booking, tư vấn 1-1, cuộc hẹn, hoặc đang bàn về sản phẩm/UX/marketing. "
             "Trong các trường hợp đó phải trả lời hội thoại bình thường, không op=list/create/cancel. "
             "Tool TỰ CHỌN kho: lịch "
@@ -736,8 +736,8 @@ def register(ctx) -> None:
                 "speak": {"type": "boolean",
                           "description": "true = tới giờ gửi kèm TIN THOẠI đọc kết quả thành tiếng (user muốn nghe)."},
                 "call": {"type": "boolean",
-                         "description": ("true = tới giờ Rei GỌI ĐẾN như cuộc gọi trên trang Rei đang mở, user bấm "
-                                         "Nghe thì Rei đọc kết quả và nói chuyện tiếp (\"7h gọi đọc báo cáo cho anh\").")},
+                         "description": ("true = tới giờ Lunax GỌI ĐẾN như cuộc gọi trên trang Lunax đang mở, user bấm "
+                                         "Nghe thì Lunax đọc kết quả và nói chuyện tiếp (\"7h gọi đọc báo cáo cho anh\").")},
                 "remember_last": {"type": "boolean",
                                   "description": ("true = mỗi lần chạy nhận lại kết quả lần trước (theo dõi, "
                                                   "báo cái mới). Chỉ cho nhắc hẹn tự làm, không cho loop.")},

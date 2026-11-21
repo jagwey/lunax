@@ -6,7 +6,7 @@
       người dùng bấm là spam, và Chrome chặn vĩnh viễn miền đó sau vài lần bị từ chối - tức
       là hỏng luôn cả những lần sau khi người ta THẬT SỰ muốn bật. Chỉ hỏi khi bấm nút.
    2. Không có secure context thì ẩn hẳn nút, kèm lý do. Web Push đòi https (localhost được
-      tính là an toàn); Rei chạy trần bằng IP LAN qua http là không có cách nào lách.
+      tính là an toàn); Lunax chạy trần bằng IP LAN qua http là không có cách nào lách.
    3. Hụt push không bao giờ đồng nghĩa mất tin: nội dung nằm trong hòm thư ở server. Nút
       này chỉ bật/tắt cái chuông cửa.
 */

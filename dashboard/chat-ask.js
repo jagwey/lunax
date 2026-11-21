@@ -1,6 +1,6 @@
 /* chat-ask.js - khoi hoi-lai co lua chon cho khung chat Rei.
 
-   Rei ket thuc cau tra loi bang mot khoi an:
+   Lunax ket thuc cau tra loi bang mot khoi an:
      <!-- REI_ASK: {"question":"...","header":"...","options":[{"label":"..","desc":".."}]} -->
    File nay boc khoi do ra, ve thanh hang chip duoi bong bong tra loi, va bat su kien bam.
    Bam mot chip = gui dung nhan do di nhu mot tin nhan nguoi dung binh thuong.

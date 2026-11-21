@@ -14,8 +14,8 @@ MODEL = _ROOT / "devices" / "models" / "rei.onnx"
 _HEARD = {"at": 0.0, "phrase": ""}
 _ESTOP = {"at": 0.0}
 
-_WAKE = re.compile(r"(?:^|[\s,!.?])rei(?:$|[\s,!.?])", re.I)
-_STOP = re.compile(r"rei\s+dur", re.I)
+_WAKE = re.compile(r"(?:^|[\s,!.?])(?:lunax|lunaks|luneks|lüneks|lunex|luniks|lunaz|luna\s*x|luna\s*ks|rei)(?:$|[\s,!.?])", re.I)
+_STOP = re.compile(r"(?:lunax|lunaks|luneks|lüneks|lunex|luniks|lunaz|luna\s*x|luna\s*ks|rei)\s+dur", re.I)
 
 
 def phrase_flags(text: str) -> dict:
@@ -25,7 +25,7 @@ def phrase_flags(text: str) -> dict:
     now = time.time()
     if wake:
         _HEARD["at"] = now
-        _HEARD["phrase"] = "rei"
+        _HEARD["phrase"] = "lunax"
     if estop:
         _ESTOP["at"] = now
     return {"wake": wake, "estop_phrase": estop, "text": raw}
@@ -52,7 +52,8 @@ def engine_status() -> dict:
         "available": available,
         "model": str(MODEL),
         "model_present": MODEL.is_file(),
-        "phrase": "rei",
+        "phrase": "lunax",
+        "legacy_phrase": "rei",
         "heard": recent_wake(),
         "estop_phrase": recent_estop(),
     }

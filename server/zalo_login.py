@@ -160,8 +160,8 @@ def start(label=None):
     _sweep()
     argv = _npx_argv()
     if not argv:
-        return {"ok": False, "error": localefmt.chu("Cần cài Node.js 20+ (lệnh npx) trên máy chạy Rei - tải tại nodejs.org",
-                                                    "Node.js 20+ (the npx command) must be installed on the machine running Rei - download it at nodejs.org")}
+        return {"ok": False, "error": localefmt.chu("Cần cài Node.js 20+ (lệnh npx) trên máy chạy Lunax - tải tại nodejs.org",
+                                                    "Node.js 20+ (the npx command) must be installed on the machine running Lunax - download it at nodejs.org")}
     sid = uuid.uuid4().hex[:10]
     slug = mcp_store._slugify(label or "zalo")
     # Kèm sid: 2 tài khoản đặt CÙNG tên gợi nhớ vẫn phải 2 home riêng (account active của

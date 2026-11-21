@@ -298,10 +298,10 @@ class WebhookWorker:
         mb = sp["used"] // webhook_store.MiB
         free = sp["disk_free"] // webhook_store.MiB
         msg = localefmt.chu(f"⚠ Kho sự kiện webhook {'đã đầy' if sp['level'] == 'full' else 'sắp đầy'}: {mb} MB "
-                            f"(trần {sp['cap'] // webhook_store.MiB} MB), đĩa còn {free} MB. Khi đầy, Rei trả lỗi tạm "
+                            f"(trần {sp['cap'] // webhook_store.MiB} MB), đĩa còn {free} MB. Khi đầy, Lunax trả lỗi tạm "
                             "thời để bên gửi gửi lại sau, không mất sự kiện đã nhận. Xoá bớt nhật ký cũ hoặc tăng đĩa.",
                             f"⚠ The webhook event store is {'full' if sp['level'] == 'full' else 'nearly full'}: {mb} MB "
-                            f"(cap {sp['cap'] // webhook_store.MiB} MB), {free} MB free on disk. When full, Rei answers "
+                            f"(cap {sp['cap'] // webhook_store.MiB} MB), {free} MB free on disk. When full, Lunax answers "
                             "a temporary error so senders retry later; no accepted event is lost. Clear old logs or "
                             "add disk.")
         await asyncio.to_thread(self.store().notify_enqueue, f"whsys:space:{sp['level']}:{day}", "system", msg,
@@ -788,9 +788,9 @@ class WebhookWorker:
             return
         name = h.get("name") or h.get("id")
         msg = localefmt.chu(f"⚠ Webhook \"{name}\": nơi nhận \"{aid}\" lỗi {webhook_store.BREAKER_FAILS} lần liền nên "
-                            f"Rei tạm ngừng gửi tới đó một lúc rồi thử lại. Lỗi cuối: {detail[:200]}",
+                            f"Lunax tạm ngừng gửi tới đó một lúc rồi thử lại. Lỗi cuối: {detail[:200]}",
                             f"⚠ Webhook \"{name}\": receiver \"{aid}\" failed {webhook_store.BREAKER_FAILS} times in a "
-                            f"row, so Rei pauses sending there for a while, then tries again. Last error: "
+                            f"row, so Lunax pauses sending there for a while, then tries again. Last error: "
                             f"{detail[:200]}")
         await self._enqueue(f"whb:{h.get('id')}:{aid}:{int(self.clock() // 600)}", "breaker", msg, h, status="failed")
         await self.deliver_notifications()

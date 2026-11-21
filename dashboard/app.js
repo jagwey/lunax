@@ -176,7 +176,7 @@ const orbState = document.getElementById("orbState");
 // nên mọi truy cập phải guard để trang không chết trắng nếu thiếu.
 fetch("/config").then(r => r.json()).then(cfg => {
   const wn = document.getElementById("workspaceName");
-  if (wn) wn.textContent = cfg.workspace_name || "Rei";
+  if (wn) wn.textContent = cfg.workspace_name || "Lunax";
 }).catch(() => {});
 
 // ============================================
@@ -337,7 +337,7 @@ function adaptiveReceipt(data) {
 }
 let _bargeTimer = null;   // 2 giây sau khi tạm dừng mà không có chữ -> chen ngang giả
 let _waitTimer = null;    // "khoan" rồi im lâu -> thôi chờ
-let _ngatLoiTai = "";     // câu Rei bị ngắt lúc đọc, đi vào tin kế tiếp rồi xoá
+let _ngatLoiTai = "";     // câu Lunax bị ngắt lúc đọc, đi vào tin kế tiếp rồi xoá
 
 // ---- Voice V3: cắt cụm cho loa + câu tiến độ (docs/dev/2026-10-voice-call-spec.md phụ lục A2) ----
 // Chữ stream của MỌI làn đi qua voice-chunker.js rồi mới ra loa: đọc theo cụm tự nhiên (hết
@@ -2771,7 +2771,7 @@ const _KHOI_NGU_CANH = ["[FILE ĐANG MỞ trong trình sửa của Rei:", "[File
 // 0.440.0: a message an outside AI (ChatGPT, Claude...) posted through Rei Gate starts with
 // "[GỬI QUA REI GATE: <name>. ...]" (server/chat_bridge.py). The block is stripped like the others;
 // this reads the name back so the bubble can say who sent it.
-const _KHOI_GATE = _KHOI_NGU_CANH[_KHOI_NGU_CANH.length - 1];   // the Rei Gate block, last in the list
+const _KHOI_GATE = _KHOI_NGU_CANH[_KHOI_NGU_CANH.length - 1];   // the Lunax Gate block, last in the list
 function nguonGate(text) {
   const t = String(text == null ? "" : text).replace(/^\s+/, "");
   if (!t.startsWith(_KHOI_GATE + " ")) return "";
@@ -5409,7 +5409,7 @@ if (document.getElementById("settingsBtn")) {
 
   document.getElementById("saveGeneral").addEventListener("click", (e) => {
     _saveSetting("general", { workspace_name: document.getElementById("setWsName").value.trim() }, e.target)
-      .then(() => { const wn = document.getElementById("workspaceName"); if (wn) wn.textContent = document.getElementById("setWsName").value.trim() || "Rei"; });
+      .then(() => { const wn = document.getElementById("workspaceName"); if (wn) wn.textContent = document.getElementById("setWsName").value.trim() || "Lunax"; });
   });
   document.getElementById("saveModel").addEventListener("click", (e) => {
     const sel = document.getElementById("setOrModelSel");

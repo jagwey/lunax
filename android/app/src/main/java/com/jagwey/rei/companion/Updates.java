@@ -30,7 +30,7 @@ final class Updates {
             JSONObject best=null;String version=ReiActivity.VERSION;
             for(int i=0;i<releases.length();i++){JSONObject release=releases.getJSONObject(i);String tag=release.optString("tag_name");if(release.optBoolean("draft")||release.optBoolean("prerelease")||!tag.startsWith("android-v"))continue;String candidate=tag.substring(9);if(!newer(candidate,version))continue;JSONArray assets=release.optJSONArray("assets");if(assets==null)continue;for(int j=0;j<assets.length();j++){JSONObject asset=assets.getJSONObject(j);String name=asset.optString("name"),url=asset.optString("browser_download_url");if(name.startsWith("REI-Android-")&&name.endsWith(".apk")&&url.startsWith("https://github.com/jagwey/rei/releases/download/android-v")&&asset.optLong("size")>0&&asset.optLong("size")<100000000){best=asset;version=candidate;break;}}}
             final JSONObject selected=best;final String selectedVersion=version;
-            activity.runOnUiThread(()->{if(selected==null){status.setText("Güncelsin · REI Android "+ReiActivity.VERSION);return;}status.setText("Yeni sürüm hazır: "+selectedVersion);new AlertDialog.Builder(activity).setTitle("REI "+selectedVersion+" hazır")
+            activity.runOnUiThread(()->{if(selected==null){status.setText("Güncelsin · Lunax Android "+ReiActivity.VERSION);return;}status.setText("Yeni sürüm hazır: "+selectedVersion);new AlertDialog.Builder(activity).setTitle("Lunax "+selectedVersion+" hazır")
                 .setMessage("GitHub’daki jagwey/rei sürümünden indirilecek. Kurulum için Android senden ayrıca onay isteyecek.").setNegativeButton("Şimdi değil",null).setPositiveButton("İndir",(d,w)->download(activity,status,selected,selectedVersion)).show();});
         }catch(Exception e){activity.runOnUiThread(()->status.setText("Güncelleme kontrol edilemedi. İnternet bağlantını kontrol edip tekrar dene."));}});
     }
@@ -38,7 +38,7 @@ final class Updates {
         String digest=asset.optString("digest");if(!digest.matches("sha256:[a-fA-F0-9]{64}")){status.setText("Bu sürümün SHA-256 doğrulaması yok; otomatik indirme başlatılmadı.");return;}
         DownloadManager manager=activity.getSystemService(DownloadManager.class);
         DownloadManager.Request request=new DownloadManager.Request(Uri.parse(asset.optString("browser_download_url")));
-        request.setTitle("REI Android "+version);request.setMimeType("application/vnd.android.package-archive");request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        request.setTitle("Lunax Android "+version);request.setMimeType("application/vnd.android.package-archive");request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         request.setDestinationInExternalFilesDir(activity,Environment.DIRECTORY_DOWNLOADS,"REI-Android-"+version+"-"+System.currentTimeMillis()+".apk");
         long id=manager.enqueue(request);activity.getSharedPreferences("rei",0).edit().putLong("update_download_id",id).putString("update_sha256",digest.substring(7)).apply();status.setText("Güncelleme indiriliyor. Bittiğinde ‘İndirilen güncellemeyi kur’ düğmesini kullan.");
     }

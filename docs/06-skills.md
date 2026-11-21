@@ -2,13 +2,13 @@
 
 ***Tiếng Việt** · [English](en/06-skills.md)*
 
-Skill là "kỹ năng đóng gói" cho Rei: một hướng dẫn viết sẵn để AI làm đúng một loại việc theo chuẩn của bạn (ví dụ viết email bán hàng, dựng trang bán hàng, nghiên cứu chuyên sâu). Khi bạn nói một câu khớp với mô tả của skill, Rei tự lấy hướng dẫn đó ra dùng, không cần bạn dán lại quy trình mỗi lần.
+Skill là "kỹ năng đóng gói" cho Lunax: một hướng dẫn viết sẵn để AI làm đúng một loại việc theo chuẩn của bạn (ví dụ viết email bán hàng, dựng trang bán hàng, nghiên cứu chuyên sâu). Khi bạn nói một câu khớp với mô tả của skill, Lunax tự lấy hướng dẫn đó ra dùng, không cần bạn dán lại quy trình mỗi lần.
 
-Trang này hướng dẫn quản lý skill trong dashboard: xem theo nhóm, tìm kiếm, bật/tắt, thêm, sửa, xoá, xuất/nhập, gọi tay bằng menu lệnh, và cách nhờ Rei tự tạo skill bằng lời.
+Trang này hướng dẫn quản lý skill trong dashboard: xem theo nhóm, tìm kiếm, bật/tắt, thêm, sửa, xoá, xuất/nhập, gọi tay bằng menu lệnh, và cách nhờ Lunax tự tạo skill bằng lời.
 
 ## Tính năng này là gì
 
-Một skill trong Rei là một thư mục chứa file `SKILL.md`, đặt tại `skills/<slug>/SKILL.md` bên trong brain đang chọn (Rei tự mirror sang `.claude/skills` để Claude Code nạp native; brain cũ để ở `.claude/skills` sẽ được tự dời sang `skills/`). File này có 3 phần đầu (frontmatter) quan trọng:
+Một skill trong Lunax là một thư mục chứa file `SKILL.md`, đặt tại `skills/<slug>/SKILL.md` bên trong brain đang chọn (Lunax tự mirror sang `.claude/skills` để Claude Code nạp native; brain cũ để ở `.claude/skills` sẽ được tự dời sang `skills/`). File này có 3 phần đầu (frontmatter) quan trọng:
 
 - `name`: tên hiển thị của skill.
 - `description`: mô tả ngắn, chính là **trigger** - quyết định KHI NÀO skill được kích hoạt. Trường này có luật viết riêng, đọc kỹ mục ngay bên dưới trước khi điền.
@@ -16,13 +16,13 @@ Một skill trong Rei là một thư mục chứa file `SKILL.md`, đặt tại 
 
 Phần còn lại của file là nội dung hướng dẫn chi tiết cho AI khi skill chạy.
 
-Bản chuẩn (canonical) của skill nằm ở `skills/<slug>/SKILL.md` - đúng cái dashboard hiển thị và đúng cái Rei nạp qua router. Ngoài ra Rei còn giữ một bản **mirror** ở `.claude/skills/<slug>` để Claude Code nạp native. Bản mirror giống hệt bản gốc, chỉ khác một chỗ: nếu `description` dài quá 150 ký tự thì bản mirror bị rút xuống 150 ký tự kèm dấu "…" (bản trong `skills/` giữ nguyên chữ bạn viết). Chuyện này chỉ xảy ra với skill nhập từ gói ngoài hoặc viết tay qua trang Tệp tin, vì skill lưu qua biểu mẫu đã bị chặn từ trước.
+Bản chuẩn (canonical) của skill nằm ở `skills/<slug>/SKILL.md` - đúng cái dashboard hiển thị và đúng cái Lunax nạp qua router. Ngoài ra Lunax còn giữ một bản **mirror** ở `.claude/skills/<slug>` để Claude Code nạp native. Bản mirror giống hệt bản gốc, chỉ khác một chỗ: nếu `description` dài quá 150 ký tự thì bản mirror bị rút xuống 150 ký tự kèm dấu "…" (bản trong `skills/` giữ nguyên chữ bạn viết). Chuyện này chỉ xảy ra với skill nhập từ gói ngoài hoặc viết tay qua trang Tệp tin, vì skill lưu qua biểu mẫu đã bị chặn từ trước.
 
 ## Luật viết `description` (đọc trước khi tạo skill)
 
 Đây là chỗ hay làm người dùng tắc mà không hiểu vì sao. Khi bạn bấm **💾 Lưu**, server kiểm tra `description` và **từ chối lưu** nếu vi phạm một trong hai luật:
 
-**1. Tối đa 150 ký tự.** Đây không phải chuyện thẩm mỹ. Rei cắt mô tả đúng ở 150 ký tự khi bơm vào system prompt và vào mô tả tool `rei_use_skill`, nên phần dư mất im lặng và skill không route được. Lý do từ chối hiện đúng chữ: "description dài N ký tự, vượt trần 150. Router cắt đúng ở 150 nên phần dư MẤT IM LẶNG và skill không route được. Đưa ví dụ trigger xuống mục '## Khi nào dùng' trong thân file."
+**1. Tối đa 150 ký tự.** Đây không phải chuyện thẩm mỹ. Lunax cắt mô tả đúng ở 150 ký tự khi bơm vào system prompt và vào mô tả tool `rei_use_skill`, nên phần dư mất im lặng và skill không route được. Lý do từ chối hiện đúng chữ: "description dài N ký tự, vượt trần 150. Router cắt đúng ở 150 nên phần dư MẤT IM LẶNG và skill không route được. Đưa ví dụ trigger xuống mục '## Khi nào dùng' trong thân file."
 
 **2. Không mở đầu bằng cụm sáo rỗng.** Các cụm bị chặn: "Kích hoạt khi...", "Sử dụng skill này khi...", "Dùng skill này khi...", "Skill này dùng / Skill này được dùng...", "Use this skill when...", "Activate when...". Mọi skill đều mở y hệt nhau nên cụm đó đốt ngân sách ký tự mà không phân biệt được skill nào với skill nào. Lý do từ chối gợi ý luôn cách viết đúng: nêu thẳng năng lực, ví dụ "Tóm tắt biên bản họp thành danh sách việc cần làm."
 
@@ -32,11 +32,11 @@ Luật này áp cho cả biểu mẫu trên dashboard lẫn skill do trang **T�
 
 ## Trigger hoạt động thế nào
 
-Skill tự kích hoạt dựa trên trường `description` (và bạn cũng gọi tay được, xem mục kế tiếp). Khi bạn gõ hoặc nói một yêu cầu, Rei so khớp yêu cầu với `description` của các skill đang bật, thấy khớp thì nạp hướng dẫn tương ứng. Trên Claude Code là nạp native; trên các engine khác Rei bơm danh sách skill vào system prompt và nạp qua tool `rei_use_skill`.
+Skill tự kích hoạt dựa trên trường `description` (và bạn cũng gọi tay được, xem mục kế tiếp). Khi bạn gõ hoặc nói một yêu cầu, Lunax so khớp yêu cầu với `description` của các skill đang bật, thấy khớp thì nạp hướng dẫn tương ứng. Trên Claude Code là nạp native; trên các engine khác Lunax bơm danh sách skill vào system prompt và nạp qua tool `rei_use_skill`.
 
 Vì vậy chất lượng của một skill phụ thuộc lớn vào cách bạn viết `description`. Mô tả nêu đúng năng lực và đúng từ khoá thì skill "bắt" đúng lúc. Mô tả chung chung sẽ khiến skill hoặc không bao giờ chạy, hoặc chạy nhầm.
 
-Lưu ý: skill dùng được trên **mọi engine**. Claude Code nạp native; ChatGPT/Codex, OpenRouter và OpenAI/Anthropic/Google Gemini API dùng skill qua router (Rei bơm danh sách skill vào system prompt) và tool `rei_use_skill`. Xem [Models & engine](10-models-va-engine.md) để biết chi tiết từng engine.
+Lưu ý: skill dùng được trên **mọi engine**. Claude Code nạp native; ChatGPT/Codex, OpenRouter và OpenAI/Anthropic/Google Gemini API dùng skill qua router (Lunax bơm danh sách skill vào system prompt) và tool `rei_use_skill`. Xem [Models & engine](10-models-va-engine.md) để biết chi tiết từng engine.
 
 ## Gọi skill bằng tay: menu lệnh "/"
 
@@ -47,27 +47,27 @@ Không phải lúc nào cũng phải chờ trigger tự bắt. Gõ dấu **`/`**
 
 Cách dùng: gõ tiếp vài chữ để lọc dần (khớp theo slug trước, rồi tới tên), dùng phím **mũi tên lên/xuống** để chọn, **Enter** hoặc **Tab** để chốt, **Esc** để đóng menu. Bấm chuột vào một dòng cũng được.
 
-Chọn một skill thì ô chat được điền sẵn `/slug ` và con trỏ đứng chờ - bạn gõ tiếp nội dung yêu cầu rồi Enter để gửi. Rei dịch câu đó thành lời nhắc: "Hãy dùng skill `<slug>` với yêu cầu: ... Nếu không có skill tên này thì cứ xử lý yêu cầu của tôi bình thường." Chọn một lệnh phiên thì nó chạy ngay, không cần Enter.
+Chọn một skill thì ô chat được điền sẵn `/slug ` và con trỏ đứng chờ - bạn gõ tiếp nội dung yêu cầu rồi Enter để gửi. Lunax dịch câu đó thành lời nhắc: "Hãy dùng skill `<slug>` với yêu cầu: ... Nếu không có skill tên này thì cứ xử lý yêu cầu của tôi bình thường." Chọn một lệnh phiên thì nó chạy ngay, không cần Enter.
 
-Trên Telegram, nhắn `/<slug>` (kèm nội dung phía sau nếu cần) cho ra đúng mẫu tương tự. Riêng khi engine đang là OpenRouter, Rei trả lời "⚠ Skill cần engine Claude CLI. Gửi /cli để đổi, rồi /<slug> lại."
+Trên Telegram, nhắn `/<slug>` (kèm nội dung phía sau nếu cần) cho ra đúng mẫu tương tự. Riêng khi engine đang là OpenRouter, Lunax trả lời "⚠ Skill cần engine Claude CLI. Gửi /cli để đổi, rồi /<slug> lại."
 
 ## Trần 20 skill của router
 
-Danh sách skill mà Rei bơm vào system prompt và vào mô tả tool `rei_use_skill` bị **cắt ở 20 skill**. Phần dư chỉ còn một dòng "…(+N skill nữa - xem `Rei/index.md`)".
+Danh sách skill mà Lunax bơm vào system prompt và vào mô tả tool `rei_use_skill` bị **cắt ở 20 skill**. Phần dư chỉ còn một dòng "…(+N skill nữa - xem `Rei/index.md`)".
 
 Hệ quả cần biết: nếu brain của bạn bật nhiều hơn 20 skill, những skill từ thứ 21 trở đi **không nằm trong router**, nên trên các engine dùng router (ChatGPT/Codex, OpenRouter, OpenAI/Anthropic/Google Gemini API) chúng sẽ không tự kích hoạt. Chúng vẫn còn nguyên và vẫn nạp được: gọi tay bằng `/slug` là chạy bình thường, vì tool `rei_use_skill` nhận mọi slug đang bật chứ không chỉ 20 cái được liệt kê.
 
-Cách xử lý: tắt bớt skill không dùng tới để 20 chỗ trong router dành cho những skill bạn thật sự muốn Rei tự bắt.
+Cách xử lý: tắt bớt skill không dùng tới để 20 chỗ trong router dành cho những skill bạn thật sự muốn Lunax tự bắt.
 
 ## Skill hệ thống và skill của bạn
 
-Rei chia skill làm 2 loại:
+Lunax chia skill làm 2 loại:
 
-- **Skill hệ thống** (thẻ có nhãn "hệ thống"): chức năng mặc định của Rei, hiện gồm 7 cái:
+- **Skill hệ thống** (thẻ có nhãn "hệ thống"): chức năng mặc định của Lunax, hiện gồm 7 cái:
 
   | Slug | Làm gì |
   |---|---|
-  | `rei-builder` | Tạo hoặc sửa năng lực của Rei: agent, skill, workflow, loop, plugin |
+  | `rei-builder` | Tạo hoặc sửa năng lực của Lunax: agent, skill, workflow, loop, plugin |
   | `ingest-source` | Tiêu hoá một source thô vào Second Brain, chưng cất thành tri thức wiki |
   | `query-wiki` | Khai thác tri thức trong Second Brain, trả lời có trích dẫn |
   | `lint-wiki` | Rà soát sức khoẻ wiki, trả về danh sách vấn đề |
@@ -75,10 +75,10 @@ Rei chia skill làm 2 loại:
   | `html-to-webcake` | Chuyển một trang HTML thành file `.pke` mở được trong trình dựng trang Webcake |
   | `security-audit` | Rà soát bảo mật mã nguồn theo quy trình của Cloudflare: tìm lỗ hổng có bằng chứng, kiểm chứng độc lập, báo cáo kèm cách sửa |
 
-  Bản gốc nằm trong thư mục cài đặt của app (không nằm trong brain), nên chúng **có mặt ở mọi brain** và **tự cập nhật khi bạn cập nhật Rei** lên phiên bản mới. Loại này không xoá được từ dashboard (lỡ xoá file thủ công thì lần khởi động sau tự cài lại); muốn ngừng dùng thì **tắt** như skill thường - trạng thái tắt được giữ nguyên qua mọi lần cập nhật.
+  Bản gốc nằm trong thư mục cài đặt của app (không nằm trong brain), nên chúng **có mặt ở mọi brain** và **tự cập nhật khi bạn cập nhật Lunax** lên phiên bản mới. Loại này không xoá được từ dashboard (lỡ xoá file thủ công thì lần khởi động sau tự cài lại); muốn ngừng dùng thì **tắt** như skill thường - trạng thái tắt được giữ nguyên qua mọi lần cập nhật.
 - **Skill của bạn**: tạo qua nút + Skill, qua chat, nhập từ gói `.zip`, hoặc do trang Tự học đề xuất. Đây là dữ liệu của brain - đổi brain thì bộ skill đổi theo, cập nhật app không đụng tới.
 
-Bạn vẫn **Sửa** được skill hệ thống. Khi đó bản trong brain trở thành bản riêng của bạn: Rei giữ đúng chỉnh sửa đó và ngừng tự cập nhật đè lên. Muốn quay về bản chuẩn (kèm tự cập nhật), xoá thư mục skill đó trong `skills/` của brain (bằng trang Tệp tin) rồi khởi động lại - bản hệ thống mới nhất sẽ được cài lại sạch.
+Bạn vẫn **Sửa** được skill hệ thống. Khi đó bản trong brain trở thành bản riêng của bạn: Lunax giữ đúng chỉnh sửa đó và ngừng tự cập nhật đè lên. Muốn quay về bản chuẩn (kèm tự cập nhật), xoá thư mục skill đó trong `skills/` của brain (bằng trang Tệp tin) rồi khởi động lại - bản hệ thống mới nhất sẽ được cài lại sạch.
 
 ## Skill khác Plugin chỗ nào
 
@@ -93,7 +93,7 @@ Hai thứ này dễ lẫn vì cùng nằm trong nhóm **Năng lực** trên than
 
 Chọn thế nào: cần **hướng dẫn** làm việc bằng công cụ sẵn có thì viết Skill. Cần một **hành động Python cụ thể** chưa có nguồn nào phủ (tính toán, biến đổi dữ liệu, gọi một API đơn giản) thì viết Plugin. Còn nếu là một nguồn dữ liệu ngoài đã có sẵn server thì đấu MCP ở trang Kết nối, đừng viết plugin. Chi tiết ở [Plugins](20-plugins.md) và [Kết nối & số liệu kinh doanh](09-mcp-va-so-lieu.md).
 
-## Mở ở đâu trong Rei
+## Mở ở đâu trong Lunax
 
 Mở dashboard (mặc định tại cổng 7777), nhìn thanh điều hướng bên trái, mở nhóm **Năng lực** rồi bấm mục **Skills**. Nhóm này có 4 mục: Agents, Skills, Workflows, Plugins.
 
@@ -121,18 +121,18 @@ Skill đang tắt sẽ hiển thị mờ đi. Khi rê chuột vào thẻ, các n
 
 ### Dòng "đã dùng N lần" và "chưa thấy dùng"
 
-Ở cuối dòng nhóm · slug, Rei hiện một trong hai nhãn:
+Ở cuối dòng nhóm · slug, Lunax hiện một trong hai nhãn:
 
 - **"đã dùng N lần, gần nhất <ngày>"** khi skill đã được nạp ít nhất một lần.
 - **"chưa thấy dùng"** (chữ mờ, nghiêng) khi skill đã quá 30 ngày mà không có tín hiệu dùng nào.
 
-Đây là **tín hiệu dương một chiều**, cần hiểu đúng kẻo oan cho skill: Rei chỉ đếm được lần nạp đi qua tool `rei_use_skill`. Claude Code nạp skill native qua `.claude/skills` thì **không** đi qua bộ đếm. Vậy nên "đã dùng N lần" chắc chắn đúng, còn "chưa thấy dùng" chỉ có nghĩa là chưa có bằng chứng, **không** có nghĩa skill vô dụng. Rê chuột vào nhãn đó sẽ thấy đúng lời giải thích này. Không có gì tự tắt hay tự xoá dựa trên nhãn này - bạn tự quyết.
+Đây là **tín hiệu dương một chiều**, cần hiểu đúng kẻo oan cho skill: Lunax chỉ đếm được lần nạp đi qua tool `rei_use_skill`. Claude Code nạp skill native qua `.claude/skills` thì **không** đi qua bộ đếm. Vậy nên "đã dùng N lần" chắc chắn đúng, còn "chưa thấy dùng" chỉ có nghĩa là chưa có bằng chứng, **không** có nghĩa skill vô dụng. Rê chuột vào nhãn đó sẽ thấy đúng lời giải thích này. Không có gì tự tắt hay tự xoá dựa trên nhãn này - bạn tự quyết.
 
 Số liệu này lưu ở `Rei/skill-usage.json` trong brain, tách khỏi file `SKILL.md` để mỗi lần dùng skill không đẻ ra một thay đổi rác trong git của brain.
 
 ## Tìm kiếm skill
 
-Gõ vào ô **Tìm skill…** ở đầu danh sách. Rei lọc ngay khi bạn gõ, so khớp từ khoá với cả tên, mô tả và slug của skill. Bộ lọc tìm kiếm chồng lên bộ lọc nhóm: nếu đang đứng ở một nhóm cụ thể, tìm kiếm chỉ chạy trong nhóm đó; muốn tìm toàn bộ thì bấm **Tất cả** trước.
+Gõ vào ô **Tìm skill…** ở đầu danh sách. Lunax lọc ngay khi bạn gõ, so khớp từ khoá với cả tên, mô tả và slug của skill. Bộ lọc tìm kiếm chồng lên bộ lọc nhóm: nếu đang đứng ở một nhóm cụ thể, tìm kiếm chỉ chạy trong nhóm đó; muốn tìm toàn bộ thì bấm **Tất cả** trước.
 
 ## Bật và tắt skill (từng cái)
 
@@ -140,11 +140,11 @@ Gõ vào ô **Tìm skill…** ở đầu danh sách. Rei lọc ngay khi bạn g�
 2. Tìm skill cần đổi trạng thái.
 3. Bấm vào ô đánh dấu (checkbox) ở đầu thẻ skill. Có dấu tích là bật, bỏ tích là tắt.
 
-Khi bạn tắt một skill, Rei chuyển thư mục skill đó vào một chỗ riêng tên là `.disabled` (đường dẫn thành `skills/.disabled/<slug>`) và gỡ bản mirror trong `.claude/skills`. Đây là cách **tắt thật**: skill nằm trong `.disabled` sẽ không được engine nạp nữa, nên Rei không còn tự dùng nó. Khi bật lại, thư mục được chuyển ngược ra `skills/<slug>` và mirror lại cho Claude native.
+Khi bạn tắt một skill, Lunax chuyển thư mục skill đó vào một chỗ riêng tên là `.disabled` (đường dẫn thành `skills/.disabled/<slug>`) và gỡ bản mirror trong `.claude/skills`. Đây là cách **tắt thật**: skill nằm trong `.disabled` sẽ không được engine nạp nữa, nên Lunax không còn tự dùng nó. Khi bật lại, thư mục được chuyển ngược ra `skills/<slug>` và mirror lại cho Claude native.
 
 Bật/tắt không xoá nội dung skill. Bạn có thể tắt tạm rồi bật lại bất cứ lúc nào mà không mất hướng dẫn đã viết.
 
-Nếu có lỗi khi đổi trạng thái, Rei báo "Không đổi được trạng thái" kèm lý do.
+Nếu có lỗi khi đổi trạng thái, Lunax báo "Không đổi được trạng thái" kèm lý do.
 
 ## Thêm skill mới (từng bước)
 
@@ -153,10 +153,10 @@ Nếu có lỗi khi đổi trạng thái, Rei báo "Không đổi được trạ
    - **Tên skill**: tên dễ nhớ, ví dụ "Viết email bán hàng".
    - **Nhóm**: gõ tên nhóm, ví dụ "Marketing". Ô này có gợi ý sẵn các nhóm bạn đã dùng để bấm chọn cho nhất quán. Không nên để trống (sẽ vào "Chung").
    - **Mô tả (description - quyết định khi nào skill kích hoạt)**: một câu nêu thẳng skill làm được gì, **dưới 150 ký tự**, không mở đầu bằng "Kích hoạt khi..." (xem mục "Luật viết `description`" ở trên). Viết sai luật thì server từ chối và skill không được lưu.
-   - **Nội dung (SKILL.md - hướng dẫn cho AI)**: viết hướng dẫn chi tiết cho AI khi skill chạy (các bước, khung mẫu, quy tắc). Đây là chỗ đặt mục `## Khi nào dùng` với đầy đủ ví dụ trigger. Nếu để trống, Rei tự tạo nội dung tối thiểu từ tên và mô tả.
+   - **Nội dung (SKILL.md - hướng dẫn cho AI)**: viết hướng dẫn chi tiết cho AI khi skill chạy (các bước, khung mẫu, quy tắc). Đây là chỗ đặt mục `## Khi nào dùng` với đầy đủ ví dụ trigger. Nếu để trống, Lunax tự tạo nội dung tối thiểu từ tên và mô tả.
 3. Bấm **💾 Lưu**. Muốn bỏ thì bấm **Huỷ**.
 
-Khi lưu, Rei tự sinh **slug** từ tên skill: chuyển thành chữ thường, bỏ dấu tiếng Việt, thay khoảng trắng bằng gạch nối (ví dụ "Viết email" thành `viet-email`). Slug ASCII không dấu giúp mọi engine nạp skill ổn định hơn. Thư mục `skills/<slug>/SKILL.md` được tạo tự động, bạn không cần tự tạo file.
+Khi lưu, Lunax tự sinh **slug** từ tên skill: chuyển thành chữ thường, bỏ dấu tiếng Việt, thay khoảng trắng bằng gạch nối (ví dụ "Viết email" thành `viet-email`). Slug ASCII không dấu giúp mọi engine nạp skill ổn định hơn. Thư mục `skills/<slug>/SKILL.md` được tạo tự động, bạn không cần tự tạo file.
 
 ## Sửa skill
 
@@ -167,7 +167,7 @@ Khi lưu, Rei tự sinh **slug** từ tên skill: chuyển thành chữ thườn
 
 Sửa skill giữ nguyên slug và thư mục cũ, chỉ ghi đè nội dung `SKILL.md`. Đây là chỗ để bạn tinh chỉnh `description` cho skill kích hoạt đúng hơn, hoặc bổ sung thêm bước vào hướng dẫn.
 
-Sửa một skill đang **tắt** thì nó vẫn ở trạng thái tắt sau khi lưu, Rei không tự bật lên.
+Sửa một skill đang **tắt** thì nó vẫn ở trạng thái tắt sau khi lưu, Lunax không tự bật lên.
 
 ## Đổi nhóm skill
 
@@ -176,7 +176,7 @@ Cách đơn giản nhất: bấm **Sửa** skill, đổi ô **Nhóm**, rồi **�
 ## Xoá skill
 
 1. Rê chuột vào thẻ skill, bấm **Xoá**.
-2. Rei hỏi xác nhận: `Xoá skill "<tên>"? Sẽ xoá cả thư mục skills/<slug>.`
+2. Lunax hỏi xác nhận: `Xoá skill "<tên>"? Sẽ xoá cả thư mục skills/<slug>.`
 3. Bấm đồng ý để xoá.
 
 Xoá là thao tác dứt điểm: cả thư mục skill bị xoá khỏi ổ đĩa, không đưa vào thùng rác. Nếu chỉ muốn ngừng dùng tạm thời, hãy **tắt** thay vì xoá. Skill hệ thống không có nút Xoá.
@@ -184,24 +184,24 @@ Xoá là thao tác dứt điểm: cả thư mục skill bị xoá khỏi ổ đ�
 ## Xuất và nhập skill
 
 - **⤓ Xuất** (trên từng thẻ skill): tải về một gói `.zip` chứa skill đó để gửi cho người khác. Skill **hệ thống** không có nút này vì brain nào cũng đã có sẵn.
-- **⤒ Nhập** (ở đầu trang, cạnh nút + Skill): chọn file để đưa vào brain đang chọn. Nhận `.zip` (gói Rei), `.md` lẻ, hoặc gói `.skill` của Claude (Rei tự nhận diện `SKILL.md` trong gói và đưa vào đúng thư mục). Rei hỏi trước: "Nếu đã có agent/skill/workflow TRÙNG TÊN thì GHI ĐÈ bằng bản mới?" - bấm OK để ghi đè, bấm Huỷ để giữ bản cũ và chỉ nhập cái chưa có. Nhập xong Rei liệt kê đã nhập gì, bỏ qua gì.
+- **⤒ Nhập** (ở đầu trang, cạnh nút + Skill): chọn file để đưa vào brain đang chọn. Nhận `.zip` (gói Lunax), `.md` lẻ, hoặc gói `.skill` của Claude (Lunax tự nhận diện `SKILL.md` trong gói và đưa vào đúng thư mục). Lunax hỏi trước: "Nếu đã có agent/skill/workflow TRÙNG TÊN thì GHI ĐÈ bằng bản mới?" - bấm OK để ghi đè, bấm Huỷ để giữ bản cũ và chỉ nhập cái chưa có. Nhập xong Lunax liệt kê đã nhập gì, bỏ qua gì.
 
 Lưu ý: nội dung skill là hướng dẫn cho AI làm theo, nên chỉ nhập gói từ nguồn bạn tin tưởng. Chi tiết cơ chế đóng gói kèm phụ thuộc ở [Agents & Workflows](07-agents-va-workflows.md).
 
-## Khuyên dùng trong Rei Store
+## Khuyên dùng trong Lunax Store
 
-Tab đầu tiên của **Rei Store** là **Khuyên dùng**: skill chép **nguyên văn** từ repo GitHub của chính tác giả (ví dụ bộ skill chính chủ của Remotion, hay Lemo-Opuscar để dựng phim ngắn bằng code). Không dịch, không sửa, đọc đúng như tác giả viết.
+Tab đầu tiên của **Lunax Store** là **Khuyên dùng**: skill chép **nguyên văn** từ repo GitHub của chính tác giả (ví dụ bộ skill chính chủ của Remotion, hay Lemo-Opuscar để dựng phim ngắn bằng code). Không dịch, không sửa, đọc đúng như tác giả viết.
 
 - Mỗi thẻ có dòng **Cập nhật từ tác giả** dẫn tới repo GitHub kèm ngày lấy bản mới nhất.
-- Mỗi ngày kho so lại với repo gốc. Tác giả sửa skill thì gói lên bản mới, Rei báo trong chuông, bạn bấm **Cập nhật** (vẫn qua màn hình xác nhận như mọi lần).
-- Skill bạn đã tự sửa thì Rei giữ nguyên khi cập nhật, không ghi đè.
-- Skill kèm tệp riêng (`scripts/`, `references/`...) thì khi nạp, Rei nói cho model biết thư mục của skill để nó tìm đúng các tệp đó.
+- Mỗi ngày kho so lại với repo gốc. Tác giả sửa skill thì gói lên bản mới, Lunax báo trong chuông, bạn bấm **Cập nhật** (vẫn qua màn hình xác nhận như mọi lần).
+- Skill bạn đã tự sửa thì Lunax giữ nguyên khi cập nhật, không ghi đè.
+- Skill kèm tệp riêng (`scripts/`, `references/`...) thì khi nạp, Lunax nói cho model biết thư mục của skill để nó tìm đúng các tệp đó.
 
-## Nhờ Rei tạo skill bằng lời
+## Nhờ Lunax tạo skill bằng lời
 
-Bạn không bắt buộc phải điền biểu mẫu. Có thể mở cửa sổ trò chuyện và yêu cầu Rei tạo skill giúp, ví dụ: "Tạo cho tôi một skill viết caption Facebook cho shop mỹ phẩm, kích hoạt khi tôi nhờ viết caption bán hàng." Rei sẽ viết `SKILL.md` và lưu vào `skills/`. Cách trò chuyện xem thêm ở [Trò chuyện & giọng nói](02-tro-chuyen-va-giong-noi.md).
+Bạn không bắt buộc phải điền biểu mẫu. Có thể mở cửa sổ trò chuyện và yêu cầu Lunax tạo skill giúp, ví dụ: "Tạo cho tôi một skill viết caption Facebook cho shop mỹ phẩm, kích hoạt khi tôi nhờ viết caption bán hàng." Lunax sẽ viết `SKILL.md` và lưu vào `skills/`. Cách trò chuyện xem thêm ở [Trò chuyện & giọng nói](02-tro-chuyen-va-giong-noi.md).
 
-Khi tạo skill mới, Rei được hướng dẫn tự xếp vào đúng nhóm: nó đọc các skill hiện có để biết bạn đang dùng những nhóm nào, rồi chọn nhóm sát nhất. Chỉ khi không nhóm nào hợp nó mới đặt nhóm mới, với tên ngắn gọn theo lĩnh vực (Marketing, Bán hàng, Nội dung, Vận hành, Tài chính, AI, Năng suất, Cá nhân). Nhờ vậy skill mới không bị rơi lung tung vào "Chung".
+Khi tạo skill mới, Lunax được hướng dẫn tự xếp vào đúng nhóm: nó đọc các skill hiện có để biết bạn đang dùng những nhóm nào, rồi chọn nhóm sát nhất. Chỉ khi không nhóm nào hợp nó mới đặt nhóm mới, với tên ngắn gọn theo lĩnh vực (Marketing, Bán hàng, Nội dung, Vận hành, Tài chính, AI, Năng suất, Cá nhân). Nhờ vậy skill mới không bị rơi lung tung vào "Chung".
 
 ## Skill và Agent
 
@@ -240,10 +240,10 @@ Trong trang **Agents**, khi tạo hoặc sửa một agent, bạn thấy phần 
 ## Sự cố thường gặp
 
 - **Bấm 💾 Lưu mà skill không xuất hiện trong danh sách:** gần như chắc chắn là `description` vi phạm luật (dài quá 150 ký tự, hoặc mở đầu bằng "Kích hoạt khi..."). Server từ chối lưu và trang chỉ quay về danh sách chứ không hiện lời báo lỗi. Bấm **+ Skill** lại, rút gọn mô tả xuống dưới 150 ký tự và bỏ cụm mở đầu sáo rỗng, rồi lưu lại.
-- **Tạo skill nhưng Rei không tự dùng:** kiểm tra ba thứ theo thứ tự. Một, skill có đang **bật** không (thẻ không bị mờ, ô đánh dấu có tích). Hai, `description` có nêu đúng năng lực không. Ba, brain có đang bật quá 20 skill không - nếu có, skill của bạn có thể đã rơi ra ngoài router; tắt bớt skill khác hoặc gọi tay bằng `/slug`.
+- **Tạo skill nhưng Lunax không tự dùng:** kiểm tra ba thứ theo thứ tự. Một, skill có đang **bật** không (thẻ không bị mờ, ô đánh dấu có tích). Hai, `description` có nêu đúng năng lực không. Ba, brain có đang bật quá 20 skill không - nếu có, skill của bạn có thể đã rơi ra ngoài router; tắt bớt skill khác hoặc gọi tay bằng `/slug`.
 - **Danh sách trống dù đã tạo skill:** đảm bảo đang xem đúng brain. Nguồn skill là `skills/` của brain đang chọn; đổi brain thì danh sách đổi theo.
 - **Bấm bật/tắt báo lỗi "Không đổi được trạng thái":** thường do quyền ghi thư mục hoặc thư mục đang bị khoá. Xem thêm [Khắc phục sự cố & FAQ](17-khac-phuc-su-co.md).
-- **Skill ghi "chưa thấy dùng" dù bạn biết nó có chạy:** bình thường. Rei chỉ đếm được lần nạp qua tool `rei_use_skill`; Claude Code nạp native thì không qua bộ đếm. Đừng xoá skill chỉ vì nhãn này.
+- **Skill ghi "chưa thấy dùng" dù bạn biết nó có chạy:** bình thường. Lunax chỉ đếm được lần nạp qua tool `rei_use_skill`; Claude Code nạp native thì không qua bộ đếm. Đừng xoá skill chỉ vì nhãn này.
 - **Thẻ skill không hiện nút Xoá:** đó là skill hệ thống. Muốn ngừng dùng thì tắt.
 - **Lỡ tay Xoá:** xoá là dứt điểm, không khôi phục được từ dashboard. Lần sau nếu chỉ muốn ngừng dùng tạm, hãy tắt.
 - **Nhóm bị rơi vào "Chung":** do để trống ô Nhóm khi lưu. Bấm **Sửa** và điền tên nhóm.
@@ -253,6 +253,6 @@ Trong trang **Agents**, khi tạo hoặc sửa một agent, bạn thấy phần 
 - [Agents & Workflows](07-agents-va-workflows.md) - gán skill cho agent, dựng chuỗi công việc, xuất/nhập gói kèm phụ thuộc.
 - [Plugins](20-plugins.md) - khi bạn cần một tool chạy code thật chứ không phải một bản hướng dẫn.
 - [Models & engine](10-models-va-engine.md) - skill chạy trên mọi engine; xem khác biệt native (Claude Code) vs router (`rei_use_skill`).
-- [Trò chuyện & giọng nói](02-tro-chuyen-va-giong-noi.md) - nhờ Rei tạo skill bằng lời, và menu lệnh "/" trong khung chat.
-- [Tự học](22-tu-hoc.md) - nơi Rei đề xuất skill mới từ hội thoại đã qua.
+- [Trò chuyện & giọng nói](02-tro-chuyen-va-giong-noi.md) - nhờ Lunax tạo skill bằng lời, và menu lệnh "/" trong khung chat.
+- [Tự học](22-tu-hoc.md) - nơi Lunax đề xuất skill mới từ hội thoại đã qua.
 - [Second Brain: bộ nhớ, Wiki, INGEST](13-second-brain-bo-nho-wiki.md) - hiểu khái niệm brain nơi skill được lưu.

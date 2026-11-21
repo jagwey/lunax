@@ -1,28 +1,28 @@
 <!-- translated-from: QUICKSTART.en.md sha256:2f4928f341af -->
-# Rei - クイックスタート
+# Lunax - クイックスタート
 
 *[English](../../../QUICKSTART.en.md) · [Tiếng Việt](../../../QUICKSTART.md) · [简体中文](../zh/QUICKSTART.md) · [Español](../es/QUICKSTART.md) · **日本語** · [हिन्दी](../hi/QUICKSTART.md) · [Português](../pt-BR/QUICKSTART.md) · [한국어](../ko/QUICKSTART.md) · [Русский](../ru/QUICKSTART.md) · [Deutsch](../de/QUICKSTART.md) · [Français](../fr/QUICKSTART.md) · [Bahasa Indonesia](../id/QUICKSTART.md)*
 
 > このページは英語版クイックスタートの自動翻訳です。
 
-数分で Rei を動かせます。詳しいガイド：[docs/en/](../../../docs/en/README.md)。
+数分で Lunax を動かせます。詳しいガイド：[docs/en/](../../../docs/en/README.md)。
 
 ## パソコン（Windows、macOS）- インストーラーをダウンロード
 
-Rei を普通のアプリのようにインストールできます。ファイルを 1 つダウンロードして開けば、毎日クリックする REI アイコンができます。インストーラーはパソコンに足りないもの（Git、Python、Node、AI ブレイン）を確認し、足りない分だけをインストールします。
+Lunax を普通のアプリのようにインストールできます。ファイルを 1 つダウンロードして開けば、毎日クリックする Lunax アイコンができます。インストーラーはパソコンに足りないもの（Git、Python、Node、AI ブレイン）を確認し、足りない分だけをインストールします。
 
-- **Windows 10/11:** [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe) をダウンロードし、ダブルクリックして最後まで Next を押します。黒いウィンドウに進行状況が表示されます（数分）。完了するとデスクトップとスタートメニューに REI アイコンができます。
-- **macOS 11 以降:** [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg) をダウンロードして開き、**REI** を **Applications** にドラッグしてから Launchpad で開きます。初回はターミナルが開いてインストールします（Rei の管理者アカウントの設定と、Mac のパスワードを一度求められることがあります）。
+- **Windows 10/11:** [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe) をダウンロードし、ダブルクリックして最後まで Next を押します。黒いウィンドウに進行状況が表示されます（数分）。完了するとデスクトップとスタートメニューに Lunax アイコンができます。
+- **macOS 11 以降:** [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg) をダウンロードして開き、**Lunax** を **Applications** にドラッグしてから Launchpad で開きます。初回はターミナルが開いてインストールします（Lunax の管理者アカウントの設定と、Mac のパスワードを一度求められることがあります）。
 
-アイコンをクリックすると Rei は専用ウィンドウ（アドレスバーなし）で開き、パソコンの起動時に自動で動き、アプリ内の **Update** ボタンも通常どおり使えます。データはユーザーフォルダ内の `Rei` フォルダにあり、アプリをアンインストールしてもこのフォルダは残ります。
+アイコンをクリックすると Lunax は専用ウィンドウ（アドレスバーなし）で開き、パソコンの起動時に自動で動き、アプリ内の **Update** ボタンも通常どおり使えます。データはユーザーフォルダ内の `Rei` フォルダにあり、アプリをアンインストールしてもこのフォルダは残ります。
 
 どちらのインストーラーもまだコード署名されていないため、初回に確認が表示されます:
 - Windows で「Windows protected your PC」と出たら、**More info** を押してから **Run anyway** を押します。
-- macOS で開けないと表示されたら、**System Settings → Privacy & Security** を開き、下にスクロールして **Open Anyway** を押し、もう一度 REI を開きます。
+- macOS で開けないと表示されたら、**System Settings → Privacy & Security** を開き、下にスクロールして **Open Anyway** を押し、もう一度 Lunax を開きます。
 
 ## 方法 1 - Hostinger VPS（Docker Manager、ワンクリック）
 
-> 🛒 **VPS をまだお持ちでない方へ：** [Hostinger VPS はこちら](https://www.hostinger.com?REFERRALCODE=REIOS)。Docker Manager が標準搭載なので、Rei はワンクリックで入ります。準備ができたら下の手順に戻ってください。
+> 🛒 **VPS をまだお持ちでない方へ：** [Hostinger VPS はこちら](https://www.hostinger.com?REFERRALCODE=REIOS)。Docker Manager が標準搭載なので、Lunax はワンクリックで入ります。準備ができたら下の手順に戻ってください。
 
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**。
 2. 次の URL を貼り付けます。

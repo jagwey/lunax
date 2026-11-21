@@ -21,7 +21,7 @@ def _vault():
 
 
 def _line(v: dict) -> str:
-    on = "Rei được dùng" if v["allow_ai"] else "ĐANG TẮT cho Rei"
+    on = "Lunax được dùng" if v["allow_ai"] else "ĐANG TẮT cho Lunax"
     het = " · cookie đã quá hạn" if v.get("expired") else ""
     return (f"{v['name']} · {', '.join(v['domains'][:6])} · {_STATUS.get(v['status'], v['status'])} · {on}{het}")
 

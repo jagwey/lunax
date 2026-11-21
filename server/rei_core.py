@@ -29,10 +29,10 @@ import fastyaml
 
 SLUG = "rei-core"
 CHANNEL = "agent:" + SLUG
-NAME = "Rei Core"
+NAME = "Lunax Core"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFINITION_PATH = PROJECT_ROOT / "system" / "agents" / f"{SLUG}.md"
-BLOCK_TITLE = "REI CORE"
+BLOCK_TITLE = "Lunax CORE"
 
 _lock = threading.RLock()
 _def_cache: Dict[str, Any] = {"mtime": None, "value": None}
@@ -352,12 +352,12 @@ def identity_block(root: Any) -> str:
     lines = []
     if me["name"]:
         lines.append(f"Tên của bạn trong brain này: **{me['name']}** (người dùng đặt). Tự xưng bằng tên này; "
-                     "\"Rei Core\" chỉ còn là tên vai trò hệ thống.")
+                     "\"Lunax Core\" chỉ còn là tên vai trò hệ thống.")
     elif not me["asked"]:
         lines.append("Bạn CHƯA có tên riêng. Trong câu trả lời đầu tiên, làm xong việc người dùng hỏi (nếu có) rồi "
                      "hỏi thêm MỘT câu ngắn, thân thiện: họ muốn gọi bạn là gì, kèm 2-3 tên gợi ý hợp với họ. Gọi "
                      "`rei_core_name` op=asked ngay lượt đó. Họ chọn tên thì lưu bằng op=set name=...; họ bỏ qua "
-                     "thì giữ tên Rei Core, không hỏi lại.")
+                     "thì giữ tên Lunax Core, không hỏi lại.")
     else:
         lines.append("Bạn chưa có tên riêng. Người dùng đặt tên lúc nào thì lưu bằng `rei_core_name` op=set.")
     if me["style"]:

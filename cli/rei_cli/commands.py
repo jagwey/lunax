@@ -88,7 +88,7 @@ def _in_ket_qua(d: dict) -> int:
 def chat(args) -> int:
     """Phiên tương tác. Giữ NGUYÊN một mã phiên cho cả phiên terminal, nên Rei nhớ mạch."""
     sid = getattr(args, "session", "") or "t" + uuid.uuid4().hex[:8]
-    r.tieu_de("Rei - gõ câu hỏi, Ctrl+D hoặc /thoat để ra. Phiên: " + sid)
+    r.tieu_de("Lunax - gõ câu hỏi, Ctrl+D hoặc /thoat để ra. Phiên: " + sid)
     while True:
         try:
             cau = input("› ").strip()
@@ -123,7 +123,7 @@ def login(args) -> int:
     d = c.get("/version")           # thử thật, không lưu một cấu hình chưa bao giờ chạy được
     ten = args.name or "mac-dinh"
     cfgmod.luu(ten, url, token, args.brain or "")
-    r.tieu_de(f"Đã lưu hồ sơ '{ten}' -> {url} (Rei v{d.get('current', '?')})")
+    r.tieu_de(f"Đã lưu hồ sơ '{ten}' -> {url} (Lunax v{d.get('current', '?')})")
     r.trang_thai("Cấu hình: " + str(cfgmod.DUONG_DAN))
     return 0
 
@@ -131,7 +131,7 @@ def login(args) -> int:
 def status(args) -> int:
     c = _client(args)
     v = c.get("/version")
-    r.tieu_de(f"Rei v{v.get('current', '?')} · {v.get('mode', '?')}")
+    r.tieu_de(f"Lunax v{v.get('current', '?')} · {v.get('mode', '?')}")
     if v.get("update_available"):
         r.nhac(f"Có bản mới: v{v.get('latest')}")
     try:
@@ -261,18 +261,18 @@ def up(args) -> int:
     """
     url = (getattr(args, "url", "") or "http://127.0.0.1:7777").rstrip("/")
     if _dang_chay(url):
-        r.tieu_de("Rei đã chạy sẵn ở " + url)
+        r.tieu_de("Lunax đã chạy sẵn ở " + url)
     else:
         goc = _tim_rei()
         if not goc:
-            r.loi("Không thấy bản cài Rei trên máy này.\n"
-                  "rei up chỉ khởi động Rei đã cài sẵn - nó KHÔNG chứa server bên trong.\n"
-                  "Cách xử lý: đặt REI_HOME trỏ tới thư mục Rei, hoặc chạy lệnh này từ trong "
-                  "thư mục đó, hoặc dùng `rei login <địa-chỉ>` để nối tới một Rei đang chạy "
+            r.loi("Không thấy bản cài Lunax trên máy này.\n"
+                  "rei up chỉ khởi động Lunax đã cài sẵn - nó KHÔNG chứa server bên trong.\n"
+                  "Cách xử lý: đặt REI_HOME trỏ tới thư mục Lunax, hoặc chạy lệnh này từ trong "
+                  "thư mục đó, hoặc dùng `rei login <địa-chỉ>` để nối tới một Lunax đang chạy "
                   "ở nơi khác.")
             return 1
         py = shutil.which("python3") or shutil.which("python") or sys.executable
-        r.tieu_de(f"Đang bật Rei từ {goc} ...")
+        r.tieu_de(f"Đang bật Lunax từ {goc} ...")
         try:
             subprocess.Popen(
                 [py, "-m", "uvicorn", "main:app", "--app-dir", "server",
@@ -287,9 +287,9 @@ def up(args) -> int:
                 break
             time.sleep(0.5)
         else:
-            r.loi("Bật rồi nhưng máy chủ chưa trả lời sau 30 giây. Xem log trong thư mục Rei.")
+            r.loi("Bật rồi nhưng máy chủ chưa trả lời sau 30 giây. Xem log trong thư mục Lunax.")
             return 1
-        r.tieu_de("Rei đã sẵn sàng ở " + url)
+        r.tieu_de("Lunax đã sẵn sàng ở " + url)
 
     # Lưu hồ sơ localhost nếu chưa có, để lần sau `rei "..."` là chạy luôn.
     p = cfgmod.ho_so()

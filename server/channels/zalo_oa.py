@@ -16,7 +16,7 @@ import localefmt
 
 SPEC = KenhSpec(
     id="zalo_oa", nhan="Zalo OA", kind="bot", logo="zalo", mau="#0068FF",
-    lay_token=("Cần Rei có tên miền HTTPS. Ở developers.zalo.me tạo app, liên kết OA, xác thực tên miền "
+    lay_token=("Cần Lunax có tên miền HTTPS. Ở developers.zalo.me tạo app, liên kết OA, xác thực tên miền "
                "(dán mã vào ô bên dưới), đặt webhook bằng địa chỉ bên dưới và bật các sự kiện user_send_*. "
                "Rồi dán App ID, App secret key, OA secret key cách nhau dấu cách và bấm Cấp quyền bằng Zalo "
                "(OAuth v4). Vẫn dán được kiểu cũ, thêm Refresh token ở cuối rồi Kiểm tra. "
@@ -25,7 +25,7 @@ SPEC = KenhSpec(
              "Zalo không cho OA trả lời tự do nữa."),
     nang_luc={"nhom": False, "gui_chu": True, "gui_file": True},
     en={
-        "lay_token": ("Rei needs an HTTPS domain. On developers.zalo.me create an app, link your OA, verify "
+        "lay_token": ("Lunax needs an HTTPS domain. On developers.zalo.me create an app, link your OA, verify "
                       "the domain (paste the code in the box below), set the webhook to the address below and "
                       "enable the user_send_* events. Then paste the App ID, App secret key and OA secret key "
                       "separated by spaces and click Grant access with Zalo (OAuth v4). The old way still works: add "

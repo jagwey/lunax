@@ -175,7 +175,7 @@ public class ReiActivity extends Activity {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
         hp.leftMargin = dp(10);
         header.addView(heading, hp);
-        TextView brand = label("R.E.I. // MOBIL", 20, ACCENT);
+        TextView brand = label("LUNAX // MOBIL", 20, ACCENT);
         brand.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         brand.setLetterSpacing(.12f);
         heading.addView(brand);
@@ -333,7 +333,7 @@ public class ReiActivity extends Activity {
             connectionBox = connectionCard(content);
             connectionBox.setVisibility(online ? View.GONE : View.VISIBLE);
 
-            LinearLayout intro = card(content, history.length() == 0 ? "R.E.I. Aktif." : "Komut Akışı");
+            LinearLayout intro = card(content, history.length() == 0 ? "Lunax Aktif." : "Komut Akışı");
             intro.addView(label(history.length() == 0
                 ? "Bilgisayarındaki model, optik sistem ve telefon köprüsü tek komutla hazır."
                 : providerLabel, 12, MUTED));
@@ -349,7 +349,7 @@ public class ReiActivity extends Activity {
             if (!activeJob.isEmpty()) {
                 taskState = label("Görev devam ediyor…", 12, ACCENT);
                 content.addView(taskState);
-                currentReply = bubble("REI", "Düşünüyorum…", false);
+                currentReply = bubble("Lunax", "Düşünüyorum…", false);
                 pollJob();
             }
 
@@ -366,7 +366,7 @@ public class ReiActivity extends Activity {
             message.setTextColor(INK);
             message.setHintTextColor(MUTED);
             message.setTextSize(15);
-            message.setHint("Rei’ye komut ver veya sor…");
+            message.setHint("Lunax’a komut ver veya sor…");
             message.setMaxLines(4);
             message.setText(draft);
             composer.addView(message, new LinearLayout.LayoutParams(0, -2, 1));
@@ -411,7 +411,7 @@ public class ReiActivity extends Activity {
                 toast("Bildirim izleme durduruldu.");
             });
             LinearLayout updates = card(content, "Uygulama Sürümü");
-            updatesStatus = label("R.E.I. Companion v" + VERSION, 13, ACCENT);
+            updatesStatus = label("Lunax Companion v" + VERSION, 13, ACCENT);
             updates.addView(updatesStatus);
             button(updates, "GitHub Güncellemelerini Denetle", true, v -> Updates.check(this, updatesStatus));
             button(updates, "İndirilen APK’yı Kur", false, v -> Updates.openDownloaded(this, updatesStatus));
@@ -523,8 +523,8 @@ public class ReiActivity extends Activity {
         });
         button(box, "Bağlantıyı Yeniden Tara (Wi-Fi + USB)", false, v -> refresh(true));
         button(box, "Telefon Ajanı (Erişilebilirlik) İzinleri", false, v ->
-            new AlertDialog.Builder(this).setTitle("REI Telefon Ajanı")
-                .setMessage("Bilgisayardaki REI ekrandaki uygulama kontrollerini yönetebilir; şifre alanları asla okunmaz. Devam edilsin mi?")
+            new AlertDialog.Builder(this).setTitle("Lunax Telefon Ajanı")
+                .setMessage("Bilgisayardaki Lunax ekrandaki uygulama kontrollerini yönetebilir; şifre alanları asla okunmaz. Devam edilsin mi?")
                 .setPositiveButton("Ayarları Aç", (d, w) -> {
                     getSharedPreferences("rei", 0).edit().putBoolean("phone_agent_enabled", true).apply();
                     startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
@@ -647,17 +647,17 @@ public class ReiActivity extends Activity {
                     liveState = st;
                     reactorSummary = rSum;
                     cameraSummary = cSum;
-                    providerLabel = "REI " + session + " (" + (Api.base(this).contains("127.0.0.1") ? "USB" : "Wi-Fi") + ")";
+                    providerLabel = "Lunax " + session + " (" + (Api.base(this).contains("127.0.0.1") ? "USB" : "Wi-Fi") + ")";
                     subtitle.setText((ready ? "Çevrimiçi • " : "Bağlı • ") + Api.base(this).replace("http://", ""));
                     if (!lastSession.isEmpty() && !lastSession.equals(session) && !activeJob.isEmpty()) {
                         activeJob = "";
                         getSharedPreferences("rei", 0).edit().remove("active_job").apply();
-                        addHistory("REI", "Bilgisayar bağlantısı yeniden başladı. Önceki görevin sonucu doğrulanamadı.");
+                        addHistory("Lunax", "Bilgisayar bağlantısı yeniden başladı. Önceki görevin sonucu doğrulanamadı.");
                         if (screen.equals("chat")) showPage("chat");
                     }
                     lastSession = session;
                     getSharedPreferences("rei", 0).edit().putString("server_session", session).apply();
-                    setConnection(true, false, "Bilgisayar ve R.E.I. hazır (" + Api.base(this) + ").");
+                    setConnection(true, false, "Bilgisayar ve Lunax hazır (" + Api.base(this) + ").");
                     if (manual) toast("Bağlantı doğrulandı: " + Api.base(this));
                 });
             } catch (Exception e) {
@@ -666,7 +666,7 @@ public class ReiActivity extends Activity {
                     boolean auth = e instanceof Api.ApiError && ((Api.ApiError) e).status == 401;
                     String msg = auth
                         ? "Eşleştirme gerekli (" + Api.base(this) + "). QR okut veya 6 haneli PIN gir."
-                        : "Sunucuya ulaşılamadı (" + Api.base(this) + "). Bilgisayarda REI açık olmalı; Wi-Fi için Güvenlik Duvarı 7777 izni veya USB kablosuyla adb reverse gerekir.";
+                        : "Sunucuya ulaşılamadı (" + Api.base(this) + "). Bilgisayarda Lunax açık olmalı; Wi-Fi için Güvenlik Duvarı 7777 izni veya USB kablosuyla adb reverse gerekir.";
                     setConnection(false, auth, msg);
                     if (manual) toast(msg);
                 });
@@ -710,7 +710,7 @@ public class ReiActivity extends Activity {
                         ? "Eşleştirme kodu geçersiz veya süresi dolmuş (" + Api.base(this) + ")."
                         : denied
                             ? "Bilgisayar erişimi reddetti (yalnızca aynı yerel ağ / LAN)."
-                            : "Bilgisayara ulaşılamadı. Bilgisayarda REI Ayarlar -> Telefon kısmından Port 7777 iznini aç veya USB kablosu kullan.";
+                            : "Bilgisayara ulaşılamadı. Bilgisayarda Lunax Ayarlar -> Telefon kısmından Port 7777 iznini aç veya USB kablosu kullan.";
                     setConnection(false, badCode, msg);
                     toast(msg);
                 });
@@ -754,7 +754,7 @@ public class ReiActivity extends Activity {
         p.leftMargin = user ? dp(40) : 0;
         p.rightMargin = user ? 0 : dp(16);
         feed.addView(box, p);
-        TextView hdr = label(role.equals("Sen") ? "OPERATÖR" : "R.E.I.", 10, user ? ACCENT : GOOD);
+        TextView hdr = label(role.equals("Sen") ? "OPERATÖR" : "LUNAX", 10, user ? ACCENT : GOOD);
         hdr.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         box.addView(hdr);
         TextView body = label(value, 15, INK);
@@ -766,13 +766,13 @@ public class ReiActivity extends Activity {
 
     void send(String value, String kind) {
         if (value.isEmpty()) return;
-        if (!online) { showPage("settings"); toast("Önce bilgisayardaki Rei’ye bağlan."); return; }
+        if (!online) { showPage("settings"); toast("Önce bilgisayardaki Lunax’a bağlan."); return; }
         if (sending || !activeJob.isEmpty()) { toast("Önce mevcut görevin tamamlanmasını bekle."); return; }
         if (!screen.equals("chat")) showPage("chat");
         sending = true;
         addHistory("Sen", value);
         bubble("Sen", value, true);
-        currentReply = bubble("REI", "Görevin iletiliyor…", false);
+        currentReply = bubble("Lunax", "Görevin iletiliyor…", false);
         taskState = label("İletiliyor…", 11, ACCENT);
         feed.addView(taskState);
         if (message != null) message.setText("");
@@ -795,7 +795,7 @@ public class ReiActivity extends Activity {
                     sending = false;
                     activeJob = "";
                     if (currentReply != null) currentReply.setText(said);
-                    addHistory("REI", said);
+                    addHistory("Lunax", said);
                     if (taskState != null) taskState.setText("Tamamlandı");
                 });
             } catch (Exception e) {
@@ -803,7 +803,7 @@ public class ReiActivity extends Activity {
                     sending = false;
                     String error = "Komut iletilemedi (" + e.getMessage() + "). Bağlantını kontrol et.";
                     if (currentReply != null) currentReply.setText(error);
-                    addHistory("REI", error);
+                    addHistory("Lunax", error);
                     refresh(false);
                 });
             }
@@ -827,7 +827,7 @@ public class ReiActivity extends Activity {
                         activeJob = "";
                         approvalShown = "";
                         getSharedPreferences("rei", 0).edit().remove("active_job").apply();
-                        addHistory("REI", answer);
+                        addHistory("Lunax", answer);
                         if (currentReply != null) currentReply.setText(answer);
                         if (taskState != null) taskState.setText(state.equals("failed") ? "Başarısız" : "Tamamlandı");
                         if (screen.equals("tasks")) fetchTasks();
@@ -836,7 +836,7 @@ public class ReiActivity extends Activity {
                     JSONArray steps = result.optJSONArray("steps");
                     if (taskState != null) {
                         taskState.setText(state.equals("approval_required") ? "Onayın gerekiyor"
-                            : steps != null && steps.length() > 0 ? steps.optString(steps.length() - 1) : "Rei çalışıyor…");
+                            : steps != null && steps.length() > 0 ? steps.optString(steps.length() - 1) : "Lunax çalışıyor…");
                     }
                     String partial = result.optString("partial");
                     if (currentReply != null && !partial.isEmpty()) currentReply.setText(partial);
@@ -852,7 +852,7 @@ public class ReiActivity extends Activity {
                         approvalShown = "";
                         getSharedPreferences("rei", 0).edit().remove("active_job").apply();
                         String notice = "Bu görev bilgisayarda bulunamıyor.";
-                        addHistory("REI", notice);
+                        addHistory("Lunax", notice);
                         if (currentReply != null) currentReply.setText(notice);
                         if (taskState != null) taskState.setText("Sonuç yok");
                         return;
@@ -974,7 +974,7 @@ public class ReiActivity extends Activity {
     }
 
     void remote(String op) {
-        if (!online) { toast("Önce Rei’ye bağlan."); return; }
+        if (!online) { toast("Önce Lunax’a bağlan."); return; }
         worker.execute(() -> {
             try {
                 JSONObject body = new JSONObject();
@@ -991,7 +991,7 @@ public class ReiActivity extends Activity {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR");
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "R.E.I. Dinliyor…");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Lunax Dinliyor…");
         try { startActivityForResult(intent, 202); }
         catch (Exception e) { toast("Bu telefonda sesle yazma hizmeti bulunamadı."); }
     }

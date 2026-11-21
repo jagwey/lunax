@@ -38,8 +38,8 @@ _DEPS: PluginZipDeps = None
 
 
 def _deny():
-    return JSONResponse({"ok": False, "error": localefmt.chu("Cần đăng nhập vào Rei để cài plugin.",
-                                                         "Sign in to Rei to install plugins.")},
+    return JSONResponse({"ok": False, "error": localefmt.chu("Cần đăng nhập vào Lunax để cài plugin.",
+                                                         "Sign in to Lunax to install plugins.")},
                         status_code=401)
 
 

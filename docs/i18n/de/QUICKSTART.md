@@ -1,28 +1,28 @@
 <!-- translated-from: QUICKSTART.en.md sha256:2f4928f341af -->
-# Rei - Schnellstart
+# Lunax - Schnellstart
 
 *[English](../../../QUICKSTART.en.md) · [Tiếng Việt](../../../QUICKSTART.md) · [简体中文](../zh/QUICKSTART.md) · [Español](../es/QUICKSTART.md) · [日本語](../ja/QUICKSTART.md) · [हिन्दी](../hi/QUICKSTART.md) · [Português](../pt-BR/QUICKSTART.md) · [한국어](../ko/QUICKSTART.md) · [Русский](../ru/QUICKSTART.md) · **Deutsch** · [Français](../fr/QUICKSTART.md) · [Bahasa Indonesia](../id/QUICKSTART.md)*
 
 > Dies ist eine automatische Übersetzung der englischen Schnellstart-Anleitung.
 
-Bring Rei in wenigen Minuten zum Laufen. Vollständige Anleitungen: [docs/en/](../../../docs/en/README.md).
+Bring Lunax in wenigen Minuten zum Laufen. Vollständige Anleitungen: [docs/en/](../../../docs/en/README.md).
 
 ## Eigener Computer (Windows, macOS) - Installer herunterladen
 
-Installiere Rei wie jede andere App: eine Datei herunterladen, öffnen, und du hast ein REI-Symbol für jeden Tag. Der Installer prüft, was dem Computer fehlt (Git, Python, Node, die KI-Gehirne), und installiert nur das.
+Installiere Lunax wie jede andere App: eine Datei herunterladen, öffnen, und du hast ein REI-Symbol für jeden Tag. Der Installer prüft, was dem Computer fehlt (Git, Python, Node, die KI-Gehirne), und installiert nur das.
 
 - **Windows 10/11:** Lade [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe) herunter, doppelklicke und drücke bis zum Ende auf Next. Ein schwarzes Fenster zeigt den Fortschritt (einige Minuten). Danach liegt ein REI-Symbol auf dem Desktop und im Startmenü.
-- **macOS 11 oder neuer:** Lade [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg) herunter, öffne es, ziehe **REI** in **Applications** und öffne es über das Launchpad. Beim ersten Mal öffnet sich das Terminal zur Installation (es fragt eventuell einmal nach einem Rei-Admin-Konto und deinem Mac-Passwort).
+- **macOS 11 oder neuer:** Lade [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg) herunter, öffne es, ziehe **Lunax** in **Applications** und öffne es über das Launchpad. Beim ersten Mal öffnet sich das Terminal zur Installation (es fragt eventuell einmal nach einem Rei-Admin-Konto und deinem Mac-Passwort).
 
-Ein Klick auf das Symbol öffnet Rei in einem eigenen Fenster (ohne Adressleiste), Rei startet mit dem Computer, und der **Update**-Knopf in der App funktioniert wie gewohnt. Deine Daten liegen im Ordner `Rei` in deinem Benutzerordner; beim Deinstallieren bleibt dieser Ordner erhalten.
+Ein Klick auf das Symbol öffnet Lunax in einem eigenen Fenster (ohne Adressleiste), Lunax startet mit dem Computer, und der **Update**-Knopf in der App funktioniert wie gewohnt. Deine Daten liegen im Ordner `Rei` in deinem Benutzerordner; beim Deinstallieren bleibt dieser Ordner erhalten.
 
 Beide Installer sind noch nicht signiert, daher fragt der Computer einmal nach:
 - Windows zeigt "Windows protected your PC": klicke auf **More info** und dann auf **Run anyway**.
-- macOS meldet, dass die App nicht geöffnet werden kann: Gehe zu **System Settings → Privacy & Security**, scrolle nach unten, klicke auf **Open Anyway** und öffne REI erneut.
+- macOS meldet, dass die App nicht geöffnet werden kann: Gehe zu **System Settings → Privacy & Security**, scrolle nach unten, klicke auf **Open Anyway** und öffne Lunax erneut.
 
 ## Option 1 - Hostinger VPS (Docker Manager, ein Klick)
 
-> 🛒 **Noch keinen VPS?** [Hol dir hier einen Hostinger VPS](https://www.hostinger.com?REFERRALCODE=REIOS). Docker Manager ist eingebaut, Rei installiert sich also mit einem Klick. Sobald er bereit ist, mach mit den Schritten unten weiter.
+> 🛒 **Noch keinen VPS?** [Hol dir hier einen Hostinger VPS](https://www.hostinger.com?REFERRALCODE=REIOS). Docker Manager ist eingebaut, Lunax installiert sich also mit einem Klick. Sobald er bereit ist, mach mit den Schritten unten weiter.
 
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 2. Füge diese URL ein:
@@ -52,7 +52,7 @@ docker compose -f docker-compose.yml up -d
 
 1. Installiere Python 3.12 + Node 22.
 2. Führe im Projektordner einmal `setup.bat` aus: Es legt .venv an, installiert die Abhängigkeiten und installiert für dich die beiden CLI-Engines (Claude Code, Codex).
-3. `start-rei.bat` startet Rei im Hintergrund (`stop-rei.bat` beendet es).
+3. `start-rei.bat` startet Lunax im Hintergrund (`stop-rei.bat` beendet es).
 4. Öffne http://localhost:7777.
 
 ## Sobald es läuft

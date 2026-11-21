@@ -247,12 +247,12 @@ import codex_realtime  # ChatGPT Live: một Codex app-server sống lâu, realt
 import voice_persona  # a voice call from a partner's chat speaks as that partner
 import voice_call     # nút mic là gọi Rei: tự chọn ChatGPT Live / Live API / Cơ bản (0.65.18)
 
-app = FastAPI(title="Rei")
+app = FastAPI(title="Lunax")
 try:
     import rei_ext
     rei_ext.mount(app)
 except Exception as _rei_boot_err:
-    sys.stderr.write("Rei extension did not mount: %s\n" % (_rei_boot_err,))
+    sys.stderr.write("Lunax extension did not mount: %s\n" % (_rei_boot_err,))
 _CHAT_RUNTIME = ChatRuntime()
 
 
@@ -699,10 +699,10 @@ PROMPT_KERNEL_MAX_CHARS = 29_200
 
 # Bộ nhớ dài hạn - lưu TRONG vault đang chọn để đi theo vault
 MEMORY_SEED = (
-    "# Bộ nhớ Rei - Index\n\n"
-    "> Chỉ mục bộ nhớ dài hạn của Rei. Mỗi dòng = 1 ký ức, trỏ tới file trong `facts/`.\n"
-    "> Nội dung file này được nạp vào đầu mỗi câu hỏi để Rei nhớ ngữ cảnh.\n\n"
-    "_(Chưa có ký ức nào. Rei sẽ học dần sau mỗi hội thoại.)_\n"
+    "# Bộ nhớ Lunax - Index\n\n"
+    "> Chỉ mục bộ nhớ dài hạn của Lunax. Mỗi dòng = 1 ký ức, trỏ tới file trong `facts/`.\n"
+    "> Nội dung file này được nạp vào đầu mỗi câu hỏi để Lunax nhớ ngữ cảnh.\n\n"
+    "_(Chưa có ký ức nào. Lunax sẽ học dần sau mỗi hội thoại.)_\n"
 )
 
 def _atomic_write_text(path, content: str, encoding: str = "utf-8"):
@@ -1282,7 +1282,7 @@ def _turn_facts_header(brain: str, session_id: str, lang: str = "", first: bool 
         try:
             _t = usage_store.summary().get("today", {}).get("total", {})
             if _t.get("in") or _t.get("out"):
-                lines.append(f"[Mức dùng hôm nay (Rei tự đo, không phải hạn mức gói): "
+                lines.append(f"[Mức dùng hôm nay (Lunax tự đo, không phải hạn mức gói): "
                              f"{_t.get('in', 0):,} token vào + {_t.get('out', 0):,} token ra qua "
                              f"{_t.get('turns', 0)} lượt. Chi tiết ở panel 'Mức dùng'.]")
         except Exception:  # noqa: BLE001
@@ -1378,7 +1378,7 @@ def build_system_prompt(brain: str = "brain", include_memory: bool = True,
     # gọi list_skills còn _skill_router_block gọi list_enabled_meta (vốn chỉ là list_skills
     # lọc lại), nên cả cây skill bị đi và parse YAML HAI lần mỗi lượt chat - đo được 18ms
     # mỗi lần trên brain 30 skill. Lỗi thì để None và mỗi khối tự quét như cũ.
-    # Quét LUÔN, kể cả khi bỏ khối router. Khối "NĂNG LỰC REI HIỆN CÓ" chỉ ĐẾM skill và
+    # Quét LUÔN, kể cả khi bỏ khối router. Khối "NĂNG LỰC LUNAX HIỆN CÓ" chỉ ĐẾM skill và
     # liệt kê tên nhóm (vài chục ký tự), nên nó không phải chỗ tốn token; nhưng đưa cho nó một
     # danh sách rỗng thì Rei sẽ tự khai là mình không có skill nào - một câu SAI, và sai theo
     # hướng khiến nó đi tạo lại thứ đã có.
@@ -1487,7 +1487,7 @@ def build_adaptive_source_prompt(brain: str = "brain", include_memory: bool = Fa
     loops = Path(root) / "Rei" / "loops"
     skills = _skills_dir(brain)
     parts = [
-        "# Rei adaptive source contract",
+        "# Lunax adaptive source contract",
         f"Brain root: {root}",
         "MCP Hub và tool gateway là nguồn capability live. Chỉ gọi tool được cung cấp; "
         "không bịa tool, dữ liệu live hay kết quả hành động.",
@@ -1552,7 +1552,7 @@ def log_conversation(brain: str, user_msg: str, rei_msg: str):
         f = conv / f"{now.strftime('%Y-%m-%d')}.md"
         u = _clip_for_log(_redact_secrets(user_msg))
         j = _clip_for_log(_redact_secrets(rei_msg))
-        entry = f"\n## {now.strftime('%H:%M')}\n**Bạn:** {u}\n\n**Rei:** {j}\n"
+        entry = f"\n## {now.strftime('%H:%M')}\n**Bạn:** {u}\n\n**Lunax:** {j}\n"
         with open(f, "a", encoding="utf-8") as fh:
             fh.write(entry)
     except Exception as e:
@@ -1978,7 +1978,7 @@ async def auth_2fa_start(request: Request):
     _TOTP_CHO.clear()
     _TOTP_CHO.update(secret=secret, ts=time.time())
     uri = totp.otpauth_uri(secret, _ten_hien_thi(cfg),
-                           cfg.get("workspace_name") or "Rei")
+                           cfg.get("workspace_name") or "Lunax")
     return {"ok": True, "secret": secret, "uri": uri, "qr_svg": totp.qr_svg(uri)}
 
 
@@ -2208,9 +2208,9 @@ async def auth_disable(request: Request, password: str = Form(""), code: str = F
     if cfgmod.require_login() or not _direct_local_request(request):
         return JSONResponse({"ok": False, "error": localefmt.chu(
             "Không tắt được đăng nhập trên máy mở ra ngoài (VPS, Docker, tunnel). Chỉ tắt được khi "
-            "mở dashboard ngay trên máy cá nhân chạy Rei.",
+            "mở dashboard ngay trên máy cá nhân chạy Lunax.",
             "Login cannot be turned off on a server reachable from outside (VPS, Docker, tunnel). "
-            "It can only be turned off from the personal machine running Rei.")}, status_code=403)
+            "It can only be turned off from the personal machine running Lunax.")}, status_code=403)
     ip = request.client.host if request.client else "?"
     if _login_locked(ip):
         return JSONResponse({"ok": False, "error": localefmt.chu("Quá nhiều lần sai - thử lại sau ít phút.", "Too many failed attempts - try again in a few minutes.")}, status_code=429)
@@ -2680,8 +2680,8 @@ def _side_work_paused() -> str:
         return ""
     if not st.get("paused"):
         return ""
-    return localefmt.chu("hạn mức 5 giờ của gói đã dùng {pct}%, việc Rei tự làm nghỉ tới lúc hạn mức mở lại",
-                         "the plan's 5-hour allowance is {pct}% used, Rei's own background work waits for the reset",
+    return localefmt.chu("hạn mức 5 giờ của gói đã dùng {pct}%, việc Lunax tự làm nghỉ tới lúc hạn mức mở lại",
+                         "the plan's 5-hour allowance is {pct}% used, Lunax's own background work waits for the reset",
                          pct=st.get("pct") or 0)
 
 
@@ -2699,9 +2699,9 @@ def _scorecard_changed(ch: dict) -> None:
            "probe_failed": localefmt.chu("model nhẹ hơn không làm được việc này",
                                          "the lighter model could not do this job")}.get(ch.get("why"), "")
     text = localefmt.chu(
-        "Việc nền \"{ten}\" chuyển từ {cu} sang {moi}: {ly_do}. Muốn quay lại thì nhắn Rei \"hoàn lại thay đổi "
+        "Việc nền \"{ten}\" chuyển từ {cu} sang {moi}: {ly_do}. Muốn quay lại thì nhắn Lunax \"hoàn lại thay đổi "
         "model số {ma}\".",
-        "Background job \"{ten}\" moved from {cu} to {moi}: {ly_do}. To go back, tell Rei \"undo model change "
+        "Background job \"{ten}\" moved from {cu} to {moi}: {ly_do}. To go back, tell Lunax \"undo model change "
         "{ma}\".",
         ten=ch.get("label") or ch.get("job") or "", cu=ch.get("from_model") or "mặc định",
         moi=ch.get("to_model") or "mặc định", ly_do=why, ma=ch.get("id") or "")
@@ -2719,7 +2719,7 @@ job_scorecard.on_change = _scorecard_changed
 # They are ordinary lessons of Rei Core in the scoped lesson store (agent_lessons), tagged so the learner loads
 # only these and not Core's lessons about how to talk. The owner sees and revokes them like any assistant's lessons.
 LEARNING_LESSON_TAG = "learning"
-LEARNING_LESSON_HEAD = ("=== BÀI HỌC VỀ CÁCH HỌC (chủ dặn Rei Core hoặc Rei Core rút ra; áp dụng khi quyết định "
+LEARNING_LESSON_HEAD = ("=== BÀI HỌC VỀ CÁCH HỌC (chủ dặn Lunax Core hoặc Lunax Core rút ra; áp dụng khi quyết định "
                         "điều gì đáng ghi lại, luật này đứng trên các hướng dẫn bên dưới) ===")
 
 
@@ -2785,9 +2785,9 @@ def _knob_changed(ch: dict) -> None:
     if ch.get("actor") == "owner":
         return                      # the owner just asked for it in chat: no need to tell them again
     text = localefmt.chu(
-        "Rei Core vừa chỉnh \"{ten}\" từ {cu} sang {moi}: {ly_do}. Muốn quay lại thì nhắn Rei \"hoàn lại thay "
+        "Lunax Core vừa chỉnh \"{ten}\" từ {cu} sang {moi}: {ly_do}. Muốn quay lại thì nhắn Lunax \"hoàn lại thay "
         "đổi {ma}\".",
-        "Rei Core changed \"{ten_en}\" from {cu} to {moi}: {ly_do}. To go back, tell Rei \"undo change {ma}\".",
+        "Lunax Core changed \"{ten_en}\" from {cu} to {moi}: {ly_do}. To go back, tell Lunax \"undo change {ma}\".",
         ten=ch.get("title_vi") or ch.get("knob") or "", ten_en=ch.get("title_en") or ch.get("knob") or "",
         cu=ch.get("old"), moi=ch.get("new"), ly_do=ch.get("why") or "", ma=ch.get("id") or "")
     _improve_notice(text, f"knob:{ch.get('id')}")
@@ -2803,10 +2803,10 @@ def _pins_changed(ch: dict) -> None:
     if not ch.get("added"):
         return
     text = localefmt.chu(
-        "Rei ghim sẵn công cụ hay dùng của brain {brain}{bot}: {tools}. Từ giờ các công cụ này được gọi thẳng, bớt "
-        "một vòng tìm mỗi lần dùng. Không muốn thì nhắn Rei \"đừng ghim công cụ nữa\".",
-        "Rei pinned the tools brain {brain}{bot_en} uses most: {tools}. They are now called directly, one search "
-        "round fewer each time. To stop, tell Rei \"stop pinning tools\".",
+        "Lunax ghim sẵn công cụ hay dùng của brain {brain}{bot}: {tools}. Từ giờ các công cụ này được gọi thẳng, bớt "
+        "một vòng tìm mỗi lần dùng. Không muốn thì nhắn Lunax \"đừng ghim công cụ nữa\".",
+        "Lunax pinned the tools brain {brain}{bot_en} uses most: {tools}. They are now called directly, one search "
+        "round fewer each time. To stop, tell Lunax \"stop pinning tools\".",
         brain=ch.get("brain") or "", bot=" (chatbot)" if ch.get("bot") else "",
         bot_en=" (chatbot)" if ch.get("bot") else "", tools=", ".join(ch.get("added") or []))
     _improve_notice(text, f"pins:{ch.get('key')}:{','.join(ch.get('added') or [])}")
@@ -2868,10 +2868,10 @@ def _auto_background_notice(provider: str, picks: dict, before: str) -> str:
     light = picks.get("light") or picks.get("mid") or ""
     mid = picks.get("mid") or before or ""
     return localefmt.chu(
-        "Model việc nền đang ở chế độ Tự động ({nha}). Việc Rei tự làm (tự học, gợi ý câu tiếp) chạy bằng "
+        "Model việc nền đang ở chế độ Tự động ({nha}). Việc Lunax tự làm (tự học, gợi ý câu tiếp) chạy bằng "
         "{nhe}; việc bạn giao chạy nền (nhắc hẹn, loop, Kanban) chạy bằng {giua}. Mục đích là đỡ tốn hạn mức. "
         "Muốn dùng model khác thì đổi ở trang Models, khối Model việc nền.",
-        "The background model is on Automatic ({nha}). Rei's own work (self-learning, next-message suggestions) "
+        "The background model is on Automatic ({nha}). Lunax's own work (self-learning, next-message suggestions) "
         "runs on {nhe}; the jobs you hand over (reminders, loops, Kanban) run on {giua}. This saves plan allowance. "
         "To use another model, change it on the Models page, Background model block.",
         nha=label, nhe=light or (before or label), giua=mid or label)
@@ -3309,7 +3309,7 @@ _TURN_ENGINE: dict = {}
 
 # Sent in the same Claude Code thread when a chat turn ended cleanly with no text at all (0.332.0). Model prompt:
 # Vietnamese, like the other Rei notes to the model.
-EMPTY_ANSWER_NUDGE = ("[Rei] Lượt vừa rồi bạn kết thúc mà không viết chữ nào cho người dùng, nên họ chỉ thấy một "
+EMPTY_ANSWER_NUDGE = ("[Lunax] Lượt vừa rồi bạn kết thúc mà không viết chữ nào cho người dùng, nên họ chỉ thấy một "
                       "bong bóng trống. Hãy trả lời tin nhắn cuối cùng của họ ngay bây giờ (kể cả khi chỉ là một câu "
                       "ngắn). Việc lượt trước đã làm bằng công cụ là ĐÃ xong, đừng làm lại.")
 
@@ -3386,9 +3386,9 @@ async def _resonance_push_card(conv_sid, brain_root, decision) -> bool:
     key = f"turn:{decision.message_ref}"
     if _resonance_reported(g, key):
         return False
-    text = (localefmt.chu("Rei đã lập mục tiêu từ việc này.", "Rei set a goal from this request.")
+    text = (localefmt.chu("Lunax đã lập mục tiêu từ việc này.", "Lunax set a goal from this request.")
             if decision.kind == "create_goal" else
-            localefmt.chu("Rei đã cập nhật cách hiểu mục tiêu.", "Rei updated its understanding of the goal."))
+            localefmt.chu("Lunax đã cập nhật cách hiểu mục tiêu.", "Lunax updated its understanding of the goal."))
     return await push_to_chat(conv_sid, text, card=resonance.goal_block(g.id, g.revision, report=key))
 
 
@@ -3855,9 +3855,9 @@ def _note_signin_lost(provider: str, account: str = None, now: float = None) -> 
     try:
         name = _route_name(prov)
         inbox.add(localefmt.chu(
-            f"{name} mất đăng nhập. Rei đang chạy bằng model khác đã kết nối (nếu có). "
+            f"{name} mất đăng nhập. Lunax đang chạy bằng model khác đã kết nối (nếu có). "
             f"Vào trang Models đăng nhập lại {name} để dùng lại model này.",
-            f"{name} lost its sign-in. Rei is running on another connected model (if there is one). "
+            f"{name} lost its sign-in. Lunax is running on another connected model (if there is one). "
             f"Sign in to {name} again on the Models page to use this model again."),
             kind="system", dedup=f"signed-out:{prov}:{time.strftime('%Y-%m-%d', time.localtime(now))}")
     except Exception as e:  # noqa: BLE001 - a missed notice never fails the turn
@@ -4900,7 +4900,7 @@ async def _execute_write_proposal(plan, provider: str, api_key: str, model: str,
         _CONTEXT_RUNTIME.revoke_capability_lease(
             runtime_trace, lease.lease_id, planned.get("error_code") or "planner_failed")
         text = ("Model không lập được tham số đúng hợp đồng cho hành động ghi này. "
-                "Rei đã dừng an toàn, chưa gọi tool và chưa thay đổi gì.")
+                "Lunax đã dừng an toàn, chưa gọi tool và chưa thay đổi gì.")
         _CONTEXT_RUNTIME.record_runtime_event(runtime_trace, "write_path.failed", {
             "stage": "argument_planner", "error_code": planned.get("error_code") or "unknown",
             "model_rounds": 1, "tool_calls": 0,
@@ -4917,7 +4917,7 @@ async def _execute_write_proposal(plan, provider: str, api_key: str, model: str,
     if not valid:
         _CONTEXT_RUNTIME.revoke_capability_lease(runtime_trace, lease.lease_id, error_code)
         text = ("Tham số model đề xuất không đạt JSON Schema của capability. "
-                "Rei chưa gọi tool và chưa thay đổi gì.")
+                "Lunax chưa gọi tool và chưa thay đổi gì.")
         _CONTEXT_RUNTIME.record_runtime_event(runtime_trace, "write_path.failed", {
             "stage": "argument_validation", "error_code": error_code,
             "model_rounds": 1, "tool_calls": 0,
@@ -4933,19 +4933,19 @@ async def _execute_write_proposal(plan, provider: str, api_key: str, model: str,
         runtime_trace, plan, args, session_id)
     status = registered.get("status")
     if status == "duplicate":
-        text = ("Hành động này đã được ghi nhận trước đó nên Rei KHÔNG chạy lại. "
+        text = ("Hành động này đã được ghi nhận trước đó nên Lunax KHÔNG chạy lại. "
                 f"Trạng thái hiện tại: {registered.get('invocation_status')}.")
     elif status == "locked":
         text = ("Đang có một hành động ghi khác trên cùng tài nguyên chưa kết thúc. "
-                "Rei dừng để tránh ghi chồng; bạn xử lý xong việc kia rồi nhắn lại.")
+                "Lunax dừng để tránh ghi chồng; bạn xử lý xong việc kia rồi nhắn lại.")
     elif status != "prepared":
-        text = ("Không ghi được ý định vào sổ nên Rei dừng trước khi gọi tool. "
+        text = ("Không ghi được ý định vào sổ nên Lunax dừng trước khi gọi tool. "
                 "Chưa có gì thay đổi.")
     elif not str(registered.get("confirmation_code") or "").strip():
         # Không có mã thì KHÔNG có cách nào duyệt: nút bấm sẽ chết và câu gõ tay cũng
         # vô nghĩa. Nói thẳng là hỏng còn hơn bày ra một lời đề xuất không duyệt được.
         status = "no_confirmation_code"
-        text = ("Rei không tạo được mã duyệt cho hành động ghi này nên đã dừng. "
+        text = ("Lunax không tạo được mã duyệt cho hành động ghi này nên đã dừng. "
                 "Chưa có gì thay đổi.")
     else:
         code = str(registered.get("confirmation_code")).strip()
@@ -4964,9 +4964,9 @@ async def _execute_write_proposal(plan, provider: str, api_key: str, model: str,
             ],
         }, ensure_ascii=False)
         text = (
-            f"Rei chuẩn bị chạy hành động ghi: {lease.capability_name}.\n"
+            f"Lunax chuẩn bị chạy hành động ghi: {lease.capability_name}.\n"
             f"Tham số: {summary}\n\n"
-            f"Việc này thay đổi dữ liệu thật và không tự hoàn tác được, nên Rei "
+            f"Việc này thay đổi dữ liệu thật và không tự hoàn tác được, nên Lunax "
             f"CHƯA chạy. Bạn bấm nút duyệt bên dưới, hoặc nhắn lại đúng câu: "
             f"XAC NHAN {code}\n"
             f"Không muốn nữa thì nhắn: huỷ\n"
@@ -5012,7 +5012,7 @@ async def _execute_write_confirmation(plan, ws, session_id: str, runtime_trace,
             runtime_trace, str(invocation.get("id") or ""),
             str(invocation.get("lease_id") or ""), "FAILED_VALIDATION",
             error_code="capability_changed_since_proposal")
-        text = ("Capability đã thay đổi kể từ lúc Rei đề xuất, nên hành động ghi bị "
+        text = ("Capability đã thay đổi kể từ lúc Lunax đề xuất, nên hành động ghi bị "
                 "huỷ để không chạy nhầm phiên bản cũ. Chưa có gì thay đổi.")
         await ws.send_text(json.dumps({
             "type": "response", "content": text, "engine": "rei-gateway",
@@ -5029,8 +5029,8 @@ async def _execute_write_confirmation(plan, ws, session_id: str, runtime_trace,
             runtime_trace, str(invocation.get("id") or ""),
             str(invocation.get("lease_id") or ""), "FAILED_FINAL",
             error_code="approved_arguments_unavailable")
-        text = ("Rei không còn giữ tham số đã được duyệt (tiến trình đã khởi động lại), "
-                "nên không chạy hành động ghi này. Bạn nhắn lại yêu cầu để Rei đề xuất mới.")
+        text = ("Lunax không còn giữ tham số đã được duyệt (tiến trình đã khởi động lại), "
+                "nên không chạy hành động ghi này. Bạn nhắn lại yêu cầu để Lunax đề xuất mới.")
         await ws.send_text(json.dumps({
             "type": "response", "content": text, "engine": "rei-gateway",
             "model": model, "session_id": session_id,
@@ -5051,7 +5051,7 @@ async def _execute_write_confirmation(plan, ws, session_id: str, runtime_trace,
             runtime_trace, str(invocation.get("id") or ""),
             str(invocation.get("lease_id") or ""), "FAILED_FINAL",
             error_code="write_route_unavailable")
-        text = "Không còn đường gọi tool ghi này, Rei dừng an toàn. Chưa có gì thay đổi."
+        text = "Không còn đường gọi tool ghi này, Lunax dừng an toàn. Chưa có gì thay đổi."
         await ws.send_text(json.dumps({
             "type": "response", "content": text, "engine": "rei-gateway",
             "model": model, "session_id": session_id,
@@ -5073,14 +5073,14 @@ async def _execute_write_confirmation(plan, ws, session_id: str, runtime_trace,
         reconciled = await canary.reconcile_unknown(
             runtime_trace, invocation, _brain_root(brain), profile)
         if reconciled.get("status") == "SUCCEEDED":
-            text = ("Kết nối bị gián đoạn giữa chừng nên Rei đã kiểm chứng lại bằng một "
-                    "lệnh đọc: hành động ĐÃ được thực hiện. Rei không chạy lại.")
+            text = ("Kết nối bị gián đoạn giữa chừng nên Lunax đã kiểm chứng lại bằng một "
+                    "lệnh đọc: hành động ĐÃ được thực hiện. Lunax không chạy lại.")
         elif reconciled.get("status") == "FAILED_FINAL":
-            text = ("Kết nối bị gián đoạn, Rei kiểm chứng lại bằng lệnh đọc và thấy hành "
-                    "động CHƯA được thực hiện. Bạn nhắn lại nếu muốn Rei làm lại.")
+            text = ("Kết nối bị gián đoạn, Lunax kiểm chứng lại bằng lệnh đọc và thấy hành "
+                    "động CHƯA được thực hiện. Bạn nhắn lại nếu muốn Lunax làm lại.")
         else:
-            text = ("Kết nối bị gián đoạn và Rei KHÔNG kiểm chứng được là hành động đã "
-                    "chạy hay chưa. Rei tuyệt đối không chạy lại để tránh làm hai lần. "
+            text = ("Kết nối bị gián đoạn và Lunax KHÔNG kiểm chứng được là hành động đã "
+                    "chạy hay chưa. Lunax tuyệt đối không chạy lại để tránh làm hai lần. "
                     "Bạn kiểm tra trực tiếp bên hệ thống đích rồi báo lại giúp mình.")
     elif status == "SUCCEEDED":
         evidence = outcome.get("evidence")
@@ -5091,7 +5091,7 @@ async def _execute_write_confirmation(plan, ws, session_id: str, runtime_trace,
         text = ("Tool báo lỗi rõ ràng nên hành động KHÔNG được thực hiện. "
                 f"Mã lỗi: {outcome.get('error_code')}.")
     else:
-        text = ("Rei dừng trước khi gọi tool vì ý định ghi không còn hợp lệ. "
+        text = ("Lunax dừng trước khi gọi tool vì ý định ghi không còn hợp lệ. "
                 f"Mã: {outcome.get('error_code')}.")
     _CONTEXT_RUNTIME.record_runtime_event(runtime_trace, "write_path.completed", {
         "status": status, "model_rounds": 0, "tool_calls": 1 if status != "REJECTED" else 0,
@@ -5428,7 +5428,7 @@ async def _execute_readonly_path(plan, provider: str, api_key: str, model: str,
         )
         final_text = (
             "Model không tạo được arguments đúng contract cho capability read-only. "
-            "Rei đã dừng an toàn, chưa gọi tool và không tự chuyển sang vòng agent cũ."
+            "Lunax đã dừng an toàn, chưa gọi tool và không tự chuyển sang vòng agent cũ."
         )
         _CONTEXT_RUNTIME.record_runtime_event(runtime_trace, "readonly_path.failed", {
             "stage": "argument_planner", "error_code": planned.get("error_code") or "unknown",
@@ -7012,29 +7012,29 @@ async def connect_add(request: Request):
             request.headers.get("x-forwarded-host", ""))
         if not web_security.host_kieu_local(host_thay):
             return {"ok": False, "can_force": True, "error": localefmt.chu(
-                    "Kết nối này chạy OAuth trên CHÍNH MÁY cài Rei (Google sẽ chuyển về "
-                    "localhost:8000), mà bạn đang mở Rei qua domain public - đăng nhập Google "
+                    "Kết nối này chạy OAuth trên CHÍNH MÁY cài Lunax (Google sẽ chuyển về "
+                    "localhost:8000), mà bạn đang mở Lunax qua domain public - đăng nhập Google "
                     "sẽ đứt giữa chừng với lỗi không kết nối được. Trên VPS hãy dùng thẻ Lịch "
                     "và Gmail riêng (hai thẻ đó đăng nhập ngay trong dashboard). Nếu máy chạy "
-                    "Rei có màn hình và bạn sẽ bấm đồng ý trên đó, bấm Kết nối lần nữa.",
-                    "This connection runs OAuth on the SAME MACHINE Rei is installed on (Google "
-                    "redirects back to localhost:8000), but you are opening Rei through a public "
+                    "Lunax có màn hình và bạn sẽ bấm đồng ý trên đó, bấm Kết nối lần nữa.",
+                    "This connection runs OAuth on the SAME MACHINE Lunax is installed on (Google "
+                    "redirects back to localhost:8000), but you are opening Lunax through a public "
                     "domain, so the Google sign-in will break halfway with a connection error. On a "
                     "VPS, use the separate Calendar and Gmail cards (those two sign in right inside "
-                    "the dashboard). If the machine running Rei has a screen and you will click "
+                    "the dashboard). If the machine running Lunax has a screen and you will click "
                     "Allow there, click Connect again.")}
         if _deploy_mode() == "docker":
             # Issue #855: Rei in Docker on the same computer. Google sends the browser back to localhost:8000 on that
             # computer, which reaches the sign-in listener only when the container publishes port 8000
             # (docker-compose.google.yml). Rei cannot see the host's port mapping from inside, so it says it once.
             return {"ok": False, "can_force": True, "error": localefmt.chu(
-                    "Rei đang chạy trong Docker. Sau khi bấm đồng ý, Google chuyển trình duyệt về "
+                    "Lunax đang chạy trong Docker. Sau khi bấm đồng ý, Google chuyển trình duyệt về "
                     "localhost:8000 trên máy bạn, nên container phải mở cổng 8000 (chỉ cho chính máy này). "
-                    "Làm một lần trong thư mục Rei: docker compose -f docker-compose.yml -f "
+                    "Làm một lần trong thư mục Lunax: docker compose -f docker-compose.yml -f "
                     "docker-compose.google.yml up -d. Đã làm rồi thì bấm Kết nối lần nữa.",
-                    "Rei is running in Docker. After you click Allow, Google sends the browser back to "
+                    "Lunax is running in Docker. After you click Allow, Google sends the browser back to "
                     "localhost:8000 on your computer, so the container must publish port 8000 (to this "
-                    "computer only). Do it once in the Rei folder: docker compose -f docker-compose.yml -f "
+                    "computer only). Do it once in the Lunax folder: docker compose -f docker-compose.yml -f "
                     "docker-compose.google.yml up -d. If you already did, click Connect again.")}
     # Dùng lại key OAuth client của connection khác (vd Gmail dùng lại key đã tạo cho
     # Calendar) - copy server-side, secrets không bao giờ về browser.
@@ -7213,10 +7213,10 @@ async def connect_relogin(request: Request):
     connect_health.forget(cid)
     return {"ok": True, "cleared": done,
             "message": (localefmt.chu(
-                "Đã xoá đăng nhập Google cũ. Nhờ Rei làm một việc bất kỳ với nguồn này, "
-                "trình duyệt trên máy chạy Rei sẽ mở để bạn cấp lại quyền.",
-                "The old Google sign-in was removed. Ask Rei to do anything with this source and "
-                "the browser on the machine running Rei will open so you can grant access again.")
+                "Đã xoá đăng nhập Google cũ. Nhờ Lunax làm một việc bất kỳ với nguồn này, "
+                "trình duyệt trên máy chạy Lunax sẽ mở để bạn cấp lại quyền.",
+                "The old Google sign-in was removed. Ask Lunax to do anything with this source and "
+                "the browser on the machine running Lunax will open so you can grant access again.")
                         if done else
                         localefmt.chu("Kết nối này không tự giữ token riêng, hoặc chưa từng đăng nhập.",
                                       "This connection keeps no token of its own, or was never signed in."))}
@@ -7353,8 +7353,8 @@ async def connect_oauth_callback(state: str = Query(""), code: str = Query(""), 
         except Exception as e:
             print(f"[oauth label] {e}")
         html = ("<html><body style='font-family:sans-serif;background:#111;color:#eee;text-align:center;padding-top:80px'>"
-                + localefmt.chu("<h2>✓ Đã kết nối thành công</h2><p>Đóng tab này và quay lại Rei, bấm Làm mới ở trang Kết nối.</p>",
-                                "<h2>✓ Connected successfully</h2><p>Close this tab, go back to Rei and click Refresh on the Connections page.</p>")
+                + localefmt.chu("<h2>✓ Đã kết nối thành công</h2><p>Đóng tab này và quay lại Lunax, bấm Làm mới ở trang Kết nối.</p>",
+                                "<h2>✓ Connected successfully</h2><p>Close this tab, go back to Lunax and click Refresh on the Connections page.</p>")
                 + "</body></html>")
     else:
         html = (f"<html><body style='font-family:sans-serif;background:#111;color:#eee;text-align:center;padding-top:80px'>"
@@ -7538,7 +7538,7 @@ async def settings_set(section: str = Form(...), data: str = Form("{}")):
             cfg.setdefault("chat", {})["plan_tool"] = bool(patch["plan_tool"])
     elif section == "general":
         if "workspace_name" in patch:
-            cfg["workspace_name"] = patch["workspace_name"] or "Rei"
+            cfg["workspace_name"] = patch["workspace_name"] or "Lunax"
         if "setup_done" in patch:
             cfg["setup_done"] = bool(patch["setup_done"])
     elif section == "model":
@@ -9070,7 +9070,7 @@ def _check_structure(root: Path):
     return items
 
 REI_README = (
-    "# Rei\n\nLớp điều phối của Rei trong vault này.\n\n"
+    "# Rei\n\nLớp điều phối của Lunax trong vault này.\n\n"
     "- `agents/` - các Agent (vai trò + skills + bộ nhớ riêng)\n"
     "- `workflows/` - quy trình nhiều agent (status active/off)\n"
     "- Skills dùng chung ở `skills/` (tự mirror sang `.claude/skills` cho Claude Code native)\n"
@@ -9095,12 +9095,12 @@ TASKINBOX_SEED = (
     "Việc thêm nhanh từ dashboard - kéo về đúng sổ khi rảnh.\n"
 )
 SCHEMA_SEED = (
-    "# AGENTS.md - Vault Schema (Rei)\n\n"
-    "> Vault này hoạt động với Rei. Cấu trúc:\n\n"
+    "# AGENTS.md - Vault Schema (Lunax)\n\n"
+    "> Vault này hoạt động với Lunax. Cấu trúc:\n\n"
     "- `01 - Daily Log/` → `04 - Future Log/` - bộ sổ bullet journal (nhật ký ngày/tuần/tháng/tương lai, chứa task `- [ ]`; khối dataview kéo việc từ đây)\n"
     "- `06 - Sources/` - ghi chú thô (source of truth)\n"
     "- `07 - Wiki/` - tri thức đã chưng cất, có `[[wikilink]]`\n"
-    "- `memory/` - bộ nhớ dài hạn của Rei (facts + conversations)\n"
+    "- `memory/` - bộ nhớ dài hạn của Lunax (facts + conversations)\n"
     "- `Rei/` - agents + workflows\n\n"
     "Nguyên lý: Sources → (ingest) → Wiki. Tri thức tích luỹ, không tái phát hiện.\n"
 )
@@ -9690,7 +9690,7 @@ async def brain_export_start(brain: str = Form("brain")):
     (brain_export.kept_out); the disk must keep brain_export.KEEP_FREE free."""
     root = _managed_brain_dir(brain)
     if root is None:
-        return JSONResponse({"ok": False, "error": localefmt.chu("Chỉ xuất được bộ não Rei quản lý", "Only brains Rei manages can be exported")},
+        return JSONResponse({"ok": False, "error": localefmt.chu("Chỉ xuất được bộ não Lunax quản lý", "Only brains Lunax manages can be exported")},
                             status_code=404)
     job = await asyncio.to_thread(brain_export.export_start, root, _brain_io_dir("brain-export"),
                                   _brain_zip_name(root), _app_version())
@@ -10100,8 +10100,8 @@ def _core_refusal() -> JSONResponse:
     """The one answer to deleting, unpinning or re-tagging Rei Core, or creating a new agent on its slug. Everything
     else (picture, name, role, instructions, documents, skills, model) is edited like any agent (owner, 05/11/2026)."""
     return JSONResponse({"ok": False, "code": "system_assistant", "error": localefmt.chu(
-        "Rei Core là trợ lý hệ thống: không xoá hay bỏ ghim được. Mọi thứ khác sửa như một trợ lý thường.",
-        "Rei Core is the system assistant: it cannot be deleted or unpinned. Everything else is edited like any "
+        "Lunax Core là trợ lý hệ thống: không xoá hay bỏ ghim được. Mọi thứ khác sửa như một trợ lý thường.",
+        "Lunax Core is the system assistant: it cannot be deleted or unpinned. Everything else is edited like any "
         "other assistant.")}, status_code=403)
 
 
@@ -10621,10 +10621,10 @@ async def save_skill(name: str = Form(...), description: str = Form(""), group: 
 async def delete_skill(slug: str = Form(...), brain: str = Form("brain")):
     if system_sync.is_system_skill(slug):
         return JSONResponse({"error": localefmt.chu(
-            "Skill hệ thống của Rei - không xoá được (đi theo "
+            "Skill hệ thống của Lunax - không xoá được (đi theo "
             "phiên bản app, xoá cũng tự cài lại khi cập nhật). Muốn ngừng dùng "
             "thì TẮT skill (bỏ tích).",
-            "This is a Rei system skill and cannot be deleted (it ships with "
+            "This is a Lunax system skill and cannot be deleted (it ships with "
             "the app version and would reinstall itself on update). To stop using it, "
             "turn the skill OFF (untick it).")}, status_code=400)
     if not skill_router.valid_slug(slug):
@@ -11425,8 +11425,8 @@ async def files_open_local(request: Request, path: str = Form(...), brain: str =
     live in local_open.py."""
     if not _local_open_here(request):
         return JSONResponse({"error": localefmt.chu(
-            "Link này chỉ mở được khi bạn dùng Rei ngay trên máy đang chạy nó.",
-            "This link only opens when you use Rei on the computer that runs it.")}, status_code=403)
+            "Link này chỉ mở được khi bạn dùng Lunax ngay trên máy đang chạy nó.",
+            "This link only opens when you use Lunax on the computer that runs it.")}, status_code=403)
     roots = [Path.home()]
     try:
         roots.append(Path(_brain_root(brain)))
@@ -11459,9 +11459,9 @@ async def files_open_local(request: Request, path: str = Form(...), brain: str =
 def _share_chan(ban) -> str:
     """Dòng chân trang: nói rõ đây là file được chia sẻ, để người xem biết mình đang xem gì."""
     if share_store.is_conversation(ban):
-        return localefmt.chu("Đoạn hội thoại được chia sẻ từ Rei", "A conversation shared from Rei")
+        return localefmt.chu("Đoạn hội thoại được chia sẻ từ Lunax", "A conversation shared from Lunax")
     ten = os.path.basename(str(ban.get("path") or "")) or "file"
-    return share_render.esc(ten) + localefmt.chu(" · được chia sẻ từ Rei", " · shared from Rei")
+    return share_render.esc(ten) + localefmt.chu(" · được chia sẻ từ Lunax", " · shared from Lunax")
 
 
 def _share_file(ban):
@@ -11594,7 +11594,7 @@ def _share_trang_hoi_thoai(ban, addr: str = ""):
     meta = localefmt.chu(f"{len(tin)} tin nhắn", f"{len(tin)} messages")
     trang = share_render.trang_hoi_thoai(
         ten, tin, "/s/" + (addr or ban["token"]) + "/asset", meta, _share_chan(ban),
-        nhan_nguoi=localefmt.chu("Người hỏi", "Question"), nhan_rei="Rei")
+        nhan_nguoi=localefmt.chu("Người hỏi", "Question"), nhan_rei="Lunax")
     return HTMLResponse(trang, headers={"Content-Security-Policy": share_render.CSP_TINH,
                                         "X-Content-Type-Options": "nosniff",
                                         "Referrer-Policy": "no-referrer"})
@@ -13004,8 +13004,8 @@ async def usage_ngan_sach(gia_goi_thang_usd: str = Form(""), ngan_sach_thang_usd
             "and cannot reach your phone."))
     if m["ngan_sach_thang_usd"] > 0 and not m.get("tu_phanh"):
         canh_bao.append(localefmt.chu(
-            "Tự phanh đang tắt, nên chạm trần Rei chỉ nhắc chứ không dừng tiêu tiền.",
-            "Auto-brake is off, so when the cap is hit Rei only reminds you and does not stop spending."))
+            "Tự phanh đang tắt, nên chạm trần Lunax chỉ nhắc chứ không dừng tiêu tiền.",
+            "Auto-brake is off, so when the cap is hit Lunax only reminds you and does not stop spending."))
 
     await _kiem_ngan_sach(nhac=False)     # đặt lại phanh ngay, đừng đợi vòng lặp nền
     return {"ok": True, "gia_goi_thang_usd": m["gia_goi_thang_usd"],
@@ -13058,7 +13058,7 @@ async def _kiem_ngan_sach(nhac: bool = True) -> dict:
             usage_saving.ghi_moc("ngan_sach", khoa, "", f"Nhắc ngân sách: {khoa}")
             if ns["muc_do"] == "het":
                 tin = (f"Ngân sách API tháng này đã hết: tiêu ${da:.2f} trên trần ${tran:.2f}.\n"
-                       + ("Rei đã tự chuyển việc nền sang đường không tốn tiền."
+                       + ("Lunax đã tự chuyển việc nền sang đường không tốn tiền."
                           if bat_phanh else
                           "Tự phanh đang tắt nên việc nền vẫn tiêu tiền như thường."))
             else:
@@ -13546,13 +13546,13 @@ def _workflow_agent_helpers(brain, tools, mode=None):
             + "\n# Tự bồi đắp lúc dùng: nếu cuối nhiệm vụ rút ra được bài học TÁI DÙNG cho vai này "
               "(cách làm tốt hơn, lỗi cần tránh, ngữ cảnh riêng đã học được), KẾT THÚC câu trả lời "
               "bằng tối đa 2 dòng riêng, mỗi dòng đúng dạng `REI_LESSON: <bài học một câu>`. "
-              "Rei tự ghi vào mục `## Bài học (tự học)` của file bộ nhớ trên (tự loại trùng, giữ "
+              "Lunax tự ghi vào mục `## Bài học (tự học)` của file bộ nhớ trên (tự loại trùng, giữ "
               f"{_BAI_HOC_TRAN} dòng mới nhất). KHÔNG tự sửa file bộ nhớ trực tiếp - phần ngoài mục "
               "đó là của chủ. Lượt chạy không có gì đáng nhớ thì ĐỪNG phát REI_LESSON, và đừng "
               "lặp lại bài học đã có trong bộ nhớ.\n"
             + "\n# Luật chủ dặn: khi CHỦ nói rõ một luật lâu dài cho vai này (\"từ giờ\", \"luôn\", "
               "\"đừng bao giờ\", vd \"nhắn Zalo thì không dùng markdown\"), làm theo ngay VÀ kết thúc "
-              "câu trả lời bằng một dòng riêng `REI_RULE: <luật một câu, giữ nguyên ý chủ>`. Rei ghi "
+              "câu trả lời bằng một dòng riêng `REI_RULE: <luật một câu, giữ nguyên ý chủ>`. Lunax ghi "
               f"vào mục `{agent_rules.OWNER_RULES_HEADER}` của file bộ nhớ trên, mục này không bao giờ "
               "bị tự xoá. CHỈ dùng cho lời chủ dặn; bài học bạn tự rút ra thì vẫn là REI_LESSON. "
               "Luật đã có trong mục đó thì đừng phát lại.\n"
@@ -13603,7 +13603,7 @@ def _workflow_agent_helpers(brain, tools, mode=None):
 _AGENT_TOOLKIT_BLOCK = (
     "\n# Công cụ và giới hạn thật của bạn\n"
     "- Vai trò ở trên là CHUYÊN MÔN CHÍNH, không phải hàng rào. Bạn có TOÀN BỘ bộ công cụ của "
-    "Rei qua hub: đọc/ghi file trong brain (`rei_read_file`, `rei_write_file`, "
+    "Lunax qua hub: đọc/ghi file trong brain (`rei_read_file`, `rei_write_file`, "
     "`rei_list_dir`), gọi các kết nối ngoài đã nối như Google Drive, Composio, POS, Zalo... "
     "(`rei_connections` để xem đang nối gì, `rei_search_tools` rồi `rei_run_tool` để gọi), "
     "chạy skill (`rei_use_skill`), giao việc nền Kanban (`rei_task`), đặt nhắc hẹn "
@@ -13628,7 +13628,7 @@ _AGENT_HAI_LOI = ("Chỉ hai lối đúng: làm xong ngay trong lượt và tr�
                   "nói rõ đã giao gì, kết quả về đâu. Không làm được cả hai thì nói thẳng là chưa làm.")
 _AGENT_BA_LOI = ("Ba lối đúng: làm xong ngay trong lượt và trả kết quả thật; giao việc nền / nhắc hẹn rồi nói rõ đã "
                  "giao gì, kết quả về đâu; hoặc, khi chủ giao trách nhiệm theo đuổi tới khi đạt, lập mục tiêu bằng "
-                 "rei_goal rồi nói rõ Rei làm tiếp ở nền trong hạn mức và kết quả tự về khung chat này. Không "
+                 "rei_goal rồi nói rõ Lunax làm tiếp ở nền trong hạn mức và kết quả tự về khung chat này. Không "
                  "làm được lối nào thì nói thẳng là chưa làm.")
 
 
@@ -13658,11 +13658,11 @@ def _agent_chat_prompt(brain, slug, channel="dashboard", conv_sid="", skill_serv
     if _resonance_turn_enabled(brain):
         sysprompt = (sysprompt.replace(_AGENT_HAI_LOI, _AGENT_BA_LOI)
                      + "\n# Cộng hưởng (đang bật cho bạn)\n- " + _RESONANCE_GOAL_HINT + "\n")
-    where = ("qua Rei CLI (terminal hoặc HTTP /chat)" if channel == "cli"
+    where = ("qua Lunax CLI (terminal hoặc HTTP /chat)" if channel == "cli"
              else "qua Telegram" if channel == "telegram"
-             else "trong một cuộc gọi thoại trên dashboard Rei (khung chat của bạn ở trang Cộng sự); câu bạn "
+             else "trong một cuộc gọi thoại trên dashboard Lunax (khung chat của bạn ở trang Cộng sự); câu bạn "
                   "viết ra được đọc lại thành tiếng, nên viết gọn, không bảng" if channel == "voice"
-             else "trên dashboard Rei (trang Cộng sự)")
+             else "trên dashboard Lunax (trang Cộng sự)")
     # the dashboard chat id, so a chat_id/owner_chat the model passes names this chat. An agent DM never had
     # the channel block or the `[Phiên chat: ...]` header, so its jobs used to report to Rei Core.
     # A voice call runs in that same dashboard chat, so its jobs report there too.
@@ -13684,9 +13684,9 @@ def _agent_identity_block(name) -> str:
     X" fact pulled the same way. Answering with the engine stays right when the owner asks which MODEL it runs on."""
     return (
         "\n# Bạn là ai\n"
-        f"- Bạn là {name}, một cộng sự (trợ lý chuyên trách) trong Rei, hệ trợ lý AI cá nhân của chủ. Rei là "
+        f"- Bạn là {name}, một cộng sự (trợ lý chuyên trách) trong Lunax, hệ trợ lý AI cá nhân của chủ. Lunax là "
         "hệ thống bạn chạy bên trong: cùng brain, cùng kết nối và công cụ, nhưng vai, giọng và bộ nhớ là của bạn.\n"
-        f"- Hỏi bạn là ai thì trả lời bạn là {name}, cộng sự trong Rei của chủ, kèm vai của mình. KHÔNG tự nhận là "
+        f"- Hỏi bạn là ai thì trả lời bạn là {name}, cộng sự trong Lunax của chủ, kèm vai của mình. KHÔNG tự nhận là "
         "ChatGPT, Claude, Gemini, Grok hay một trợ lý AI chung chung. Chỉ khi chủ hỏi rõ đang chạy model hay engine "
         "nào mới nói đúng tên model đó.\n"
     )
@@ -14563,11 +14563,11 @@ import self_improve
 
 
 _SECURITY_ALERT_TEXT = {
-    "login_new_network": ("Đăng nhập Rei từ một mạng mới", "Rei sign-in from a new network"),
-    "login_recovery_code": ("Có người đăng nhập Rei bằng MÃ KHÔI PHỤC 2FA", "Someone signed in to Rei with a 2FA RECOVERY CODE"),
-    "setup": ("Tài khoản quản trị Rei vừa được tạo", "The Rei admin account was just created"),
-    "username_changed": ("Tên đăng nhập Rei vừa bị đổi", "The Rei username was just changed"),
-    "password_changed": ("Mật khẩu Rei vừa bị đổi", "The Rei password was just changed"),
+    "login_new_network": ("Đăng nhập Lunax từ một mạng mới", "Lunax sign-in from a new network"),
+    "login_recovery_code": ("Có người đăng nhập Lunax bằng MÃ KHÔI PHỤC 2FA", "Someone signed in to Lunax with a 2FA RECOVERY CODE"),
+    "setup": ("Tài khoản quản trị Lunax vừa được tạo", "The Lunax admin account was just created"),
+    "username_changed": ("Tên đăng nhập Lunax vừa bị đổi", "The Lunax username was just changed"),
+    "password_changed": ("Mật khẩu Lunax vừa bị đổi", "The Lunax password was just changed"),
     "2fa_enabled": ("Xác thực 2 lớp vừa được BẬT", "Two-factor authentication was just turned ON"),
     "2fa_disabled": ("Xác thực 2 lớp vừa bị TẮT", "Two-factor authentication was just turned OFF"),
     "2fa_recovery_regenerated": ("Bộ mã khôi phục 2FA vừa được tạo lại", "The 2FA recovery codes were just regenerated"),
@@ -14576,8 +14576,8 @@ _SECURITY_ALERT_TEXT = {
     "env_account_created": ("Tài khoản admin được tạo từ biến môi trường", "Admin account created from the environment"),
     "env_account_reset": ("Tài khoản admin được đặt lại từ biến môi trường (Redeploy)", "Admin account reset from the environment (redeploy)"),
     "env_2fa_reset": ("2FA được gỡ bằng REI_RESET_2FA", "2FA removed with REI_RESET_2FA"),
-    "auth_changed_outside": ("CẢNH BÁO: file cài đặt bị sửa tài khoản từ BÊN NGOÀI Rei. Mọi phiên đã bị đăng xuất.",
-                             "WARNING: the account in the settings file was changed OUTSIDE Rei. Every session was signed out."),
+    "auth_changed_outside": ("CẢNH BÁO: file cài đặt bị sửa tài khoản từ BÊN NGOÀI Lunax. Mọi phiên đã bị đăng xuất.",
+                             "WARNING: the account in the settings file was changed OUTSIDE Lunax. Every session was signed out."),
 }
 
 
@@ -14929,7 +14929,7 @@ async def _bo_vao_hom_thu(owner_chat, text, *, kind="answer", label="", source="
         # opening Rei, where login is checked again.
         title, body = item["title"], item["body"][:200]
         if (cfgmod.read_settings().get("push") or {}).get("preview") == "hidden":
-            title, body = "Rei", localefmt.chu("Bạn có tin mới trong Rei.", "You have a new message in Rei.")
+            title, body = "Lunax", localefmt.chu("Bạn có tin mới trong Lunax.", "You have a new message in Lunax.")
         # KHÔNG await: mỗi đăng ký chết là một request chờ tới 15 giây, mà việc rung chuông
         # không được phép giữ chân cái đã xong. Hòm thư đã ghi rồi - push chỉ là chuông cửa.
         # Giữ tham chiếu tới task, không thì bộ dọn rác có thể nuốt nó giữa chừng.
@@ -15115,7 +15115,7 @@ def _cat_cho_tg(text: str) -> str:
     t = str(text or "")
     if len(t) <= _TRAN_TIN_TG:
         return t
-    return t[:_TRAN_TIN_TG].rstrip() + "\n\n… (còn nữa - xem đầy đủ trong hòm thư của Rei)"
+    return t[:_TRAN_TIN_TG].rstrip() + "\n\n… (còn nữa - xem đầy đủ trong hòm thư của Lunax)"
 
 
 async def _gui_qua_kenh(owner_chat, text, *, ngan="", viec=None, web="", card="") -> tuple:
@@ -15461,7 +15461,7 @@ async def _habit_coach_ask(prompt: str) -> str:
     """Habit coach (0.427.0): one text-only turn on the background model, like the page watch summary."""
     if os.environ.get("REI_NO_REAL_JUDGE_ENGINE") == "1":
         raise RuntimeError("REI_NO_REAL_JUDGE_ENGINE")
-    cli = _reply_policy_sandbox_engine("You write short, warm habit lines as Rei's star mascot. Answer with JSON only.",
+    cli = _reply_policy_sandbox_engine("You write short, warm habit lines as Lunax's star mascot. Answer with JSON only.",
                                        "habit-coach", cwd_name="habit_coach_cwd")
     base = cli
     cli = aux_engine.strip_tools(_aux_swap(cli, mode="suggest", tag="habit-coach"), base)
@@ -15737,7 +15737,7 @@ async def _incident_post(brain: str, text: str, chat: str = "") -> None:
 
 
 async def _incident_retry_kanban(inc: dict) -> tuple:
-    ok = tasks_feature.store.move(str(inc.get("ref") or ""), "ready", "incident retry by Rei Core")
+    ok = tasks_feature.store.move(str(inc.get("ref") or ""), "ready", "incident retry by Lunax Core")
     return bool(ok), "moved back to ready" if ok else "could not move the job"
 
 
@@ -16083,7 +16083,7 @@ async def _khi_tien_trinh_xong(v: dict) -> None:
     if trang == "huy":
         dau, st = f"Đã dừng việc chạy nền sau {tl}.", "cancelled"
     elif trang == "bo_theo_doi":
-        dau, st = (f"Việc chạy nền vẫn chưa xong sau {tl}, Rei ngừng theo dõi để khỏi treo mãi. "
+        dau, st = (f"Việc chạy nền vẫn chưa xong sau {tl}, Lunax ngừng theo dõi để khỏi treo mãi. "
                    "Nó vẫn đang chạy trên máy."), "timeout"
     else:
         dau, st = f"Việc chạy nền đã xong sau {tl}.", "done"
@@ -16536,9 +16536,9 @@ def _render_rei_index(caps: dict) -> str:
     n_on_wf = sum(1 for w in caps["workflows"] if w["status"] == "active")
     plugins = caps.get("plugins", [])
     n_on_plugins = sum(1 for p in plugins if p.get("loaded"))
-    L = ["# Rei Index (tầng vận hành)", "",
-         "> Tự sinh từ file - ĐỪNG sửa tay. Chỉ mục mọi năng lực của Rei trong brain này để bất kỳ "
-         "AI/engine đọc 1 chỗ là hiểu Rei làm được gì. Song song `wiki/index.md` (tri thức).", "",
+    L = ["# Lunax Index (tầng vận hành)", "",
+         "> Tự sinh từ file - ĐỪNG sửa tay. Chỉ mục mọi năng lực của Lunax trong brain này để bất kỳ "
+         "AI/engine đọc 1 chỗ là hiểu Lunax làm được gì. Song song `wiki/index.md` (tri thức).", "",
          f"**Tổng quan:** {len(caps['agents'])} agents · {len(caps['skills'])} skills · "
          f"{len(caps['workflows'])} workflows ({n_on_wf} bật) · {len(caps['loops'])} loops ({n_on_loops} bật) · "
          f"{len(plugins)} plugins ({n_on_plugins} chạy)", ""]
@@ -17361,7 +17361,7 @@ async def path_exists(path: str = Query("", description="Đường dẫn tuyệt
 async def config():
     s = cfgmod.read_settings()
     return {
-        "workspace_name": s.get("workspace_name") or os.getenv("WORKSPACE_NAME", "Rei"),
+        "workspace_name": s.get("workspace_name") or os.getenv("WORKSPACE_NAME", "Lunax"),
         "user_name": os.getenv("USER_NAME", localefmt.chu("Bạn", "You")),
         "tts_voice": os.getenv("TTS_VOICE", "en-US-EmmaMultilingualNeural"),
         "tts_rate": os.getenv("TTS_RATE", "+5%"),
@@ -17689,11 +17689,11 @@ async def do_update():
             _write_update_state({"phase": "idle"})   # nhả claim
             return JSONResponse({"ok": False, "self_built": True, "current": cur, "latest": latest,
                 "error": localefmt.chu(
-                    f"Rei này chạy bằng image tự đóng gói, không phải image chính thức, nên kéo lại hay Redeploy "
+                    f"Lunax này chạy bằng image tự đóng gói, không phải image chính thức, nên kéo lại hay Redeploy "
                     f"vẫn ra đúng bản cũ. Đổi sang image chính thức một lần (dữ liệu, brain và đăng nhập giữ nguyên): "
                     f"trong file compose, sửa dòng image: thành {deploy_info.OFFICIAL_IMAGE}:latest rồi chạy lệnh dưới. "
                     f"Từ đó nút cập nhật dùng được. Tự build từ mã nguồn thì cập nhật bằng ./update.sh. Hướng dẫn đầy đủ: DEPLOY.md, mục Cập nhật.",
-                    f"This Rei runs a self-built image, not the official one, so pulling or Redeploying brings back "
+                    f"This Lunax runs a self-built image, not the official one, so pulling or Redeploying brings back "
                     f"the same old version. Switch to the official image once (data, brains and logins are kept): in "
                     f"the compose file, change the image: line to {deploy_info.OFFICIAL_IMAGE}:latest, then run the "
                     f"command below. After that the Update button works. Building from source? Update with ./update.sh. "
@@ -18288,9 +18288,9 @@ async def _notifications_data():
         releases.append({
             "id": f"release:{rel.get('version')}",
             "kind": "update",
-            "title": f"Rei v{rel.get('version')}",
-            "summary": bullets[0] if bullets else localefmt.chu("Bản cập nhật Rei mới.",
-                                                                "A new Rei update."),
+            "title": f"Lunax v{rel.get('version')}",
+            "summary": bullets[0] if bullets else localefmt.chu("Bản cập nhật Lunax mới.",
+                                                                "A new Lunax update."),
             "body": "\n".join(f"• {item}" for item in bullets[1:5]),
             "published_at": rel.get("date") or "",
             "priority": "high" if (is_current or (is_new and is_latest)) else "normal",
@@ -18454,7 +18454,7 @@ async def _core_say(brain: str, text: str) -> None:
         if sid:
             await _gui_qua_kenh(f"{WEB_CHAT_PREFIX}{sid}", text)
     except Exception as e:  # noqa: BLE001
-        print(f"[notify policy] Rei Core could not say it: {type(e).__name__}: {e}", file=sys.stderr)
+        print(f"[notify policy] Lunax Core could not say it: {type(e).__name__}: {e}", file=sys.stderr)
 
 
 @app.post("/inbox/react")
@@ -18569,9 +18569,9 @@ async def push_test():
     """Gửi thử một thông báo. Không có nút này thì người dùng bật quyền xong vẫn không biết
     nó có chạy thật hay không, mà lần "thật" đầu tiên có khi phải đợi tới sáng hôm sau."""
     ok, don, chi_tiet = await webpush.gui_het(
-        "Rei", localefmt.chu("Thông báo đẩy đã chạy. Từ giờ có kết quả là Rei báo ngay cả khi bạn "
+        "Lunax", localefmt.chu("Thông báo đẩy đã chạy. Từ giờ có kết quả là Lunax báo ngay cả khi bạn "
                                "không mở dashboard.",
-                               "Push notifications work. From now on Rei tells you as soon as there "
+                               "Push notifications work. From now on Lunax tells you as soon as there "
                                "is a result, even when the dashboard is closed."),
         "/?mo_thu=test", tag="rei-test")
     # Trả CHI TIẾT theo từng thiết bị, không chỉ một con số. Bản đầu trả ok=true khi có BẤT KỲ
@@ -19372,9 +19372,9 @@ def _voice_quota_frame(prov) -> dict:
     if reset > time.time():
         when = localefmt.format_ts(reset, "%H:%M")
     vi = "ChatGPT Live đã hết lượt của gói ChatGPT" + (f" (mở lại lúc {when})" if when else "") + \
-        ". Rei chuyển sang tài khoản hoặc đường gọi kế tiếp."
+        ". Lunax chuyển sang tài khoản hoặc đường gọi kế tiếp."
     en = "ChatGPT Live is out of quota on the ChatGPT plan" + (f" (back at {when})" if when else "") + \
-        ". Rei moves to the next account or call path."
+        ". Lunax moves to the next account or call path."
     return {"type": "error", "code": "quota", "message": localefmt.chu(vi, en)}
 
 
@@ -20150,9 +20150,9 @@ async def _chat_socket(ws):
                                "dup": False, "rejected": True})
         if payload.get("message") and sid and not _CHAT_RUNTIME.get_job(sid):
             await send_client({"type": "error", "session_id": sid, "content": localefmt.chu(
-                f"Máy chủ gặp lỗi khi nhận tin này ({type(exc).__name__}), Rei chưa chạy nó. Gửi lại sau ít phút, "
+                f"Máy chủ gặp lỗi khi nhận tin này ({type(exc).__name__}), Lunax chưa chạy nó. Gửi lại sau ít phút, "
                 "nếu vẫn lỗi thì báo nhà phát triển kèm nhật ký máy chủ.",
-                f"The server hit an error taking this message ({type(exc).__name__}), Rei did not run it. Send it "
+                f"The server hit an error taking this message ({type(exc).__name__}), Lunax did not run it. Send it "
                 "again in a few minutes, and report it with the server log if it keeps failing.")})
             await send_client({"type": "turn_done", "session_id": sid})
 
@@ -20373,7 +20373,7 @@ async def _chat_socket(ws):
 
             await ws.send_text(json.dumps({
                 "type": "status",
-                "content": localefmt.chu("Rei đang suy nghĩ...", "Rei is thinking...")
+                "content": localefmt.chu("Lunax đang suy nghĩ...", "Lunax is thinking...")
             }))
 
             if _persona and _persona[0] == "agent":
@@ -20586,8 +20586,8 @@ async def _chat_socket(ws):
                              "threshold": compaction.SUBSCRIPTION_THREAD_MAX_TOKENS})
                         await ws.send_text(json.dumps({
                             "type": "tool_call", "tool": "rei_nen_mach",
-                            "content": localefmt.chu("⚙ Mạch hội thoại đã dài, Rei mở mạch mới.",
-                                                     "⚙ The conversation thread got long, Rei started a new one.")}))
+                            "content": localefmt.chu("⚙ Mạch hội thoại đã dài, Lunax mở mạch mới.",
+                                                     "⚙ The conversation thread got long, Lunax started a new one.")}))
                     kcli.session_id = _k_mach or None
                     # Mạch mới thì mồi lại bằng transcript đã lưu, y như Codex/Gemini: không có
                     # bước này là mở mạch mới = mất sạch ngữ cảnh cuộc đang nói dở.
@@ -20776,10 +20776,10 @@ async def _chat_socket(ws):
                         "content": localefmt.chu(
                             "⚙ Mạch hội thoại đã dài "
                             f"({_codex_ctx:,} token mỗi lượt), "
-                            "Rei mở mạch mới và mang theo tóm tắt.",
+                            "Lunax mở mạch mới và mang theo tóm tắt.",
                             "⚙ The conversation thread got long "
                             f"({_codex_ctx:,} tokens per turn), "
-                            "Rei started a new one and carried a summary over."),
+                            "Lunax started a new one and carried a summary over."),
                     }))
                 ccli.session_id = stored_codex_thread or None
                 if not ccli.is_available():
@@ -20884,8 +20884,8 @@ async def _chat_socket(ws):
                         await ws.send_text(json.dumps({
                             "type": "system",
                             "content": localefmt.chu(
-                                "Phiên Codex cũ không còn trên máy - Rei đang khôi phục ngữ cảnh từ lịch sử đã lưu.",
-                                "The old Codex session is no longer on this machine - Rei is restoring "
+                                "Phiên Codex cũ không còn trên máy - Lunax đang khôi phục ngữ cảnh từ lịch sử đã lưu.",
+                                "The old Codex session is no longer on this machine - Lunax is restoring "
                                 "the context from saved history.")
                         }))
                         ccli.session_id = None
@@ -21299,10 +21299,10 @@ async def _chat_socket(ws):
                         "content": localefmt.chu(
                             "⚙ Mạch hội thoại đã dài "
                             f"({int(_row0.get('last_input_tokens') or 0):,} token mỗi lượt), "
-                            "Rei mở mạch mới.",
+                            "Lunax mở mạch mới.",
                             "⚙ The conversation thread got long "
                             f"({int(_row0.get('last_input_tokens') or 0):,} tokens per turn), "
-                            "Rei started a new one."),
+                            "Lunax started a new one."),
                     }))
                 # Stable prompt (0.445.0, #975): plain chats only. An agent DM keeps its own prompt, which has
                 # its own clock and session lines.
@@ -21430,8 +21430,8 @@ async def _chat_socket(ws):
                     await ws.send_text(json.dumps({
                         "type": "system",
                         "content": localefmt.chu(
-                            "Phiên Claude cũ không còn trên máy - Rei đang khôi phục ngữ cảnh từ lịch sử đã lưu.",
-                            "The old Claude session is no longer on this machine - Rei is restoring "
+                            "Phiên Claude cũ không còn trên máy - Lunax đang khôi phục ngữ cảnh từ lịch sử đã lưu.",
+                            "The old Claude session is no longer on this machine - Lunax is restoring "
                             "the context from saved history.")
                     }))
                     cli.session_id = None
@@ -21865,8 +21865,8 @@ async def _chat_socket(ws):
 
             async def _giu_cau_goc():
                 await send_raw({"type": "status", "session_id": conv_sid,
-                                "content": localefmt.chu("Rei đang kiểm tra lại câu vừa nghe...",
-                                                         "Rei is double-checking what it just heard...")})
+                                "content": localefmt.chu("Lunax đang kiểm tra lại câu vừa nghe...",
+                                                         "Lunax is double-checking what it just heard...")})
                 # Kho phiên và bong bóng giữ câu gốc; chỉ lời gửi bộ não chính kèm ghi chú để
                 # nó tự hiểu từ nghe nhầm mà không giải thích ra (voice_brain.GHI_CHU_CAU_NGHE).
                 await run_turn(conv_sid, original_message + "\n\n" + voice_brain.cau_nghe_note_for(conf.get("lang") or ""),
@@ -21924,8 +21924,8 @@ async def _chat_socket(ws):
                 pass
             try:
                 brain_obj = await voice_brain.get_brain(conv_sid, conf)
-                await send_raw({"type": "status", "content": localefmt.chu("Rei đang trả lời nhanh...",
-                                                                           "Rei is answering quickly..."),
+                await send_raw({"type": "status", "content": localefmt.chu("Lunax đang trả lời nhanh...",
+                                                                           "Lunax is answering quickly..."),
                                 "session_id": conv_sid})
                 # Đang có việc nền thì dặn bộ não giọng (V3): kết quả tự hiện, đừng bịa, đừng giao lại.
                 _dan = [x for x in (voice_brain.pending_note(conv_sid),
@@ -24687,7 +24687,7 @@ def _limit_autoshrink_message(provider: str, model: str, hit: dict) -> str:
             return (f"{provider} đang chặn nhịp gọi, bảo chờ {cho:.0f} giây. "
                     f"Bạn hỏi lại sau chừng đó là được.{loi}")
         return (f"{provider} từ chối lượt này vì hạn mức, nhưng không nói rõ hạn mức nào nên "
-                f"Rei chưa biết phải làm gì để qua.{loi}")
+                f"Lunax chưa biết phải làm gì để qua.{loi}")
 
     dau = f"{provider} báo vượt {nhan}: hạn mức {limit:,}"
     if used:
@@ -24706,7 +24706,7 @@ def _limit_autoshrink_message(provider: str, model: str, hit: dict) -> str:
         khi_nao = f" khoảng {cho:.0f} giây nữa" if cho else " một lát"
         return (dau + f"Cửa sổ hiện tại đã đầy vì các lượt trước, hỏi lại{khi_nao} là được. "
                 "Rút gọn câu hỏi không giúp vì hạn mức này đếm theo thời gian.")
-    return (dau + "Rei đã tự rút gọn ngữ cảnh và thử lại một lần nhưng vẫn không vừa. "
+    return (dau + "Lunax đã tự rút gọn ngữ cảnh và thử lại một lần nhưng vẫn không vừa. "
             + model_limits.blocked_hint(provider, model, requested or limit,
                                         _configured_api_providers()))
 
@@ -25118,12 +25118,12 @@ async def runtime_preset_set(level: str = Form(...)):
             continue
         canh_bao.append(
             localefmt.chu(
-                f"Chưa có bảng hạn mức sẵn cho '{prov}', nên Rei biên soạn ngữ cảnh theo trần "
+                f"Chưa có bảng hạn mức sẵn cho '{prov}', nên Lunax biên soạn ngữ cảnh theo trần "
                 "mặc định (context_runtime.api_context). Vẫn tiết kiệm được ngay; sau lần đầu "
-                "nhà cung cấp báo vượt hạn mức, Rei dùng đúng con số thật của họ.",
-                f"There is no built-in limit table for '{prov}' yet, so Rei builds the context "
+                "nhà cung cấp báo vượt hạn mức, Lunax dùng đúng con số thật của họ.",
+                f"There is no built-in limit table for '{prov}' yet, so Lunax builds the context "
                 "under the default ceiling (context_runtime.api_context). It still saves right "
-                "away; the first time the provider reports a limit hit, Rei uses their real "
+                "away; the first time the provider reports a limit hit, Lunax uses their real "
                 "numbers."))
 
     da_bat, da_tat = [], []
@@ -26445,9 +26445,9 @@ def _bot_full_prompt(brain, sys_bot, lang, conv_sid=""):
     base = build_system_prompt(brain, lang=lang, session_id=conv_sid or "")
     return (base + "\n\n# === BOT TOÀN QUYỀN: VAI CỦA BẠN TRONG CUỘC CHAT NÀY ===\n"
             "Bạn đang trả lời qua một bot chuyên trách mà chủ đã đặt ở mức TOÀN QUYỀN: bạn có đủ công "
-            "cụ, kết nối, kỹ năng và quyền thao tác như khi chủ chat trực tiếp với Rei. Người đang "
+            "cụ, kết nối, kỹ năng và quyền thao tác như khi chủ chat trực tiếp với Lunax. Người đang "
             "nhắn có thể KHÔNG phải chủ. Nói chuyện theo đúng vai và quy định dưới đây; chỗ nào khác "
-            "phần giới thiệu Rei ở trên thì làm theo phần dưới.\n\n" + str(sys_bot or ""))
+            "phần giới thiệu Lunax ở trên thì làm theo phần dưới.\n\n" + str(sys_bot or ""))
 
 
 async def _bot_tra_loi_co_tool(text, *, sess, sysprompt, prov, api_key, api_model, reasoning,
@@ -26850,7 +26850,7 @@ async def _tg_answer_engine(text, meta, progress, *, chat_id, sess, brain, mcfg,
         _apply_grok_hub(kcli, _brain_root(brain))
         _plan_account_apply(kcli, "grok-cli")   # 0.353.0: the Grok account that should run now
         if not kcli.is_available():
-            return ("⚠ Chưa cài Grok Build CLI trên máy chạy Rei. Cài một lần:\n"
+            return ("⚠ Chưa cài Grok Build CLI trên máy chạy Lunax. Cài một lần:\n"
                     f"`{grok_cli.lenh_cai()}`\n"
                     "Rồi đăng nhập ở thẻ Grok trên trang Models.")
         _hoi = text
@@ -26896,7 +26896,7 @@ async def _tg_answer_engine(text, meta, progress, *, chat_id, sess, brain, mcfg,
         acli.mode = "full"
         _apply_antigravity_hub(acli, _brain_root(brain))
         if not acli.is_available():
-            return ("⚠ Chưa cài Antigravity CLI trên máy chạy Rei. Cài một lần:\n"
+            return ("⚠ Chưa cài Antigravity CLI trên máy chạy Lunax. Cài một lần:\n"
                     f"`{antigravity_cli.lenh_cai()}`\n"
                     "Rồi gõ `agy` một lần để đăng nhập Google.")
         _hoi = text
@@ -27255,7 +27255,7 @@ async def _tg_answer_engine(text, meta, progress, *, chat_id, sess, brain, mcfg,
 
 async def _tg_help_text(brain):
     return (
-        "🤖 Rei Telegram\n\n"
+        "🤖 Lunax Telegram\n\n"
         "Lệnh:\n"
         "/status - engine, model, vault, trạng thái\n"
         "/skills - liệt kê skill\n"
@@ -27267,14 +27267,14 @@ async def _tg_help_text(brain):
         "/cli - engine Claude (có MCP/skill)\n"
         "/or - engine OpenRouter (chat + MCP đa-model)\n"
         "/retry - gửi lại câu gần nhất\n"
-        "/usage - token và chi phí Rei đã dùng\n"
+        "/usage - token và chi phí Lunax đã dùng\n"
         "/tasks - việc nền đang chạy, xếp hàng, bị kẹt\n"
         "/memory - mục lục bộ nhớ dài hạn của brain\n"
         "/plan <việc> - chỉ lập kế hoạch, chưa làm gì ra ngoài\n"
         "/reset - hội thoại mới · /stop - dừng\n\n"
-        "Gửi tin thường để hỏi Rei. ChatGPT/Codex và OpenRouter đều dùng được MCP của Rei.\n"
+        "Gửi tin thường để hỏi Lunax. ChatGPT/Codex và OpenRouter đều dùng được MCP của Lunax.\n"
         "Gõ /tên-skill để gọi skill (cần engine Claude CLI).\n"
-        "Gửi file/ảnh vào đây để Rei đọc. File Rei tạo ra sẽ tự gửi lại cho bạn ở đây."
+        "Gửi file/ảnh vào đây để Lunax đọc. File Lunax tạo ra sẽ tự gửi lại cho bạn ở đây."
     )
 
 
@@ -27686,7 +27686,7 @@ async def _tg_command(cmd, arg, chat=None, meta=None):
         # có cổng chặn ở hub: lượt Telegram chưa mang mức quyền riêng từng lượt.
         if not arg.strip():
             return {"reply": "Gõ /plan kèm việc cần lên kế hoạch, ví dụ: /plan dọn lại kho hàng "
-                             "cuối tháng. Rei chỉ đọc và đề xuất, chưa làm gì ra ngoài."}
+                             "cuối tháng. Lunax chỉ đọc và đề xuất, chưa làm gì ra ngoài."}
         return {"ask": lenh_he_thong.khoi_ke_hoach() + arg.strip()}
     if cmd == "agents":
         ags = agents_index(brain, kem_prompt=False)   # lệnh này chỉ in tên + vai trò
@@ -27864,9 +27864,9 @@ def _tg_agent_list_text(rows, head="") -> str:
     lines = [f"• {r['name']}" + (f" ({r['slug']})" if _agent_name_key(r["name"]) != _agent_name_key(r["slug"]) else "")
              for r in rows[:30]]
     return ((head + "\n\n") if head else "") + "\n".join(lines) + "\n\n" + localefmt.chu(
-        "Gõ @<tên> <câu hỏi> để hỏi một câu, hoặc /agent <tên> để cộng sự đó trả lời cả chat (/agent off để về Rei).",
+        "Gõ @<tên> <câu hỏi> để hỏi một câu, hoặc /agent <tên> để cộng sự đó trả lời cả chat (/agent off để về Lunax).",
         "Type @<name> <question> to ask once, or /agent <name> to let that partner answer the whole chat "
-        "(/agent off to go back to Rei).")
+        "(/agent off to go back to Lunax).")
 
 
 def _tg_agent_pinned(chat, root, rows):
@@ -27881,8 +27881,8 @@ def _tg_agent_pinned(chat, root, rows):
     _TG_AGENT_MAP.pop(str(chat), None)
     _tg_save_agent_map()
     return None, localefmt.chu(
-        f"(Cộng sự '{pin.get('slug')}' đã chọn không còn trong brain này, Rei trả lời lại từ đây.)",
-        f"(The partner '{pin.get('slug')}' picked earlier is not in this brain any more, Rei answers from here.)")
+        f"(Cộng sự '{pin.get('slug')}' đã chọn không còn trong brain này, Lunax trả lời lại từ đây.)",
+        f"(The partner '{pin.get('slug')}' picked earlier is not in this brain any more, Lunax answers from here.)")
 
 
 def _tg_agent_route(chat, text, bot_username="") -> dict:
@@ -27982,15 +27982,15 @@ async def _tg_owner_command(cmd, arg, chat=None, meta=None):
             had = _TG_AGENT_MAP.pop(chat_key, None)
             if had:
                 _tg_save_agent_map()
-            return {"reply": localefmt.chu("Rei trả lời chat này như thường.",
-                                           "Rei answers this chat as usual.")}
+            return {"reply": localefmt.chu("Lunax trả lời chat này như thường.",
+                                           "Lunax answers this chat as usual.")}
         if not rows:
             return {"reply": localefmt.chu("Brain này chưa có cộng sự nào (tạo ở trang Cộng sự trên dashboard).",
                                            "This brain has no partner yet (create one on the Partners page).")}
         if not a:
             cur, notice = _tg_agent_pinned(chat_key, root, rows)
             head = (localefmt.chu(f"Đang trả lời chat này: {cur['name']}.", f"Answering this chat: {cur['name']}.")
-                    if cur else localefmt.chu("Đang trả lời chat này: Rei.", "Answering this chat: Rei."))
+                    if cur else localefmt.chu("Đang trả lời chat này: Lunax.", "Answering this chat: Lunax."))
             return {"reply": _tg_agent_list_text(rows, "\n".join(x for x in (notice, head) if x))}
         hits = _tg_agent_find(rows, a)
         if len(hits) != 1:
@@ -28003,8 +28003,8 @@ async def _tg_owner_command(cmd, arg, chat=None, meta=None):
         _tg_save_agent_map()
         name = hits[0]["name"]
         return {"reply": localefmt.chu(
-            f"🤝 Từ giờ {name} trả lời chat này. Gõ @rei <câu hỏi> để hỏi Rei một câu, /agent off để về Rei.",
-            f"🤝 {name} answers this chat from now on. Type @rei <question> to ask Rei once, /agent off to go back.")}
+            f"🤝 Từ giờ {name} trả lời chat này. Gõ @rei <câu hỏi> để hỏi Lunax một câu, /agent off để về Lunax.",
+            f"🤝 {name} answers this chat from now on. Type @rei <question> to ask Lunax once, /agent off to go back.")}
     res = await _tg_command(cmd, arg, chat, meta)
     if cmd in ("reset", "new", "clear"):
         # The chat's agent conversations live in their own sessions (`_agent_sess_key`): /reset
@@ -28019,14 +28019,14 @@ async def _tg_owner_command(cmd, arg, chat=None, meta=None):
             _tg_quen_sid(s)
     elif cmd in ("agents", "help", "menu", "start") and isinstance(res, dict) and "reply" in res:
         res["reply"] += "\n\n" + localefmt.chu(
-            "/agent <tên> - chọn cộng sự trả lời chat này (/agent off: về Rei) · @<tên> <câu hỏi> - hỏi cộng sự một câu",
-            "/agent <name> - pick the partner that answers this chat (/agent off: back to Rei) · "
+            "/agent <tên> - chọn cộng sự trả lời chat này (/agent off: về Lunax) · @<tên> <câu hỏi> - hỏi cộng sự một câu",
+            "/agent <name> - pick the partner that answers this chat (/agent off: back to Lunax) · "
             "@<name> <question> - ask a partner once")
     elif cmd == "status" and isinstance(res, dict) and "reply" in res:
         pin = _TG_AGENT_MAP.get(chat_key)
         if pin:
-            res["reply"] += "\n" + localefmt.chu(f"Cộng sự: {pin.get('slug')} (/agent off để về Rei)",
-                                                 f"Partner: {pin.get('slug')} (/agent off to go back to Rei)")
+            res["reply"] += "\n" + localefmt.chu(f"Cộng sự: {pin.get('slug')} (/agent off để về Lunax)",
+                                                 f"Partner: {pin.get('slug')} (/agent off to go back to Lunax)")
     return res
 
 
@@ -28132,7 +28132,7 @@ def _zalo_ghi_cho(meta) -> str:
 
 
 def _zalo_cau_tu_choi(ma: str) -> str:
-    return ("Bạn chưa được cấp quyền dùng Rei này.\n"
+    return ("Bạn chưa được cấp quyền dùng Lunax này.\n"
             f"Mã ghép nối của bạn: {ma}\n"
             "Đưa mã này cho chủ máy để họ cho phép ở trang Kênh.")
 
@@ -28319,7 +28319,7 @@ async def zalo_bot_test():
             for cid in ids:
                 try:
                     r = await c.post(url, json={"chat_id": cid,
-                                                "text": "Rei Zalo đã kết nối. Nhắn câu hỏi bất kỳ nhé."})
+                                                "text": "Lunax Zalo đã kết nối. Nhắn câu hỏi bất kỳ nhé."})
                     d = r.json() if r.content else {}
                     if d.get("ok"):
                         sent += 1
@@ -28516,9 +28516,9 @@ async def channels_webhook_info(request: Request, channel: str = ""):
         # WeChat takes http on port 80 as well as https, so plain http is a warning in words, not a refusal.
         return {"ok": True, "webhook_url": url, "verify_token": _wc_webhook_token(), "https": True,
                 "warning": "" if url.startswith("https://") else localefmt.chu(
-                    "WeChat chỉ gọi được địa chỉ công khai ở cổng 443 (https) hoặc 80. Mở Rei bằng tên miền "
+                    "WeChat chỉ gọi được địa chỉ công khai ở cổng 443 (https) hoặc 80. Mở Lunax bằng tên miền "
                     "HTTPS rồi mở lại form này để lấy đúng địa chỉ.",
-                    "WeChat can only call a public address on port 443 (https) or 80. Open Rei through its "
+                    "WeChat can only call a public address on port 443 (https) or 80. Open Lunax through its "
                     "HTTPS domain, then reopen this form to get the right address.")}
     if kenh != "messenger":
         return JSONResponse({"ok": False, "error": localefmt.chu("Kênh này không dùng webhook",
@@ -28695,15 +28695,15 @@ async def messenger_oauth_callback(state: str = Query(""), code: str = Query("")
     res = await messenger_oauth.callback(state, code, error, error_description)
     if res.get("ok"):
         title = localefmt.chu("✓ Đã đăng nhập Facebook", "✓ Signed in with Facebook")
-        body = localefmt.chu(f"Tìm thấy {len(res['pages'])} Fanpage. Quay lại tab Rei để chọn Trang muốn nối, "
+        body = localefmt.chu(f"Tìm thấy {len(res['pages'])} Fanpage. Quay lại tab Lunax để chọn Trang muốn nối, "
                              "tab này tự đóng.",
-                             f"Found {len(res['pages'])} Page(s). Go back to the Rei tab to pick the Pages to "
+                             f"Found {len(res['pages'])} Page(s). Go back to the Lunax tab to pick the Pages to "
                              "connect, this tab closes by itself.")
     else:
         title = localefmt.chu("⚠ Chưa đăng nhập được", "⚠ Sign-in did not finish")
         body = str(res.get("error", ""))
     html = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, "
-            "initial-scale=1'><title>Rei</title></head><body style='font-family:system-ui,sans-serif;font-size:18px;"
+            "initial-scale=1'><title>Lunax</title></head><body style='font-family:system-ui,sans-serif;font-size:18px;"
             "background:#111;color:#eee;text-align:center;padding:72px 16px'>"
             f"<h2>{html_mod.escape(title)}</h2><p>{html_mod.escape(body)}</p>"
             + ("<script>setTimeout(function(){try{window.close()}catch(e){}},1500)</script>" if res.get("ok") else "")
@@ -28829,9 +28829,9 @@ async def messenger_comments_mode(request: Request):
 async def messenger_privacy():
     """Privacy policy and data deletion page for the owner's Meta app (needed to go Live)."""
     try:
-        brand = str(cfgmod.read_settings().get("workspace_name") or "") or "Rei"
+        brand = str(cfgmod.read_settings().get("workspace_name") or "") or "Lunax"
     except Exception:
-        brand = "Rei"
+        brand = "Lunax"
     pages = []
     try:
         pages = [(a.get("meta") or {}).get("bot_name") or a.get("label") or ""
@@ -29027,14 +29027,14 @@ async def threads_oauth_callback(state: str = Query(""), code: str = Query(""), 
             threads_oauth._set(state, status="saved", account_id=aid)
     if res.get("ok"):
         title = localefmt.chu("✓ Đã nối Threads", "✓ Threads connected")
-        body = localefmt.chu(f"Đã nối @{res['account'].get('username', '')}. Quay lại tab Rei, tab này tự đóng.",
-                             f"@{res['account'].get('username', '')} is connected. Go back to the Rei tab, "
+        body = localefmt.chu(f"Đã nối @{res['account'].get('username', '')}. Quay lại tab Lunax, tab này tự đóng.",
+                             f"@{res['account'].get('username', '')} is connected. Go back to the Lunax tab, "
                              "this tab closes by itself.")
     else:
         title = localefmt.chu("⚠ Chưa nối được Threads", "⚠ Threads did not connect")
         body = str(res.get("error", ""))
     html = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, "
-            "initial-scale=1'><title>Rei</title></head><body style='font-family:system-ui,sans-serif;font-size:18px;"
+            "initial-scale=1'><title>Lunax</title></head><body style='font-family:system-ui,sans-serif;font-size:18px;"
             "background:#111;color:#eee;text-align:center;padding:72px 16px'>"
             f"<h2>{html_mod.escape(title)}</h2><p>{html_mod.escape(body)}</p>"
             + ("<script>setTimeout(function(){try{window.close()}catch(e){}},1500)</script>" if res.get("ok") else "")
@@ -29095,12 +29095,12 @@ async def threads_check(request: Request):
     exp = float(meta.get("token_expires") or 0)
     if exp:
         days = int((exp - time.time()) // 86400)
-        items.append(item("expiry", days > 7 or None, ("Token còn hạn, Rei tự gia hạn", "The token is valid and renews itself"),
+        items.append(item("expiry", days > 7 or None, ("Token còn hạn, Lunax tự gia hạn", "The token is valid and renews itself"),
                           localefmt.chu(f"còn {days} ngày", f"{days} days left"),
-                          ("Bật một bot cho kênh này để Rei tự gia hạn, hoặc đăng nhập Threads lại.",
-                           "Turn on a bot for this channel so Rei renews the token, or log in to Threads again.")))
+                          ("Bật một bot cho kênh này để Lunax tự gia hạn, hoặc đăng nhập Threads lại.",
+                           "Turn on a bot for this channel so Lunax renews the token, or log in to Threads again.")))
     last = float(meta.get("last_webhook") or 0)
-    items.append(item("webhook", True if last else None, ("Threads đã gửi bình luận về Rei", "Threads has sent replies to Rei"),
+    items.append(item("webhook", True if last else None, ("Threads đã gửi bình luận về Lunax", "Threads has sent replies to Lunax"),
                       localefmt.format_ts(last, "%Y-%m-%d %H:%M") if last else localefmt.chu("chưa nhận lần nào", "none received yet"),
                       ("Trong App Dashboard, Threads API, Webhooks: dán Địa chỉ webhook và Mã xác minh ở thẻ này, đăng ký "
                        "trường replies, rồi chuyển app sang Live. Thử bình luận một bài của bạn để kiểm tra.",
@@ -29208,14 +29208,14 @@ async def zalo_oa_oauth_callback(state: str = Query(""), code: str = Query(""), 
     res = await zalo_oa_oauth.callback(state, code, oa_id, error, error_description)
     if res.get("ok"):
         title = localefmt.chu("✓ Đã cấp quyền Zalo OA", "✓ Zalo OA access granted")
-        body = localefmt.chu(f"OA {res.get('oa_name') or res.get('oa_id')}. Quay lại tab Rei, tab này tự đóng.",
-                             f"OA {res.get('oa_name') or res.get('oa_id')}. Go back to the Rei tab, this tab "
+        body = localefmt.chu(f"OA {res.get('oa_name') or res.get('oa_id')}. Quay lại tab Lunax, tab này tự đóng.",
+                             f"OA {res.get('oa_name') or res.get('oa_id')}. Go back to the Lunax tab, this tab "
                              "closes by itself.")
     else:
         title = localefmt.chu("⚠ Chưa cấp quyền được", "⚠ Access was not granted")
         body = str(res.get("error", ""))
     html = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, "
-            "initial-scale=1'><title>Rei</title></head><body style='font-family:system-ui,sans-serif;font-size:18px;"
+            "initial-scale=1'><title>Lunax</title></head><body style='font-family:system-ui,sans-serif;font-size:18px;"
             "background:#111;color:#eee;text-align:center;padding:72px 16px'>"
             f"<h2>{html_mod.escape(title)}</h2><p>{html_mod.escape(body)}</p>"
             + ("<script>setTimeout(function(){try{window.close()}catch(e){}},1500)</script>" if res.get("ok") else "")
@@ -29999,7 +29999,7 @@ async def telegram_test():
             for cid in ids:
                 try:
                     r = await c.post(f"https://api.telegram.org/bot{t['token']}/sendMessage",
-                                     json={"chat_id": cid, "text": "✅ Rei Telegram đã kết nối. Nhắn câu hỏi bất kỳ nhé."})
+                                     json={"chat_id": cid, "text": "✅ Lunax Telegram đã kết nối. Nhắn câu hỏi bất kỳ nhé."})
                     d = r.json()
                     if d.get("ok"):
                         sent += 1
@@ -30889,15 +30889,15 @@ def _team_gate_support(provider):
         from claude_sdk_engine import ClaudeSDK
         if not ClaudeSDK.pre_tool_hooks_supported():
             return {"ok": False, "approved_actions": False,
-                    "reason": "bản claude-agent-sdk đang cài chưa có móc PreToolUse nên Rei không chặn được công cụ trước khi chạy"}
+                    "reason": "bản claude-agent-sdk đang cài chưa có móc PreToolUse nên Lunax không chặn được công cụ trước khi chạy"}
     if prov == aux_engine.CODEX:
         if not _hub_enabled():
             return {"ok": False, "approved_actions": False,
-                    "reason": "MCP Hub đang tắt nên Codex gọi thẳng các kết nối, không qua cổng duyệt của Rei"}
+                    "reason": "MCP Hub đang tắt nên Codex gọi thẳng các kết nối, không qua cổng duyệt của Lunax"}
         extra = _codex_user_mcp_servers()
         if extra:
             return {"ok": False, "approved_actions": False,
-                    "reason": ("Codex trên máy này có MCP riêng ngoài Rei (" + ", ".join(extra[:5]) + ") mà Rei không "
+                    "reason": ("Codex trên máy này có MCP riêng ngoài Lunax (" + ", ".join(extra[:5]) + ") mà Lunax không "
                                "chặn được trước khi chạy")}
     deny = True
     if prov == aux_engine.GROK_CLI:
@@ -31978,7 +31978,7 @@ def _team_docs_block(team, tools=False):
 
 # 0.449.0: in a team the push happens once the whole JOB is done, not after each member's turn: several members can
 # work in the same worktree at once, and a half-done edit must not be committed. Prompt text stays Vietnamese.
-TEAM_GITHUB_NOTE = ("Trong nhóm: Rei kiểm tra, commit và đẩy lên GitHub khi CẢ VIỆC NHÓM xong (không phải sau từng "
+TEAM_GITHUB_NOTE = ("Trong nhóm: Lunax kiểm tra, commit và đẩy lên GitHub khi CẢ VIỆC NHÓM xong (không phải sau từng "
                     "lượt), nên mỗi thành viên để lại worktree ở trạng thái chạy được khi kết thúc phần của mình.")
 TEAM_SKILL_MAX_CHARS = 12000
 
@@ -32138,8 +32138,8 @@ async def teams_import(file: UploadFile = File(...), brain: str = Form("brain"),
                             status_code=400)
     pv = team_bundle.preview(data)
     if not pv.get("ok"):
-        return JSONResponse({"ok": False, "error": localefmt.chu("Đây không phải file team của Rei",
-                                                                 "This is not a Rei team file")}, status_code=400)
+        return JSONResponse({"ok": False, "error": localefmt.chu("Đây không phải file team của Lunax",
+                                                                 "This is not a Lunax team file")}, status_code=400)
     if preview in ("1", "true"):
         return pv
     ops = team_api.current()
@@ -33721,12 +33721,12 @@ def _improvement_loop_engines(root):
     except team_engine.TeamEngineUnavailable as error:
         raise PermissionError(f"engine_unavailable: {error.reason}") from None
     def solve(skill, prompt):
-        system = ("You are a Rei assistant. Follow the skill below exactly.\n\n<skill>\n" + skill +
+        system = ("You are a Lunax assistant. Follow the skill below exactly.\n\n<skill>\n" + skill +
                   "\n</skill>\n\nAnswer only in the format the skill asks for.")
         return _improvement_text_call(system, prompt, "improvement-loop-solve-" + __import__("secrets").token_hex(4))
 
     def improve(instructions):
-        return _improvement_text_call("You improve skills for the Rei assistant. Keep the skill's language and "
+        return _improvement_text_call("You improve skills for the Lunax assistant. Keep the skill's language and "
                                       "style.", instructions, "improvement-loop-improve-" + __import__("secrets").token_hex(4))
     return solve, improve
 

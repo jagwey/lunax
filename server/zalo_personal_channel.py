@@ -381,9 +381,9 @@ def cau_bao_xin_vao(conn: dict, chat_title: str, names: List[str]) -> str:
     nhom = chat_title or localefmt.chu("một nhóm", "a group")
     tk = conn.get("label") or "Zalo"
     return localefmt.chu(
-        f"Zalo ({tk}): {ai} đang xin vào nhóm \"{nhom}\". Nhắn Rei \"duyệt\" hoặc \"từ chối\" để xử lý "
+        f"Zalo ({tk}): {ai} đang xin vào nhóm \"{nhom}\". Nhắn Lunax \"duyệt\" hoặc \"từ chối\" để xử lý "
         f"(tài khoản này phải là trưởng hoặc phó nhóm).",
-        f"Zalo ({tk}): {ai} asked to join the group \"{nhom}\". Tell Rei \"approve\" or \"reject\" to handle it "
+        f"Zalo ({tk}): {ai} asked to join the group \"{nhom}\". Tell Lunax \"approve\" or \"reject\" to handle it "
         f"(this account must be the group's owner or a deputy).")
 
 
@@ -1022,12 +1022,12 @@ async def doc_mot_lan(conn: dict) -> dict:
 # Lỗi chết của tiến trình rei-zalo (src/commands/mcp.js) mà người dùng tự xử được, dịch ra lời thường.
 _LOI_ZALO = (
     (re.compile(r"duplicate zalo web session", re.I),
-     "Zalo đã ngắt phiên của Rei vì tài khoản này vừa được mở ở nơi khác: Zalo Web trên trình duyệt "
-     "(chat.zalo.me) hoặc một máy Rei khác cũng đăng nhập tài khoản này. Mỗi tài khoản chỉ giữ được một "
-     "phiên như vậy. Đóng nơi kia đi; Rei tự nối lại sau khoảng 2 phút.",
-     "Zalo closed Rei's session because this account was just opened somewhere else: Zalo Web in a "
-     "browser (chat.zalo.me) or another Rei machine signed in to the same account. An account keeps only "
-     "one such session. Close the other one; Rei reconnects by itself in about 2 minutes."),
+     "Zalo đã ngắt phiên của Lunax vì tài khoản này vừa được mở ở nơi khác: Zalo Web trên trình duyệt "
+     "(chat.zalo.me) hoặc một máy Lunax khác cũng đăng nhập tài khoản này. Mỗi tài khoản chỉ giữ được một "
+     "phiên như vậy. Đóng nơi kia đi; Lunax tự nối lại sau khoảng 2 phút.",
+     "Zalo closed Lunax's session because this account was just opened somewhere else: Zalo Web in a "
+     "browser (chat.zalo.me) or another Lunax machine signed in to the same account. An account keeps only "
+     "one such session. Close the other one; Lunax reconnects by itself in about 2 minutes."),
     (re.compile(r"auto-login failed|re-login retry failed|re-login failed", re.I),
      "Phiên đăng nhập Zalo của tài khoản này đã hết hạn hoặc bị đăng xuất. Vào trang Kết nối, đăng nhập "
      "lại Zalo bằng mã QR.",
@@ -1301,17 +1301,17 @@ def _soi_tranh_phien(conn: dict) -> None:
         tt["tranh_phien_bao"] = time.time()
         conversations.ghi_trang_thai(f"zalo_thrash_bell:{cid}", str(tt["tranh_phien_bao"]))
         tk = conn.get("label") or "Zalo"
-        don = (localefmt.chu(f" Rei đã tắt {len(killed)} bản Zalo cũ còn chạy trên máy này.",
-                             f" Rei stopped {len(killed)} old Zalo copy(ies) still running on this machine.")
+        don = (localefmt.chu(f" Lunax đã tắt {len(killed)} bản Zalo cũ còn chạy trên máy này.",
+                             f" Lunax stopped {len(killed)} old Zalo copy(ies) still running on this machine.")
                if killed else "")
         cau = localefmt.chu(
             f"Zalo ({tk}) đang bị một phiên khác của cùng nick giành kết nối: bot chỉ nghe được tin vài giây sau mỗi lần "
             f"nối lại, tin tag và tin nhắn riêng ở giữa bị lỡ.{don} Nếu vẫn tiếp diễn: đóng Zalo Web (chat.zalo.me) của "
-            "nick này trên mọi trình duyệt, tắt Rei hoặc Claude khác đang dùng cùng nick, rồi bấm Kiểm tra ở trang "
+            "nick này trên mọi trình duyệt, tắt Lunax hoặc Claude khác đang dùng cùng nick, rồi bấm Kiểm tra ở trang "
             "Kết nối.",
             f"Zalo ({tk}) is being evicted by another session of the same account: the bot only hears messages for a few "
             f"seconds after each reconnect, and tags and private messages in between are missed.{don} If it goes on: "
-            "close Zalo Web (chat.zalo.me) for this account in every browser, stop any other Rei or Claude client "
+            "close Zalo Web (chat.zalo.me) for this account in every browser, stop any other Lunax or Claude client "
             "using it, then click Check on the Connections page.")
         loop = asyncio.get_running_loop()
         t = loop.create_task(NOTIFY_OWNER("", cau, kind="system", label="Zalo", source="zalo"))
@@ -2217,7 +2217,7 @@ def gop_cho_chu(evs: List[dict], cho: int = 0, tay: float = 0) -> dict:
         cho_chu = f"chủ nick nhắn tay lần cuối lúc {gio_tay} rồi {phut} phút không nhắn thêm gì nên tới lượt bạn"
     else:
         cho_chu = f"chủ nick chưa trả lời sau {phut} phút nên tới lượt bạn"
-    ghi = (f"[Ghi chú của Rei, không phải lời khách: khách nhắn lúc {gio}, " + cho_chu
+    ghi = (f"[Ghi chú của Lunax, không phải lời khách: khách nhắn lúc {gio}, " + cho_chu
            + (f"; khách gửi kèm {', '.join(kem)}" if kem else "") + ".]")
     md = dict(ev.get("metadata") or {})
     md["sau_chu_im"] = True

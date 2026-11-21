@@ -6,7 +6,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 ## What is signed
 
-Only one file: **`Rei-Setup.exe`**, the Windows installer of REI, published on the [`desktop` release](https://github.com/blogminhquy/rei-os/releases/tag/desktop).
+Only one file: **`Rei-Setup.exe`**, the Windows installer of Lunax, published on the [`desktop` release](https://github.com/blogminhquy/rei-os/releases/tag/desktop).
 
 - It is built from this repository by the public workflow [`.github/workflows/desktop-installers.yml`](../.github/workflows/desktop-installers.yml), on GitHub-hosted runners, from [`packaging/windows/rei-setup.iss`](../packaging/windows/rei-setup.iss). Nobody builds or signs a release on a personal computer.
 - It contains the installer script `bootstrap.ps1`, two short text pages, an icon and the wizard pictures. No third-party binary is packed inside it.
@@ -22,14 +22,14 @@ The installer is small because it downloads the rest. It tells you so on a page 
 1. Clones this repository from GitHub into `%USERPROFILE%\Rei` (a git clone, so the in-app **Update** button works).
 2. Installs Git, Python and Node.js if they are missing, through winget or from git-scm.com, python.org and nodejs.org.
 3. Installs the Python libraries listed in [`requirements.txt`](../requirements.txt).
-4. Optional, ticked by default: installs four AI command-line tools **from their own vendors**: Claude Code (Anthropic), Codex (OpenAI), Antigravity CLI (Google) and Grok Build (xAI). They are separate products, not part of REI, with their own licenses and privacy policies. REI itself is MIT licensed and also runs without them, with an API key.
-5. Optional, ticked by default: starts REI when you sign in to Windows.
+4. Optional, ticked by default: installs four AI command-line tools **from their own vendors**: Claude Code (Anthropic), Codex (OpenAI), Antigravity CLI (Google) and Grok Build (xAI). They are separate products, not part of Lunax, with their own licenses and privacy policies. Lunax itself is MIT licensed and also runs without them, with an API key.
+5. Optional, ticked by default: starts Lunax when you sign in to Windows.
 
-Uninstalling (Windows Settings, Apps, **REI**) stops Rei, removes the shortcuts and the start with Windows, and keeps the `Rei` folder with your notes until you delete it.
+Uninstalling (Windows Settings, Apps, **Lunax**) stops Lunax, removes the shortcuts and the start with Windows, and keeps the `Rei` folder with your notes until you delete it.
 
 ## Team roles
 
-REI is maintained by one person, who holds every role. Multi-factor authentication is required on the GitHub account and on the SignPath account.
+Lunax is maintained by one person, who holds every role. Multi-factor authentication is required on the GitHub account and on the SignPath account.
 
 | Role | Who | What it means here |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ REI is maintained by one person, who holds every role. Multi-factor authenticati
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-The details, including the public files Rei downloads on its own to check for updates, are in [PRIVACY.md](../PRIVACY.md).
+The details, including the public files Lunax downloads on its own to check for updates, are in [PRIVACY.md](../PRIVACY.md).
 
 ## Checking a download
 
@@ -50,7 +50,7 @@ Right-click `Rei-Setup.exe`, **Properties**, **Digital Signatures**: a signed fi
 Get-AuthenticodeSignature .\Rei-Setup.exe | Format-List Status, SignerCertificate
 ```
 
-`Status` must be `Valid`. A file that claims to be the REI installer and is signed by someone else, or a signed file that misbehaves, is a security problem: please report it as described in [SECURITY.md](../SECURITY.md).
+`Status` must be `Valid`. A file that claims to be the Lunax installer and is signed by someone else, or a signed file that misbehaves, is a security problem: please report it as described in [SECURITY.md](../SECURITY.md).
 
 ## For the maintainer: switching signing on
 

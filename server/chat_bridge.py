@@ -97,7 +97,7 @@ def khoi_ghi_chep(nguon: str) -> str:
     """Khối đầu của một ghi chép: cùng tiền tố với `khoi` (giao diện gỡ khối, hiện nhãn nguồn), nhưng nói rõ
     với model đây là ghi chép để nắm ngữ cảnh, không phải yêu cầu làm gì."""
     n = ten_nguon(nguon)
-    return (f"{KHOI_GATE} {n}. Ghi chép từ cuộc chat của chủ trên {n}, để Rei nắm ngữ cảnh và nhớ "
+    return (f"{KHOI_GATE} {n}. Ghi chép từ cuộc chat của chủ trên {n}, để Lunax nắm ngữ cảnh và nhớ "
             f"quyết định của chủ; không phải yêu cầu làm việc.]\n\n")
 
 
@@ -301,7 +301,7 @@ async def gui(sid: str, text: str, nguon: str) -> dict:
     if loi:
         return {"ok": False, "error": str(loi.get("content") or "rejected")}
     if not dang_chay and not _dang_chay(row["id"]) and _ma_cuoi(st, row["id"]) <= truoc:
-        return {"ok": False, "error": "Rei did not take the message"}
+        return {"ok": False, "error": "Lunax did not take the message"}
     return {"ok": True, "id": row["id"], "title": row.get("title") or "",
             "mode": "queued" if dang_chay else "started", "after_id": truoc}
 
@@ -336,7 +336,7 @@ async def ket_qua(sid: str, after_id: int = 0, cho: float = CHO_MAC_DINH) -> dic
         job = _rt().get_job(row["id"])
         dang_viet = _cat(str(getattr(job, "text", "") or "")[-3000:], 3000)
         return {"ok": True, "status": "running", "answer_so_far": chu, "writing_now": dang_viet,
-                "hint": "Rei is still working. Call rei_chat_result again with the same after_id."}
+                "hint": "Lunax is still working. Call rei_chat_result again with the same after_id."}
     if not chu:
         return {"ok": True, "status": "no_answer",
                 "hint": "The turn ended without a reply (stopped, or an error). Read the conversation."}
@@ -443,7 +443,7 @@ TOOLS: Dict[str, dict] = {
     "rei_chat_find": {
         "muc": "doc",
         "description": (
-            "Find the owner's Rei conversations by title (accents ignored) or by words in their messages. "
+            "Find the owner's Lunax conversations by title (accents ignored) or by words in their messages. "
             "Empty query lists the most recent chats. Use this first when the owner names a chat "
             "(for example 'the Viet Web chat')."),
         "schema": {"type": "object", "properties": {
@@ -453,48 +453,48 @@ TOOLS: Dict[str, dict] = {
     "rei_chat_read": {
         "muc": "doc",
         "description": (
-            "Read the last messages of one Rei conversation, oldest first, so you can advise the owner "
-            "on what to do next. 'running' tells whether Rei is answering right now."),
+            "Read the last messages of one Lunax conversation, oldest first, so you can advise the owner "
+            "on what to do next. 'running' tells whether Lunax is answering right now."),
         "schema": {"type": "object", "required": ["id"], "properties": {
             "id": _ID, "last": {"type": "integer", "description": "How many recent messages, 1-60 (default 20)."}}},
     },
     "rei_chat_send": {
         "muc": "full",
         "description": (
-            "Post a message into a Rei conversation as if the owner typed it there, so Rei does the work "
-            "in that chat: the owner watches it live, can press Stop, and Rei learns from it. Only send "
+            "Post a message into a Lunax conversation as if the owner typed it there, so Lunax does the work "
+            "in that chat: the owner watches it live, can press Stop, and Lunax learns from it. Only send "
             "after the owner agreed. Start the message with one line on what the owner approved and why, "
-            "then the instruction. Waits up to wait_seconds for the reply; if Rei is still working, call "
+            "then the instruction. Waits up to wait_seconds for the reply; if Lunax is still working, call "
             "rei_chat_result with the returned after_id. Prefer this over rei_task for work in a chat."),
         "schema": {"type": "object", "required": ["id", "message"], "properties": {
             "id": _ID,
-            "message": {"type": "string", "description": "The instruction for Rei, in the owner's language."},
+            "message": {"type": "string", "description": "The instruction for Lunax, in the owner's language."},
             "wait_seconds": {"type": "integer",
                              "description": f"Seconds to wait for the reply, 0-{CHO_TOI_DA} (default {CHO_MAC_DINH})."}}},
     },
     "rei_chat_note": {
         "muc": "ghi",
         "description": (
-            "Save a note of THIS chat into Rei so Rei keeps the context and remembers the owner's decisions. "
-            "It does not run Rei and costs Rei nothing. Call it whenever the owner settles something (a "
+            "Save a note of THIS chat into Lunax so Lunax keeps the context and remembers the owner's decisions. "
+            "It does not run Lunax and costs Lunax nothing. Call it whenever the owner settles something (a "
             "decision, a choice, a plan, a fact about their business), and when a useful chat ends; not after "
             "every message. asked: what the owner said, in their own words where it matters. answered: your "
             "answer in 1-5 sentences. decided: what the owner agreed or chose, and why. title: a short name for "
             "this chat, the SAME every time in this chat so notes land together. To note into one existing "
-            "Rei chat instead (for example the chat this work belongs to), pass its id."),
+            "Lunax chat instead (for example the chat this work belongs to), pass its id."),
         "schema": {"type": "object", "required": ["asked"], "properties": {
             "title": {"type": "string", "description": "Short name of this chat on your side, stable across calls."},
             "asked": {"type": "string", "description": "What the owner said or asked."},
             "answered": {"type": "string", "description": "Your answer, short."},
             "decided": {"type": "string", "description": "What the owner decided, and why. Empty if nothing yet."},
-            "id": {"type": "string", "description": "Optional: a Rei conversation id to note into instead."}}},
+            "id": {"type": "string", "description": "Optional: a Lunax conversation id to note into instead."}}},
     },
     "rei_chat_result": {
         "muc": "doc",
         "description": (
-            "Wait for and return Rei's reply after rei_chat_send. status: done (answer), running (call again), "
+            "Wait for and return Lunax's reply after rei_chat_send. status: done (answer), running (call again), "
             "no_answer (stopped or failed). If it keeps running past your patience, tell the owner the result "
-            "will appear in the Rei chat and they can ask you to check again later."),
+            "will appear in the Lunax chat and they can ask you to check again later."),
         "schema": {"type": "object", "required": ["id", "after_id"], "properties": {
             "id": _ID,
             "after_id": {"type": "integer", "description": "after_id returned by rei_chat_send."},
@@ -536,8 +536,8 @@ async def goi_tool(ten: str, args: Optional[dict], mode: str, nguon: str) -> str
         return f"ERROR: unknown tool {ten}"
     if not _du_quyen(mode, t["muc"]):
         can = "Full access" if t["muc"] == "full" else "the Draft or Full access level"
-        return (f"ERROR: {ten} needs {can}. The owner can raise it on the Rei Gate page in Rei "
-                "(Plugins, Rei Gate, Open page).")
+        return (f"ERROR: {ten} needs {can}. The owner can raise it on the Lunax Gate page in Lunax "
+                "(Plugins, Lunax Gate, Open page).")
     try:
         if ten == "rei_chat_find":
             kq = tim(a.get("query") or "", _so(a.get("limit"), 10))

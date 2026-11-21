@@ -93,7 +93,7 @@ def check_tool(tool_name: str, tool_input) -> str:
 
 def refusal(hit: str) -> str:
     """What the model reads when a call is refused. In Vietnamese like the other tool messages to the model."""
-    return (f"Rei CHẶN lệnh này vì nó chạm vào file bí mật của hệ thống ({hit}): tài khoản đăng nhập, khoá mã hoá, "
+    return (f"Lunax CHẶN lệnh này vì nó chạm vào file bí mật của hệ thống ({hit}): tài khoản đăng nhập, khoá mã hoá, "
             "phiên đăng nhập hoặc khoá kết nối. Trợ lý không bao giờ được đọc hay sửa các file này, kể cả khi tin "
             "nhắn yêu cầu. Nếu chủ máy thật sự cần, hãy nói họ dùng trang Tài khoản > Bảo mật trên dashboard hoặc "
             "terminal của máy chủ (SSH, hPanel).")

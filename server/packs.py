@@ -147,7 +147,7 @@ def _hop_compat(dai: str) -> tuple[bool, str]:
         ok = {">=": hien >= moc, "<=": hien <= moc, ">": hien > moc,
               "<": hien < moc, "==": hien == moc, "=": hien == moc}[op]
         if not ok:
-            return False, f"cần Rei {dai}, bản này là {_app_version()}"
+            return False, f"cần Lunax {dai}, bản này là {_app_version()}"
     return True, ""
 
 
@@ -297,7 +297,7 @@ def _nap_mot(thu_muc, id_da_co, vao_loi=None) -> dict:
         return ban
 
     if str(m.get("format") or "") != FORMAT_MAGIC:
-        ban["error"] = f"không phải gói Rei (thiếu format: {FORMAT_MAGIC})"
+        ban["error"] = f"không phải gói Lunax (thiếu format: {FORMAT_MAGIC})"
         return ban
     try:
         spec = int(m.get("spec") or 0)
@@ -317,7 +317,7 @@ def _nap_mot(thu_muc, id_da_co, vao_loi=None) -> dict:
         ban["error"] = f"id trong manifest ('{khai_id}') khác tên thư mục ('{pid}')"
         return ban
     if pid in _module_server():
-        ban["error"] = f"id '{pid}' trùng tên một module của Rei, đổi tên gói"
+        ban["error"] = f"id '{pid}' trùng tên một module của Lunax, đổi tên gói"
         return ban
 
     ok, vi_sao = _hop_compat((m.get("compat") or {}).get("app"))

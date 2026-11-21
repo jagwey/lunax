@@ -20,7 +20,7 @@
   $url = "https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe"
   $out = Join-Path $env:TEMP "Rei-Setup.exe"
   Write-Host ""
-  Write-Host "  REI: dang tai bo cai... (downloading the installer)" -ForegroundColor Cyan
+  Write-Host "  Lunax: dang tai bo cai... (downloading the installer)" -ForegroundColor Cyan
   try {
     Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing
   } catch {
@@ -28,10 +28,10 @@
     Write-Host "  Kiem tra mang Internet roi chay lai lenh." -ForegroundColor Red
     return
   }
-  Write-Host "  Da tai xong, dang mo trinh cai dat REI... (opening the setup wizard)" -ForegroundColor Green
+  Write-Host "  Da tai xong, dang mo trinh cai dat Lunax... (opening the setup wizard)" -ForegroundColor Green
   Start-Process -FilePath $out
   # The rest happens inside the REI Setup window, progress included. Say so, or people keep
   # watching this console and think the install is stuck.
-  Write-Host "  Moi thu tiep theo hien trong cua so REI Setup. Co the dong cua so nay." -ForegroundColor Cyan
-  Write-Host "  (Everything else shows in the REI Setup window. You can close this one.)" -ForegroundColor Cyan
+  Write-Host "  Moi thu tiep theo hien trong cua so Lunax Setup. Co the dong cua so nay." -ForegroundColor Cyan
+  Write-Host "  (Everything else shows in the Lunax Setup window. You can close this one.)" -ForegroundColor Cyan
 }

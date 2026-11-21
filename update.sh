@@ -85,7 +85,7 @@ else
     TARGET="gui/$(id -u)/${REI_LAUNCHD_LABEL:-com.rei.os}"
     echo "==> launchd ($TARGET) detected → kickstart -k..."
     launchctl kickstart -k "$TARGET"
-    echo "==> Asked launchd to restart Rei. Logs: server/rei.log"
+    echo "==> Asked launchd to restart Lunax. Logs: server/rei.log"
   else
     # Mac / Linux không systemd: kill tiến trình đang giữ cổng rồi chạy lại nền (như install.sh)
     PORT="${REI_PORT:-7777}"

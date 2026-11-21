@@ -619,10 +619,10 @@ def auth_status(home=None) -> dict:
         return {"connected": False, "method": "", "account": "", "plan": "",
                 "error": localefmt.chu(
                     "Thư mục " + str(_grok_home()) + " đã có file (" + ", ".join(co_file[:6])
-                    + ") nhưng Rei không nhận ra token đăng nhập trong đó. "
+                    + ") nhưng Lunax không nhận ra token đăng nhập trong đó. "
                       "Bấm \"Kiểm tra lại\" để xem chi tiết.",
                     "The folder " + str(_grok_home()) + " has files (" + ", ".join(co_file[:6])
-                    + ") but Rei does not recognize a sign-in token in them. "
+                    + ") but Lunax does not recognize a sign-in token in them. "
                       "Click \"Re-check\" for details.")}
     return {"connected": False, "method": "", "account": "", "plan": "",
             "error": localefmt.chu("Đã cài Grok CLI nhưng chưa đăng nhập. Bấm \"Đăng nhập\" ngay trên thẻ này.",
@@ -688,10 +688,10 @@ def login_huong_dan() -> dict:
         "ghi_chu": localefmt.chu(
             "Cách khác: chạy `grok login` trong terminal. Qua SSH thì thêm "
             "`--device-auth`, nó in ra một link và một mã để mở trên máy bạn. "
-            "Rei nhận ra cả tài khoản đăng nhập kiểu đó.",
+            "Lunax nhận ra cả tài khoản đăng nhập kiểu đó.",
             "Alternatively: run `grok login` in a terminal. Over SSH add "
             "`--device-auth`; it prints a link and a code to open on your own machine. "
-            "Rei recognizes accounts signed in that way too."),
+            "Lunax recognizes accounts signed in that way too."),
     }
 
 
@@ -794,7 +794,7 @@ def _doc_luong(proc) -> None:
                     _ghi_nhat_ky(buf)
                     buf = ""
     except Exception as e:
-        _ghi_nhat_ky(f"[Rei đọc output lỗi] {type(e).__name__}: {e}")
+        _ghi_nhat_ky(f"[Lunax đọc output lỗi] {type(e).__name__}: {e}")
     if buf.strip():
         _bat_url_code(buf)
         _ghi_nhat_ky(buf)
@@ -831,7 +831,7 @@ def login_start(cho_giay: float = 30.0, home=None) -> dict:
                   log=deque(maxlen=NHAT_KY_TOI_DA), ma_thoat=None)
     # Ghi luôn lệnh đã chạy: bản CLI không khai `--device-auth` thì Rei chạy `grok login`
     # trần, và hai đường đó hỏng theo hai kiểu khác nhau. Không ghi lại thì đoán mò.
-    _ghi_nhat_ky("[Rei chạy] " + " ".join(args[1:]))
+    _ghi_nhat_ky("[Lunax chạy] " + " ".join(args[1:]))
     threading.Thread(target=_doc_luong, args=(proc,), name="rei-grok-login",
                      daemon=True).start()
     han = time.time() + cho_giay
@@ -1191,7 +1191,7 @@ class GrokCLI:
             if text:
                 # Ghi lại để còn biết mà đổi hẳn định dạng mặc định nếu đường kia luôn hụt.
                 print("[grok] `--output-format streaming-json` không ra nội dung, `json` qua "
-                      "argv thì được. Sơ đồ sự kiện của bản CLI này khác bảng Rei đang đoán.",
+                      "argv thì được. Sơ đồ sự kiện của bản CLI này khác bảng Lunax đang đoán.",
                       file=sys.stderr)
             else:
                 # Giữ cả hai để câu lỗi kể được cả hai lần, không chỉ lần sau.
@@ -1401,9 +1401,9 @@ class GrokCLI:
             en += (". Try running it by hand on the server to see what it says:\n"
                    "`grok -p \"hello\" --output-format streaming-json`")
         else:
-            noi = (f"Grok CLI in ra {n} dòng nhưng Rei không nhận ra loại sự kiện nào là "
+            noi = (f"Grok CLI in ra {n} dòng nhưng Lunax không nhận ra loại sự kiện nào là "
                    "câu trả lời")
-            en = f"Grok CLI printed {n} lines but Rei recognized no event type as the answer"
+            en = f"Grok CLI printed {n} lines but Lunax recognized no event type as the answer"
             if loai:
                 noi += " (thấy: " + ", ".join(loai[:12]) + ")"
                 en += " (seen: " + ", ".join(loai[:12]) + ")"
@@ -1621,7 +1621,7 @@ def kiem_tra_nhanh(timeout: float = 30.0) -> dict:
     if tra:
         return {"ok": True, "reply": tra[:200]}
     return {"ok": False,
-            "error": localefmt.chu("Grok CLI chạy xong nhưng Rei không đọc ra câu trả lời trong thứ nó "
+            "error": localefmt.chu("Grok CLI chạy xong nhưng Lunax không đọc ra câu trả lời trong thứ nó "
                                    "in ra. Nguyên văn: " + tho[:300],
-                                   "Grok CLI finished but Rei could not read an answer from its "
+                                   "Grok CLI finished but Lunax could not read an answer from its "
                                    "output. Raw output: " + tho[:300])}

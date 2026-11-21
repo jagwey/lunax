@@ -209,7 +209,7 @@ def list_models(timeout: float = 20.0, cli_path: Optional[str] = None,
             "params": {
                 "clientInfo": {
                     "name": "rei_os",
-                    "title": "Rei",
+                    "title": "Lunax",
                     "version": "1.0",
                 }
             },

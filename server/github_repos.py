@@ -350,8 +350,8 @@ def _config_entries(cwd: str) -> List[tuple]:
     if p is None or p.returncode != 0:
         # Unreadable config: nothing proves the call is safe, so the token stays home.
         why = ((p.stderr if p else "") or "").strip().splitlines()[-1:] or ["?"]
-        raise RepoError(_c(f"Không đọc được cấu hình git của repo nên Rei không dùng token ở đây: {why[0]}",
-                           f"Could not read this repo's git config, so Rei will not use the token here: {why[0]}"))
+        raise RepoError(_c(f"Không đọc được cấu hình git của repo nên Lunax không dùng token ở đây: {why[0]}",
+                           f"Could not read this repo's git config, so Lunax will not use the token here: {why[0]}"))
     parts = (p.stdout or "").split("\0")
     out = []
     for i in range(0, len(parts) - 1, 2):
@@ -399,10 +399,10 @@ def _vet_config(entries: List[tuple], origin: str) -> List[tuple]:
         refused.append("remote.origin.url")
     if refused:
         names = ", ".join(sorted(set(refused)))
-        raise RepoError(_c(f"Rei không dùng token GitHub trong repo này: cấu hình git của bản clone ({names}) có thể "
+        raise RepoError(_c(f"Lunax không dùng token GitHub trong repo này: cấu hình git của bản clone ({names}) có thể "
                            "đưa token đi nơi khác. Gỡ các dòng đó (git config --unset-all <tên>), hoặc gỡ repo khỏi "
                            "brain rồi thêm lại.",
-                           f"Rei will not use the GitHub token in this repo: the clone's git config ({names}) could "
+                           f"Lunax will not use the GitHub token in this repo: the clone's git config ({names}) could "
                            "send the token somewhere else. Remove those settings (git config --unset-all <name>), or "
                            "remove the repo from the brain and add it again."))
     return overrides
@@ -432,8 +432,8 @@ def _no_hooks_dir() -> str:
         else:
             child.unlink()
     if any(d.iterdir()):
-        raise RepoError(_c(f"Không dọn trống được {d}, Rei không dùng token khi thư mục đó còn file.",
-                           f"Could not empty {d}; Rei will not use the token while files remain there."))
+        raise RepoError(_c(f"Không dọn trống được {d}, Lunax không dùng token khi thư mục đó còn file.",
+                           f"Could not empty {d}; Lunax will not use the token while files remain there."))
     return d.as_posix()
 
 
@@ -471,8 +471,8 @@ def auth_env(cwd: str, origin: str, tok: Optional[str] = None, in_repo: bool = T
     if not tok:
         return env
     if not origin:
-        raise RepoError(_c(f"Rei chỉ dùng token GitHub trong repo do chính nó clone, {cwd} không phải repo như vậy.",
-                           f"Rei only uses the GitHub token inside a repo it cloned itself; {cwd} is not one."))
+        raise RepoError(_c(f"Lunax chỉ dùng token GitHub trong repo do chính nó clone, {cwd} không phải repo như vậy.",
+                           f"Lunax only uses the GitHub token inside a repo it cloned itself; {cwd} is not one."))
     entries = [e for e in _config_entries(cwd) if in_repo or e[0] in _MACHINE_SCOPES]
     pairs = [("core.hooksPath", _no_hooks_dir())] + list(ISOLATION) + _vet_config(entries, origin)
     if origin.lower().startswith(("https://", "http://")):
@@ -1066,12 +1066,12 @@ def prompt_block(sid: str, brain: str = "") -> str:
         lines.append(f"- {r['full_name']}: sửa trong {r['worktree']} (nhánh {r['branch'] or session_branch(sid)}, "
                      f"tách từ {r.get('base_branch') or r['default_branch'] or 'main'})")
     lines.append("Chỉ sửa trong các thư mục trên, KHÔNG sửa bản clone gốc. KHÔNG tự `git push`, không tự merge, "
-                 "không đổi remote: việc đẩy lên GitHub do Rei làm.")
+                 "không đổi remote: việc đẩy lên GitHub do Lunax làm.")
     lines.append("Trước khi kết thúc lượt có sửa code: tự chạy test và lint của repo. Sửa lỗi thì viết hoặc chạy một "
                  "test TÁI HIỆN lỗi trước (đỏ), sửa, rồi chạy lại đúng test đó cho xanh. KHÔNG bỏ qua, xoá hay nới "
-                 "test, không sửa workflow CI để cho xanh. Sau mỗi lượt Rei tự chạy bộ kiểm tra của repo; xanh thì Rei "
-                 "tự commit, đẩy lên nhánh của cuộc này, mở PR và theo dõi CI. CI đỏ thì Rei mở một lượt sửa "
-                 "kèm log, tối đa 3 vòng. CI xanh thì Rei tự merge nếu repo bật tự merge (mặc định bật).")
+                 "test, không sửa workflow CI để cho xanh. Sau mỗi lượt Lunax tự chạy bộ kiểm tra của repo; xanh thì Lunax "
+                 "tự commit, đẩy lên nhánh của cuộc này, mở PR và theo dõi CI. CI đỏ thì Lunax mở một lượt sửa "
+                 "kèm log, tối đa 3 vòng. CI xanh thì Lunax tự merge nếu repo bật tự merge (mặc định bật).")
     lines += _work_state_lines(sid, repos)
     # Spec 7.1: the repo's own rules reach every engine, not only the ones that read CLAUDE.md natively.
     # Spec 13.1: plus the lessons Rei wrote down for this repo after real failures (kept in the brain).
@@ -1107,7 +1107,7 @@ def _work_state_lines(sid: str, repos: List[Dict[str, Any]]) -> List[str]:
             fn = r["full_name"]
             if github_work.ship_failed(row):
                 out.append(f"Trạng thái {fn}: code đã commit trên máy nhưng CHƯA lên GitHub. Lý do: "
-                           f"{row.get('stuck_reason') or '?'} Không cần sửa code hay làm lại gì để đẩy: Rei tự đẩy lại "
+                           f"{row.get('stuck_reason') or '?'} Không cần sửa code hay làm lại gì để đẩy: Lunax tự đẩy lại "
                            "ngay sau lượt này, định kỳ vài phút một lần, và ngay khi GitHub được kết nối lại; nút Đẩy lại "
                            "ở bảng GitHub của cuộc này cũng được.")
             elif row.get("pr_number"):
@@ -1116,7 +1116,7 @@ def _work_state_lines(sid: str, repos: List[Dict[str, Any]]) -> List[str]:
                            + (f", đang kẹt: {row['stuck_reason']}" if row.get("exec") == "stuck" and row.get("stuck_reason")
                               else "") + ".")
         if out:
-            out.append("Người dùng bảo đẩy lên hay merge thì nói đúng trạng thái trên và việc Rei sẽ làm tiếp; KHÔNG nói "
+            out.append("Người dùng bảo đẩy lên hay merge thì nói đúng trạng thái trên và việc Lunax sẽ làm tiếp; KHÔNG nói "
                        "là mình không được làm, KHÔNG bảo họ tự chạy git, KHÔNG đề nghị sửa code chỉ để kích hoạt việc đẩy.")
         return out
     except Exception:

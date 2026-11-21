@@ -373,7 +373,7 @@ def availability(spec: dict, settings: dict = None) -> tuple:
         try:
             import antigravity_cli as _a
             if not _a.find_antigravity_cli():
-                return False, "Chưa cài Antigravity CLI (`agy`) trên máy chạy Rei."
+                return False, "Chưa cài Antigravity CLI (`agy`) trên máy chạy Lunax."
             # Bản NỀN (đọc cache, làm mới bằng thread), KHÔNG phải auth_status(): hàm này chạy
             # ngay trong code async (học sau lượt chat, việc Kanban, nhắc hẹn, loop), mà
             # auth_status() hỏi thẳng `agy models` tới 80 giây. Cả app đứng theo: chủ repo đổi
@@ -508,8 +508,8 @@ class _ApiAuxEngine:
             "\n\n[Sự thật hệ thống - năng lực của phiên này] Bạn đang chạy bằng engine API "
             f"'{self.provider}', KHÔNG phải Claude Code. Bạn có: {_may}tìm và đọc web "
             "(rei_web_search, rei_web_fetch; chưa thấy trong danh sách thì tìm bằng "
-            "rei_search_tools rồi gọi qua rei_run_tool), các tool qua MCP Hub của Rei "
-            "(gồm tool đọc/ghi file trong vault và mọi MCP người dùng đã đấu vào Rei). "
+            "rei_search_tools rồi gọi qua rei_run_tool), các tool qua MCP Hub của Lunax "
+            "(gồm tool đọc/ghi file trong vault và mọi MCP người dùng đã đấu vào Lunax). "
             f"{_thieu}các "
             "connector gắn thẳng vào TÀI KHOẢN Claude - Gmail, Google Drive, Google Calendar "
             "gọi bằng tool native `mcp__<tên>__*` chỉ tồn tại trên engine Claude Code. "

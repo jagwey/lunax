@@ -472,7 +472,7 @@ def _tich(args, ctx, done: bool = True) -> str:
         return f"OK: đã bỏ tích \"{t['title']}\"" + (f" ngày {day}." if t.get("repeat") else ".")
     if t.get("habit") and t.get("repeat"):
         st = my_tasks_mod.habit_state(r["task"], today)
-        return (f"OK: đã tích \"{t['title']}\" ngày {day} (Rei tích theo lời người dùng, họ bỏ tích được trên trang Nhiệm vụ). "
+        return (f"OK: đã tích \"{t['title']}\" ngày {day} (Lunax tích theo lời người dùng, họ bỏ tích được trên trang Nhiệm vụ). "
                 f"Chuỗi giữ lửa: {st['cur']} ngày.")
     return f"OK: đã đánh dấu xong \"{t['title']}\"."
 
@@ -492,7 +492,7 @@ def register(ctx):
         "op=delete: xoá một mục (việc lặp thì xoá cả chuỗi). op=skip: bỏ qua một lần của việc lặp (date, mặc định lần tới). "
         "op=check / uncheck: CHỈ khi người dùng NÓI RÕ đã làm xong (vd 'đọc sách xong rồi'); câu mơ hồ thì KHÔNG tích. "
         "Nhiều mục khớp thì tool trả danh sách: hỏi lại người dùng, đừng đoán. "
-        "Việc Rei làm thì dùng rei_task hoặc rei_schedule, KHÔNG dùng tool này.",
+        "Việc Lunax làm thì dùng rei_task hoặc rei_schedule, KHÔNG dùng tool này.",
         _chay,
         schema={
             "type": "object",

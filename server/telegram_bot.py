@@ -56,7 +56,7 @@ BOT_COMMANDS = [
     {"command": "notes", "description": "Lưu tin nhắn (kèm ảnh) vào Sources của brain"},
     {"command": "agents", "description": "Liệt kê agent + việc đang chạy"},
     # Pick the agent (partner) that answers this chat; `@<agent name> ...` does it for one message.
-    {"command": "agent", "description": "Chọn cộng sự trả lời chat này (/agent off: về Rei)"},
+    {"command": "agent", "description": "Chọn cộng sự trả lời chat này (/agent off: về Lunax)"},
     {"command": "workflows", "description": "Liệt kê workflow"},
     {"command": "model", "description": "Xem hoặc đổi model"},
     {"command": "brain", "description": "Xem hoặc đổi brain (vault) của phiên này"},
@@ -67,8 +67,8 @@ BOT_COMMANDS = [
     {"command": "plan", "description": "Chỉ lập kế hoạch, chưa làm gì ra ngoài"},
     {"command": "stop", "description": "Dừng câu đang trả lời"},
     {"command": "reset", "description": "Bắt đầu hội thoại mới"},
-    {"command": "cli", "description": "Engine Claude Code (MCP Rei + lệnh máy)"},
-    {"command": "or", "description": "Engine OpenRouter (MCP Rei, không lệnh máy)"},
+    {"command": "cli", "description": "Engine Claude Code (MCP Lunax + lệnh máy)"},
+    {"command": "or", "description": "Engine OpenRouter (MCP Lunax, không lệnh máy)"},
 ]
 
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -704,7 +704,7 @@ class TelegramBot(HangLuot):
             name = f"photo_{msg.get('message_id')}.jpg"
             fsize = big.get("file_size") or 0
         elif media_khac:
-            return _with_cap("[Người dùng gửi video qua Telegram - Rei chưa xem được loại này. "
+            return _with_cap("[Người dùng gửi video qua Telegram - Lunax chưa xem được loại này. "
                              "Hãy lịch sự nhờ user gõ chữ, gửi tin thoại, hoặc gửi dạng file tài liệu.]")
         else:
             return None
@@ -757,7 +757,7 @@ class TelegramBot(HangLuot):
         if self.giau_trang_thai:
             giu = asyncio.create_task(self._giu_typing(client, chat))
         else:
-            status_mid = await self._send_status(client, chat, "🤔 Rei đang xử lý…")
+            status_mid = await self._send_status(client, chat, "🤔 Lunax đang xử lý…")
         _last = [0.0]
         t0 = time.monotonic()
         tools = []          # tên công cụ đã gọi trong lượt, giữ thứ tự, không trùng
@@ -882,7 +882,7 @@ class TelegramBot(HangLuot):
                         # chuyện phải biết kể cả (nhất là) khi nhóm đó chưa được cho phép.
                         await self._bao_su_kien(msg)
                         if self.chat_ids and chat not in self.chat_ids:
-                            await self._send(client, chat, "Bạn không có quyền dùng bot Rei này.")
+                            await self._send(client, chat, "Bạn không có quyền dùng bot Lunax này.")
                             continue
                         text = (msg.get("text") or "").strip()
                         if not text:

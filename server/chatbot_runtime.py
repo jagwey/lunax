@@ -112,7 +112,7 @@ _DA_BAO_NHOM: set = set()
 # gọi bot gần như luôn là chủ hoặc người của chủ đang thử, và thứ họ nhận được là một con bot
 # "hỏng". Một câu, một lần mỗi nhóm, là đủ để biến một lỗi không thể chẩn đoán thành một việc
 # bấm một nút là xong.
-CAU_NHOM_CHUA_BAT = ("Em chưa được bật cho nhóm này ạ. Chủ bot mở trang Chatbot của Rei, "
+CAU_NHOM_CHUA_BAT = ("Em chưa được bật cho nhóm này ạ. Chủ bot mở trang Chatbot của Lunax, "
                      "ở thẻ của em sẽ thấy nhóm này đang chờ, bấm **Cho phép** một cái là em "
                      "trả lời được ngay.")
 
@@ -247,7 +247,7 @@ def engine_notice(text: str) -> str:
 # thẳng file Agent thắng; bot không có Agent, hoặc Agent không nói gì về loại tin đó, vẫn im an toàn.
 IM_LANG = "[IM_LANG]"
 _CAU_ZALO_CA_NHAN = f"""
-## Kênh này là Zalo CÁ NHÂN của chủ (mặc định của Rei)
+## Kênh này là Zalo CÁ NHÂN của chủ (mặc định của Lunax)
 
 Bạn đang trả lời tin nhắn ở tài khoản Zalo cá nhân của chủ, và câu bạn gửi đi mang TÊN CHỦ.
 Người nhắn tới có thể là khách, nhưng cũng có thể là bạn bè, người nhà, đồng nghiệp của chủ.
@@ -299,7 +299,7 @@ Chủ đã bật chế độ Tự đánh giá cho bot này. Với tin nhắn ri�
 - Viết `{BAO_CHU}` rồi MỘT câu ngắn cho chủ (người nhắn cần gì, vì sao bạn không tự trả lời) khi tin
   là việc thật cần hồi đáp nhưng bạn KHÔNG trả lời chắc chắn được: hướng dẫn vai và tài liệu không có
   thông tin đó, hoặc việc phải để chủ tự quyết (giá riêng, giảm giá, khiếu nại, hoàn tiền, hẹn lịch,
-  cam kết thay chủ). Đừng đoán, đừng hứa. Người nhắn không nhận được chữ nào từ bạn; Rei báo cho chủ
+  cam kết thay chủ). Đừng đoán, đừng hứa. Người nhắn không nhận được chữ nào từ bạn; Lunax báo cho chủ
   để chủ trả lời tay.
 
 Hướng dẫn vai của chủ ở phần dưới LUÔN thắng đoạn này: hướng dẫn vai đã nói cách xử lý một loại tin
@@ -627,7 +627,7 @@ async def nghe_cho_bot(meta: dict, cfg: dict) -> str:
 
     async def _one(url: str, i: int) -> str:
         if hear is None:
-            return "(khách gửi một tin thoại nhưng bạn không nghe được: Rei chưa nối bộ nghe. Nhờ khách gõ chữ.) "
+            return "(khách gửi một tin thoại nhưng bạn không nghe được: Lunax chưa nối bộ nghe. Nhờ khách gõ chữ.) "
         with tempfile.TemporaryDirectory(prefix="rei-voice-") as d:
             saved, why = await zalo_attachments.fetch_file({"url": url, "name": f"voice{i}.m4a"}, Path(d), AUDIO_MAX_BYTES)
             if not saved:
@@ -1475,7 +1475,7 @@ def _chan_doan_nhom(bot_id: str, chat: str, meta: dict) -> str:
         return dong[0]
 
     if not _nhom_duoc_phep(cfg, chat):
-        dong.append("Nhóm này **chưa được bật** cho em. Chủ bot mở trang Chatbot của Rei, "
+        dong.append("Nhóm này **chưa được bật** cho em. Chủ bot mở trang Chatbot của Lunax, "
                     "thẻ của em sẽ thấy nhóm này đang chờ, bấm **Cho phép** một cái là xong.")
     else:
         dong.append("Nhóm này **đã được bật** cho em rồi ạ.")

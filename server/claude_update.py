@@ -116,9 +116,9 @@ def cap_nhat(ly_do: str = "tay") -> dict:
     now = time.time()
     if deploy_info.deploy_mode() == "docker":
         return {"ok": False, "docker": True,
-                "error": localefmt.chu("Bản Docker nhận Claude Code mới theo mỗi bản cập nhật Rei, "
+                "error": localefmt.chu("Bản Docker nhận Claude Code mới theo mỗi bản cập nhật Lunax, "
                                        "không cập nhật riêng được.",
-                                       "The Docker build gets a new Claude Code with each Rei update; "
+                                       "The Docker build gets a new Claude Code with each Lunax update; "
                                        "it cannot be updated on its own.")}
     cli = claude_cli.find_claude_cli()
     if not cli:

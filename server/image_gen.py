@@ -236,7 +236,7 @@ def _attachments_dir(vault: Path) -> Path:
     return d
 
 
-BRAND_SOFTWARE = "Rei"
+BRAND_SOFTWARE = "Lunax"
 BRAND_SOURCE = "https://rei.local"
 
 
@@ -495,9 +495,9 @@ async def generate_chatgpt(prompt: str, aspect_ratio: str = "square", quality: s
         ds = ", ".join(da_thu)
         err = err + localefmt.chu(
             f" (đã thử model: {ds}). Gói ChatGPT này không cho dùng các model đó để tạo ảnh. Mở trang "
-            "Models để Rei tải lại danh sách model của ChatGPT rồi thử lại.",
+            "Models để Lunax tải lại danh sách model của ChatGPT rồi thử lại.",
             f" (models tried: {ds}). This ChatGPT plan does not allow those models for image generation. "
-            "Open the Models page so Rei reloads the ChatGPT model list, then try again.")
+            "Open the Models page so Lunax reloads the ChatGPT model list, then try again.")
 
     if err or not b64:
         return {"ok": False, "error": err or localefmt.chu(

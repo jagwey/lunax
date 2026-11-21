@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>REI</string>
+    <string>Lunax</string>
     <key>CFBundleDisplayName</key>
-    <string>REI</string>
+    <string>Lunax</string>
     <key>CFBundleIdentifier</key>
     <string>vn.minhquy.rei-os</string>
     <key>CFBundleVersion</key>

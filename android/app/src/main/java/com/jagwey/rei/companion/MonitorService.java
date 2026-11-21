@@ -21,9 +21,9 @@ public class MonitorService extends Service {
     PendingIntent open(){return PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
     @Override public void onCreate(){super.onCreate();
         NotificationManager manager=getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel("rei_watch","REI bağlantı izleme",NotificationManager.IMPORTANCE_MIN));
-        manager.createNotificationChannel(new NotificationChannel("rei_important","Önemli REI görevleri",NotificationManager.IMPORTANCE_HIGH));
-        Notification ongoing=new Notification.Builder(this,"rei_watch").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("REI bildirimleri açık")
+        manager.createNotificationChannel(new NotificationChannel("rei_watch","Lunax bağlantı izleme",NotificationManager.IMPORTANCE_MIN));
+        manager.createNotificationChannel(new NotificationChannel("rei_important","Önemli Lunax görevleri",NotificationManager.IMPORTANCE_HIGH));
+        Notification ongoing=new Notification.Builder(this,"rei_watch").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Lunax bildirimleri açık")
             .setContentText("USB veya güvenli kablosuz bağlantıda önemli görevleri izler.").setContentIntent(open()).setOngoing(true).setShowWhen(false).build();
         if(Build.VERSION.SDK_INT>=29)startForeground(1,ongoing,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);else startForeground(1,ongoing);
         timer=Executors.newSingleThreadScheduledExecutor();timer.scheduleWithFixedDelay(this::check,2,15,TimeUnit.SECONDS);

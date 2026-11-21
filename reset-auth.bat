@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
-title Reset dang nhap Rei
+title Reset dang nhap Lunax
 cd /d "%~dp0"
 echo ==========================================
-echo   RESET DANG NHAP REI
+echo   RESET DANG NHAP Lunax
 echo   (Xoa tai khoan/mat khau -> ve bo cai dat)
 echo ==========================================
 echo.

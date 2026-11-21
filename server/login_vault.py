@@ -350,10 +350,10 @@ def _encrypt(obj) -> str:
     try:
         return secrets_store.encrypt_required(json.dumps(obj, ensure_ascii=False))
     except RuntimeError as e:
-        raise VaultError(localefmt.chu("Máy này chưa mã hoá được dữ liệu (thiếu thư viện cryptography), nên Rei "
-                                       "không lưu đăng nhập. Cài lại Rei hoặc chạy: pip install cryptography",
+        raise VaultError(localefmt.chu("Máy này chưa mã hoá được dữ liệu (thiếu thư viện cryptography), nên Lunax "
+                                       "không lưu đăng nhập. Cài lại Lunax hoặc chạy: pip install cryptography",
                                        "This machine cannot encrypt data (the cryptography library is missing), so "
-                                       "Rei will not store sign-ins. Reinstall Rei or run: pip install cryptography")) from e
+                                       "Lunax will not store sign-ins. Reinstall Lunax or run: pip install cryptography")) from e
 
 
 def _decrypt(value: str):
@@ -400,8 +400,8 @@ class LoginVault:
                 return None, [], localefmt.chu(f"Không có đăng nhập nào tên '{login}' trong trang Cookies.",
                                                f"No sign-in named '{login}' on the Cookies page.")
             if only_allowed and not row.get("allow_ai"):
-                return None, [], localefmt.chu(f"Đăng nhập '{row['name']}' đang tắt quyền cho Rei dùng.",
-                                               f"The sign-in '{row['name']}' is not allowed for Rei.")
+                return None, [], localefmt.chu(f"Đăng nhập '{row['name']}' đang tắt quyền cho Lunax dùng.",
+                                               f"The sign-in '{row['name']}' is not allowed for Lunax.")
             ck = _decrypt(row["cookies_enc"])
             if not matches(ck, url):
                 return None, [], localefmt.chu(f"Đăng nhập '{row['name']}' không dùng cho địa chỉ này.",

@@ -1,4 +1,4 @@
-# Bàn giao Rei cho Claude Opus 5.5
+# Bàn giao Lunax cho Claude Opus 5.5
 
 **Bản khởi tạo24/10/2026 — đang cập nhật, M2 engineering CHƯA hoàn tất.**
 Đọc file này trước; kiểm Git/source/PR/CI thật trước mọi hành động. Không suy
@@ -236,7 +236,7 @@ pin `1cfe254e8d25b15f37048c3730134686abe60335`, Apache-2.0/Google2026.
   `00219fda201a030f43b35b49c4e73ccf336aedc81164144c435b4b06a1256dd3`.
   Chỉ3 boundary adaptations cho POSIX keys/UTF-8/LF được ghi provenance.
   Temporary derived snapshot chưa là canonical authority hoặc full native integration.
-- Rei vẫn giữ permission/brain/scope/evidence/ledger/leases/cleanup/state machine;
+- Lunax vẫn giữ permission/brain/scope/evidence/ledger/leases/cleanup/state machine;
   không có runtime/ledger thứ hai. Chưa thay core orchestration hoặc đo token savings.
 
 Giữ các addendum [Goal12–18](../../superpowers/AGENT-SKILL-IMPROVEMENT-GOAL.md):
@@ -267,7 +267,7 @@ code-first; direct compose/Library reuse; **scope M2 mới ưu tiên trên lịc
   required CI/review theo Goal3 trong scope M2 mới; không hỏi duyệt routine.
 - Không quyền real test mới trong Goal thu hẹp, deploy/restart server thật,
   activation/auto_scoped trên brain thật, gửi/đăng/thanh toán hoặc mở brain khác.
-- Đổi coding assistant không đổi Rei selected engine. Last verified local
+- Đổi coding assistant không đổi Lunax selected engine. Last verified local
   config: Claude CLI2.1.309/SDK0.2.116/opus5.5/medium/fastfalse/subscription;
   đây là snapshot cần xác minh metadata cục bộ, không chạy model/auth query.
 - PowerShell trong worktree trên. Dùng Python hiện có

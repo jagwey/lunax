@@ -230,7 +230,7 @@ def dinh_dang_muc_dung(summary: dict, openrouter=None) -> str:
     summary = summary or {}
     hom_nay = summary.get("today") or {}
     tat_ca = summary.get("all_time") or {}
-    dong = [localefmt.chu("📈 Mức dùng Rei (số Rei tự đo)", "📈 Rei usage (as measured by Rei)"),
+    dong = [localefmt.chu("📈 Mức dùng Lunax (số Lunax tự đo)", "📈 Lunax usage (as measured by Lunax)"),
             _dong_muc_dung(localefmt.chu("Hôm nay", "Today"), hom_nay.get("total") or {})]
     for it in (hom_nay.get("items") or [])[:5]:
         dong.append(f"  - {it.get('provider', '?')} {it.get('model', '')}: "
@@ -244,9 +244,9 @@ def dinh_dang_muc_dung(summary: dict, openrouter=None) -> str:
     return "\n".join(dong)
 
 
-_NHAN_COT = (("running", "Đang chạy"), ("review", "Chờ duyệt"), ("blocked", "Tạm dừng, Rei đang lo"),
+_NHAN_COT = (("running", "Đang chạy"), ("review", "Chờ duyệt"), ("blocked", "Tạm dừng, Lunax đang lo"),
              ("ready", "Sẵn sàng"), ("todo", "Chờ làm"), ("triage", "Mới nhận"))
-_NHAN_COT_EN = {"running": "Running", "review": "Awaiting review", "blocked": "Paused, Rei is on it",
+_NHAN_COT_EN = {"running": "Running", "review": "Awaiting review", "blocked": "Paused, Lunax is on it",
                 "ready": "Ready", "todo": "To do", "triage": "New"}
 
 
@@ -256,7 +256,7 @@ def dinh_dang_viec(view: dict, moi_cot: int = 5) -> str:
     cot = view.get("columns") or {}
     dem = view.get("counts") or {}
     che_do = str(view.get("orchestration") or "")
-    dong = [localefmt.chu("📋 Việc nền của Rei", "📋 Rei background work")]
+    dong = [localefmt.chu("📋 Việc nền của Lunax", "📋 Lunax background work")]
     if che_do.lower() == "off":
         dong.append(localefmt.chu("⚠ Tự vận hành đang TẮT: việc chỉ nằm trong hàng đợi, chưa chạy. "
                                   "Bật ở trang Nhiệm vụ trên dashboard.",
@@ -290,9 +290,9 @@ def dinh_dang_bo_nho(noi_dung: str, toi_da: int = 3000) -> str:
     s = str(noi_dung or "").strip()
     if not s:
         return localefmt.chu("Brain này chưa có bộ nhớ dài hạn nào (memory/MEMORY.md trống). "
-                             "Nói \"nhớ giúp ... \" là Rei tự ghi.",
+                             "Nói \"nhớ giúp ... \" là Lunax tự ghi.",
                              "This brain has no long-term memory yet (memory/MEMORY.md is empty). "
-                             "Say \"remember ...\" and Rei writes it down.")
+                             "Say \"remember ...\" and Lunax writes it down.")
     if len(s) > toi_da:
         s = s[:toi_da].rstrip() + localefmt.chu("\n... (còn nữa, mở memory/MEMORY.md để xem đủ)",
                                                 "\n... (more, open memory/MEMORY.md for the rest)")

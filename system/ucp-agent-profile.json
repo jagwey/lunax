@@ -1,5 +1,5 @@
 {
-  "_doc": "Hồ sơ agent UCP của Rei. Shopify (và mọi cửa hàng nói UCP) BẮT BUỘC mỗi lời gọi tool phải kèm meta['ucp-agent'].profile = một URL HTTPS công khai trỏ về đúng file này, để phía cửa hàng tải về và thương lượng năng lực (capability negotiation). Vì cửa hàng phải TỰ TẢI được file, nó không thể nằm trên máy chạy Rei (thường là localhost/LAN) - bản chuẩn được phục vụ qua GitHub raw, xem trường agent_profile của connector shopify trong system/mcp-catalog.json. Rei KHÔNG khai năng lực thanh toán (dev.ucp.shopping.checkout): Rei dừng ở giỏ hàng rồi đưa link cho người thật bấm.",
+  "_doc": "Hồ sơ agent UCP của Lunax. Shopify (và mọi cửa hàng nói UCP) BẮT BUỘC mỗi lời gọi tool phải kèm meta['ucp-agent'].profile = một URL HTTPS công khai trỏ về đúng file này, để phía cửa hàng tải về và thương lượng năng lực (capability negotiation). Vì cửa hàng phải TỰ TẢI được file, nó không thể nằm trên máy chạy Lunax (thường là localhost/LAN) - bản chuẩn được phục vụ qua GitHub raw, xem trường agent_profile của connector shopify trong system/mcp-catalog.json. Lunax KHÔNG khai năng lực thanh toán (dev.ucp.shopping.checkout): Lunax dừng ở giỏ hàng rồi đưa link cho người thật bấm.",
   "ucp": {
     "version": "2026-04-08"
   },

@@ -99,7 +99,7 @@ idempotent theo `event_key`. Không ghi đè file, không phát lại hành đ�
   kê tên skill nên không bị ảnh hưởng. Claude Code và Codex đọc `.claude/skills` nên không nhận mô tả áp dụng
   (canary Phase 8 bỏ qua khi `provider_kind` là cli/oauth, prompt thuê bao vẫn dùng `build_system_prompt`).
 - `POST /improvement-routing/evaluate` dựng bytes mới bằng `patch_description` (chỉ dòng `description:` một dòng,
-  thân và các khoá khác giữ nguyên), chấm bộ câu hỏi bằng đúng hàm chấm của bộ chọn Rei với mô tả cũ và mới, lưu
+  thân và các khoá khác giữ nguyên), chấm bộ câu hỏi bằng đúng hàm chấm của bộ chọn Lunax với mô tả cũ và mới, lưu
   ứng viên bất biến kèm báo cáo (`improvement_routing_candidates`, schema 13). Câu `negative`/`competing` đang đúng
   mà thành chọn sai/thừa thì `rejected`; đủ khác biệt theo phép kiểm dấu thì `eligible`; còn lại `inconclusive`.
 - Áp dụng (`/improvement-routing/{id}/apply`) tạo một con trỏ `improvement_routing_overlays` phạm vi `main`;
@@ -133,7 +133,7 @@ idempotent theo `event_key`. Không ghi đè file, không phát lại hành đ�
   tự đọc và tick xác nhận (`owner_confirmed`); duyệt mâu thuẫn tự động để Phase 2.
 - Ghim phiên (I10): chat riêng bắt đầu TRƯỚC lúc áp dụng giữ lời nhắc cũ; phiên mới mới dùng quy trình. Gỡ và tạm
   ngừng có hiệu lực ngay ở lượt kế.
-- Tạm ngừng: chủ sửa bất kỳ dòng nào của file trợ lý ngoài mục Rei quản lý (kể cả frontmatter) hoặc mục
+- Tạm ngừng: chủ sửa bất kỳ dòng nào của file trợ lý ngoài mục Lunax quản lý (kể cả frontmatter) hoặc mục
   `## Luật chủ dặn` (`owner_rules_changed`), trợ lý bị tạo lại cùng slug (`agent_identity_changed`), hoặc bị xoá
   (`agent_unavailable`). Bài học tự học và mục `## Bổ sung (tự học)` không làm tạm ngừng.
 - Nối đường học: trợ lý đang có quy trình hiệu lực thì `op=update` của learn.py (luật bổ sung) thành ứng viên
@@ -221,7 +221,7 @@ idempotent theo `event_key`. Không ghi đè file, không phát lại hành đ�
   bộ kín đã tiêu không cho lặp, kể cả khi chủ giao. Bước bị từ chối không ghi. Hiện chưa có vòng V4 tự chạy nào gọi
   sổ này; khi có, `holdout_consumed` phải lấy từ trạng thái bộ case của host, không từ người gọi.
 - Xuất (`POST /improvement-export` `{procedure_ids, event_key}`): host đọc đúng chữ quy trình đã lưu theo id, kèm
-  phiên bản Rei; không có báo cáo, luật chủ, hội thoại. Chữ có khoá bí mật, số điện thoại, email hay chuỗi khoá dài
+  phiên bản Lunax; không có báo cáo, luật chủ, hội thoại. Chữ có khoá bí mật, số điện thoại, email hay chuỗi khoá dài
   bị TỪ CHỐI (không tự sửa chữ), để chủ thấy lý do. Hash gói chỉ để phát hiện hỏng, không phải chữ ký.
 - Nhập (`POST /improvement-imports` `{package, event_key}`, `GET /improvement-imports`): gói lạ được kiểm định
   dạng, hash, tối đa 20 quy trình, slug hợp lệ, cùng quy tắc từ chối dữ liệu riêng; từng mục thành ứng viên

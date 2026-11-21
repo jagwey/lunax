@@ -14,4 +14,4 @@ if [ -f "${PIDF}" ]; then
 fi
 # Fallback: kill whatever holds the port
 lsof -ti "tcp:${PORT}" 2>/dev/null | xargs kill 2>/dev/null || true
-echo "REI stopped."
+echo "Lunax stopped."

@@ -1,6 +1,6 @@
-# Rei roadmap
+# Lunax roadmap
 
-3.0.0 is the Rei dashboard with Rei chrome, local gestures, the device bus, PC control, and ADB. Later hardware is specified here so the firmware sketches match the parts.
+3.0.0 is the Lunax dashboard with Lunax chrome, local gestures, the device bus, PC control, and ADB. Later hardware is specified here so the firmware sketches match the parts.
 
 ## v3.1 arc reactor
 
@@ -21,7 +21,7 @@
 ## Later
 
 - Spoken morning and evening briefing.
-- Dev mode: "Rei, son PR" opens the current pull request.
+- Dev mode: "Lunax, son PR" opens the current pull request.
 - A workout summary pulled from the watch.
 
 ## Acceptance already measured in 3.0.0

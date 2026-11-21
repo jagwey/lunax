@@ -1,6 +1,6 @@
-# REI - macOS launchers
+# Lunax - macOS launchers
 
-Portable helpers to run REI natively on macOS (no Docker), so you can
+Portable helpers to run Lunax natively on macOS (no Docker), so you can
 start it like a normal app.
 
 ## Prereqs (once)

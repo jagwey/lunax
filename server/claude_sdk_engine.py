@@ -180,38 +180,38 @@ def _init_timeout_text(n, cd):
     cham = max([x for x in (hub.get("init_s"), hub.get("list_s")) if x is not None] or [0.0])
     list_s = hub.get("list_s")
     if not cd.get("hub_attached", True):
-        vi = ("lượt này không đấu cổng công cụ của Rei nên hub không phải thủ phạm. Nếu máy có đấu "
+        vi = ("lượt này không đấu cổng công cụ của Lunax nên hub không phải thủ phạm. Nếu máy có đấu "
               "connector của chính Claude Code (claude.ai, cài đặt người dùng) thì kiểm tra chúng; "
               "không thì " + login_vi[0].lower() + login_vi[1:])
-        en = ("this run did not attach the Rei tool hub, so the hub is not the culprit. If the machine "
+        en = ("this run did not attach the Lunax tool hub, so the hub is not the culprit. If the machine "
               "attaches Claude Code's own connectors (claude.ai, user settings) check those; otherwise "
               + login_en[0].lower() + login_en[1:])
     elif not hub.get("called"):
-        vi = ("nó chưa hề gọi tới cổng công cụ của Rei, nên KHÔNG phải do nguồn MCP. Nó kẹt từ trước "
+        vi = ("nó chưa hề gọi tới cổng công cụ của Lunax, nên KHÔNG phải do nguồn MCP. Nó kẹt từ trước "
               "đó, thường vì đăng nhập Claude hết hạn, máy không ra được mạng hoặc đang tự cập nhật. "
               + login_vi)
-        en = ("it never reached the Rei tool hub, so it is NOT a data source (MCP). It got stuck "
+        en = ("it never reached the Lunax tool hub, so it is NOT a data source (MCP). It got stuck "
               "before that, usually an expired Claude sign-in, no network or a self-update. " + login_en)
     elif hub.get("pending") and hub.get("pending_s", 0.0) >= _HUB_SLOW_S:
-        vi = (f"cổng công cụ của Rei nhận yêu cầu {_giay(hub['pending_s'])} trước mà chưa trả lời. "
+        vi = (f"cổng công cụ của Lunax nhận yêu cầu {_giay(hub['pending_s'])} trước mà chưa trả lời. "
               + mcp_vi)
-        en = (f"the Rei tool hub got a request {_giay(hub['pending_s'])} ago and has not answered. "
+        en = (f"the Lunax tool hub got a request {_giay(hub['pending_s'])} ago and has not answered. "
               + mcp_en)
     elif cham >= _HUB_SLOW_S:
-        vi = f"cổng công cụ của Rei trả quá chậm (mất {_giay(cham)} mới trả lời). " + mcp_vi
-        en = f"the Rei tool hub answered far too slowly ({_giay(cham)} to reply). " + mcp_en
+        vi = f"cổng công cụ của Lunax trả quá chậm (mất {_giay(cham)} mới trả lời). " + mcp_vi
+        en = f"the Lunax tool hub answered far too slowly ({_giay(cham)} to reply). " + mcp_en
     elif list_s is not None:
-        vi = (f"cổng công cụ của Rei trả lời bình thường (liệt kê công cụ mất {_giay(list_s)}), nên "
+        vi = (f"cổng công cụ của Lunax trả lời bình thường (liệt kê công cụ mất {_giay(list_s)}), nên "
               "không phải do nguồn MCP. Claude Code kẹt ở bước khác, thường là đăng nhập hết hạn hoặc "
               "mạng. " + login_vi)
-        en = (f"the Rei tool hub answered normally (listing tools took {_giay(list_s)}), so it is not "
+        en = (f"the Lunax tool hub answered normally (listing tools took {_giay(list_s)}), so it is not "
               "a data source (MCP). Claude Code is stuck on something else, usually an expired sign-in "
               "or the network. " + login_en)
     else:
-        vi = ("cổng công cụ của Rei đã nhận kết nối nhưng Claude Code chưa hỏi tới danh sách công cụ, "
+        vi = ("cổng công cụ của Lunax đã nhận kết nối nhưng Claude Code chưa hỏi tới danh sách công cụ, "
               "nên chưa tới bước dò nguồn MCP. Nó kẹt ở bước khác, thường là đăng nhập hết hạn hoặc "
               "mạng. " + login_vi)
-        en = ("the Rei tool hub accepted the connection but Claude Code never asked for the tool "
+        en = ("the Lunax tool hub accepted the connection but Claude Code never asked for the tool "
               "list, so the data sources (MCP) were not even reached. It is stuck on something else, "
               "usually an expired sign-in or the network. " + login_en)
     tail = [str(x).strip()[:120] for x in (cd.get("stderr") or []) if str(x).strip()][-2:]
@@ -367,10 +367,10 @@ def map_message(msg):
             events.append({"type": "error", "resume_failed": True,
                            "content": localefmt.chu(
                                "Phiên Claude cũ không còn trên máy (mạch hội thoại phía "
-                               "Claude Code đã mất). Rei mở mạch mới và mồi lại từ "
+                               "Claude Code đã mất). Lunax mở mạch mới và mồi lại từ "
                                "lịch sử đã lưu.",
                                "The old Claude session is no longer on this machine (Claude Code lost "
-                               "the conversation thread). Rei opens a new thread and primes it from "
+                               "the conversation thread). Lunax opens a new thread and primes it from "
                                "the saved history.")})
         elif msg.is_error and not (msg.result or "").strip():
             events.append({"type": "error",
@@ -907,7 +907,7 @@ class ClaudeSDK:
             ok, msg = await asyncio.to_thread(team_gate.native_check, self.team_gate, name,
                                               (input_data or {}).get("tool_input") or {})
         except Exception as e:  # noqa: BLE001
-            ok, msg = False, f"Rei không kiểm được quyền của lời gọi này ({type(e).__name__}), đã chặn."
+            ok, msg = False, f"Lunax không kiểm được quyền của lời gọi này ({type(e).__name__}), đã chặn."
         if ok:
             return {}
         _audit(self.tag, name, False, "chờ chủ nhóm duyệt")
@@ -965,7 +965,7 @@ class ClaudeSDK:
             return {"ok": False, "reason": f"{type(e).__name__}: {e}"}
 
         async def _deny(tool_name, input_data, context):
-            return PermissionResultDeny(message="Rei keep-warm ping: no tools")
+            return PermissionResultDeny(message="Lunax keep-warm ping: no tools")
 
         client = None
         try:

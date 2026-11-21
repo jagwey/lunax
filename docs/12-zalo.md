@@ -2,8 +2,8 @@
 
 ***Tiếng Việt** · [English](en/12-zalo-agent-mcp.md)*
 
-> **Rei có BA chỗ dính tới Zalo, đừng lẫn.** Trang này nói về chỗ thứ nhất: đăng nhập
-> **chính tài khoản Zalo của bạn** để Rei thao tác thay bạn. Hai chỗ kia dùng API chính
+> **Lunax có BA chỗ dính tới Zalo, đừng lẫn.** Trang này nói về chỗ thứ nhất: đăng nhập
+> **chính tài khoản Zalo của bạn** để Lunax thao tác thay bạn. Hai chỗ kia dùng API chính
 > thức, an toàn, nhưng chỉ thấy được thứ người ta nhắn thẳng cho bot.
 >
 > | | Zalo Agent MCP (trang này) | [Kênh Zalo Bot](26-kenh-zalo-bot.md) | [Chatbot](25-chatbot.md) |
@@ -13,12 +13,12 @@
 > | Rủi ro khoá tài khoản | Có | Không | Không |
 > | Đọc được hội thoại cũ | Có | Chỉ tin gửi cho bot | Chỉ tin gửi cho bot |
 > | Nhắn cho người chưa quen bot | Được | Không | Không |
-> | Dùng để | Rei làm việc thay bạn | **Bạn** nhắn cho Rei | **Khách** nhắn cho Rei |
+> | Dùng để | Lunax làm việc thay bạn | **Bạn** nhắn cho Lunax | **Khách** nhắn cho Lunax |
 >
 > Dùng cả ba cùng lúc cũng được, chúng không đụng nhau.
 
-Rei kết nối Zalo cá nhân bằng MCP của
-[`rei-zalo`](https://github.com/blogminhquy/rei-zalo), bản CLI Zalo riêng của Rei. Chỉ có
+Lunax kết nối Zalo cá nhân bằng MCP của
+[`rei-zalo`](https://github.com/blogminhquy/rei-zalo), bản CLI Zalo riêng của Lunax. Chỉ có
 một tiến trình MCP: đăng nhập QR, đọc hoặc tìm hội thoại và gửi tin qua các tool của nó.
 
 > `rei-zalo` dùng API Zalo không chính thức qua `zca-js`. Zalo không hỗ trợ cách
@@ -27,13 +27,13 @@ một tiến trình MCP: đăng nhập QR, đọc hoặc tìm hội thoại và 
 
 ## Cần chuẩn bị
 
-- Node.js 20 trở lên trên máy hoặc VPS chạy Rei, và máy tải được từ GitHub (lần đầu).
+- Node.js 20 trở lên trên máy hoặc VPS chạy Lunax, và máy tải được từ GitHub (lần đầu).
 - Điện thoại đã đăng nhập tài khoản Zalo cần kết nối.
-- Rei đã được khởi động và bạn đăng nhập được dashboard.
+- Lunax đã được khởi động và bạn đăng nhập được dashboard.
 
-Rei ghim `rei-zalo` theo tag phát hành (hiện là `v1.2.0`) và cài thẳng từ tarball của tag
+Lunax ghim `rei-zalo` theo tag phát hành (hiện là `v1.2.0`) và cài thẳng từ tarball của tag
 đó trên GitHub, không cần tài khoản npm hay Git. Chỉ thư viện `zca-js` bên dưới đi theo bản chính
-thức trên npm. Từ 0.83.0 Rei thay `zalo-agent-cli` 1.6.2 của tác giả ngoài bằng bản riêng này;
+thức trên npm. Từ 0.83.0 Lunax thay `zalo-agent-cli` 1.6.2 của tác giả ngoài bằng bản riêng này;
 kết nối đã đăng nhập từ trước tự chuyển sang mà không phải quét QR lại.
 
 ## Kết nối bằng QR
@@ -51,9 +51,9 @@ Nút **Hướng dẫn trên GitHub** trong thẻ Zalo luôn mở trang tài li�
 
 ## Nhập tin cũ vào Hộp thư (từ 0.174.0)
 
-Mới đăng nhập Zalo vào Rei thì Hộp thư chỉ có tin từ lúc bật **Ghi hội thoại** trở đi. Muốn có cả tin cũ, bấm **Nhập tin cũ** trên thẻ tài khoản Zalo ở trang Chatbot, thẻ Bot, mục Kênh chưa có bot. Zalo đã gắn bot thì bấm vào ô Zalo trên thẻ bot đó.
+Mới đăng nhập Zalo vào Lunax thì Hộp thư chỉ có tin từ lúc bật **Ghi hội thoại** trở đi. Muốn có cả tin cũ, bấm **Nhập tin cũ** trên thẻ tài khoản Zalo ở trang Chatbot, thẻ Bot, mục Kênh chưa có bot. Zalo đã gắn bot thì bấm vào ô Zalo trên thẻ bot đó.
 
-- Rei lấy các tin rei-zalo tự kéo về mỗi lần kết nối: khoảng **2 tuần** gần nhất, vì Zalo không cho lấy xa hơn. Tối đa 5.000 tin mỗi lần.
+- Lunax lấy các tin rei-zalo tự kéo về mỗi lần kết nối: khoảng **2 tuần** gần nhất, vì Zalo không cho lấy xa hơn. Tối đa 5.000 tin mỗi lần.
 - Cuộc chat **chưa có tin** thì nhập hết. Cuộc chat **đã có tin** thì chỉ thêm các tin **cũ hơn tin đầu tiên** của nó, xếp lên trên cùng đúng thứ tự thời gian (trước bản này cuộc chat đã có tin bị bỏ qua hẳn).
 - Bot **không trả lời** các tin này, chúng **không tính là chưa đọc**, và nhóm vẫn chỉ giữ 1.000 tin gần nhất như thường lệ.
 - Vừa quét QR xong thì đợi vài phút cho Zalo tải xong tin cũ rồi hãy bấm. Bấm lại nhiều lần không bị nhân đôi.
@@ -85,76 +85,76 @@ nối (khoảng hai tuần gần nhất); tin cũ hơn thì không API nào lấ
 
 Ba tool đọc tin chỉ đọc kho do chính rei-zalo gom: tin tới lúc đang kết nối, cộng phần Zalo gửi
 lại mỗi lần vừa kết nối. Không có cách hỏi lại Zalo lịch sử chat riêng sau đó. Nên tin tới đúng lúc
-mất kết nối (Rei khởi động lại hay cập nhật, mạng rớt, một phiên Zalo Web khác đang giữ kết nối)
+mất kết nối (Lunax khởi động lại hay cập nhật, mạng rớt, một phiên Zalo Web khác đang giữ kết nối)
 chỉ thấy được nếu phần gửi lại mang nó về.
 
 - Kho lịch sử giờ **lưu ra đĩa** (30 ngày) trong thư mục phiên của tài khoản, nên khởi động lại
   không còn xoá sạch.
 - Mỗi kết quả đọc có thêm `sync`. `sync.complete: false` nghĩa là trong khoảng đó có lúc mất kết
   nối mà phần gửi lại chưa phủ hết (`sync.gaps` ghi từ lúc nào đến lúc nào): có thể đang thiếu tin,
-  **không phải** là khách chưa trả lời. Rei khi đó giữ bước đang chờ (duyệt, phát hành) và báo chủ.
+  **không phải** là khách chưa trả lời. Lunax khi đó giữ bước đang chờ (duyệt, phát hành) và báo chủ.
 - Tin tới lúc mất kết nối mà phần gửi lại mang về được đưa vào luồng tin mới, đánh dấu
   `recovered: true`, nên Hộp thư cũng có.
 
-### Tin tới là Rei đọc ngay, không quét theo giờ (rei-zalo 1.10.0)
+### Tin tới là Lunax đọc ngay, không quét theo giờ (rei-zalo 1.10.0)
 
-Trước đây cứ 20 giây Rei hỏi `rei-zalo` một lần xem có tin mới không, kể cả những ngày không có tin
-nào, và tin nhóm vẫn chờ tới 20 giây bot mới thấy. Từ rei-zalo 1.10.0, `rei-zalo` báo cho Rei ngay
-khi có tin (hoặc khi kết nối Zalo rớt, nối lại), và Rei chỉ đọc lúc đó.
+Trước đây cứ 20 giây Lunax hỏi `rei-zalo` một lần xem có tin mới không, kể cả những ngày không có tin
+nào, và tin nhóm vẫn chờ tới 20 giây bot mới thấy. Từ rei-zalo 1.10.0, `rei-zalo` báo cho Lunax ngay
+khi có tin (hoặc khi kết nối Zalo rớt, nối lại), và Lunax chỉ đọc lúc đó.
 
-- Tín hiệu chỉ đi trong máy (`127.0.0.1`), kèm một mã riêng của lần chạy Rei hiện tại, và không mang
+- Tín hiệu chỉ đi trong máy (`127.0.0.1`), kèm một mã riêng của lần chạy Lunax hiện tại, và không mang
   nội dung tin. Tin vẫn được đọc qua tool `zalo_get_messages` như cũ.
-- Rei chỉ coi một tài khoản là "tự báo" sau khi nhận được tín hiệu đầu tiên từ đúng tiến trình
-  `rei-zalo` đang chạy. Chưa có tín hiệu (bản rei-zalo cũ, tiến trình vừa dựng lại) thì Rei đọc
+- Lunax chỉ coi một tài khoản là "tự báo" sau khi nhận được tín hiệu đầu tiên từ đúng tiến trình
+  `rei-zalo` đang chạy. Chưa có tín hiệu (bản rei-zalo cũ, tiến trình vừa dựng lại) thì Lunax đọc
   theo nhịp 20 giây như trước.
 - Khi mọi tài khoản đều tự báo và không có tin nào đang giữ, vòng đọc ngủ hẳn, không chạy theo nhịp
-  nào. Nó chỉ thức khi có việc: `rei-zalo` báo có tin, tiến trình `rei-zalo` thoát (Rei đọc ngay
+  nào. Nó chỉ thức khi có việc: `rei-zalo` báo có tin, tiến trình `rei-zalo` thoát (Lunax đọc ngay
   một lượt, lượt đó dựng lại tiến trình), một bot nhận hay rời vị trí, một tài khoản được bật, hoặc một
   kết nối được lưu ở trang Kết nối.
 - Trong lúc có tin đang giữ (chờ khách nhắn xong, chờ chủ trả lời tay), vòng đọc chạy nhịp ngắn để
   nhả đúng giờ rồi ngủ lại. Việc đó không gọi `rei-zalo`.
-- Tắt cho cả máy: đặt biến môi trường `REI_ZALO_PUSH=0` rồi khởi động lại Rei.
+- Tắt cho cả máy: đặt biến môi trường `REI_ZALO_PUSH=0` rồi khởi động lại Lunax.
 
 ## Duyệt người xin vào nhóm
 
-Từ Rei 0.84.7 (rei-zalo 1.2.0), với nhóm bật "duyệt thành viên":
+Từ Lunax 0.84.7 (rei-zalo 1.2.0), với nhóm bật "duyệt thành viên":
 
-- **Rei báo bạn khi có người xin vào**, qua chuông hòm thư và Telegram của bạn: một tin cho mỗi nhóm, có tên người
+- **Lunax báo bạn khi có người xin vào**, qua chuông hòm thư và Telegram của bạn: một tin cho mỗi nhóm, có tên người
   xin và tên nhóm.
-- **Bạn ra lệnh, Rei làm.** Hỏi "ai đang xin vào nhóm Zoom | Rei?" thì Rei liệt kê; bảo "duyệt hết" hay
-  "duyệt Lan, từ chối Minh" thì Rei làm và nói lại kết quả từng người.
+- **Bạn ra lệnh, Lunax làm.** Hỏi "ai đang xin vào nhóm Zoom | Lunax?" thì Lunax liệt kê; bảo "duyệt hết" hay
+  "duyệt Lan, từ chối Minh" thì Lunax làm và nói lại kết quả từng người.
 - **Bot chuyên trách không bao giờ tự duyệt.** Sự kiện xin vào nhóm không tới bot.
 - Tài khoản Zalo đã quét QR phải là **trưởng hoặc phó nhóm**, không thì Zalo từ chối. Duyệt là thao tác nguy hiểm
   (đổi thành viên nhóm), nên kết nối Zalo phải ở mức Toàn quyền.
 
 ## Người mới vào nhóm
 
-Từ Rei 0.84.2 (rei-zalo 1.1.0), Rei biết ai vừa vào nhóm và vào **lúc nào**, kể cả người
+Từ Lunax 0.84.2 (rei-zalo 1.1.0), Lunax biết ai vừa vào nhóm và vào **lúc nào**, kể cả người
 được thêm vào bởi chính tài khoản của bạn:
 
-- **Hỏi lại được.** "Tuần này ai mới vào nhóm Zoom | Rei?" thì bộ não gọi
+- **Hỏi lại được.** "Tuần này ai mới vào nhóm Zoom | Lunax?" thì bộ não gọi
   `zalo_get_group_joins` và trả tên kèm giờ vào. Nhật ký nằm ở
   `~/.zalo-agent-cli/group-joins.jsonl` trong thư mục phiên của kết nối, giữ 5000 lượt gần nhất,
   còn nguyên sau khi khởi động lại.
 - **Bot chuyên trách nhận được sự kiện.** Ở nhóm đã cho phép bot, mỗi người mới vào là một sự
   kiện gửi tới Agent của bot, bất kể chế độ "trả lời khi nào". Agent làm theo chỉ dẫn của nó (ví dụ
-  chào và hỏi thăm), và câu nó gửi tự tag đúng người mới. Rei **không có lời chào mặc định**:
+  chào và hỏi thăm), và câu nó gửi tự tag đúng người mới. Lunax **không có lời chào mặc định**:
   chỉ dẫn của Agent không nói gì về người mới thì bot im. Nhiều người vào cùng lúc mà bot đã hết
   hạn mức thì bot cũng im chứ không nói "nhắn hơi nhanh".
 - **Giới hạn.** Zalo chỉ báo sự kiện này lúc đang kết nối, và danh sách thành viên không có ngày
-  vào nhóm. Người vào trước khi có tính năng này, hoặc trong lúc máy chạy Rei tắt, thì không có
+  vào nhóm. Người vào trước khi có tính năng này, hoặc trong lúc máy chạy Lunax tắt, thì không có
   trong nhật ký.
 
-## Gói Zalo mở rộng (Rei Store)
+## Gói Zalo mở rộng (Lunax Store)
 
 Ba nhóm tool dưới đây (đọc ảnh, gửi ảnh và file, tag người cùng ghi chú, nhắc hẹn, poll) bù đúng
-chỗ MCP chuẩn còn thiếu. Từ 0.73.0 chúng nằm trong gói **`rei.zalo`** trên Rei Store thay vì
+chỗ MCP chuẩn còn thiếu. Từ 0.73.0 chúng nằm trong gói **`rei.zalo`** trên Lunax Store thay vì
 đi sẵn trong app, để ai không dùng Zalo thì không phải mang theo:
 
-- **Quét QR Zalo xong là Rei mời cài gói**, qua đúng màn hình đồng ý của kho: liệt kê từng tệp
+- **Quét QR Zalo xong là Lunax mời cài gói**, qua đúng màn hình đồng ý của kho: liệt kê từng tệp
   mã, công tắc "chạy ngay" bật sẵn vì bạn vừa tự đấu Zalo. Bấm Cài là có đủ tool.
 - **Máy đã đấu Zalo từ trước** thì trang Kết nối hiện dải nhắc kèm nút **Cài gói đi kèm**.
-  Rei không bao giờ tự cài gói có mã mà không hỏi.
+  Lunax không bao giờ tự cài gói có mã mà không hỏi.
 - Kết nối Zalo, Hộp thư và chatbot Zalo vẫn ở trong app, chạy bình thường dù chưa cài gói. Thiếu
   gói thì chỉ thiếu các tool mở rộng.
 
@@ -170,7 +170,7 @@ bằng trình xem ảnh của máy chủ chứ không đưa cho bộ não. Nên 
 
 Nói trong chat như bình thường, ví dụ “xem ảnh hoá đơn chị Lan vừa gửi trong nhóm Kinh doanh”.
 
-- **Ảnh lấy thẳng từ Zalo**, không phụ thuộc bộ đệm 2 giờ của MCP: Rei hỏi Zalo các tin gần
+- **Ảnh lấy thẳng từ Zalo**, không phụ thuộc bộ đệm 2 giờ của MCP: Lunax hỏi Zalo các tin gần
   nhất của nhóm (mặc định 30, tối đa 100) và lấy tối đa 8 ảnh mới nhất. Chat riêng thì chỉ lấy
   được ảnh còn trong bộ đệm MCP.
 - **Ảnh lưu vào `attachments/zalo/<id nhóm>/`** của brain, nên hiện được ngay trong khung chat.
@@ -184,7 +184,7 @@ nên xem được cả mọi ảnh khác trong brain, có cài gói Zalo hay kh�
 
 ## Gửi ảnh và file
 
-`zalo_send_message` ở trên **chỉ gửi được chữ**. Muốn gửi ảnh (ví dụ ảnh Rei vừa tạo) hay
+`zalo_send_message` ở trên **chỉ gửi được chữ**. Muốn gửi ảnh (ví dụ ảnh Lunax vừa tạo) hay
 file (báo cáo PDF, bảng tính) thì dùng tool `zalo_send_image` trong gói `rei.zalo`. Nó dùng
 đúng tài khoản Zalo bạn đã quét QR.
 
@@ -198,33 +198,33 @@ tháng 7 cho anh Nam qua Zalo”.
 Ba điều nên biết:
 
 - **Chỉ gửi được file nằm trong bộ não đang dùng.** Đây là rào an toàn cố ý: nếu không, một
-  câu chat khéo léo có thể khiến Rei gửi file bất kỳ trên máy chủ ra ngoài, mà tin nhắn Zalo
+  câu chat khéo léo có thể khiến Lunax gửi file bất kỳ trên máy chủ ra ngoài, mà tin nhắn Zalo
   thì không thu hồi được.
 - **Một lượt gửi cùng một loại**, hoặc toàn ảnh hoặc toàn file, tối đa 10 file. Trộn lẫn thì
-  Zalo hiển thị sai kiểu nên Rei sẽ báo lại thay vì tự đoán.
-- **Đấu nhiều tài khoản Zalo thì Rei hỏi lại** nên gửi bằng tài khoản nào. Gửi nhầm tài
+  Zalo hiển thị sai kiểu nên Lunax sẽ báo lại thay vì tự đoán.
+- **Đấu nhiều tài khoản Zalo thì Lunax hỏi lại** nên gửi bằng tài khoản nào. Gửi nhầm tài
   khoản là gửi dưới danh tính người khác, nên đây là chỗ không được đoán.
 
-Cần Node.js 20+ trên máy chạy Rei, giống như phần kết nối Zalo.
+Cần Node.js 20+ trên máy chạy Lunax, giống như phần kết nối Zalo.
 
 ### Vì sao file đi đường khác ảnh (từ 0.139.0)
 
 Ảnh tải lên Zalo là có link ngay. File (Excel, PDF, Word, zip, video, cả ảnh `.bmp`) thì khác:
 Zalo nhận xong mới báo "đã tải lên" qua **kết nối thời gian thực** của tài khoản. Trước 0.139.0
-Rei gửi file bằng một lệnh chạy một lần, không mở kết nối đó, nên lệnh chờ mãi rồi bị cắt ở
+Lunax gửi file bằng một lệnh chạy một lần, không mở kết nối đó, nên lệnh chờ mãi rồi bị cắt ở
 120 giây, file không tới (14/10/2026 gửi bảng Excel 11 KB cho nhân sự treo hai lần, phải đổi
 sang ảnh). Mở thêm kết nối riêng cũng không được: Zalo chỉ giữ một kết nối Web mỗi tài khoản và
 sẽ đá kết nối đang trực Hộp thư.
 
 Từ 0.139.0 file đi qua tool `zalo_send_file` của chính tiến trình MCP đang giữ kết nối:
 
-- Rei chép file vào hộp gửi của phiên Zalo (`.zalo-agent-cli/outbox/` trong thư mục phiên), gọi
+- Lunax chép file vào hộp gửi của phiên Zalo (`.zalo-agent-cli/outbox/` trong thư mục phiên), gọi
   tool, xong thì xoá bản chép. Tool chỉ nhận file trong hộp gửi đó, nên model gọi thẳng tool cũng
   không gửi được file nào khác trên máy chủ.
 - **Zalo không xác nhận trong 60 giây thì báo lỗi rõ và KHÔNG gửi gì**, kể cả khi xác nhận tới
   muộn sau đó. Gửi lại là an toàn. Kết nối thời gian thực đang rớt thì báo ngay, không chờ.
 - Ảnh (jpg, png, webp, gif) vẫn đi đường cũ.
-- Kết nối Zalo còn chạy bản `rei-zalo` cũ (chưa có tool này) thì Rei báo cập nhật Rei rồi
+- Kết nối Zalo còn chạy bản `rei-zalo` cũ (chưa có tool này) thì Lunax báo cập nhật Lunax rồi
   tắt-bật lại kết nối Zalo, không phải quét QR lại.
 
 Lệnh dòng lệnh `rei-zalo msg send-file` gửi file khi không có kết nối thời gian thực thì báo lỗi
@@ -244,17 +244,17 @@ Zalo, vì kết nối mới sẽ đá MCP ra.
 | `zalo_create_reminder` | Nhắc hẹn hiện trong Zalo, chọn giờ và lặp (hằng ngày, tuần, tháng) | Nguy hiểm (mức Toàn quyền) |
 | `zalo_create_poll` | Poll cho nhóm: chọn nhiều đáp án, ẩn danh, hạn đóng | Nguy hiểm (mức Toàn quyền) |
 
-Nói trong chat như bình thường, ví dụ “nhắn nhóm Kinh doanh tag @minhquy họp lúc 9h nhé” hoặc “tạo poll trưa nay ăn gì trong nhóm Lớp Rei”.
+Nói trong chat như bình thường, ví dụ “nhắn nhóm Kinh doanh tag @minhquy họp lúc 9h nhé” hoặc “tạo poll trưa nay ăn gì trong nhóm Lớp Lunax”.
 
 Bốn điều nên biết:
 
-- **Tag chỉ cần nói tên.** “@minhquy” hay “Minh Quý” đều được, không phân biệt hoa thường hay dấu. Rei tìm ID Zalo thật trong
-  những người đã nhắn ở nhóm đó trước, rồi tới danh sách thành viên của Zalo. **Trùng tên hoặc không thấy thì Rei hỏi lại kèm
+- **Tag chỉ cần nói tên.** “@minhquy” hay “Minh Quý” đều được, không phân biệt hoa thường hay dấu. Lunax tìm ID Zalo thật trong
+  những người đã nhắn ở nhóm đó trước, rồi tới danh sách thành viên của Zalo. **Trùng tên hoặc không thấy thì Lunax hỏi lại kèm
   danh sách ứng viên**, không đoán, vì tag nhầm người thì không rút lại được. Tag cả nhóm (`@All`) chỉ khi bạn yêu cầu rõ.
-- **Nhắc hẹn này khác nhắc hẹn riêng của Rei** (`rei_schedule`): nó hiện trong Zalo nên cả nhóm cùng thấy. Giờ tính theo múi giờ của Rei.
-- **Nhóm khoá quyền tạo ghi chú hoặc poll của thành viên** thì Zalo từ chối và Rei báo thẳng lý do đó. Nếu lệnh quá giờ, Rei nói
+- **Nhắc hẹn này khác nhắc hẹn riêng của Lunax** (`rei_schedule`): nó hiện trong Zalo nên cả nhóm cùng thấy. Giờ tính theo múi giờ của Lunax.
+- **Nhóm khoá quyền tạo ghi chú hoặc poll của thành viên** thì Zalo từ chối và Lunax báo thẳng lý do đó. Nếu lệnh quá giờ, Lunax nói
   **không rõ đã tạo chưa** và dặn xem lại nhóm trước khi thử tiếp, để khỏi ra hai poll.
-- **Đấu nhiều tài khoản Zalo thì Rei hỏi lại** nên dùng tài khoản nào, giống phần gửi ảnh.
+- **Đấu nhiều tài khoản Zalo thì Lunax hỏi lại** nên dùng tài khoản nào, giống phần gửi ảnh.
 
 Bot chuyên trách đứng trong nhóm Zalo thì **tự tag người nó đang trả lời**, không cần công cụ nào ở trên, xem [Chatbot](25-chatbot.md).
 
@@ -277,8 +277,8 @@ Có thể nói tự nhiên:
 - “Gửi nhóm Kinh doanh: 9 giờ sáng mai họp nhé.”
 
 Khi gửi tin, nên nêu rõ tên hoặc `threadId`, nội dung và đó là cá nhân hay nhóm. Nếu kết
-quả tìm kiếm có nhiều cuộc chat trùng tên, Rei phải hỏi lại thay vì tự đoán.
-Nếu chỉ có một kết quả khớp chính xác, Rei gửi ngay bằng `zalo_send_message`; không cần
+quả tìm kiếm có nhiều cuộc chat trùng tên, Lunax phải hỏi lại thay vì tự đoán.
+Nếu chỉ có một kết quả khớp chính xác, Lunax gửi ngay bằng `zalo_send_message`; không cần
 bật listener, không cần người nhận nhắn trước và không phụ thuộc danh sách theo dõi.
 
 ## Phân quyền
@@ -298,8 +298,8 @@ Luồng mới đã bỏ sidecar `listen --webhook`, endpoint `/hook/zalo`, panel
 tục”, file luật theo từng cuộc chat và hai plugin `rei_zalo_rule`/`rei_zalo_send`.
 Không còn việc một tiến trình listener tự tắt rồi bật lại connector MCP.
 
-Do đó Rei không tự chuyển tiếp tin Zalo sang Telegram ở nền. Khi cần kiểm tra tin, hãy
-hỏi Rei; MCP có thể dùng `zalo_get_messages` cho tin đang đệm hoặc
+Do đó Lunax không tự chuyển tiếp tin Zalo sang Telegram ở nền. Khi cần kiểm tra tin, hãy
+hỏi Lunax; MCP có thể dùng `zalo_get_messages` cho tin đang đệm hoặc
 `zalo_get_history` cho lịch sử.
 
 ## Xử lý lỗi
@@ -312,10 +312,10 @@ hỏi Rei; MCP có thể dùng `zalo_get_messages` cho tin đang đệm hoặc
 - **Tool gửi bị chặn**: mở menu chip tài khoản và chuyển quyền sang **Toàn quyền**.
 - **Báo phiên đang được dùng nơi khác**: đóng Zalo Web hoặc tiến trình
   `rei-zalo` (hay `zalo-agent-cli` cũ) khác đang dùng cùng tài khoản, rồi thử lại.
-- **Bot im sau khi Rei khởi động lại**: trước 0.114.0, nếu Rei tắt không êm (crash, bị
+- **Bot im sau khi Lunax khởi động lại**: trước 0.114.0, nếu Lunax tắt không êm (crash, bị
   dừng cứng khi cập nhật) thì tiến trình `rei-zalo` cũ còn sống. Server mới mở thêm một phiên,
   và cùng một tài khoản có hai phiên nghe. Zalo chỉ đẩy tin về một phiên nên bot đọc phiên kia
-  và không thấy gì. Từ 0.114.0 Rei ghi lại mọi tiến trình MCP nó mở và tự dọn tiến trình sót
+  và không thấy gì. Từ 0.114.0 Lunax ghi lại mọi tiến trình MCP nó mở và tự dọn tiến trình sót
   của lần chạy trước. Bản cũ hơn thì khởi động lại cả máy chủ (hoặc container) là sạch.
 - **Muốn đăng nhập lại từ đầu**: xoá connection trên dashboard, sau đó kết nối và quét QR
   lại. Thư mục phiên của connection khác không bị ảnh hưởng.
@@ -324,4 +324,4 @@ hỏi Rei; MCP có thể dùng `zalo_get_messages` cho tin đang đệm hoặc
 
 - [Repository `rei-zalo`](https://github.com/blogminhquy/rei-zalo)
 - [zca-js](https://github.com/RFS-ADRENO/zca-js), thư viện nói chuyện với Zalo bên dưới
-- [Kết nối và phân quyền MCP trong Rei](09-mcp-va-so-lieu.md)
+- [Kết nối và phân quyền MCP trong Lunax](09-mcp-va-so-lieu.md)

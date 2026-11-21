@@ -1,11 +1,11 @@
 ﻿; ============================================================
-; REI - Windows installer (Inno Setup 6), builds dist\Rei-Setup.exe
+; Lunax - Windows installer (Inno Setup 6), builds dist\Rei-Setup.exe
 ;
 ;   iscc /DAppVersion=0.439.0 packaging\windows\rei-setup.iss
 ;
 ; CI builds it in .github/workflows/desktop-installers.yml and publishes it on the
 ; "desktop" release. The .exe stays small: it carries bootstrap.ps1 and the icon only, and
-; bootstrap.ps1 clones the newest Rei and runs install.ps1 (see the header of that file
+; bootstrap.ps1 clones the newest Lunax and runs install.ps1 (see the header of that file
 ; for why it is a git clone).
 ;
 ; No black window: bootstrap.ps1 runs hidden and every line it prints shows up in a box on the
@@ -31,9 +31,9 @@
 
 [Setup]
 AppId={{8F3C2A51-5D7E-4C0B-9E61-6A2D4B7C9E10}
-AppName=REI
+AppName=Lunax
 AppVersion={#AppVersion}
-AppVerName=REI
+AppVerName=Lunax
 AppPublisher=Jagwey
 AppPublisherURL=https://github.com/jagwey/rei
 AppSupportURL=https://github.com/jagwey/rei/issues
@@ -45,7 +45,7 @@ OutputDir=..\..\dist
 OutputBaseFilename=Rei-Setup
 SetupIconFile=..\assets\rei.ico
 UninstallDisplayIcon={app}\rei.ico
-UninstallDisplayName=REI
+UninstallDisplayName=Lunax
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -54,15 +54,15 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 CloseApplications=no
 ShowLanguageDialog=auto
-; Rei logo in the wizard (packaging/make_icons.py draws them): the tall panel on the first and
+; Lunax logo in the wizard (packaging/make_icons.py draws them): the tall panel on the first and
 ; last page, the corner logo on the pages between. One file per display scale, Inno picks the
 ; closest, so the logo stays sharp on a 150% or 200% laptop screen.
 WizardImageFile=..\assets\wizard-100.bmp,..\assets\wizard-125.bmp,..\assets\wizard-150.bmp,..\assets\wizard-175.bmp,..\assets\wizard-200.bmp,..\assets\wizard-225.bmp,..\assets\wizard-250.bmp
 WizardSmallImageFile=..\assets\wizard-small-100.bmp,..\assets\wizard-small-125.bmp,..\assets\wizard-small-150.bmp,..\assets\wizard-small-175.bmp,..\assets\wizard-small-200.bmp,..\assets\wizard-small-225.bmp,..\assets\wizard-small-250.bmp
 WizardImageStretch=no
 VersionInfoCompany=Jagwey
-VersionInfoDescription=REI Kurulumu
-VersionInfoProductName=REI
+VersionInfoDescription=Lunax Kurulumu
+VersionInfoProductName=Lunax
 VersionInfoVersion={#AppVersion}
 ; Code signing, only when CI has a certificate (desktop-installers.yml passes /DSign and the
 ; matching /Srei=... command). Without it the build stays unsigned, exactly as before.
@@ -81,58 +81,58 @@ Name: "vi"; MessagesFile: "Vietnamese.isl"; InfoBeforeFile: "before-install.vi.t
 #endif
 
 [CustomMessages]
-tr.DesktopIconTask=Masaüstüne REI simgesi ekle
-tr.AutostartTask=Windows oturum açılışında REI'yi otomatik başlat
+tr.DesktopIconTask=Masaüstüne Lunax simgesi ekle
+tr.AutostartTask=Windows oturum açılışında Lunax'ı otomatik başlat
 tr.BrainsTask=Yapay zekâ komut satırı araçlarını kur (Claude Code, Codex, Antigravity, Grok)
-tr.LaunchNow=REI'yi şimdi aç
-tr.StopApp=REI'yi durdur
+tr.LaunchNow=Lunax'ı şimdi aç
+tr.StopApp=Lunax'ı durdur
 tr.Bootstrapping=Bu bilgisayar denetleniyor ve eksik bileşenler kuruluyor. Bu işlem birkaç dakika sürebilir.
 tr.StepGit=Adım 1/5: Git denetleniyor
-tr.StepClone=Adım 2/5: Rei hazırlanıyor veya indiriliyor
+tr.StepClone=Adım 2/5: Lunax hazırlanıyor veya indiriliyor
 tr.StepPython=Adım 3/5: Python denetleniyor
 tr.StepLibs=Adım 4/5: Python kütüphaneleri kuruluyor (en uzun adım)
 tr.StepBrains=Adım 5/5: Yapay zekâ motorları kuruluyor (Claude Code, Codex, Antigravity, Grok)
 tr.StepFinish=Neredeyse bitti: kurulum tamamlanıyor
 tr.BootstrapFailed=Kurulum tamamlanamadı:%n%n%1%n%nSorunu giderip Rei-Setup.exe dosyasını yeniden çalıştırın; tamamlanan adımlar atlanır.%n%nTam günlük: %2
 tr.BootstrapNoDetail=Kurulum adımlarından biri hata bildirdi.
-tr.NotFinishedTitle=REI henüz tam kurulmadı
+tr.NotFinishedTitle=Lunax henüz tam kurulmadı
 tr.NotFinishedText=Bir kurulum adımı tamamlanamadı. Rei-Setup.exe dosyasını yeniden çalıştırın; tamamlanan adımlar atlanır.%n%nGünlük: %1
-tr.DataKept=REI bu bilgisayardan kaldırıldı.%n%nBeyniniz (notlar, hafıza, ayarlar) şu klasörde korundu:%n%1%n%nHer şeyi kalıcı olarak silmek isterseniz bu klasörü elle silebilirsiniz.
-en.DesktopIconTask=Put a REI icon on the Desktop
-en.AutostartTask=Start REI when I sign in to Windows
+tr.DataKept=Lunax bu bilgisayardan kaldırıldı.%n%nBeyniniz (notlar, hafıza, ayarlar) şu klasörde korundu:%n%1%n%nHer şeyi kalıcı olarak silmek isterseniz bu klasörü elle silebilirsiniz.
+en.DesktopIconTask=Put a Lunax icon on the Desktop
+en.AutostartTask=Start Lunax when I sign in to Windows
 en.BrainsTask=Install the AI command-line tools from their vendors (Claude Code, Codex, Antigravity, Grok)
-en.LaunchNow=Open REI now
-en.StopApp=Stop REI
+en.LaunchNow=Open Lunax now
+en.StopApp=Stop Lunax
 en.Bootstrapping=Checking this computer and installing what is missing. This takes a few minutes.
 en.StepGit=Step 1 of 5: checking Git
-en.StepClone=Step 2 of 5: downloading Rei
+en.StepClone=Step 2 of 5: downloading Lunax
 en.StepPython=Step 3 of 5: checking Python
 en.StepLibs=Step 4 of 5: installing Python libraries (the longest step)
 en.StepBrains=Step 5 of 5: installing the AI brains (Claude Code, Codex, Antigravity, Grok)
 en.StepFinish=Almost done: finishing up
 en.BootstrapFailed=Setup did not finish:%n%n%1%n%nFix it, then run Rei-Setup.exe again: steps already done are skipped.%n%nFull log: %2
 en.BootstrapNoDetail=One of the install steps reported an error.
-en.NotFinishedTitle=REI is not installed yet
+en.NotFinishedTitle=Lunax is not installed yet
 en.NotFinishedText=One install step did not finish. Run Rei-Setup.exe again: steps already done are skipped.%n%nLog: %1
-en.DataKept=REI was removed from this computer.%n%nYour brain (notes, memory, settings) is kept in:%n%1%n%nDelete that folder by hand if you want everything gone.
+en.DataKept=Lunax was removed from this computer.%n%nYour brain (notes, memory, settings) is kept in:%n%1%n%nDelete that folder by hand if you want everything gone.
 #if FileExists(AddBackslash(SourcePath) + "Vietnamese.isl")
-vi.DesktopIconTask=Đặt biểu tượng REI ra Desktop
-vi.AutostartTask=Tự chạy REI khi tôi đăng nhập Windows
+vi.DesktopIconTask=Đặt biểu tượng Lunax ra Desktop
+vi.AutostartTask=Tự chạy Lunax khi tôi đăng nhập Windows
 vi.BrainsTask=Cài các công cụ AI dòng lệnh từ chính hãng (Claude Code, Codex, Antigravity, Grok)
-vi.LaunchNow=Mở REI ngay
-vi.StopApp=Tắt REI
+vi.LaunchNow=Mở Lunax ngay
+vi.StopApp=Tắt Lunax
 vi.Bootstrapping=Đang kiểm tra máy và cài những gì còn thiếu. Việc này mất vài phút.
 vi.StepGit=Bước 1/5: kiểm tra Git
-vi.StepClone=Bước 2/5: tải Rei về máy
+vi.StepClone=Bước 2/5: tải Lunax về máy
 vi.StepPython=Bước 3/5: kiểm tra Python
 vi.StepLibs=Bước 4/5: cài thư viện Python (bước lâu nhất)
 vi.StepBrains=Bước 5/5: cài các bộ não AI (Claude Code, Codex, Antigravity, Grok)
 vi.StepFinish=Sắp xong: hoàn tất cài đặt
 vi.BootstrapFailed=Cài đặt chưa xong:%n%n%1%n%nSửa xong thì chạy lại Rei-Setup.exe, các bước đã xong sẽ được bỏ qua.%n%nNhật ký đầy đủ: %2
 vi.BootstrapNoDetail=Một bước cài đặt báo lỗi.
-vi.NotFinishedTitle=REI chưa cài xong
+vi.NotFinishedTitle=Lunax chưa cài xong
 vi.NotFinishedText=Có một bước cài chưa xong. Chạy lại Rei-Setup.exe, các bước đã xong sẽ được bỏ qua.%n%nNhật ký: %1
-vi.DataKept=Đã gỡ REI khỏi máy.%n%nBộ não của bạn (ghi chú, trí nhớ, cài đặt) vẫn được giữ ở:%n%1%n%nMuốn xoá sạch thì tự xoá thư mục đó.
+vi.DataKept=Đã gỡ Lunax khỏi máy.%n%nBộ não của bạn (ghi chú, trí nhớ, cài đặt) vẫn được giữ ở:%n%1%n%nMuốn xoá sạch thì tự xoá thư mục đó.
 #endif
 
 [Tasks]
@@ -150,12 +150,17 @@ Source: "app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs creat
 [Icons]
 ; wscript + open-rei.vbs: no console window, and a second click only reopens the window
 ; instead of restarting the server (see the header of open-rei.vbs).
-Name: "{autoprograms}\REI"; Filename: "{sys}\wscript.exe"; Parameters: "//nologo ""{code:CodeDir}\open-rei.vbs"""; WorkingDir: "{code:CodeDir}"; IconFilename: "{app}\rei.ico"
-Name: "{autodesktop}\REI"; Filename: "{sys}\wscript.exe"; Parameters: "//nologo ""{code:CodeDir}\open-rei.vbs"""; WorkingDir: "{code:CodeDir}"; IconFilename: "{app}\rei.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Lunax"; Filename: "{sys}\wscript.exe"; Parameters: "//nologo ""{code:CodeDir}\open-rei.vbs"""; WorkingDir: "{code:CodeDir}"; IconFilename: "{app}\rei.ico"
+Name: "{autodesktop}\Lunax"; Filename: "{sys}\wscript.exe"; Parameters: "//nologo ""{code:CodeDir}\open-rei.vbs"""; WorkingDir: "{code:CodeDir}"; IconFilename: "{app}\rei.ico"; Tasks: desktopicon
 Name: "{autoprograms}\{cm:StopApp}"; Filename: "{code:CodeDir}\stop-rei.bat"; WorkingDir: "{code:CodeDir}"; IconFilename: "{app}\rei.ico"
 
 [Run]
 Filename: "{sys}\wscript.exe"; Parameters: "//nologo ""{code:CodeDir}\open-rei.vbs"""; Description: "{cm:LaunchNow}"; Flags: postinstall nowait skipifsilent; Check: BootstrapOk
+
+[InstallDelete]
+; old shortcut names from before the Lunax rename
+Type: files; Name: "{autodesktop}\REI.lnk"
+Type: files; Name: "{autoprograms}\REI.lnk"
 
 [UninstallDelete]
 Type: files; Name: "{app}\install.log"

@@ -1,7 +1,7 @@
 ' ============================================
-'  REI - open like an app (what the Desktop and Start menu shortcuts run)
+'  Lunax - open like an app (what the Desktop and Start menu shortcuts run)
 '
-'  Rei already running: only opens the window. Not running: starts it hidden through
+'  Lunax already running: only opens the window. Not running: starts it hidden through
 '  start-rei.vbs /open, which waits for the server and then opens the window.
 '
 '  Why not point the shortcut straight at start-rei.vbs: that script ALWAYS stops the old

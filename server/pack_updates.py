@@ -102,8 +102,8 @@ def notify(updates: List[dict]) -> Optional[dict]:
     if n > MAX_LINES:
         lines.append(localefmt.chu(f"- và {n - MAX_LINES} gói khác", f"- and {n - MAX_LINES} more"))
     body = "\n".join(lines) + "\n\n" + localefmt.chu(
-        "Bấm để mở Rei Store và cập nhật. Rei không tự cập nhật: mỗi bản mới vẫn qua màn hình xác nhận.",
-        "Press to open the Rei Store and update. Rei never updates on its own: each new version still goes "
+        "Bấm để mở Lunax Store và cập nhật. Lunax không tự cập nhật: mỗi bản mới vẫn qua màn hình xác nhận.",
+        "Press to open the Lunax Store and update. Lunax never updates on its own: each new version still goes "
         "through the confirm screen.")
     # 0.403.0: an update is an "info" notice of the group "update"; Rei Core's rules decide if it rings.
     import notify_policy
@@ -112,7 +112,7 @@ def notify(updates: List[dict]) -> Optional[dict]:
         told.update({u["id"]: u["to"] for u in fresh})
         _save(told)
         return None
-    item = inbox.add(body, kind="system", title=title, label="Rei Store", source="store", channel=CHANNEL,
+    item = inbox.add(body, kind="system", title=title, label="Lunax Store", source="store", channel=CHANNEL,
                      dedup="pack-updates:" + ",".join(sorted(f"{u['id']}@{u['to']}" for u in fresh)),
                      group=dec["group"], level=dec["level"], sig=dec["sig"], filtered=dec["verdict"] != "loud",
                      why=dec["why"])

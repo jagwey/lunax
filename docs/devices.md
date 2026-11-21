@@ -1,6 +1,6 @@
-# Rei devices
+# Lunax devices
 
-Rei talks to local hardware with one JSON line per message. Nothing here is exposed to the public internet unless you set `REI_EXPOSE_PUBLIC=1`.
+Lunax talks to local hardware with one JSON line per message. Nothing here is exposed to the public internet unless you set `REI_EXPOSE_PUBLIC=1`.
 
 ## Bus
 
@@ -18,7 +18,7 @@ While the camera or the mic is live, and hard-mute is off, the reactor color is 
 {"v":1,"type":"command","command":"estop"}
 ```
 
-`estop` is the only motor stop. Say "Rei dur" and make a fist, or press E-stop in Cihazlar. It centers the servos and drops the ring. It does not ask for a confirmation.
+`estop` is the only motor stop. Say "Lunax dur" and make a fist, or press E-stop in Cihazlar. It centers the servos and drops the ring. It does not ask for a confirmation.
 
 ## Transports
 
@@ -38,7 +38,7 @@ Sketches are not compiled in CI.
 
 `REI.bat` sets `REI_HOST=0.0.0.0` so phones on the same LAN can open the dashboard, and `REI_REQUIRE_TOKEN=1`. Requests whose peer address is a public IP are refused. Loopback and private ranges are allowed.
 
-To open Rei to the internet (not the default):
+To open Lunax to the internet (not the default):
 
 ```
 set REI_EXPOSE_PUBLIC=1

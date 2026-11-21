@@ -1266,7 +1266,7 @@ async def tu_kiem(url: str, client: Optional[httpx.AsyncClient] = None,
     doi_chung_ok: Optional[bool] = None
 
     p("=" * 72)
-    p("REI - TU KIEM DOC PHU DE YOUTUBE")
+    p("Lunax - TU KIEM DOC PHU DE YOUTUBE")
     p("=" * 72)
     p(f"Link      : {url}")
     p(f"Ma video  : {vid or '(KHONG TACH DUOC - link sai?)'}")
@@ -1416,7 +1416,7 @@ async def tu_kiem(url: str, client: Optional[httpx.AsyncClient] = None,
     p("=" * 72)
     if nguon_track:
         ket = "OK"
-        p("KET LUAN: LAY DUOC phu de. Neu Rei van bao loi thi van de nam o tang tren,")
+        p("KET LUAN: LAY DUOC phu de. Neu Lunax van bao loi thi van de nam o tang tren,")
         p("          khong phai o duong mang.")
     elif da_ket_noi == 0:
         ket = "MANG_HONG"
@@ -1432,7 +1432,7 @@ async def tu_kiem(url: str, client: Optional[httpx.AsyncClient] = None,
         p("          Nhieu kha nang IP may chu bi YouTube danh dau. Doc cot reason o tren de chac.")
         p("")
         p("Cach dut diem: dat REI_YOUTUBE_PROXY=http://user:pass@host:port (proxy dan cu)")
-        p("roi khoi dong lai Rei. Chi rieng luu luong YouTube di qua do.")
+        p("roi khoi dong lai Lunax. Chi rieng luu luong YouTube di qua do.")
     p("")
     p(f"KET_LUAN={ket}")
     p("Gui NGUYEN KHOI bao cao nay cho nguoi sua loi.")

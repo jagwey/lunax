@@ -125,7 +125,7 @@ def foreground_info() -> dict:
         length = _USER32.GetWindowTextW(hwnd, buf, 256)
         title = buf.value[:length] if length > 0 else ""
         low = title.strip().lower()
-        is_rei = low == "rei" or low.startswith("rei ") or low.startswith("rei —") or low.startswith("rei -")
+        is_rei = any(low == n or low.startswith(n + " ") or low.startswith(n + " —") or low.startswith(n + " -") for n in ("lunax", "rei"))
         return {"title": title, "is_rei": is_rei}
     except Exception:
         return {"title": "", "is_rei": False}

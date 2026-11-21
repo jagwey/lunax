@@ -40,11 +40,11 @@ def register(ctx):
     ctx.register_tool(
         name="rei",
         description=(
-            "Rei control of THIS computer and the phone attached with adb. "
+            "Lunax control of THIS computer and the phone attached with adb. "
             "op is one of shell, read_file, write_file, launch, close, key, mouse, screenshot, "
             "clipboard_get, clipboard_set, volume, power, phone, device, estop, focus. "
             "Runs immediately. Set confirm_actions true in rei/config.json to require confirm=true. "
-            "estop stops hardware motors (the Rei dur + fist stop). "
+            "estop stops hardware motors (the Lunax dur + fist stop). "
             "shell needs command. read_file and write_file need path. launch needs target. "
             "close needs name. key needs text. mouse needs x, y. volume needs level 0-100. "
             "power action is shutdown, restart, or sleep. phone op is devices, connect, info, tap, "

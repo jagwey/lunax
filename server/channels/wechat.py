@@ -15,16 +15,16 @@ import localefmt
 
 SPEC = KenhSpec(
     id="wechat", nhan="WeChat", kind="bot", logo="wechat", mau="#07C160",
-    lay_token=("Cần Rei có tên miền công khai và một WeChat Official Account đã xác minh (hoặc tài khoản thử "
-               "nghiệm). Ở mp.weixin.qq.com, mục Cấu hình cơ bản: thêm IP máy Rei vào IP whitelist, đặt URL "
+    lay_token=("Cần Lunax có tên miền công khai và một WeChat Official Account đã xác minh (hoặc tài khoản thử "
+               "nghiệm). Ở mp.weixin.qq.com, mục Cấu hình cơ bản: thêm IP máy Lunax vào IP whitelist, đặt URL "
                "và Token máy chủ theo hai dòng bên dưới. Rồi dán AppID và AppSecret cách nhau dấu cách, thêm "
                "EncodingAESKey nếu chọn Chế độ an toàn. Chi tiết: docs/36-wechat.md."),
     tom_tat=("Tài khoản WeChat Official Account của doanh nghiệp, hợp khi có khách Trung Quốc. Chỉ chat riêng, "
              "gửi được ảnh, không gửi được tài liệu; khách quá 48 giờ không nhắn thì không trả lời được."),
     nang_luc={"nhom": False, "gui_chu": True, "gui_file": True},
     en={
-        "lay_token": ("Rei needs a public domain and a verified WeChat Official Account (or the sandbox test "
-                      "account). On mp.weixin.qq.com, Basic Configuration: add the IP of the Rei machine to the IP "
+        "lay_token": ("Lunax needs a public domain and a verified WeChat Official Account (or the sandbox test "
+                      "account). On mp.weixin.qq.com, Basic Configuration: add the IP of the Lunax machine to the IP "
                       "whitelist and set the server URL and Token to the two lines below. Then paste the AppID and "
                       "AppSecret separated by a space, plus the EncodingAESKey when you choose Safe mode. "
                       "Details: docs/en/36-wechat.md."),

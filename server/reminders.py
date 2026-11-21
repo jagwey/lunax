@@ -922,9 +922,9 @@ class RemindersFeature:
                     luc = _fmt_vn(retry_at)[:5]
                     msg = (localefmt.chu("⚠ Nhắc hẹn chưa chạy được nhiệm vụ: ", "⚠ The reminder could not run its task: ")
                            + err[:300] + "\n\n"
-                           + localefmt.chu(f"Có vẻ là lỗi mạng. Rei tự thử lại lúc {luc} "
+                           + localefmt.chu(f"Có vẻ là lỗi mạng. Lunax tự thử lại lúc {luc} "
                                            f"(lần 1/{len(RETRY_DELAYS_S)}), việc đã gửi đi rồi thì không gửi lại.",
-                                           f"This looks like a network error. Rei will try again at {luc} "
+                                           f"This looks like a network error. Lunax will try again at {luc} "
                                            f"(attempt 1 of {len(RETRY_DELAYS_S)}); anything already sent is not sent again."))
                 else:
                     deliver = False
@@ -1233,7 +1233,7 @@ class RemindersFeature:
                 sysprompt = await asyncio.to_thread(self.deps.build_agent_prompt, brain, agent)
                 as_agent = True
             except Exception as e:
-                print(f"[reminders] assistant '{agent}' unavailable, running as Rei: {type(e).__name__}: {e}",
+                print(f"[reminders] assistant '{agent}' unavailable, running as Lunax: {type(e).__name__}: {e}",
                       file=sys.stderr)
                 sysprompt = None
         if sysprompt is None:

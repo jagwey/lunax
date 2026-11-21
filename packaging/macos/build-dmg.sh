@@ -33,8 +33,8 @@ cat > "${APP}/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>REI</string>
-    <key>CFBundleDisplayName</key><string>REI</string>
+    <key>CFBundleName</key><string>Lunax</string>
+    <key>CFBundleDisplayName</key><string>Lunax</string>
     <key>CFBundleIdentifier</key><string>vn.minhquy.rei-os</string>
     <key>CFBundleVersion</key><string>${VERSION}</string>
     <key>CFBundleShortVersionString</key><string>${VERSION}</string>
@@ -63,7 +63,7 @@ ln -s /Applications "${STAGE}/Applications"
 # image: build read-write, flag it, then compress. Missing SetFile only loses the icon.
 cp "${ROOT}/packaging/assets/rei.icns" "${STAGE}/.VolumeIcon.icns"
 rm -f "${DIST}/Rei-macOS.dmg" "${DIST}/rw.dmg"
-hdiutil create -volname "REI" -srcfolder "${STAGE}" -ov -format UDRW "${DIST}/rw.dmg"
+hdiutil create -volname "Lunax" -srcfolder "${STAGE}" -ov -format UDRW "${DIST}/rw.dmg"
 MNT="$(hdiutil attach -nobrowse -readwrite "${DIST}/rw.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')"
 if SETFILE="$(xcrun --find SetFile 2>/dev/null)" && [ -n "${MNT}" ]; then
   "${SETFILE}" -a C "${MNT}" && echo "Volume icon set"

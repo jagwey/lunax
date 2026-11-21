@@ -48,21 +48,21 @@ HAT_GIONG = {
                "## 📥 No due date\n\n" + _TASKS[3]),
     },
     "memory": {
-        "vi": ("# Bộ nhớ Rei - Index\n\n"
-               "> Chỉ mục bộ nhớ dài hạn của Rei. Mỗi dòng = 1 ký ức, trỏ tới file trong `facts/`.\n"
-               "> Nội dung file này được nạp vào đầu mỗi câu hỏi để Rei nhớ ngữ cảnh.\n\n"
-               "_(Chưa có ký ức nào. Rei sẽ học dần sau mỗi hội thoại.)_\n"),
-        "en": ("# Rei Memory - Index\n\n"
-               "> Index of Rei's long-term memory. One line = one memory, pointing to a file in `facts/`.\n"
-               "> This file is loaded at the start of every question so Rei remembers the context.\n\n"
-               "_(No memories yet. Rei learns a little after every conversation.)_\n"),
+        "vi": ("# Bộ nhớ Lunax - Index\n\n"
+               "> Chỉ mục bộ nhớ dài hạn của Lunax. Mỗi dòng = 1 ký ức, trỏ tới file trong `facts/`.\n"
+               "> Nội dung file này được nạp vào đầu mỗi câu hỏi để Lunax nhớ ngữ cảnh.\n\n"
+               "_(Chưa có ký ức nào. Lunax sẽ học dần sau mỗi hội thoại.)_\n"),
+        "en": ("# Lunax Memory - Index\n\n"
+               "> Index of Lunax's long-term memory. One line = one memory, pointing to a file in `facts/`.\n"
+               "> This file is loaded at the start of every question so Lunax remembers the context.\n\n"
+               "_(No memories yet. Lunax learns a little after every conversation.)_\n"),
     },
     "rei_readme": {
-        "vi": ("# Rei\n\nLớp điều phối của Rei trong vault này.\n\n"
+        "vi": ("# Rei\n\nLớp điều phối của Lunax trong vault này.\n\n"
                "- `agents/` - các Agent (vai trò + skills + bộ nhớ riêng)\n"
                "- `workflows/` - quy trình nhiều agent (status active/off)\n"
                "- Skills dùng chung ở `skills/` (tự mirror sang `.claude/skills` cho Claude Code native)\n"),
-        "en": ("# Rei\n\nThe Rei orchestration layer of this vault.\n\n"
+        "en": ("# Rei\n\nThe Lunax orchestration layer of this vault.\n\n"
                "- `agents/` - Agents (role + skills + their own memory)\n"
                "- `workflows/` - multi-agent workflows (status active/off)\n"
                "- Shared skills live in `skills/` (mirrored to `.claude/skills` for native Claude Code)\n"),
@@ -70,10 +70,10 @@ HAT_GIONG = {
     "wiki_index": {
         "vi": ("# Wiki Index\n\n"
                "Catalog nội dung wiki (cập nhật mỗi lần INGEST). Đọc file này trước khi trả lời câu hỏi.\n\n"
-               "_(Chưa có trang wiki nào. Thả source vào `sources/` rồi bảo Rei \"tiêu hoá giúp tôi\" để bắt đầu tích luỹ tri thức.)_\n"),
+               "_(Chưa có trang wiki nào. Thả source vào `sources/` rồi bảo Lunax \"tiêu hoá giúp tôi\" để bắt đầu tích luỹ tri thức.)_\n"),
         "en": ("# Wiki Index\n\n"
                "Catalogue of the wiki's content (updated on every INGEST). Read this file before answering a question.\n\n"
-               "_(No wiki pages yet. Drop a source into `sources/` and ask Rei to \"digest it\" to start building up knowledge.)_\n"),
+               "_(No wiki pages yet. Drop a source into `sources/` and ask Lunax to \"digest it\" to start building up knowledge.)_\n"),
     },
     "wiki_log": {
         "vi": ("# Wiki Log\n\n"

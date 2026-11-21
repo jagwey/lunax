@@ -84,9 +84,9 @@ TEN_MAX = 60
 GIT_TIMEOUT = 30
 
 LOI_CAN_GIT = ("Thư mục này chưa phải repo git nên chưa có {viec}. "
-               "Nhắn Rei `git init` giúp một câu là xong, rồi thử lại.")
+               "Nhắn Lunax `git init` giúp một câu là xong, rồi thử lại.")
 LOI_CAN_GIT_EN = ("This folder is not a git repo yet, so it has no {viec}. "
-                  "Ask Rei to run `git init` once, then try again.")
+                  "Ask Lunax to run `git init` once, then try again.")
 # Tên việc (đối số `viec` của `_can_git`) bằng tiếng Anh, cho LOI_CAN_GIT_EN.
 _VIEC_EN = {"điểm hồi": "restore points", "worktree": "worktrees"}
 

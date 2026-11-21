@@ -1,6 +1,6 @@
 /* Service worker của Rei - CHỈ để nhận thông báo đẩy.
 
-   Cố ý KHÔNG cache gì cả. Rei là app tự host, người dùng cập nhật bằng cách kéo bản mới
+   Cố ý KHÔNG cache gì cả. Lunax là app tự host, người dùng cập nhật bằng cách kéo bản mới
    rồi tải lại trang; một service worker có cache sẽ phục vụ bản cũ và biến mỗi lần nâng cấp
    thành một cuộc đi tìm "sao sửa rồi mà không thấy đổi". Đổi lại, file này chỉ làm đúng hai
    việc: hiện thông báo, và đưa người dùng về đúng chỗ khi họ bấm vào.
@@ -11,7 +11,7 @@
    0.418.0, MỘT NGOẠI LỆ HẸP: đường lùi khi KHÔNG với tới máy chủ. Khách báo 30/10/2026: bấm cập nhật, trang mở lại
    giữa lúc máy chủ (hay đường hầm Cloudflare trước nó) còn khởi động và vỡ hẳn. Mở trang "/" và tải từ điển chữ
    (/static/i18n/*.json) vẫn LUÔN hỏi máy chủ trước và dùng bản mới. Chỉ khi máy chủ không trả lời được (mất mạng, 502,
-   503, 504, 520-530) mới đưa ra bản tốt gần nhất đã thấy, để người dùng thấy Rei kèm dải "Đang kết nối lại" thay cho
+   503, 504, 520-530) mới đưa ra bản tốt gần nhất đã thấy, để người dùng thấy Lunax kèm dải "Đang kết nối lại" thay cho
    trang lỗi. Bản đó có thể cũ hơn máy chủ: freshness.js hỏi phiên bản ngay khi máy chủ lên lại và tải lại trang khi
    lệch. Mọi yêu cầu khác service worker không đụng tới, nên lý do "không cache" ở trên vẫn nguyên. */
 const KHO = "rei-khung-v2";
@@ -77,7 +77,7 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: (event.data && event.data.text()) || "" }; }
-  const title = d.title || "Rei";
+  const title = d.title || "Lunax";
   const opts = {
     body: d.body || "",
     icon: "/static/icon-192.png",

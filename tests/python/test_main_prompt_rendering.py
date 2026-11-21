@@ -205,7 +205,7 @@ def build_system_prompt(brain: str = "brain", include_memory: bool = True,
     # gọi list_skills còn _skill_router_block gọi list_enabled_meta (vốn chỉ là list_skills
     # lọc lại), nên cả cây skill bị đi và parse YAML HAI lần mỗi lượt chat - đo được 18ms
     # mỗi lần trên brain 30 skill. Lỗi thì để None và mỗi khối tự quét như cũ.
-    # Quét LUÔN, kể cả khi bỏ khối router. Khối "NĂNG LỰC REI HIỆN CÓ" chỉ ĐẾM skill và
+    # Quét LUÔN, kể cả khi bỏ khối router. Khối "NĂNG LỰC LUNAX HIỆN CÓ" chỉ ĐẾM skill và
     # liệt kê tên nhóm (vài chục ký tự), nên nó không phải chỗ tốn token; nhưng đưa cho nó một
     # danh sách rỗng thì Rei sẽ tự khai là mình không có skill nào - một câu SAI, và sai theo
     # hướng khiến nó đi tạo lại thứ đã có.
@@ -235,9 +235,9 @@ def build_system_prompt(brain: str = "brain", include_memory: bool = True,
         _t = usage_store.summary().get("today", {}).get("total", {})
         if _t.get("in") or _t.get("out"):
             _c = f", ~${_t.get('cost', 0):.4f}" if _t.get("cost") else ""
-            base += (f"\n\n# === MỨC DÙNG HÔM NAY (Rei tự đo) ===\n"
+            base += (f"\n\n# === MỨC DÙNG HÔM NAY (Lunax tự đo) ===\n"
                      f"{_t.get('in', 0):,} token vào + {_t.get('out', 0):,} token ra qua "
-                     f"{_t.get('turns', 0)} lượt{_c}. Đây là token Rei TỰ ĐO, KHÔNG phải hạn mức gói "
+                     f"{_t.get('turns', 0)} lượt{_c}. Đây là token Lunax TỰ ĐO, KHÔNG phải hạn mức gói "
                      f"thuê bao (đa số nhà cung cấp không cho lấy hạn mức tài khoản qua API). Chi tiết "
                      f"từng nhà cung cấp ở panel 'Mức dùng' trên dashboard.")
     except Exception:
@@ -254,7 +254,7 @@ def _rei_capability_summary(brain: str, skills=None) -> str:
         return ""
     if not any(c.values()):
         return ""
-    parts = ["\n\n# === NĂNG LỰC REI HIỆN CÓ (đọc `Rei/index.md` để biết chi tiết + trigger) ==="]
+    parts = ["\n\n# === NĂNG LỰC LUNAX HIỆN CÓ (đọc `Rei/index.md` để biết chi tiết + trigger) ==="]
     if c["agents"]:
         parts.append("Agents: " + ", ".join(a["name"] for a in c["agents"][:30]))
     if c["skills"]:
@@ -383,7 +383,7 @@ class MainRenderingTests(unittest.TestCase):
         prompt = main.build_system_prompt(str(self.brain), project_id="project-1", session_id="session-1")
         blocks = ["KERNEL:", "HỒ SƠ NGƯỜI DÙNG", "BỘ NHỚ DÀI HẠN", "GHI NHỚ MỚI ĐANG TẮT", "<PROJECT RULES>",
                   "<SESSION ASSET REFERENCES>", "<CORE ROLE>", "LỚP AGENTIC", main._RESONANCE_GOAL_HINT,
-                  "NĂNG LỰC REI HIỆN CÓ", "SKILL KHẢ DỤNG", "BÂY GIỜ", "NGÔN NGỮ", "MỨC DÙNG HÔM NAY"]
+                  "NĂNG LỰC LUNAX HIỆN CÓ", "SKILL KHẢ DỤNG", "BÂY GIỜ", "NGÔN NGỮ", "MỨC DÙNG HÔM NAY"]
         self.assertEqual([prompt.index(block) for block in blocks], sorted(prompt.index(block) for block in blocks))
         without_memory = main.build_system_prompt(str(self.brain), include_memory=False)
         # #1349: the profile is a behaviour contract and stays; only the brain's memory index is left out.
@@ -523,8 +523,8 @@ class MainRenderingTests(unittest.TestCase):
         self.assertEqual(R.render_clock_language("FIXED CLOCK", "\nLANGUAGE"), "\n\n# === BÂY GIỜ ===\nFIXED CLOCK\nLANGUAGE")
         self.assertEqual(R.render_usage_block({}), "")
         self.assertEqual(R.render_usage_block({"in": 0, "out": 0, "turns": 2, "cost": 3.0}), "")
-        expected = ("\n\n# === MỨC DÙNG HÔM NAY (Rei tự đo) ===\n"
-                    "1,234 token vào + 5 token ra qua 2 lượt, ~$0.1200. Đây là token Rei TỰ ĐO, KHÔNG phải hạn mức gói "
+        expected = ("\n\n# === MỨC DÙNG HÔM NAY (Lunax tự đo) ===\n"
+                    "1,234 token vào + 5 token ra qua 2 lượt, ~$0.1200. Đây là token Lunax TỰ ĐO, KHÔNG phải hạn mức gói "
                     "thuê bao (đa số nhà cung cấp không cho lấy hạn mức tài khoản qua API). Chi tiết "
                     "từng nhà cung cấp ở panel 'Mức dùng' trên dashboard.")
         self.assertEqual(R.render_usage_block({"in": 1234, "out": 5, "turns": 2, "cost": 0.12}), expected)

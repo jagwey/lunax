@@ -36,8 +36,8 @@ _main_loop = None       # the event loop `start()` ran on; a worker thread hands
 _EN = {
     "Hết phiên đăng nhập - bấm Kết nối lại để đăng nhập lại.":
         "Signed out - click Reconnect to sign in again.",
-    "Không khởi động được trình kết nối trên máy chạy Rei.":
-        "Could not start the connector on the machine running Rei.",
+    "Không khởi động được trình kết nối trên máy chạy Lunax.":
+        "Could not start the connector on the machine running Lunax.",
     "Dịch vụ không phản hồi - có thể do mạng hoặc máy chủ dịch vụ.":
         "The service is not responding - possibly the network or the service's server.",
     "Lỗi không rõ": "Unknown error",
@@ -61,16 +61,16 @@ _EN = {
         "Still starting (a first run may be downloading its package) - not an error yet. Wait a "
         "moment, then click Check.",
     "Gói cài đặt của trình kết nối bị thiếu file (cài dở). Chờ khoảng hai phút rồi bấm Kiểm tra "
-    "để Rei dọn bản hỏng và cài lại.":
+    "để Lunax dọn bản hỏng và cài lại.":
         "The connector's installed package is missing files (an interrupted install). Wait about "
-        "two minutes, then click Check and Rei removes the broken copy and installs it again.",
-    "Composio từ chối consumer key mà Rei đang dùng. Vào Composio "
+        "two minutes, then click Check and Lunax removes the broken copy and installs it again.",
+    "Composio từ chối consumer key mà Lunax đang dùng. Vào Composio "
     "For You → Connect my agent, lấy key ck_*, nhập vào thẻ Composio "
-    "trong Rei rồi bấm Kết nối hoặc Kết nối lại. Kết nối lại riêng "
+    "trong Lunax rồi bấm Kết nối hoặc Kết nối lại. Kết nối lại riêng "
     "Calendar không thay đổi key này.":
-        "Composio rejected the consumer key Rei is using. In Composio go to "
+        "Composio rejected the consumer key Lunax is using. In Composio go to "
         "For You → Connect my agent, get a ck_* key, enter it on the Composio card "
-        "in Rei, then click Connect or Reconnect. Reconnecting only "
+        "in Lunax, then click Connect or Reconnect. Reconnecting only "
         "Calendar does not change this key.",
 }
 
@@ -127,9 +127,9 @@ def classify_error(err: str, conn=None) -> tuple[str, str]:
     low = (err or "").lower()
     if (conn or {}).get("connector_id") == "composio" and (
             _has_status(low, "401") or "bearer token rejected" in low):
-        message = ("Composio từ chối consumer key mà Rei đang dùng. Vào Composio "
+        message = ("Composio từ chối consumer key mà Lunax đang dùng. Vào Composio "
                    "For You → Connect my agent, lấy key ck_*, nhập vào thẻ Composio "
-                   "trong Rei rồi bấm Kết nối hoặc Kết nối lại. Kết nối lại riêng "
+                   "trong Lunax rồi bấm Kết nối hoặc Kết nối lại. Kết nối lại riêng "
                    "Calendar không thay đổi key này.")
         return "auth", message
     if _has_status(low, "401") or any(s in low for s in _AUTH_HINTS):
@@ -141,9 +141,9 @@ def classify_error(err: str, conn=None) -> tuple[str, str]:
         # "Wait about two minutes": npx_cache leaves a folder touched in the last QUIET_SECONDS
         # alone (it may still be mid-install), so a Check right away would repair nothing.
         return "install", ("Gói cài đặt của trình kết nối bị thiếu file (cài dở). Chờ khoảng hai "
-                           "phút rồi bấm Kiểm tra để Rei dọn bản hỏng và cài lại.")
+                           "phút rồi bấm Kiểm tra để Lunax dọn bản hỏng và cài lại.")
     if any(s in low for s in _SPAWN_HINTS):
-        return "spawn", "Không khởi động được trình kết nối trên máy chạy Rei."
+        return "spawn", "Không khởi động được trình kết nối trên máy chạy Lunax."
     if _has_status(low, *_NET_STATUS) or any(s in low for s in _NET_HINTS):
         return "net", "Dịch vụ không phản hồi - có thể do mạng hoặc máy chủ dịch vụ."
     return "unknown", (err or "Lỗi không rõ").strip()[:160]
@@ -180,12 +180,12 @@ async def check_one(conn, pool=None) -> dict:
                 rec.update(kind="auth",
                            message="Thiếu quyền: " + ", ".join(oauth_mcp.short_scopes(missing))
                                    + " - bấm Kết nối lại và tick đủ mọi ô quyền. Google không"
-                                   " hiện ô tick nào (quyền cũ đã cấp) thì gỡ Rei tại"
+                                   " hiện ô tick nào (quyền cũ đã cấp) thì gỡ Lunax tại"
                                    " myaccount.google.com/permissions rồi kết nối lại.",
                            message_en="Missing permissions: "
                                       + ", ".join(oauth_mcp.short_scopes(missing))
                                       + " - click Reconnect and tick every permission box. If Google"
-                                      " shows no boxes (old permissions already granted), remove Rei at"
+                                      " shows no boxes (old permissions already granted), remove Lunax at"
                                       " myaccount.google.com/permissions and reconnect.")
                 _state[conn["id"]] = rec
                 return rec
@@ -303,12 +303,12 @@ ENGINE_FIX = {
     "claude": "Vào trang Models để kết nối lại.",
     "codex": "Vào trang Models để kết nối lại ChatGPT.",
 }
-ENGINE_FIX_DEFAULT = "Vào trang Models để kết nối và sử dụng Rei."
+ENGINE_FIX_DEFAULT = "Vào trang Models để kết nối và sử dụng Lunax."
 ENGINE_FIX_EN = {
     "claude": "Go to the Models page to reconnect.",
     "codex": "Go to the Models page to reconnect ChatGPT.",
 }
-ENGINE_FIX_DEFAULT_EN = "Go to the Models page to connect and use Rei."
+ENGINE_FIX_DEFAULT_EN = "Go to the Models page to connect and use Lunax."
 
 
 _ENGINE_NOTICE_FILE = "engine_down_notified.json"   # in STATE_DIR (0.402.0)
@@ -384,10 +384,10 @@ def _set_engine(name, ok, message="", source="probe"):
             # lên đầu câu.
             import localefmt
             coro = on_engine_down(localefmt.chu(
-                "⚠ Rei chưa dùng được: chưa kết nối được Model AI. "
+                "⚠ Lunax chưa dùng được: chưa kết nối được Model AI. "
                 + ENGINE_FIX.get(name, ENGINE_FIX_DEFAULT)
                 + f" (chi tiết: {name} - {message})",
-                "⚠ Rei is not usable yet: no AI model is connected. "
+                "⚠ Lunax is not usable yet: no AI model is connected. "
                 + ENGINE_FIX_EN.get(name, ENGINE_FIX_DEFAULT_EN)
                 + f" (details: {name} - {_EN.get(message) or message})"))
             if asyncio.iscoroutine(coro):
@@ -726,9 +726,9 @@ async def startup_smoke(version: str = "", pool=None, retry_after: float | None 
                            for f in failed[:5])
             try:
                 coro = notify(localefmt.chu(
-                    f"⚠ Sau khi Rei khởi động lại{ban}, {len(failed)} kết nối chưa chạy: {vi}. "
+                    f"⚠ Sau khi Lunax khởi động lại{ban}, {len(failed)} kết nối chưa chạy: {vi}. "
                     "Mở trang Kết nối và bấm Kiểm tra.",
-                    f"⚠ After Rei restarted{ver}, {len(failed)} connection(s) are not working: "
+                    f"⚠ After Lunax restarted{ver}, {len(failed)} connection(s) are not working: "
                     f"{en}. Open the Connections page and click Check."))
                 if asyncio.iscoroutine(coro):
                     await coro

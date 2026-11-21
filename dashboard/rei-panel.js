@@ -151,9 +151,9 @@
           return;
         }
         out.textContent = res.ok ? (res.stdout || "İşlem tamamlandı.") : (res.error || res.stderr || "Telefon işlemi başarısız.");
-        if (op === "reverse" && res.ok) out.textContent = "USB tüneli açıldı (adb reverse tcp:7777 -> tcp:7777). Telefondaki REI uygulamasında http://127.0.0.1:7777 adresiyle bağlanabilirsin.";
+        if (op === "reverse" && res.ok) out.textContent = "USB tüneli açıldı (adb reverse tcp:7777 -> tcp:7777). Telefondaki Lunax uygulamasında http://127.0.0.1:7777 adresiyle bağlanabilirsin.";
         if (op === "devices" && res.ok && !(res.stdout || "").match(/\s(device|unauthorized|offline)\b/)) out.textContent = "Bağlı telefon bulunamadı. USB kablosunu bağla ve telefondaki USB hata ayıklama iznini onayla. Wi-Fi bağlantısı için iki cihaz aynı ağda olmalı.";
-      }).catch(function () { out.textContent = "REI sunucusuna ulaşılamadı. Bağlantıyı tekrar dene."; });
+      }).catch(function () { out.textContent = "Lunax sunucusuna ulaşılamadı. Bağlantıyı tekrar dene."; });
     }
     run("devices");
     row(body, label("rei.adb_devices", "adb devices", "Cihazları listele (ADB)"), function () { run("devices"); });
@@ -244,7 +244,7 @@
       }
       qr.textContent = "";
       var title = document.createElement("p");
-      title.textContent = label("rei.pair", "Scan this QR in the Rei phone app", "Rei telefon uygulamasında bu QR kodu okut");
+      title.textContent = label("rei.pair", "Scan this QR in the Lunax phone app", "Lunax telefon uygulamasında bu QR kodu okut");
       qr.appendChild(title);
       if (res.svg) {
         var holder = document.createElement("div");
@@ -281,7 +281,7 @@
       ["left_v", "Sol V İşareti (İşaret+Orta)", "Sağ tık"],
       ["left_fist", "Sol Yumruk", "Çift sol tık"],
       ["two", "Sağ İki Parmak (V)", "Kaydır + hızlı savurarak sekme değiştir"],
-      ["open_palm", "Açık Avuç", "El hazır / Rei sesli dinlemeyi uyandır"],
+      ["open_palm", "Açık Avuç", "El hazır / Lunax sesli dinlemeyi uyandır"],
       ["thumb_down", "Başparmak Aşağı", "Acil gizlilik (kamera + mikrofonu sustur)"]
     ];
     guide.innerHTML = "<div class='rei-gesture-guide-title'>İki Elli Komutlar Rehberi</div><div class='rei-cmd-grid'></div>";
@@ -306,7 +306,7 @@
     function paintStats() {
       var m = (G && G.getMetrics) ? G.getMetrics() : { targetFps: c.fps, actualFps: 0, lastLatencyMs: 0, extrapolated: 0, running: false, muted: false, handCount: 0, rawPose: "none", rightPose: "none", leftPose: "none", clutchActive: false, leftDragging: false, rawConfidence: 0, lastAction: "", native: false, cameraBackend: "", captureFps: 0, osControl: false, inReiWindow: true, largeMode: false };
       var st = m.modelError || (m.muted ? "Acil sessiz" : (m.running ? (m.native ? "Aktif (Arka Plan · " + (m.cameraBackend || "Yerel") + ")" : "Aktif (Tarayıcı)") : "Kapalı"));
-      stats.textContent = "Durum: " + st + " | Kamera: " + (m.captureFps || m.actualFps) + " FPS | İşlem: " + m.actualFps + " FPS | Gecikme: " + m.lastLatencyMs + " ms | Mod: " + (m.twoHandMode === false ? "Tek El" : "İki El") + " (" + (m.osControl ? (m.inReiWindow ? "Masaüstü + Rei" : "Dış Uygulama") : "Rei") + ")";
+      stats.textContent = "Durum: " + st + " | Kamera: " + (m.captureFps || m.actualFps) + " FPS | İşlem: " + m.actualFps + " FPS | Gecikme: " + m.lastLatencyMs + " ms | Mod: " + (m.twoHandMode === false ? "Tek El" : "İki El") + " (" + (m.osControl ? (m.inReiWindow ? "Masaüstü + Lunax" : "Dış Uygulama") : "Rei") + ")";
       var rPose = m.rightPose && m.rightPose !== "none" ? m.rightPose : "";
       var lPose = m.leftPose && m.leftPose !== "none" && m.leftPose !== "other" ? m.leftPose : "";
       var activePose = (m.clutchActive ? "clutch" : "") || lPose || rPose || (m.rawPose && m.rawPose !== "none" ? m.rawPose : "");

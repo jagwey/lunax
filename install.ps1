@@ -115,7 +115,7 @@ function Winget-Install($id, $extra) {
 
 Line ""
 Line " =========================================="
-Line "  REI - cai dat tren Windows"
+Line "  Lunax - cai dat tren Windows"
 Line " =========================================="
 
 # ---------------------------------------------------------------- [1] Python
@@ -309,7 +309,7 @@ foreach ($it in @(
 }
 Line ""
 Line "  Dang nhap tung bo nao NGAY TRONG trang Models cua dashboard - khong can go lenh."
-Line "  Cai them CLI sau nay thi phai KHOI DONG LAI Rei (stop-rei.bat roi start-rei.vbs),"
+Line "  Cai them CLI sau nay thi phai KHOI DONG LAI Lunax (stop-rei.bat roi start-rei.vbs),"
 Line "  vi tien trinh dang chay giu PATH cua luc no bat."
 Line ""
 
@@ -321,7 +321,7 @@ if (-not $NoAutostart) {
   $as = Join-Path $Root "rei-autostart.ps1"
   if (Test-Path $as) {
     $asCode = Invoke-Capped -File (Join-Path $PSHOME "powershell.exe") -Arguments "-NoProfile -ExecutionPolicy Bypass -File `"$as`" install" -Minutes 2 -Quiet
-    if ($asCode -eq 0) { Ok "Tu khoi dong cung Windows: BAT (dang nhap may la Rei tu mo)" }
+    if ($asCode -eq 0) { Ok "Tu khoi dong cung Windows: BAT (dang nhap may la Lunax tu mo)" }
     else { Warn "Chua bat duoc tu khoi dong. Bat sau: rei-autostart.bat install" }
   }
 }
@@ -331,7 +331,7 @@ if ($NoStart) {
   Line "  Cai xong. Bat server: start-rei.vbs (chay nen) hoac setup.bat (hien cua so)."
   exit 0
 }
-Step 6 "Bat Rei"
+Step 6 "Bat Lunax"
 $vbs = Join-Path $Root "start-rei.vbs"
 if (Test-Path $vbs) {
   # /open: cho server len roi mo dashboard luon (0.306.0).

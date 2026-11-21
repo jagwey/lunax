@@ -35,12 +35,12 @@ for label, base in (("voice_live.SYSTEM_PROMPT", voice_live.SYSTEM_PROMPT),
     check(f"{label} opens with the clause voice_persona swaps", base.startswith(voice_persona.OPENING))
     out = voice_persona.apply(base, "Người viết", "BLOCK")
     check(f"{label} front-loads partner identity before the generic voice prompt",
-          out.startswith("BLOCK\n\nBạn là Người viết, một cộng sự của chủ trong Rei,")
+          out.startswith("BLOCK\n\nBạn là Người viết, một cộng sự của chủ trong Lunax,")
           and voice_persona.OPENING not in out)
 
 block = voice_persona.identity_block("Người viết", "viết bài", "Viết súc tích.", "## Luật chủ dặn\n- không emoji")
 check("identity block: name, role, Rei context",
-      "**Người viết**" in block and "Vai trò: viết bài." in block and "Rei" in block)
+      "**Người viết**" in block and "Vai trò: viết bài." in block and "Lunax" in block)
 check("identity block: never claims to be ChatGPT", "KHÔNG tự nhận là ChatGPT" in block)
 check("identity block: explicit English identification",
       'When asked in English "Who are you?"' in block and "I\'m Người viết" in block)
@@ -88,7 +88,7 @@ class _Fake(voice_live.LiveProvider):
 prov = _Fake("key")
 prov.system = voice_persona.apply(prov.system, "Người viết", block)
 check("Live provider prompt speaks as the partner, identity first",
-      prov.system.startswith(block + "\n\n") and "Bạn là Người viết, một cộng sự của chủ trong Rei," in prov.system
+      prov.system.startswith(block + "\n\n") and "Bạn là Người viết, một cộng sự của chủ trong Lunax," in prov.system
       and voice_persona.OPENING not in prov.system)
 
 conf = {"provider": "openai", "model": "m", "api_key": "k", "system": "PROMPT RIÊNG"}
@@ -124,7 +124,7 @@ check("persona carries the partner's name and file",
 fast = main._voice_brain_conf({"provider": "openai"}, sid_agent, "brain")
 check("fast lane conf of a partner chat speaks as the partner",
       fast.get("system", "").startswith(persona[1] + "\n\n")
-      and "Bạn là Người viết, một cộng sự của chủ trong Rei," in fast.get("system", "")
+      and "Bạn là Người viết, một cộng sự của chủ trong Lunax," in fast.get("system", "")
       and fast["provider"] == "openai")
 check("fast lane conf of a plain chat is unchanged",
       main._voice_brain_conf({"provider": "openai"}, sid_plain, "brain") == {"provider": "openai"})
@@ -133,7 +133,7 @@ check("fast lane conf of a plain chat is unchanged",
 p = main._agent_chat_prompt("brain", "nguoi-viet", channel="voice", conv_sid=sid_agent)
 check("handed-off work: partner prompt with the call channel", "cuộc gọi thoại" in p and f"web:{sid_agent}" in p)
 check("partner chat prompt says who it is inside Rei",
-      "cộng sự (trợ lý chuyên trách) trong Rei" in p and "KHÔNG tự nhận là" in p)
+      "cộng sự (trợ lý chuyên trách) trong Lunax" in p and "KHÔNG tự nhận là" in p)
 
 # --- every call path reads it (code reading: these paths run engines) ---
 src = (SERVER / "main.py").read_text(encoding="utf-8")

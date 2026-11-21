@@ -1,29 +1,29 @@
-# The Rei CLI: asking Rei from a terminal
+# The Lunax CLI: asking Lunax from a terminal
 
 *[Tiếng Việt](../24-cli-terminal.md) · **English***
 
-Install a small package on your computer then type `rei "how is revenue this week"` right in the terminal, with no browser. The answer still comes from your own Rei: the same brain, the same memory, the same attached MCPs, the same conversation history.
+Install a small package on your computer then type `rei "how is revenue this week"` right in the terminal, with no browser. The answer still comes from your own Lunax: the same brain, the same memory, the same attached MCPs, the same conversation history.
 
-> **Read this line first:** the Rei CLI **does not contain Rei inside it**. It is the mouthpiece; at the other end there must be a Rei server running, either on this machine or on a VPS. With no server the CLI can do nothing, and it says so plainly rather than reporting a vague network error.
+> **Read this line first:** the Lunax CLI **does not contain Lunax inside it**. It is the mouthpiece; at the other end there must be a Lunax server running, either on this machine or on a VPS. With no server the CLI can do nothing, and it says so plainly rather than reporting a vague network error.
 
 ## What this feature is
 
-- **A third channel**, alongside the web dashboard and Telegram. The same Rei, only a different place to stand.
+- **A third channel**, alongside the web dashboard and Telegram. The same Lunax, only a different place to stand.
 - Ask one question and exit (`rei "..."`), or open a continuous session (`rei chat`).
-- Connect to several Rei instances: one profile for the home machine, one for the VPS, switched with `--profile`.
+- Connect to several Lunax instances: one profile for the home machine, one for the VPS, switched with `--profile`.
 - Queue Kanban work, browse the brain, view loops, check server status, all from the terminal.
 - **Composable in scripts**: the answer goes to stdout, everything else to stderr. So `rei "summarise this week" > report.md` produces exactly the content with no status lines mixed in.
-- Rei knows it is speaking through a terminal so it answers differently: no markdown tables, no embedded images, and file paths printed absolute so you can copy and run them.
+- Lunax knows it is speaking through a terminal so it answers differently: no markdown tables, no embedded images, and file paths printed absolute so you can copy and run them.
 
 ## Installation
 
-Python 3.9 or newer is required. The package pulls in exactly **one** library (`httpx`), so it installs fine on a machine that has never had Rei.
+Python 3.9 or newer is required. The package pulls in exactly **one** library (`httpx`), so it installs fine on a machine that has never had Lunax.
 
 ```bash
 pip install rei-cli
 ```
 
-Installing from source (when you have cloned the Rei repo):
+Installing from source (when you have cloned the Lunax repo):
 
 ```bash
 pip install ./cli
@@ -33,9 +33,9 @@ That gives you the `rei` command. Check it with `rei --help`.
 
 ## Step 1: create a token in the dashboard
 
-The Rei server accepts no outside commands without a token. **No token exists by default**, so until you create one by hand this door is closed.
+The Lunax server accepts no outside commands without a token. **No token exists by default**, so until you create one by hand this door is closed.
 
-1. Open the Rei dashboard, go to **Integrations** (the **Work** group in the left rail) and pick the **API token (for the CLI)** tab. It shares the page with webhooks, because both are doors for another program to call Rei.
+1. Open the Lunax dashboard, go to **Integrations** (the **Work** group in the left rail) and pick the **API token (for the CLI)** tab. It shares the page with webhooks, because both are doors for another program to call Lunax.
 2. Give it a memorable name, "my laptop" for example, so a later revocation is unambiguous.
 3. Choose the scope:
    - **Chat only** - reaches `/chat`, `/version`, `/health`, `/sessions`. Enough for asking questions and viewing history. Choose it if all you plan to do is ask.
@@ -44,7 +44,7 @@ The Rei server accepts no outside commands without a token. **No token exists by
 
 Lose the token and you cannot look it up, only create a new one and revoke the old one. That is deliberate.
 
-## Step 2: connect the CLI to your Rei
+## Step 2: connect the CLI to your Lunax
 
 ```bash
 rei login https://your-rei.com
@@ -60,7 +60,7 @@ The CLI **actually tests the connection** before saving, so a wrong address or a
 
 The configuration is saved at `~/.rei/config.json` with `600` permissions (only the machine's owner can read it). That file holds the token, so keep it out of repos and public backups.
 
-### Several Rei instances at once
+### Several Lunax instances at once
 
 ```bash
 rei login http://localhost:7777 --name home
@@ -75,7 +75,7 @@ These variables override the configuration file, useful when you do not want the
 
 | Variable | Meaning |
 |---|---|
-| `REI_URL` | the Rei server address |
+| `REI_URL` | the Lunax server address |
 | `REI_TOKEN` | the API token |
 | `REI_BRAIN` | the default brain |
 | `REI_PROFILE` | the default profile name |
@@ -89,7 +89,7 @@ rei "how is revenue this week"
 rei "summarise last week's notes"
 ```
 
-No subcommand is needed, typing the question runs it. Sitting at the terminal you see progress lines alongside (which MCP Rei is calling, which file it is reading), then the answer.
+No subcommand is needed, typing the question runs it. Sitting at the terminal you see progress lines alongside (which MCP Lunax is calling, which file it is reading), then the answer.
 
 ### A continuous session
 
@@ -97,7 +97,7 @@ No subcommand is needed, typing the question runs it. Sitting at the terminal yo
 rei chat
 ```
 
-Type, Enter, read the answer, type again. The whole session shares one conversation id so Rei keeps the thread: asking "and last month?" is understood as being about what you just discussed. `Ctrl+D` or `/thoat` exits.
+Type, Enter, read the answer, type again. The whole session shares one conversation id so Lunax keeps the thread: asking "and last month?" is understood as being about what you just discussed. `Ctrl+D` or `/thoat` exits.
 
 To resume the same thread on a later run, set the session id yourself:
 
@@ -122,7 +122,7 @@ The `-q` flag also turns off the progress lines. On failure the CLI exits non-ze
 rei status
 ```
 
-It reports the Rei version, whether a newer one exists, which brain engine is running, where the token saving level is set, and how much was saved over the last 24 hours.
+It reports the Lunax version, whether a newer one exists, which brain engine is running, where the token saving level is set, and how much was saved over the last 24 hours.
 
 ### Queueing work, browsing the brain, viewing loops
 
@@ -142,17 +142,17 @@ rei loops                                              # which loops are on, at 
 
 Queued work runs in the background on the server. The result returns to wherever you queued it from, and progress is on the **Work** page of the dashboard or from `rei tasks` again.
 
-### Starting Rei on this very machine
+### Starting Lunax on this very machine
 
-If the machine has Rei installed (the repo cloned):
+If the machine has Lunax installed (the repo cloned):
 
 ```bash
 rei up
 ```
 
-It finds the install (through the `REI_HOME` variable, the current folder, or `~/rei-os`), starts it, then saves a `local` profile so `rei "..."` works next time. If Rei is already running, it recognises that and does not start a second one.
+It finds the install (through the `REI_HOME` variable, the current folder, or `~/rei-os`), starts it, then saves a `local` profile so `rei "..."` works next time. If Lunax is already running, it recognises that and does not start a second one.
 
-When it cannot find an install it says so plainly: **`rei up` does not contain the server inside it**, and there are only three ways forward (set `REI_HOME`, run from inside the Rei folder, or `rei login` to a Rei somewhere else).
+When it cannot find an install it says so plainly: **`rei up` does not contain the server inside it**, and there are only three ways forward (set `REI_HOME`, run from inside the Lunax folder, or `rei login` to a Lunax somewhere else).
 
 ## Managing tokens
 
@@ -160,7 +160,7 @@ Go to **Integrations > API tokens** in the dashboard (Work group). The list show
 
 Clicking **Revoke** kills the token instantly, any machine using it loses its connection at once, and it cannot be undone.
 
-A few things worth knowing about how Rei keeps tokens:
+A few things worth knowing about how Lunax keeps tokens:
 
 - **Only a hash is on disk** (SHA-256). Whoever can read the server's config file still cannot obtain the token.
 - **A token cannot create a token.** Creating a new one requires a signed-in browser. If a token leaks, whoever holds it cannot mint another, so revoking ends it.
@@ -169,15 +169,15 @@ A few things worth knowing about how Rei keeps tokens:
 
 ## When something goes wrong
 
-**"Not connected to any Rei"** - run `rei login <address>` first.
+**"Not connected to any Lunax"** - run `rei login <address>` first.
 
 **A 401 or "invalid token"** - the token is wrong or was revoked. Create a new one at Integrations > API tokens then `rei login` again.
 
 **A 403 on `rei task add` or `rei brain ls`** - your token is the **chat only** kind. Create a **full power** token for these commands.
 
-**Temporarily blocked** - too many wrong tokens in a row. Wait 15 minutes, or restart the Rei server.
+**Temporarily blocked** - too many wrong tokens in a row. Wait 15 minutes, or restart the Lunax server.
 
-**Cannot connect** - check that the Rei server is still running (`rei status`, or open the dashboard in a browser). If Rei is on a VPS, check the port and the domain.
+**Cannot connect** - check that the Lunax server is still running (`rei status`, or open the dashboard in a browser). If Lunax is on a VPS, check the port and the domain.
 
 **Vietnamese text renders wrong on Windows** - run `chcp 65001` in the terminal first, or use Windows Terminal instead of the old cmd.exe.
 
@@ -187,9 +187,9 @@ See also [17 - Troubleshooting and FAQ](17-troubleshooting.md).
 
 A fair question: why not build a standalone agent in the terminal with no server at all?
 
-Because almost everything that makes Rei what it is demands a **long-lived** process: loops on a cycle, reminders waiting for their time, the MCP Hub holding connections to the POS and the ads platform, the capability store holding the registry, the token-saving runtime learning turn by turn. A CLI that exits when you finish typing is no home for those.
+Because almost everything that makes Lunax what it is demands a **long-lived** process: loops on a cycle, reminders waiting for their time, the MCP Hub holding connections to the POS and the ads platform, the capability store holding the registry, the token-saving runtime learning turn by turn. A CLI that exits when you finish typing is no home for those.
 
-Building a second implementation means copying all of it then letting the two drift apart, and whichever has fewer users keeps its bugs quietly. So the CLI goes through **the very same core** the dashboard and Telegram use. In exchange: a new feature added to Rei appears in the CLI immediately, with nothing to fix in two places.
+Building a second implementation means copying all of it then letting the two drift apart, and whichever has fewer users keeps its bugs quietly. So the CLI goes through **the very same core** the dashboard and Telegram use. In exchange: a new feature added to Lunax appears in the CLI immediately, with nothing to fix in two places.
 
 Design details in the [CLI spec](../dev/2026-08-cli-spec.md).
 

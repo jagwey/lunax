@@ -32,7 +32,7 @@ check("agent is identified before the generic Rei instructions",
       prompt.index("Bạn là **Milo**") < prompt.index("Bạn là Milo, một cộng sự"))
 check("English self-identification survives prompt construction",
       'When asked in English "Who are you?"' in prompt
-      and "I'm Milo, an AI assistant working within Rei." in prompt)
+      and "I'm Milo, an AI assistant working within Lunax." in prompt)
 check("fictional academy role survives prompt construction",
       "ABC Company" in prompt)
 

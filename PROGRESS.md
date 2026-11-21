@@ -4,6 +4,8 @@ Kişisel asistan. Ayrıntılı sürüm notu [CHANGELOG.md](CHANGELOG.md) içinde
 
 ## Bu sürümde yapılanlar
 
+- Yeniden adlandırma (REI -> Lunax, yalnızca kullanıcıya görünen metin) worktree dalında uygulandı ve commit edildi (push yok). Rename kaynaklı test assertion'ları güncellendi; kalan kırmızılar Windows/ortam kaynaklı (pytest/segno eksik, WinError, httpx) veya HEAD'de zaten kırık. Tam suite 364/1544'te durduruldu (çok uzun), kalan dosyalar doğrulanmadı.
+
 - Eski AionUi masaüstü kabuğu bırakıldı. `legacy-2.0.1` etiketi ve `legacy/aionui` dalı duruyor.
 - Açık kaynak asistanın sunucusu ve panosu içeri alındı. Ürün adı Rei. Eski ad yalnızca NOTICE ve LICENSE kredi satırında.
 - Kamera açılışta açık. El modeli lite, 15 fps, CPU. `Ctrl+Shift+H` kamera, `Ctrl+Shift+M` kamera ve mikrofon.

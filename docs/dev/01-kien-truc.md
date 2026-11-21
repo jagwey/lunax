@@ -2,9 +2,9 @@
 
 ## Ý tưởng cốt lõi (đọc cái này trước hết)
 
-Rei **không gọi thẳng API model**. Rei mượn **CLI dạng agent** của nhà cung cấp (Claude Code, Codex) làm bộ não, để tận dụng chính **gói subscription** người dùng đang trả thay vì bắt họ mua API riêng. Bộ não đó vốn đã biết đọc/ghi file, gọi MCP, chạy lệnh, dùng skill. Rei bọc quanh nó một dashboard, một Second Brain, và một lớp kiểm soát quyền.
+Lunax **không gọi thẳng API model**. Lunax mượn **CLI dạng agent** của nhà cung cấp (Claude Code, Codex) làm bộ não, để tận dụng chính **gói subscription** người dùng đang trả thay vì bắt họ mua API riêng. Bộ não đó vốn đã biết đọc/ghi file, gọi MCP, chạy lệnh, dùng skill. Lunax bọc quanh nó một dashboard, một Second Brain, và một lớp kiểm soát quyền.
 
-Hệ quả kiến trúc quan trọng: **Rei là lớp điều phối, không phải lớp inference.** Khi debug "sao Rei trả lời sai", hãy hỏi trước: prompt bơm vào là gì, tool nào được phép, cwd trỏ vào brain nào. Đừng sửa model.
+Hệ quả kiến trúc quan trọng: **Lunax là lớp điều phối, không phải lớp inference.** Khi debug "sao Lunax trả lời sai", hãy hỏi trước: prompt bơm vào là gì, tool nào được phép, cwd trỏ vào brain nào. Đừng sửa model.
 
 Vẫn có đường API thuần (OpenRouter/OpenAI/Anthropic/Gemini) cho ai không có subscription CLI, nhưng đường đó **chat thuần, không có MCP native của CLI** - bù lại bằng hub in-process (xem [trang 04](04-engine-hub-plugin-skill.md)).
 
@@ -40,7 +40,7 @@ Vẫn có đường API thuần (OpenRouter/OpenAI/Anthropic/Gemini) cho ai khô
         Ads, Calendar...)      (system/plugins) (SKILL.md)
 ```
 
-Và nằm ngang qua tất cả: **BRAIN (vault)** - một thư mục `.md` là toàn bộ trí nhớ + năng lực của Rei. Xem [trang 05](05-brain-vault.md).
+Và nằm ngang qua tất cả: **BRAIN (vault)** - một thư mục `.md` là toàn bộ trí nhớ + năng lực của Lunax. Xem [trang 05](05-brain-vault.md).
 
 ## Một lượt chat đi qua đâu
 
@@ -63,11 +63,11 @@ Có **ba** kho state khác nhau, đừng lẫn:
 
 | Kho | Đường dẫn | Chứa gì | Ai sở hữu |
 |-----|-----------|---------|-----------|
-| **STATE_DIR** | `server/` (mặc định), hoặc `$REI_STATE_DIR` = `/data/state` trên Docker | `settings.json` (có secret, đã mã hoá), branding, token hub, plugin enable-state, `conversations.db` | Rei, gitignored |
+| **STATE_DIR** | `server/` (mặc định), hoặc `$REI_STATE_DIR` = `/data/state` trên Docker | `settings.json` (có secret, đã mã hoá), branding, token hub, plugin enable-state, `conversations.db` | Lunax, gitignored |
 | **BRAIN (vault)** | `brains/<tên>/` | Ghi chú, Wiki, Memory, skills, agents, workflows, loops | Người dùng, đẩy được lên GitHub |
 | **Code tree** | `server/`, `dashboard/`, `system/` | Mã nguồn + plugin/loop/catalog bundled | Repo. **Trên Docker là read-only** |
 
-Cái bẫy: trong container, code tree read-only. Mọi thứ Rei tự ghi **phải** đi qua `STATE_DIR`. Đó là lý do logo tuỳ chỉnh nằm ở `STATE_DIR/branding` chứ không phải `dashboard/`, và enable-state của plugin bundled nằm ở `STATE_DIR/plugins.json` chứ không sửa vào `plugin.yaml` của app.
+Cái bẫy: trong container, code tree read-only. Mọi thứ Lunax tự ghi **phải** đi qua `STATE_DIR`. Đó là lý do logo tuỳ chỉnh nằm ở `STATE_DIR/branding` chứ không phải `dashboard/`, và enable-state của plugin bundled nằm ở `STATE_DIR/plugins.json` chứ không sửa vào `plugin.yaml` của app.
 
 ## Vào code từ đâu
 

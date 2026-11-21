@@ -69,7 +69,7 @@ from PySide6.QtWidgets import (
 )
 
 
-APP_NAME = "REI"
+APP_NAME = "REI"  # internal: keeps the Qt app-data path stable (display name is Lunax)
 IPC_SERVER_NAME = "REI_Desktop_SingleInstance_v3_Default"
 DEFAULT_MASCOT_SIZE = 128
 MIN_MASCOT_SIZE = 96
@@ -202,7 +202,7 @@ def _foreground_window_title() -> str:
         buf = ctypes.create_unicode_buffer(min(length + 1, 140))
         user32.GetWindowTextW(hwnd, buf, len(buf))
         title = buf.value.strip()
-        return "" if title in ("", "REI", "REI HUD") else title[:34]
+        return "" if title in ("", "REI", "REI HUD", "Lunax", "Lunax HUD") else title[:34]
     except Exception:
         return ""
 
@@ -866,7 +866,7 @@ class KazuhaDesktopOverlay(QWidget):
         font = QFont("Consolas", max(7, int(rad * 0.16)), QFont.Weight.Bold)
         painter.setFont(font)
         painter.setPen(QColor(225, 246, 255, 230))
-        painter.drawText(QRectF(cx - rad * 0.5, cy + rad * 0.50, rad, rad * 0.34), Qt.AlignmentFlag.AlignCenter, "R.E.I.")
+        painter.drawText(QRectF(cx - rad * 0.5, cy + rad * 0.50, rad, rad * 0.34), Qt.AlignmentFlag.AlignCenter, "LUNAX")
 
     def paintEvent(self, _event: Any) -> None:
         if self._mascot_style == "hologram":
@@ -926,7 +926,7 @@ class KazuhaDesktopOverlay(QWidget):
 
     def contextMenuEvent(self, event: Any) -> None:
         menu = QMenu(self)
-        act_open = menu.addAction("REI Penceresini Aç")
+        act_open = menu.addAction("Lunax Penceresini Aç")
         act_open.triggered.connect(self.open_window_requested.emit)
         menu.addSeparator()
 
@@ -1063,7 +1063,7 @@ class JarvisTopHudOverlay(QWidget):
 
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
-        self.setWindowTitle("REI HUD")
+        self.setWindowTitle("Lunax HUD")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.Tool
@@ -1079,7 +1079,7 @@ class JarvisTopHudOverlay(QWidget):
         self.gauge = _MiniArcGauge(self)
         layout.addWidget(self.gauge)
 
-        self.status_lbl = QLabel("REI // HAZIR", self)
+        self.status_lbl = QLabel("Lunax // HAZIR", self)
         self.status_lbl.setStyleSheet(
             "color: #d9f7ff; font: 700 10.5px 'Consolas', 'Segoe UI', sans-serif;"
             "background: transparent; letter-spacing: 0.6px;"
@@ -1133,7 +1133,7 @@ class JarvisTopHudOverlay(QWidget):
         self._fg_title = (fg_title or "").strip()
         self.gauge.set_state(st)
         tag = self._STATE_LABELS.get(st, st.upper())
-        txt = f"REI // {tag}" + (f" · {self._fg_title[:20]}" if self._fg_title else "")
+        txt = f"Lunax // {tag}" + (f" · {self._fg_title[:20]}" if self._fg_title else "")
         self.status_lbl.setText(txt)
         if st in ("estop", "alert", "error"):
             self.status_lbl.setStyleSheet("color: #ff9ba5; font: 700 10.5px 'Consolas', sans-serif; background: transparent;")
@@ -1183,7 +1183,7 @@ class JarvisTopHudOverlay(QWidget):
 
     def contextMenuEvent(self, event: Any) -> None:
         menu = QMenu(self)
-        act_open = menu.addAction("REI Penceresini Aç (Ctrl+Alt+Space)")
+        act_open = menu.addAction("Lunax Penceresini Aç (Ctrl+Alt+Space)")
         act_open.triggered.connect(self.open_window_requested.emit)
         act_hide = menu.addAction("Üst HUD'u Gizle")
         act_hide.triggered.connect(self.hide_requested.emit)
@@ -1324,7 +1324,7 @@ class ReiDesktopApp:
         self.app.setWindowIcon(self.icon)
 
         self.window = QMainWindow()
-        self.window.setWindowTitle("REI")
+        self.window.setWindowTitle("Lunax")
         self.window.setWindowIcon(self.icon)
         self.window.resize(1280, 840)
         self.window.setMinimumSize(820, 560)
@@ -1405,9 +1405,9 @@ class ReiDesktopApp:
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return
         self.tray = QSystemTrayIcon(self.icon, self.app)
-        self.tray.setToolTip("REI - Masaüstü Asistanı")
+        self.tray.setToolTip("Lunax - Masaüstü Asistanı")
         menu = QMenu()
-        act_show = menu.addAction("REI Penceresini Göster (Ctrl+Alt+Space)")
+        act_show = menu.addAction("Lunax Penceresini Göster (Ctrl+Alt+Space)")
         act_show.triggered.connect(self.show_window)
 
         self._act_hud_toggle = menu.addAction("J.A.R.V.I.S. Üst HUD Göster")
@@ -1648,7 +1648,7 @@ class ReiDesktopApp:
         if not started:
             self._start_bundled_server(env)
 
-    def _begin_wait_for_server(self, title: str = "REI başlatılıyor...", subtitle: str = "Yerel sunucu hazırlanıyor, lütfen bekleyin.") -> None:
+    def _begin_wait_for_server(self, title: str = "Lunax başlatılıyor...", subtitle: str = "Yerel sunucu hazırlanıyor, lütfen bekleyin.") -> None:
         self.view.setHtml(
             "<html><body style='background:#111318;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
             "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
@@ -1703,7 +1703,7 @@ class ReiDesktopApp:
             self.top_hud.update_telemetry("reconnecting")
         self._spawn_server_process()
         self._begin_wait_for_server(
-            "REI sunucusu yeniden başlatılıyor...",
+            "Lunax sunucusu yeniden başlatılıyor...",
             "Yerel sunucu bağlantısı kesildi; otomatik olarak yeniden başlatılıyor.",
         )
 
@@ -1749,7 +1749,7 @@ class ReiDesktopApp:
                 f"<html><body style='background:#111318;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
                 "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
                 "<div style='text-align:center;max-width:480px;padding:24px;'>"
-                "<h2 style='margin:0 0 8px 0;'>REI Sunucusuna Bağlanılamadı</h2>"
+                "<h2 style='margin:0 0 8px 0;'>Lunax Sunucusuna Bağlanılamadı</h2>"
                 f"<p style='color:#9ca3af;'>Port {self.port} yanıt vermedi. "
                 "Lütfen server/rei.log dosyasını veya Python .venv kurulumunu kontrol edin.</p>"
                 "</div></body></html>"
@@ -1790,7 +1790,7 @@ class ReiDesktopApp:
             f"<html><body style='background:#050a14;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
             "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
             "<div style='text-align:center;max-width:480px;padding:24px;'>"
-            "<h2 style='margin:0 0 8px 0;'>REI Arayüzü Yüklenemedi</h2>"
+            "<h2 style='margin:0 0 8px 0;'>Lunax Arayüzü Yüklenemedi</h2>"
             f"<p style='color:#9ca3af;margin:0 0 14px 0;'>{self.base_url} yanıt vermedi veya yükleme kesildi.</p>"
             f"<a href='{self.base_url}' style='color:#00e5ff;'>Yeniden Dene</a>"
             "</div></body></html>"
@@ -1940,7 +1940,7 @@ def run_smoke_test() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="REI Desktop Application")
+    parser = argparse.ArgumentParser(description="Lunax Desktop Application")
     parser.add_argument("--smoke-test", action="store_true", help="Run offscreen verification and exit")
     parser.add_argument("--minimized", action="store_true", help="Start minimized to tray with Kazuha mascot")
     args, unknown = parser.parse_known_args()
@@ -1969,7 +1969,7 @@ def main() -> int:
     try:
         bank = KazuhaSpriteBank(mascot_dir)
     except Exception as exc:
-        QMessageBox.warning(None, "REI Maskot", f"Kazuha maskotu yüklenemedi: {exc}")
+        QMessageBox.warning(None, "Lunax Maskot", f"Kazuha maskotu yüklenemedi: {exc}")
 
     controller = ReiDesktopApp(app, bank, headless_smoke=False)
     controller.start(minimized=args.minimized)

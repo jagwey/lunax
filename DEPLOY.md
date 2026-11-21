@@ -1,19 +1,19 @@
-# Cài đặt Rei trên server / VPS
+# Cài đặt Lunax trên server / VPS
 
 ***Tiếng Việt** · [English](DEPLOY.en.md)*
 
-Rei là một AI agent cá nhân + Second Brain. "Bộ não" của nó là **Claude Code CLI**
+Lunax là một AI agent cá nhân + Second Brain. "Bộ não" của nó là **Claude Code CLI**
 (đăng nhập một lần, không cần API key). Có 3 cách chạy - chọn 1.
 
-> ⚠️ **An toàn:** Rei chạy Claude với toàn quyền trên máy. Khi chạy public (Docker/VPS/Hostinger),
-> Rei **tự bật bắt buộc đăng nhập** - mở app ra là màn **tạo tài khoản admin / đăng nhập**, không
+> ⚠️ **An toàn:** Lunax chạy Claude với toàn quyền trên máy. Khi chạy public (Docker/VPS/Hostinger),
+> Lunax **tự bật bắt buộc đăng nhập** - mở app ra là màn **tạo tài khoản admin / đăng nhập**, không
 > ai điều khiển được khi chưa đặt mật khẩu. (Chạy nội bộ muốn tắt: `REI_REQUIRE_LOGIN=0`.)
 
 ---
 
 ## Cách 1 - Hostinger Docker Manager (1-click, nhanh nhất) ⚡
 
-> 🛒 **Chưa có VPS?** [Đăng ký VPS Hostinger tại đây](https://www.hostinger.com?REFERRALCODE=REIOS). VPS có sẵn Docker Manager nên cài Rei đúng một cú bấm. Thuê xong quay lại làm các bước dưới.
+> 🛒 **Chưa có VPS?** [Đăng ký VPS Hostinger tại đây](https://www.hostinger.com?REFERRALCODE=REIOS). VPS có sẵn Docker Manager nên cài Lunax đúng một cú bấm. Thuê xong quay lại làm các bước dưới.
 
 VPS Hostinger → **Docker Manager → Compose → URL** → dán link rồi **Deploy**:
 ```
@@ -101,7 +101,7 @@ link riêng chạy HTTPS mà không cần mua tên miền. **Lưu ý (đã kiể
    - `REI_ADMIN_USER`: tên đăng nhập, mặc định `admin`.
    - `REI_ADMIN_PASSWORD`: mật khẩu mạnh anh tự đặt; để trống thì phải tự tạo tài khoản trên
      màn chạy lần đầu ngay sau khi deploy (ai mở link trước sẽ tạo được admin).
-   - `REI_AUTO_UPDATE` (tuỳ chọn): đặt `true` thì Rei TỰ cập nhật mỗi ngày. Bỏ trống thì
+   - `REI_AUTO_UPDATE` (tuỳ chọn): đặt `true` thì Lunax TỰ cập nhật mỗi ngày. Bỏ trống thì
      vẫn cập nhật được bằng nút **⬆ Cập nhật ngay** trong app - từ 0.55.56 stack Hostinger đã
      kèm sẵn Watchtower nên nút đó có ngay từ lần cài đầu.
 
@@ -113,10 +113,10 @@ link riêng chạy HTTPS mà không cần mua tên miền. **Lưu ý (đã kiể
 > được. Gateway đọc tên VPS (`srvXXXX.hstgr.cloud`) và tự cấp HTTPS cho cả `rei.srvXXXX.hstgr.cloud` lẫn chính
 > `srvXXXX.hstgr.cloud` (từ 0.304.0; tên nào trỏ về máy thì tên đó có chứng chỉ). **Cài đặt → Tên miền** cho biết
 > link đã chạy chưa, hay còn đang chờ chứng chỉ. Bấm **Open** ra `http://<ip>:7777`, trang tự chuyển sang link
-> HTTPS đó ngay khi nó chạy và đúng là Rei này. Thêm `?stay=1` vào link IP nếu muốn ở lại. Ứng dụng cài từ Catalog
+> HTTPS đó ngay khi nó chạy và đúng là Lunax này. Thêm `?stay=1` vào link IP nếu muốn ở lại. Ứng dụng cài từ Catalog
 > của Hostinger (vd `omniroute-xxxx.srv....hstgr.cloud`) được Hostinger báo sẵn tên VPS lúc cài; cài bằng
 > "Compose from URL" thì không, nên nút Open không tự ghi được link đó. Trên mẫu Ubuntu 24 có Traefik thì vẫn
-> phải đặt `DOMAIN_NAME` một lần: mở Rei bằng IP → **Cài đặt → Tên miền** có sẵn dòng để sao chép.
+> phải đặt `DOMAIN_NAME` một lần: mở Lunax bằng IP → **Cài đặt → Tên miền** có sẵn dòng để sao chép.
 >
 > **VPS Hostinger cài Ubuntu 26 (hoặc hệ điều hành trắng, không có Traefik) - từ 0.300.0:** vẫn dán ĐÚNG link trên,
 > không phải đổi gì. Compose có thêm container `rei-gateway` (Caddy): thấy cổng 80/443 trống là nó tự xin và tự gia
@@ -130,7 +130,7 @@ link riêng chạy HTTPS mà không cần mua tên miền. **Lưu ý (đã kiể
 
 > Thiếu `DOMAIN_NAME` thì vẫn deploy được (chạy tạm ở `:7777`, chưa có HTTPS), và từ 0.302.0 nút **Open** mở
 > `http://<ip-vps>:7777` chứ không ra `localhost` nữa (nút Open đi theo tên miền trong nhãn Traefik, bản cũ ghi
-> `localhost` ở đó). Không biết hostname VPS? Mở Rei bằng IP → **Cài đặt → Tên miền**: Rei tự dò và hiện sẵn
+> `localhost` ở đó). Không biết hostname VPS? Mở Lunax bằng IP → **Cài đặt → Tên miền**: Lunax tự dò và hiện sẵn
 > dòng `DOMAIN_NAME=rei.srvXXXX.hstgr.cloud` kèm nút sao chép. Không thấy ô Environment? Bấm **Manage → sửa .yaml**,
 > đổi hai dòng nhãn thành `- traefik.enable=true` và
 > `- traefik.http.routers.rei.rule=Host(\`rei.srv1782015.hstgr.cloud\`)`.
@@ -159,9 +159,9 @@ Không cần đặt `DOMAIN` lúc chạy nữa - bật Caddy một lần rồi k
 
 ---
 
-## 🏢 Chạy NHIỀU bản Rei trên cùng một VPS (mỗi bản một link riêng)
+## 🏢 Chạy NHIỀU bản Lunax trên cùng một VPS (mỗi bản một link riêng)
 
-Một VPS chạy được bao nhiêu bản Rei cũng được - mỗi bản một tên miền phụ, một kho dữ liệu
+Một VPS chạy được bao nhiêu bản Lunax cũng được - mỗi bản một tên miền phụ, một kho dữ liệu
 riêng, không bản nào thấy brain hay tài khoản của bản nào.
 
 **Ba thứ phải KHÁC NHAU giữa các bản.** Trùng cái nào là hỏng đúng cái đó:
@@ -257,11 +257,11 @@ volume `claude-auth` - làm được nhưng tự chịu trách nhiệm, vì hai 
 
 ### 🌐 Truy cập từ xa (Hostinger / VPS bất kỳ) - Cloudflare Tunnel
 
-Mở giao diện Rei từ máy khác mà KHÔNG cần mở port / không cần tên miền:
+Mở giao diện Lunax từ máy khác mà KHÔNG cần mở port / không cần tên miền:
 
-1. **Đặt mật khẩu TRƯỚC (bắt buộc):** mở Rei (qua SSH tunnel ở bước 5) → Dashboard → **Tài khoản** → đặt mật khẩu admin. Rei chạy Claude toàn quyền trên máy → TUYỆT ĐỐI không phơi ra Internet khi chưa có mật khẩu. (Server cũng in cảnh báo nếu chạy public mà chưa đặt.)
+1. **Đặt mật khẩu TRƯỚC (bắt buộc):** mở Lunax (qua SSH tunnel ở bước 5) → Dashboard → **Tài khoản** → đặt mật khẩu admin. Lunax chạy Claude toàn quyền trên máy → TUYỆT ĐỐI không phơi ra Internet khi chưa có mật khẩu. (Server cũng in cảnh báo nếu chạy public mà chưa đặt.)
 2. Bật tunnel: `docker compose --profile tunnel up -d`
-3. Lấy URL: `docker compose logs tunnel | grep trycloudflare` → mở `https://<ngẫu-nhiên>.trycloudflare.com` trên trình duyệt bất kỳ, đăng nhập mật khẩu. Giờ xem & thao tác Rei từ xa.
+3. Lấy URL: `docker compose logs tunnel | grep trycloudflare` → mở `https://<ngẫu-nhiên>.trycloudflare.com` trên trình duyệt bất kỳ, đăng nhập mật khẩu. Giờ xem & thao tác Lunax từ xa.
 
 **URL cố định (tên miền riêng, kiểu `*.hstgr.cloud`):** tạo *named tunnel* ở Cloudflare Zero Trust (miễn phí) → lấy token → `TUNNEL_TOKEN=...` vào `.env` → đổi dòng `command` của service `tunnel` sang bản `run --token` (comment sẵn trong `docker-compose.yml`), trỏ tới `http://rei:7777`. Quick tunnel đổi URL mỗi lần restart; named tunnel cho URL ổn định.
 
@@ -281,14 +281,14 @@ claude auth login --claudeai
 ```
 Quản lý dịch vụ: `journalctl -u rei -f` · `sudo systemctl restart rei`
 
-**Cài bằng root trên Linux:** bản cài mới không chạy Rei bằng root nữa. Script tự tạo tài khoản
+**Cài bằng root trên Linux:** bản cài mới không chạy Lunax bằng root nữa. Script tự tạo tài khoản
 thường `rei` và cho dịch vụ chạy dưới tài khoản đó, vì Claude Code từ chối mức Toàn quyền dưới
 root. Bản clone nằm trong `/root` (tài khoản khác không vào được) sẽ được chuyển sang `/opt/<tên thư mục>`.
 Đăng nhập Claude ở trang Models, hoặc `su - rei -c 'claude auth login --claudeai'`. Cập nhật vẫn là
 `./update.sh` chạy bằng root. Máy đã cài từ trước giữ nguyên tài khoản cũ. Tuỳ chọn:
 `REI_USER=<tên>` đổi tên tài khoản, `REI_INSTALL_DIR=<thư mục>` đổi nơi chuyển tới,
 `REI_RUN_AS_ROOT=1` giữ cách cũ (khi đó cần `IS_SANDBOX=1` trong `.env`, chỉ nên dùng trên máy
-dành riêng cho Rei vì AI sẽ có quyền trên cả máy).
+dành riêng cho Lunax vì AI sẽ có quyền trên cả máy).
 
 ---
 
@@ -305,7 +305,7 @@ Dừng bằng `stop-rei.bat`. Mở http://localhost:7777
 |---|---|---|
 | `REI_HOST` | Địa chỉ nghe. `127.0.0.1` = chỉ máy này; `0.0.0.0` = mọi nơi (Docker tự đặt) | `127.0.0.1` |
 | `REI_PORT` | Cổng | `7777` |
-| `REI_STATE_DIR` | Nơi Rei ghi state (settings, sessions, loop config) | `server/` (Docker: `/data/state`) |
+| `REI_STATE_DIR` | Nơi Lunax ghi state (settings, sessions, loop config) | `server/` (Docker: `/data/state`) |
 | `OBSIDIAN_VAULT_PATH` | Vault Second Brain chính | `vault/` trong repo (Docker: `/data/vault`) |
 | `BRAIN_PATH` | Thư mục brain | `brain/` trong repo (Docker: `/data/brain`) |
 | `CLAUDE_CWD` | Thư mục dự phòng của Claude CLI (chat chạy trong thư mục brain) | repo root |
@@ -314,7 +314,7 @@ Dừng bằng `stop-rei.bat`. Mở http://localhost:7777
 
 ## 🔄 Cập nhật khi có code mới
 
-> **Nhanh nhất - bấm ngay trong app:** mở **Cập nhật** (rail trái) → khung **Rei** hiện
+> **Nhanh nhất - bấm ngay trong app:** mở **Cập nhật** (rail trái) → khung **Lunax** hiện
 > phiên bản đang chạy + tự kiểm tra bản mới trên GitHub. Có bản mới → bấm **⬆ Cập nhật ngay**,
 > app tự kéo bản mới + khởi động lại (~20-40s), khỏi vào terminal.
 > - **Docker/VPS:** nút này chạy nhờ service **watchtower**, và từ 0.55.56 nó **đi kèm sẵn**
@@ -326,7 +326,7 @@ Dừng bằng `stop-rei.bat`. Mở http://localhost:7777
 >   docker compose up -d --pull always
 >   ```
 >   Chưa muốn đổi file compose thì bật riêng cũng được: `docker compose --profile update up -d`.
->   Chỉ Watchtower được cấp quyền Docker (socket); app Rei KHÔNG → an toàn. Không có nó cũng
+>   Chỉ Watchtower được cấp quyền Docker (socket); app Lunax KHÔNG → an toàn. Không có nó cũng
 >   được, khung sẽ chỉ *báo có bản mới* + chỉ cách cập nhật tay.
 > - **Có nút mà bấm không chạy, container `rei-watchtower` cứ Restarting:** stack dựng bằng
 >   compose trước 0.65.20 dùng image `containrrr/watchtower` (đã ngừng phát triển), log báo
@@ -335,7 +335,7 @@ Dừng bằng `stop-rei.bat`. Mở http://localhost:7777
 >   mới dùng bản fork `ghcr.io/nicholas-fedor/watchtower:1` tự thương lượng phiên bản với Docker.
 > - **Bấm cập nhật mà vẫn đứng ở bản cũ, `image:` trong file compose là một tên lạ** (ví dụ
 >   `rei-cwi:pc-0.206.0`, không có `ghcr.io/...`): đây là image tự đóng gói, thường gặp khi nhờ
->   AI chuyển Rei từ máy tính lên VPS bằng `docker save` rồi `docker load`. Image đó không nằm trên
+>   AI chuyển Lunax từ máy tính lên VPS bằng `docker save` rồi `docker load`. Image đó không nằm trên
 >   kho nào nên kéo lại hay Redeploy vẫn ra đúng bản cũ (từ 0.267.0 trang Cập nhật nói thẳng điều này).
 >   Đổi sang image chính thức MỘT LẦN, dữ liệu giữ nguyên vì nó nằm trong các thư mục gắn vào:
 >   ```bash
@@ -347,7 +347,7 @@ Dừng bằng `stop-rei.bat`. Mở http://localhost:7777
 >   docker compose up -d --pull always
 >   ```
 >   Dòng `sed` đổi MỌI dòng `image:` trong file, nên chỉ dùng khi file có đúng một service; có nhiều
->   service thì mở file sửa tay đúng dòng của Rei. Muốn có nút cập nhật trong app thì thêm service
+>   service thì mở file sửa tay đúng dòng của Lunax. Muốn có nút cập nhật trong app thì thêm service
 >   `watchtower` y như trong [`docker-compose.yml`](docker-compose.yml). Lỗi quyền ghi sau khi đổi: thư
 >   mục gắn vào phải thuộc user 10001 của container, chạy `sudo chown -R 10001:10001 brains data claude-auth codex-auth`.
 > - **Muốn TỰ cập nhật, khỏi bấm nút:** đặt `REI_AUTO_UPDATE=true` trong `.env` (Hostinger: ô
@@ -381,7 +381,7 @@ Trên máy Windows của bạn, đẩy code lên GitHub: `git add -A && git comm
 
 ## Đăng nhập Claude là bước duy nhất bắt buộc
 
-"Bộ não" của Rei là Claude Code CLI. Token đăng nhập nằm trong `~/.claude`
+"Bộ não" của Lunax là Claude Code CLI. Token đăng nhập nằm trong `~/.claude`
 (Docker: volume `claude-auth`). Đăng nhập 1 lần → tồn tại qua mọi restart/update.
 Nếu đã đăng nhập trên máy khác, có thể copy thư mục `~/.claude` sang.
 

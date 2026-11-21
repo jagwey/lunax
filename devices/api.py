@@ -82,7 +82,7 @@ def _netsh_tcp_port_allowed(port: int) -> bool:
     """Fast non-admin check via netsh whether an inbound TCP Allow rule covers `port`."""
     try:
         proc = subprocess.run(
-            ["netsh", "advfirewall", "firewall", "show", "rule", f"name=REI TCP {int(port)}"],
+            ["netsh", "advfirewall", "firewall", "show", "rule", f"name=Lunax TCP {int(port)}"],
             capture_output=True, text=True, timeout=2.0,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
@@ -122,7 +122,7 @@ def _network_diag(port: int = 7777) -> dict:
     if os.environ.get("REI_TEST") == "1" or sys.platform != "win32":
         return {"wifi_public": False, "firewall_ok": True, "profiles": [], "firewall_cmd": ""}
     fw_cmd = (
-        f"New-NetFirewallRule -DisplayName 'REI TCP {int(port)}' "
+        f"New-NetFirewallRule -DisplayName 'Lunax TCP {int(port)}' "
         f"-Direction Inbound -Protocol TCP -LocalPort {int(port)} -Action Allow -Profile Any"
     )
     ps_script = (
@@ -206,7 +206,7 @@ async def rei_open_firewall(request: Request):
     if _netsh_tcp_port_allowed(port):
         return {"ok": True, "firewall_ok": True, "port": port, "note": "already allowed"}
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    rule_name = f"REI TCP {port}"
+    rule_name = f"Lunax TCP {port}"
     # Try direct netsh first (succeeds when already elevated).
     direct = subprocess.run(
         [
@@ -264,7 +264,7 @@ async def rei_pair_code(request: Request):
 def rei_health():
     root = Path(__file__).resolve().parents[1]
     version = (root / "VERSION").read_text(encoding="utf-8").strip()
-    return {"ok": True, "name": "Rei", "version": version}
+    return {"ok": True, "name": "Lunax", "version": version}
 
 
 @router.get("/rei/token")
@@ -482,7 +482,7 @@ async def rei_hear(request: Request):
     briefing = assistant.briefing(part) if part else ""
     reply_text = briefing or (dev.get("text") if isinstance(dev, dict) and dev.get("text") else "")
     if not reply_text:
-        reply_text = "Dinliyorum." if flags["wake"] else ("Durdu." if flags["estop_phrase"] else f"Rei aldı: {text}")
+        reply_text = "Dinliyorum." if flags["wake"] else ("Durdu." if flags["estop_phrase"] else f"Lunax aldı: {text}")
     job_id = f"job-{len(_COMPANION_JOBS) + 1}"
     _COMPANION_JOBS.append({
         "id": job_id,

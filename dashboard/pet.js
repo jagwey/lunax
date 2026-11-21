@@ -1,6 +1,6 @@
 /* pet.js - LINH VẬT của Rei: một khuôn mặt nhỏ nép ở mép màn hình, lấp ló nửa người.
 
-   Đây KHÔNG phải đồ trang trí. Nó là "sự hiện diện" của Rei ở mọi trang: nhìn theo con trỏ,
+   Đây KHÔNG phải đồ trang trí. Nó là "sự hiện diện" của Lunax ở mọi trang: nhìn theo con trỏ,
    chớp mắt, và đổi biểu cảm theo đúng trạng thái thật của lượt trả lời (nghe / nghĩ / nói /
    lỗi). Trạng thái không tự bịa: app.js gọi ReiPet.setState() ngay trong setOrbState(), tức
    là pet và chữ trên orb luôn nói cùng một điều.
@@ -585,7 +585,7 @@
     el.dataset.out = "0";
     el.dataset.menu = "0";
     el.innerHTML =
-      '<button type="button" class="pet-body" aria-label="Rei">' +
+      '<button type="button" class="pet-body" aria-label="Lunax">' +
         '<div class="pet-kazuha" aria-hidden="true"></div>' +
         '<div class="pet-holo" aria-hidden="true"><div class="pet-holo-outer"><div class="pet-holo-ring"></div><div class="pet-holo-core"></div></div></div>' +
         '<svg viewBox="0 0 320 320" aria-hidden="true">' +
@@ -1515,7 +1515,7 @@
       '<div class="aa-upload pet-upload"><button type="button" class="gcard-btn ghost" data-pet-upload>' +
       (typeof window.ic === "function" ? window.ic("image") : "") + " " +
       esc(t(coAnh ? "settings.pet_image_change" : "settings.pet_image_upload", "Upload a picture")) + '</button>' +
-      (coAnh ? '<button type="button" class="gcard-btn ghost" data-pet-unimg>' + esc(t("settings.pet_image_remove", "Use the Rei face")) + '</button>' : "") +
+      (coAnh ? '<button type="button" class="gcard-btn ghost" data-pet-unimg>' + esc(t("settings.pet_image_remove", "Use the Lunax face")) + '</button>' : "") +
       '<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-pet-file hidden></div>' +
       '<div class="aa-upload-msg pet-upload-msg" role="status" aria-live="polite"></div>';
     if (coAnh) {
@@ -1662,7 +1662,7 @@
               '<circle cx="16" cy="16" r="7" fill="none" stroke="#67f0ff" stroke-width="1.6" stroke-dasharray="5 3"/>' +
               '<circle cx="16" cy="16" r="3" fill="#ffffff"/></svg>';
           } else {
-            o.innerHTML = '<img class="brand-kazuha-mark" src="/static/mascot/portrait.png" alt="Rei" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:6px;display:block">';
+            o.innerHTML = '<img class="brand-kazuha-mark" src="/static/mascot/portrait.png" alt="Lunax" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:6px;display:block">';
           }
         } else {
           o.innerHTML = chanDung(cfg.shape, cfg.palette, optsCfg());

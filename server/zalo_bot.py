@@ -492,7 +492,7 @@ class ZaloBot(HangLuot):
                 self._da_bao_khuon_thoai = True
                 print(f"[zalo voice] không tìm ra đường dẫn file thoại trong payload: "
                       f"{str(msg)[:400]}", file=sys.stderr)
-            return stt.loi_thanh_dong("loi", "Zalo không kèm đường dẫn file ghi âm nên Rei "
+            return stt.loi_thanh_dong("loi", "Zalo không kèm đường dẫn file ghi âm nên Lunax "
                                              "không tải về nghe được")
         try:
             rr = await client.get(url, timeout=httpx.Timeout(180.0))
@@ -502,7 +502,7 @@ class ZaloBot(HangLuot):
             return stt.loi_thanh_dong("loi", f"không tải được file ghi âm ({type(e).__name__}: {e})")
         if len(data) > MAX_TAI_MB * 1024 * 1024:
             return stt.loi_thanh_dong("qua_lon", f"({len(data) // (1024 * 1024)}MB, "
-                                                 f"trần tải về của Rei là {MAX_TAI_MB}MB)")
+                                                 f"trần tải về của Lunax là {MAX_TAI_MB}MB)")
         ten = f"zalo_{msg.get('message_id') or int(time.time())}.ogg"
         try:
             kq = await self.stt_fn(data, ten)
@@ -534,13 +534,13 @@ class ZaloBot(HangLuot):
                 self._warned_no_file_link = True
                 print(f"[zalo file] no file link in the payload of {ev}: {str(msg)[:400]}", file=sys.stderr)
             return with_caption(
-                "[Người dùng vừa gửi qua Zalo một file hoặc một loại tin mà Zalo Bot KHÔNG chuyển nội dung cho bot. Rei "
+                "[Người dùng vừa gửi qua Zalo một file hoặc một loại tin mà Zalo Bot KHÔNG chuyển nội dung cho bot. Lunax "
                 "không nhận được nó và không biết bên trong có gì. Hãy nói thật điều đó trong một câu ngắn, rồi nhờ họ dán "
                 "nội dung thành chữ hoặc gửi ảnh chụp. Không đoán nội dung.]")
         import zalo_attachments
         saved, why = await zalo_attachments.fetch_file(info, self._inbox(msg))
         if not saved:
-            return with_caption(f"[Người dùng gửi file '{info['name']}' qua Zalo nhưng Rei không tải về được: {why}. "
+            return with_caption(f"[Người dùng gửi file '{info['name']}' qua Zalo nhưng Lunax không tải về được: {why}. "
                                 "Hãy nói thật điều đó, không đoán nội dung.]")
         saved = _with_suffix(saved)
         if saved.suffix.lower() in _IMAGE_SUFFIXES:
@@ -557,7 +557,7 @@ class ZaloBot(HangLuot):
         if ev != SK_TEXT and self.download_ok_fn and not self.download_ok_fn(str((msg.get("chat") or {}).get("id", ""))):
             # Not allowed yet: nothing is fetched. The line only keeps the turn alive so the precheck answers this
             # person (the owner's bot replies with the pairing code).
-            return _with_cap("[Người dùng gửi một tin đính kèm qua Zalo. Rei chưa tải về vì chat này chưa được cho phép.]")
+            return _with_cap("[Người dùng gửi một tin đính kèm qua Zalo. Lunax chưa tải về vì chat này chưa được cho phép.]")
         if ev == SK_STICKER:
             return _with_cap("[Người dùng gửi một sticker Zalo. Không có nội dung chữ để đọc.]")
         if ev == SK_VOICE:
@@ -572,14 +572,14 @@ class ZaloBot(HangLuot):
 
         url = _lay_url(msg, ("photo_url", "photo", "image_url", "url", "file_url"))
         if not url:
-            return _with_cap("[Người dùng gửi một ảnh qua Zalo nhưng Rei không lấy được "
+            return _with_cap("[Người dùng gửi một ảnh qua Zalo nhưng Lunax không lấy được "
                              "đường dẫn ảnh.]")
         try:
             rr = await client.get(url, timeout=httpx.Timeout(180.0))
             rr.raise_for_status()
             noi_dung = rr.content
             if len(noi_dung) > MAX_TAI_MB * 1024 * 1024:
-                return _with_cap(f"[Người dùng gửi một ảnh lớn hơn {MAX_TAI_MB}MB, Rei không "
+                return _with_cap(f"[Người dùng gửi một ảnh lớn hơn {MAX_TAI_MB}MB, Lunax không "
                                  "tải về.]")
             d = self._inbox(msg)
             d.mkdir(parents=True, exist_ok=True)
@@ -793,7 +793,7 @@ class ZaloBot(HangLuot):
                         if meta["chat_type"] != "private":
                             await self._bao_su_kien(meta)
                         if self.chat_ids and chat not in self.chat_ids:
-                            await self._send(client, chat, "Bạn không có quyền dùng bot Rei này.")
+                            await self._send(client, chat, "Bạn không có quyền dùng bot Lunax này.")
                             continue
                         text = str(msg.get("text") or "").strip()
                         # A file event may carry its caption as `text`: the file must not be lost to it.

@@ -347,10 +347,10 @@ def resume_lost_event() -> dict:
     import localefmt
     return {"type": "error", "resume_failed": True,
             "content": localefmt.chu(
-                "Phiên Claude cũ không còn trên máy (mạch hội thoại phía Claude Code đã mất). Rei mở mạch mới và "
+                "Phiên Claude cũ không còn trên máy (mạch hội thoại phía Claude Code đã mất). Lunax mở mạch mới và "
                 "mồi lại từ lịch sử đã lưu.",
                 "The old Claude session is no longer on this machine (Claude Code lost the conversation thread). "
-                "Rei opens a new thread and primes it from the saved history.")}
+                "Lunax opens a new thread and primes it from the saved history.")}
 
 
 async def cold_query(cli, prompt) -> AsyncIterator[dict]:

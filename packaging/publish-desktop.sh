@@ -85,14 +85,14 @@ if [ "$mode" = plan ]; then
   exit 0
 fi
 
-notes="Desktop installers for REI. They install the newest Rei on first run.
+notes="Desktop installers for Lunax. They install the newest Lunax on first run.
 
 - Windows 10/11: Rei-Setup.exe (built from ${exe_v})
 - macOS 11+: Rei-macOS.dmg (built from ${v})
 
 Steps: QUICKSTART.md (Tiếng Việt) or QUICKSTART.en.md (English)."
 if [ "$exists" = 0 ]; then
-  gh release create desktop --title "REI - Windows & macOS installers" --notes "$notes" --latest=false
+  gh release create desktop --title "Lunax - Windows & macOS installers" --notes "$notes" --latest=false
 else
   gh release edit desktop --notes "$notes"
 fi

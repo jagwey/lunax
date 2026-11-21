@@ -47,8 +47,8 @@
   ];
   // Tiểu từ đuôi / xưng hô không mang nghĩa lệnh: "khoan đã nhé", "đợi chút nào".
   var PARTICLES = ["nhé", "nha", "nhá", "đã", "đi", "chút", "xíu", "tí", "nào", "ạ", "với", "please",
-                   "rei", "ơi", "nghen", "nhen", "hen", "đây", "cái"];
-  var LEAD = ["rei ơi", "ê rei", "này rei", "rei", "ơi", "ê", "này", "hey rei", "hey", "ok rei"];
+                   "lunax", "lunaks", "rei", "ơi", "nghen", "nhen", "hen", "đây", "cái"];
+  var LEAD = ["lunax ơi", "lunaks ơi", "rei ơi", "ê lunax", "ê rei", "này lunax", "này rei", "lunax", "lunaks", "rei", "ơi", "ê", "này", "hey lunax", "hey rei", "hey", "ok lunax", "ok rei"];
 
   // Câu kết bằng một trong các từ này thì rất có thể người dùng còn nói tiếp. Nhóm cuối là
   // tiếng ậm ừ lúc đang NGHĨ ("ừm", "ờ", "kiểu", "cái"): dừng để nghĩ, không phải dừng hẳn (V3,
@@ -156,7 +156,7 @@
     this.background = 0;
     this.slow = false;
     this.deferred = [];
-    this.interruptedAt = "";   // câu Rei đọc tới lúc bị ngắt, đi vào tin kế tiếp
+    this.interruptedAt = "";   // câu Lunax đọc tới lúc bị ngắt, đi vào tin kế tiếp
     this.history = [];
     this.turnAt = 0;           // mốc ms lượt hiện tại bắt đầu xử lý (V3: câu tiến độ)
     this.spoke = false;        // lượt này đã có chữ THẬT ra loa chưa

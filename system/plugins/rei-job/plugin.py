@@ -54,10 +54,10 @@ def _then(args, ctx) -> str:
                 "Truyền chat_id lấy từ khối KÊNH HỘI THOẠI HIỆN TẠI.")
     v = tien_trinh_nen.gan_loi_dan_cho_viec_dang_chay(cid, text)
     if v:
-        return (f"Đã gắn lời dặn vào việc đang chạy {v['id']} (`{v.get('mo_ta', '')}`). Xong là Rei "
+        return (f"Đã gắn lời dặn vào việc đang chạy {v['id']} (`{v.get('mo_ta', '')}`). Xong là Lunax "
                 "tự báo về khung chat này và làm tiếp đúng lời dặn.")
     tien_trinh_nen.dat_loi_dan(cid, text)
-    return ("Đã ghi lời dặn. Hết lượt này, lệnh chạy ngầm nào của lượt còn sống sẽ được Rei theo "
+    return ("Đã ghi lời dặn. Hết lượt này, lệnh chạy ngầm nào của lượt còn sống sẽ được Lunax theo "
             "dõi; xong là tự báo về khung chat này rồi mở một lượt mới để làm tiếp đúng lời dặn. "
             "Nếu hết lượt mà KHÔNG còn lệnh ngầm nào chạy thì lời dặn bị bỏ - hãy chắc lệnh đã "
             "được bật ngầm (vd `cmd > out.log 2>&1 &`) trước khi kết thúc lượt. Có thể nói với "
@@ -85,7 +85,7 @@ def _cancel(args, ctx) -> str:
     v = tien_trinh_nen.huy(jid)
     if not v:
         return f"Không có việc đang chạy nào mang mã {jid}."
-    return f"Đã gửi lệnh dừng cho {jid} (`{v.get('mo_ta', '')}`). Rei sẽ báo khi nó dừng hẳn."
+    return f"Đã gửi lệnh dừng cho {jid} (`{v.get('mo_ta', '')}`). Lunax sẽ báo khi nó dừng hẳn."
 
 
 def _chay(args, ctx) -> str:
@@ -108,10 +108,10 @@ def register(ctx):
     ctx.register_tool(
         "rei_job",
         "Việc chạy nền do chính bạn bật ngầm bằng shell (render video, build, tải file lớn). "
-        "Hết lượt, Rei TỰ theo dõi mọi lệnh ngầm còn sống và báo về khung chat khi xong, "
+        "Hết lượt, Lunax TỰ theo dõi mọi lệnh ngầm còn sống và báo về khung chat khi xong, "
         "bạn không cần hứa 'xong em báo'. "
         "op=then: dặn việc phải làm khi việc nền xong (vd 'ghép tiếng vào video, kiểm 8 khung "
-        "hình, gửi file'); Rei sẽ mở một lượt mới để làm đúng việc đó. Gọi trong cùng lượt "
+        "hình, gửi file'); Lunax sẽ mở một lượt mới để làm đúng việc đó. Gọi trong cùng lượt "
         "đã bật lệnh ngầm. op=list: xem việc chạy nền của khung chat. op=cancel id=...: dừng một "
         "việc. Tool này không chạy lệnh.",
         _chay,

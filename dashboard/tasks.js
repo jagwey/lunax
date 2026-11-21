@@ -28,7 +28,7 @@
   function LOC() { return (typeof window !== "undefined" && window.ReiI18n && window.ReiI18n.locale && window.ReiI18n.locale()) || "vi-VN"; }
 
   // ---------- model: merge the sources into items, recurring jobs and failures (pure) ----------
-  var CORE = "rei-core";   // Rei Core's slug in GET /agents (server/rei_core.py SLUG)
+  var CORE = "rei-core";   // Lunax Core's slug in GET /agents (server/rei_core.py SLUG)
   var FIN = { done: 1, cancel: 1 };
 
   function agentOf(card) {
@@ -645,7 +645,7 @@
     return id ? ((S.bots && S.bots.bots) || []).find(function (b) { return b.id === id; }) || { id: id, name: id } : null;
   }
   function agentName(slug) {
-    if (slug === CORE) return "Rei Core";
+    if (slug === CORE) return "Lunax Core";
     if (slug === "me") return tw("nv.me");
     if (botOf(slug)) return botOf(slug).name;
     var a = (S.agents || []).find(function (x) { return x.slug === slug; });
@@ -1054,7 +1054,7 @@
     var P = pins("who"), busy = {};
     S.ai.items.forEach(function (i) { if (!FIN[i.st]) busy[i.who] = (busy[i.who] || 0) + 1; });
     var A = (S.agents || []).slice();
-    if (!A.some(function (a) { return a.slug === CORE; })) A.unshift({ slug: CORE, name: "Rei Core" });
+    if (!A.some(function (a) { return a.slug === CORE; })) A.unshift({ slug: CORE, name: "Lunax Core" });
     // A chatbot whose assistant is not in this brain gets its own row once it owns a job (0.429.0).
     var owned = {};
     S.ai.items.concat(S.ai.recurring).forEach(function (i) { owned[i.who] = 1; });
@@ -2494,10 +2494,10 @@
 
   async function mount(el) {
     if (S) unmount();
-    var tab = "ai";   // 0.428.0: the page always opens on Rei's tasks; each tab still remembers its list
+    var tab = "ai";   // 0.428.0: the page always opens on Lunax's tasks; each tab still remembers its list
     S = { root: el, tab: tab, view: lsGet("view." + tab, "today"), q: "", sel: null, layer: null, sheet: null, form: null, hidden: {}, showDone: false,
       hmsgHide: lsGet("hmsgx", "") === isoOf(new Date()), pmsgHide: lsGet("pmsgx", "") === isoOf(new Date()), moreWho: lsGet("moreWho", "") === "1", moreProj: lsGet("moreProj", "") === "1", phone: { screen: "home" }, agents: null, ai: null, me: null, my: null, subOpen: {} };
-    var legacy = lsGet("view", "");   // the old Scheduled link sets "rep" for the Rei tab
+    var legacy = lsGet("view", "");   // the old Scheduled link sets "rep" for the Lunax tab
     if (legacy) { try { localStorage.removeItem(LS + "view"); } catch (e2) { /* ignore */ } if (legacy === "rep") { S.tab = "ai"; S.view = "rep"; } }
     el.classList.add("nv-root");
     el.innerHTML = '<div class="nv-desk"><nav class="nv-side" aria-label="' + esc(tw("nv.title")) + '"></nav><section class="nv-main"><div class="nv-top"></div>'

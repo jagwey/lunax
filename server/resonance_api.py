@@ -377,8 +377,8 @@ def register_agents(app, deps: ResonanceApiDeps):
             return _err(400, "Thiếu trợ lý", "Missing assistant")
         if slug.lower() == "rei-core" and not on:
             # Rei Core (owner, 05/11/2026): Auto is always on for the system assistant and cannot be switched off.
-            return _err(403, "Rei Core luôn bật Auto, không tắt được",
-                        "Auto is always on for Rei Core and cannot be switched off")
+            return _err(403, "Lunax Core luôn bật Auto, không tắt được",
+                        "Auto is always on for Lunax Core and cannot be switched off")
         if on and deps.agent_file(root, slug) is None:
             store = deps.store() if _store_exists() else None
             live = store.agent(root, slug) if store else None
@@ -743,7 +743,7 @@ def register_a5(app, deps: ResonanceApiDeps):
         body = await _body(request)
         if not str(body.get("reviewer_slug") or "").strip():
             return {"ok": True, "pair": None, "removed": True}
-        return _err(410, "Rei đã bỏ người review cố định. Cần kiểm chứng thì giao một việc riêng cho trợ lý phù hợp "
+        return _err(410, "Lunax đã bỏ người review cố định. Cần kiểm chứng thì giao một việc riêng cho trợ lý phù hợp "
                          "ở tab Công việc.",
                     "Fixed reviewers were removed. To get a check, assign a separate job to a suitable assistant on "
                     "the Jobs tab.", removed=True)

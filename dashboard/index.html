@@ -7,7 +7,7 @@
        dưới); ở tab Safari thường iOS 10+ vẫn cho zoom bằng tay vì lý do accessibility, nên còn
        chặn thêm bằng touch-action trong style.css làm lớp thứ hai. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>Rei</title>
+  <title>Lunax</title>
   <!-- Private dashboard: keep it out of search results and AI even if the link leaks. The server also sends
        X-Robots-Tag on every answer and /robots.txt (server/bot_shield.py); this tag covers a saved copy. -->
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
@@ -28,7 +28,7 @@
        Screen: an icon added before this change keeps the blur until it is removed and added again. The CSS still
        pads with env(safe-area-inset-*), which is 0 at the top now and still covers the notch in landscape. -->
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Rei">
+  <meta name="apple-mobile-web-app-title" content="Lunax">
   <meta name="theme-color" content="#ffffff">
   <!-- manifest.json khai icon PNG vuông 192/512 có sizes rõ ràng: đó là điều kiện để
        Chrome/Edge DESKTOP coi trang là cài được (icon "any" trên PNG bị coi là không hợp lệ
@@ -56,7 +56,7 @@
   <div id="bootSplash" class="boot-splash" role="status" aria-live="polite" aria-busy="true">
     <img class="boot-logo" src="/brand-logo?v=5" alt="" width="64" height="64" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}">
     <div class="boot-spin" aria-hidden="true"></div>
-    <div class="boot-text" data-i18n="boot.starting">REI başlatılıyor...</div>
+    <div class="boot-text" data-i18n="boot.starting">Lunax başlatılıyor...</div>
     <div class="boot-sub" id="bootSub" data-i18n="boot.just_started" hidden></div>
   </div>
   <div class="hud">
@@ -71,7 +71,7 @@
       </button>
       <!-- NHÓM TRÁI: thương hiệu + chọn brain + số liệu (bám trái) -->
       <div class="hud-top-left">
-        <div class="brand"><span class="brand-icon"><img src="/brand-logo" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}" alt="" style="width:22px;height:22px;border-radius:5px;vertical-align:middle;object-fit:cover"></span> <span class="brand-text">REI</span></div>
+        <div class="brand"><span class="brand-icon"><img src="/brand-logo" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}" alt="" style="width:22px;height:22px;border-radius:5px;vertical-align:middle;object-fit:cover"></span> <span class="brand-text">Lunax</span></div>
         <!-- Select Brain: dời từ góc graph lên navbar -->
         <div class="orb-graph-ctl navbar-brain">
           <i data-ic="brain" class="brain-select-ico" data-ic-title="Mevcut beyin" data-i18n-title="top.brain_current"></i>
@@ -101,12 +101,12 @@
           <span class="notification-trigger-label" data-i18n="noti.label">Bildirimler</span>
           <span class="notification-badge" id="notificationBadge" hidden>0</span>
         </button>
-        <!-- Cài Rei như app riêng (PWA). Ẩn mặc định: app.js chỉ hiện khi trình duyệt
+        <!-- Cài Lunax như app riêng (PWA). Ẩn mặc định: app.js chỉ hiện khi trình duyệt
              bắn beforeinstallprompt (Chrome/Edge desktop + Android) và chưa chạy standalone.
              Safari/iOS không có event này - bên đó vẫn là Share → Thêm vào MH chính. -->
         <button class="install-app-btn" id="installAppBtn" type="button" hidden
-                title="REI'yi bağımsız bir uygulama olarak yükleyin" data-i18n-title="top.install_title"
-                aria-label="REI'yi uygulama olarak yükle" data-i18n-aria="top.install">
+                title="Lunax'ı bağımsız bir uygulama olarak yükleyin" data-i18n-title="top.install_title"
+                aria-label="Lunax'ı uygulama olarak yükle" data-i18n-aria="top.install">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="2" y="3" width="20" height="14" rx="2"/>
             <path d="M8 21h8M12 17v4"/>
@@ -156,7 +156,7 @@
           </button>
           <!-- Nút loa ở đây đã BỎ (0.48.3): cùng một công tắc mà có tới ba chỗ bấm (header,
                thanh nhập chat, công tắc trong Cài đặt nhanh). Giữ lại đúng nút trên THANH NHẬP
-               (#ttsToggleBar) - nó nằm ngay cạnh chỗ người ta gõ, thấy được ở cả màn Rei lẫn
+               (#ttsToggleBar) - nó nằm ngay cạnh chỗ người ta gõ, thấy được ở cả màn Lunax lẫn
                trang Trò chuyện, và có ở màn hẹp. Chỗ trống này để dành cho hòm thư. -->
           <button class="hud-icon-btn" id="resetBtn" title="Konuşmayı sıfırla" data-i18n-title="top.reset">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -180,7 +180,7 @@
       <div class="noti-head">
         <div>
           <div class="noti-title" data-i18n="noti.label">Bildirimler</div>
-          <div class="noti-sub" id="notificationSummary" data-i18n="noti.summary">REI'den güncellemeler ve haberler</div>
+          <div class="noti-sub" id="notificationSummary" data-i18n="noti.summary">Lunax'tan güncellemeler ve haberler</div>
         </div>
         <div class="noti-head-actions">
           <button class="noti-text-btn" id="notificationReadAll" type="button" data-i18n="noti.read_all">Tümünü okundu olarak işaretle</button>
@@ -196,7 +196,7 @@
         <button class="noti-tab" id="notiTabNews" type="button" role="tab" aria-selected="false">
           <span data-i18n="noti.tab_news">Haberler</span><span class="noti-tab-count" id="notiTabNewsCount" hidden>0</span>
         </button>
-        <!-- 0.403.0: Rei Core's notification filter (each group's mode, per-kind rules, undo). -->
+        <!-- 0.403.0: Lunax Core's notification filter (each group's mode, per-kind rules, undo). -->
         <button class="noti-tab noti-tab-filter" id="notiTabFilter" type="button" role="tab" aria-selected="false">
           <span data-i18n="noti.filter_btn">Filtrele</span>
         </button>
@@ -209,7 +209,7 @@
       <div class="noti-push" id="notificationPush" hidden>
         <div class="noti-push-main">
           <span class="noti-push-title" data-i18n="noti.push">Anlık bildirimler</span>
-          <span class="noti-push-note" id="notificationPushNote" data-i18n="noti.push_note">REI kapalıyken bile bildirim alın</span>
+          <span class="noti-push-note" id="notificationPushNote" data-i18n="noti.push_note">Lunax kapalıyken bile bildirim alın</span>
         </div>
         <button class="noti-text-btn" id="notificationPushTest" type="button" hidden data-i18n="noti.push_test">Test gönder</button>
         <button class="noti-text-btn primary" id="notificationPushToggle" type="button" data-i18n="noti.push_on">Aç</button>
@@ -359,10 +359,10 @@
           </span>
         </div>
         <!-- MỨC DÙNG token đã DỜI xuống góc dưới-phải khung giữa (giải phóng chỗ cho khung chat). -->
-        <!-- Thanh gọi (call-bar.js, 0.65.18): hiện khi bấm mic gọi Rei. Nằm trong CHAT_NODE_IDS
+        <!-- Thanh gọi (call-bar.js, 0.65.18): hiện khi bấm mic gọi Lunax. Nằm trong CHAT_NODE_IDS
              (console.js) nên sang trang Trò chuyện là đi theo khung chat. -->
         <div class="call-bar" id="callBar" hidden></div>
-        <div class="transcript" id="chatArea" data-i18n-empty="chat.empty_hint" data-empty-hint="REI ile bir konuşma başlatmak için konuşun veya yazın."></div>
+        <div class="transcript" id="chatArea" data-i18n-empty="chat.empty_hint" data-empty-hint="Lunax ile bir konuşma başlatmak için konuşun veya yazın."></div>
         <!-- Thanh #toolBar cũ ĐÃ BỎ: trạng thái "đang suy nghĩ / gọi tool" giờ hiện bằng
              chip hoạt động NGAY TRONG #chatArea (app.js showActivity) → tự đi theo cả khi
              phóng to chat workspace (chat-zoom chỉ dời #chatArea, trước đây toolBar bị bỏ lại). -->
@@ -393,7 +393,7 @@
             <div id="replyLangHost" data-settings-section="general"></div>
 
             <!-- GIỌNG NÓI (0.65.19, docs/dev/2026-10-voice-call-spec.md mục 5): MỘT thẻ, ba ô, mọi ô
-                 tự lưu khi đổi, không còn nút Lưu. Bấm mic là gọi Rei, nên những gì máy tự lo được
+                 tự lưu khi đổi, không còn nút Lưu. Bấm mic là gọi Lunax, nên những gì máy tự lo được
                  (bộ não giọng, tai nghe lại, ngôn ngữ nghe, im bao lâu thì gửi, ngắt lời bằng giọng,
                  nhịp hội thoại, đọc trả lời bằng giọng; từ 0.65.22 cả "Tập trung": im 30 giây thì ngắt
                  Live, nói là nối lại) không còn ô nhập. Giá trị đã lưu từ bản cũ
@@ -407,7 +407,7 @@
               <div class="vc-now" id="vcNow" role="status"></div>
               <div class="qs-field vc-field">
                 <div class="vc-lblcol">
-                  <label class="qs-lbl" for="vcVoice" id="vcVoiceLbl" data-i18n="settings.vc_voice">REI'nin sesi</label>
+                  <label class="qs-lbl" for="vcVoice" id="vcVoiceLbl" data-i18n="settings.vc_voice">Lunax'ın sesi</label>
                   <div class="vc-sub" id="vcVoiceSub"></div>
                 </div>
                 <div class="v2-voice-row">
@@ -566,7 +566,7 @@
 
             <div class="qs-block" data-settings-section="general">
               <div class="popover-label" data-i18n="qs.domain">ALAN ADI VE SSL</div>
-              <div class="opt-sub dom-intro" data-i18n="qs.domain_intro">Bir alan adı girin; REI DNS'i kontrol eder ve ortamınız için HTTPS'i etkinleştirmenizde size yol gösterir.</div>
+              <div class="opt-sub dom-intro" data-i18n="qs.domain_intro">Bir alan adı girin; Lunax DNS'i kontrol eder ve ortamınız için HTTPS'i etkinleştirmenizde size yol gösterir.</div>
               <div class="dom-field">
                 <input id="setDomain" placeholder="örn. rei.alanadiniz.com" data-i18n-ph="qs.domain_ph" autocomplete="off" spellcheck="false">
                 <button class="gcard-btn" id="saveDomain" data-i18n="qs.domain_save">Kaydet ve kontrol et</button>
@@ -594,8 +594,8 @@
                  /remote-access/status; the server downloads and supervises cloudflared (remote_tunnel.py). -->
             <div class="qs-block" data-settings-section="general" id="remoteAccessBlock">
               <div class="popover-label"><span data-i18n="ra.title">UZAKTAN ERİŞİM</span> <button type="button" class="info-i" aria-expanded="false" aria-label="Açıklamayı göster" title="Açıklamayı göster" data-i18n-aria="info.more" data-i18n-title="info.more"><i data-ic="info"></i></button></div>
-              <div class="info-body" hidden data-i18n="ra.intro_long">REI, cloudflared aracını doğrudan bu bilgisayara indirir ve çalıştırır.</div>
-              <div class="opt-sub" data-i18n="ra.sub">REI'yi telefonunuzdan veya başka bir bilgisayardan HTTPS üzerinden açın, VPS gerekmez.</div>
+              <div class="info-body" hidden data-i18n="ra.intro_long">Lunax, cloudflared aracını doğrudan bu bilgisayara indirir ve çalıştırır.</div>
+              <div class="opt-sub" data-i18n="ra.sub">Lunax'ı telefonunuzdan veya başka bir bilgisayardan HTTPS üzerinden açın, VPS gerekmez.</div>
               <div id="raBox" class="ra"></div>
             </div>
 
@@ -673,7 +673,7 @@
             <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
           </svg>
         </button>
-        <button type="button" class="mic-big" id="voiceBtn" title="Sesli sohbet: REI ile canlı konuşun" data-i18n-title="bar.mic" aria-label="Sesli sohbet: REI ile canlı konuşun" data-i18n-aria="bar.mic">
+        <button type="button" class="mic-big" id="voiceBtn" title="Sesli sohbet: Lunax ile canlı konuşun" data-i18n-title="bar.mic" aria-label="Sesli sohbet: Lunax ile canlı konuşun" data-i18n-aria="bar.mic">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/>
           </svg>
@@ -716,7 +716,7 @@
       <!-- Dấu ấn và CHỮ tách làm hai ô: pet.js thay ruột của .brand-mark bằng khuôn mặt linh
            vật (xem veDauAn), nên chữ phải nằm ngoài ô đó, không thì mỗi lần đổi hình dáng hay
            bảng màu là chữ bị xoá theo. .brand .brand-icon trên thanh trên cũng cùng vai trò. -->
-      <div class="rail-brand"><span class="brand-mark"><img src="/brand-logo" alt="Rei" style="width:30px;height:30px;border-radius:8px;display:block;object-fit:cover" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}"></span><span class="rail-brand-text">REI</span></div>
+      <div class="rail-brand"><span class="brand-mark"><img src="/brand-logo" alt="Lunax" style="width:30px;height:30px;border-radius:8px;display:block;object-fit:cover" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}"></span><span class="rail-brand-text">Lunax</span></div>
     </div>
     <!-- GIỮA cuộn được - gom theo nhóm; nhóm foot (Hệ thống) tự ghim xuống đáy -->
     <div class="rail-nav">
@@ -791,7 +791,7 @@
   <!-- Vault structure banner -->
   <div class="vault-banner" id="vaultBanner">
     <i class="vb-icon" data-ic="triangle-alert"></i>
-    <span class="vb-text" id="vbText" data-i18n="vbanner.text">Bu kasa henüz REI için yapılandırılmamış.</span>
+    <span class="vb-text" id="vbText" data-i18n="vbanner.text">Bu kasa henüz Lunax için yapılandırılmamış.</span>
     <button class="vb-init" id="vbInit" data-i18n="vbanner.init">Yapıyı oluştur</button>
     <button class="vb-close" id="vbClose"><i data-ic="x"></i></button>
   </div>
@@ -820,7 +820,7 @@
   <!-- İlk kurulum sihirbazı (setup_done henüz false iken gösterilir) -->
   <div class="modal-overlay" id="setupWizard">
     <div class="settings-modal" style="max-width:460px">
-      <div class="fm-head"><img src="/brand-logo" alt="" style="width:24px;height:24px;border-radius:6px;vertical-align:middle;margin-right:6px;object-fit:cover" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}"><span data-i18n="wz.welcome">REI'ye hoş geldiniz</span></div>
+      <div class="fm-head"><img src="/brand-logo" alt="" style="width:24px;height:24px;border-radius:6px;vertical-align:middle;margin-right:6px;object-fit:cover" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}"><span data-i18n="wz.welcome">Lunax'a hoş geldiniz</span></div>
       <div class="settings-body">
         <style>
         .wz-prov{display:flex;flex-direction:column;gap:8px;margin-top:6px}
@@ -839,7 +839,7 @@
         <div class="set-note"><span data-i18n="wz.intro">Başlamak için birkaç hızlı adım. Her şey daha sonra şuradan değiştirilebilir:</span> <i data-ic="settings"></i> <span data-i18n="page.settings.label">Ayarlar</span>.</div>
         <div class="set-sec">
           <h4 data-i18n="wz.s1">1. Çalışma alanı</h4>
-          <label data-i18n="wz.ws_name">Görünen ad</label><input id="wzWsName" placeholder="Rei">
+          <label data-i18n="wz.ws_name">Görünen ad</label><input id="wzWsName" placeholder="Lunax">
         </div>
         <div class="set-sec">
           <h4><span data-i18n="wz.s2">2. Yönetici hesabı</span> <span class="dim" data-i18n="wz.s2_rec">(önerilen)</span></h4>
@@ -872,12 +872,12 @@
             <label class="wz-card" data-prov="openai-oauth">
               <input type="radio" name="wzprov" value="openai-oauth">
               <div><b><i data-ic="message-circle"></i> <span data-i18n="wz.prov_gpt_name">ChatGPT (abonelik)</span></b>
-                <div class="wz-pdesc" data-i18n="wz.prov_gpt">ChatGPT Plus/Pro ile giriş yapın (Codex aracılığıyla) → yine de REI MCP desteği alır. Zaten ChatGPT ödüyorsanız harika bir seçimdir.</div></div>
+                <div class="wz-pdesc" data-i18n="wz.prov_gpt">ChatGPT Plus/Pro ile giriş yapın (Codex aracılığıyla) → yine de Lunax MCP desteği alır. Zaten ChatGPT ödüyorsanız harika bir seçimdir.</div></div>
             </label>
             <label class="wz-card" data-prov="openrouter">
               <input type="radio" name="wzprov" value="openrouter">
               <div><b><i data-ic="globe"></i> OpenRouter</b>
-                <div class="wz-pdesc" data-i18n="wz.prov_or">Tek bir yerde çok sayıda ekonomik model, üstelik yine REI MCP + yetenekler + beyin dosyalarına erişim ile. Yalnızca bir API anahtarı - giriş yapma gerekmez.</div></div>
+                <div class="wz-pdesc" data-i18n="wz.prov_or">Tek bir yerde çok sayıda ekonomik model, üstelik yine Lunax MCP + yetenekler + beyin dosyalarına erişim ile. Yalnızca bir API anahtarı - giriş yapma gerekmez.</div></div>
             </label>
           </div>
           <div id="wzOrKey" style="display:none">
@@ -888,7 +888,7 @@
         </div>
         <div class="set-sec">
           <h4 data-i18n="wz.s4">4. Saat dilimi</h4>
-          <div class="set-note" data-i18n="wz.tz_note">REI bu saat dilimini bugün, dün, yarın, hatırlatıcılar ve rapor dönemleri için kullanır.</div>
+          <div class="set-note" data-i18n="wz.tz_note">Lunax bu saat dilimini bugün, dün, yarın, hatırlatıcılar ve rapor dönemleri için kullanır.</div>
           <select id="wzTz" aria-label="4. Saat dilimi" data-i18n-aria="wz.s4"></select>
           <div class="set-note" id="wzTzNow"></div>
         </div>
@@ -900,7 +900,7 @@
             <span class="set-note" id="wzFaceStatus"></span>
           </div>
         </div>
-        <div class="set-actions"><button class="s-btn" id="wzFinish" data-i18n="wz.start">REI'yi kullanmaya başlayın →</button></div>
+        <div class="set-actions"><button class="s-btn" id="wzFinish" data-i18n="wz.start">Lunax'ı kullanmaya başlayın →</button></div>
         <div class="auth-err" id="wzErr"></div>
       </div>
     </div>
@@ -909,7 +909,7 @@
   <!-- Giriş (yalnızca yönetici şifre belirlediyse ve oturum açık değilse gösterilir) -->
   <div class="modal-overlay" id="authOverlay">
     <div class="folder-modal auth-modal">
-      <div class="fm-head"><img src="/brand-logo" alt="" style="width:24px;height:24px;border-radius:6px;vertical-align:middle;margin-right:6px;object-fit:cover" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}"><span id="authTitle" data-i18n="auth.title">REI'de oturum açın</span></div>
+      <div class="fm-head"><img src="/brand-logo" alt="" style="width:24px;height:24px;border-radius:6px;vertical-align:middle;margin-right:6px;object-fit:cover" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/static/mascot/portrait.png';}"><span id="authTitle" data-i18n="auth.title">Lunax'ta oturum açın</span></div>
       <div class="auth-body">
         <input id="authUser" placeholder="Kullanıcı adı" data-i18n-ph="common.account" autocomplete="username">
         <div class="auth-pw">
@@ -931,7 +931,7 @@
         <div class="auth-reset" id="authResetInfo" style="display:none">
           <span data-i18n="auth.reset1">Dosyayı açın</span> <code>server/settings.json</code><span data-i18n="auth.reset2">, şu bloğu silin</span> <code>"auth"</code> <span data-i18n="auth.reset3">(veya boş bırakın), ardından şunu çalıştırın</span>
           <code>stop-rei.bat</code> → <code>start-rei.vbs</code>. <span data-i18n="auth.reset4">Yeniden açtığınızda kurulum sihirbazı yeni bir hesap oluşturmanıza olanak tanır.</span>
-          <div class="auth-reset-srv" data-i18n="auth.reset_server">Bir sunucuda çalışıyorsa (Docker, Hostinger): Ortam değişkenlerinde REI_ADMIN_PASSWORD değerini değiştirin ve yeniden dağıtın. REI şifreyi yeni değere sıfırlar, 2FA açık kalır.</div>
+          <div class="auth-reset-srv" data-i18n="auth.reset_server">Bir sunucuda çalışıyorsa (Docker, Hostinger): Ortam değişkenlerinde REI_ADMIN_PASSWORD değerini değiştirin ve yeniden dağıtın. Lunax şifreyi yeni değere sıfırlar, 2FA açık kalır.</div>
         </div>
       </div>
     </div>
@@ -940,7 +940,7 @@
   <!-- Ayarlar -->
   <div class="modal-overlay" id="settingsOverlay">
     <div class="settings-modal">
-      <div class="fm-head"><span><i data-ic="settings"></i> <span data-i18n="setm.title">REI Ayarları</span></span><button class="fm-close" id="settingsClose"><i data-ic="x"></i></button></div>
+      <div class="fm-head"><span><i data-ic="settings"></i> <span data-i18n="setm.title">Lunax Ayarları</span></span><button class="fm-close" id="settingsClose"><i data-ic="x"></i></button></div>
       <div class="settings-body">
         <div class="set-sec">
           <h4 data-i18n="setm.general">Genel</h4>
@@ -952,8 +952,8 @@
           <div class="info-body" hidden data-i18n="setm.or_note">Model listesi OpenRouter'dan canlı olarak yüklenir. Eksik bir model mi var? "Başka bir ad yazın" seçeneğini belirleyin ve tam kimliğini girin. OpenRouter bir sonraki sürümde (P2) etkinleştirilecektir.</div>
           <label data-i18n="setm.engine">Sohbet motoru</label>
           <select id="setEngine">
-            <option value="cli" data-i18n="setm.engine_cli">Claude Code CLI - REI MCP + yetenekler + döngüler + kabuk komutları</option>
-            <option value="openrouter" data-i18n="setm.engine_or">OpenRouter - REI MCP + yetenekler + döngüler (kabuk komutu yok)</option>
+            <option value="cli" data-i18n="setm.engine_cli">Claude Code CLI - Lunax MCP + yetenekler + döngüler + kabuk komutları</option>
+            <option value="openrouter" data-i18n="setm.engine_or">OpenRouter - Lunax MCP + yetenekler + döngüler (kabuk komutu yok)</option>
           </select>
           <label data-i18n="setm.claude_model">Claude modeli (CLI kullanılırken)</label>
           <!-- Danh sách nạp động từ /provider/models (app.js: loadClaudeModels). Mấy option
@@ -970,7 +970,7 @@
         </div>
         <div class="set-sec">
           <h4>Telegram <button type="button" class="info-i" aria-expanded="false" aria-label="Açıklamayı göster" title="Açıklamayı göster" data-i18n-aria="info.more" data-i18n-title="info.more"><i data-ic="info"></i></button></h4>
-          <div class="info-body" hidden data-i18n="setm.tg_note">Telegram üzerinden REI'ye mesaj gönderin. Seçtiğiniz motoru kullanır (CLI motoru MCP içerir, böylece telefonunuzdan gelir/reklam durumunu sorabilirsiniz). Morning Briefing bot belirteci de çalışır.</div>
+          <div class="info-body" hidden data-i18n="setm.tg_note">Telegram üzerinden Lunax'a mesaj gönderin. Seçtiğiniz motoru kullanır (CLI motoru MCP içerir, böylece telefonunuzdan gelir/reklam durumunu sorabilirsiniz). Morning Briefing bot belirteci de çalışır.</div>
           <label class="loop-row" style="padding:0"><span data-i18n="setm.tg_on">Telegram botunu etkinleştir</span>
             <label class="toggle"><input type="checkbox" id="setTgEnabled"><span></span></label></label>
           <label>Bot token <span class="dim" id="setTgHint"></span></label>
@@ -985,7 +985,7 @@
         </div>
         <div class="set-sec">
           <h4><span data-i18n="setm.auth">Oturum açma hesabı</span> <button type="button" class="info-i" aria-expanded="false" aria-label="Açıklamayı göster" title="Açıklamayı göster" data-i18n-aria="info.more" data-i18n-title="info.more"><i data-ic="info"></i></button></h4>
-          <div class="info-body" hidden data-i18n="setm.auth_note">REI bir VPS'ye kurulduğunda yabancıları uzak tutmak için bir şifre belirleyin. Not: VPS üzerinde HTTPS (ters proxy) arkasında çalıştırın.</div>
+          <div class="info-body" hidden data-i18n="setm.auth_note">Lunax bir VPS'ye kurulduğunda yabancıları uzak tutmak için bir şifre belirleyin. Not: VPS üzerinde HTTPS (ters proxy) arkasında çalıştırın.</div>
           <div class="set-note" id="setAuthState"></div>
           <label data-i18n="common.account">Kullanıcı adı</label><input id="setAuthUser" placeholder="örn. admin" data-i18n-ph="wz.user_ph">
           <!-- Mật khẩu hiện tại: chỉ hiện khi ĐÃ có tài khoản (app.js refreshAuthRow bật lên).
@@ -1194,7 +1194,7 @@
   <script src="/static/remote-access.js?v=2"></script>
   <script src="/static/chat-zoom.js?v=6"></script>
   <script src="/static/brains-ui.js?v=11"></script>
-  <!-- Brain picker drawn by Rei over #graphSource (0.431.0): after brains-ui.js and app.js. -->
+  <!-- Brain picker drawn by Lunax over #graphSource (0.431.0): after brains-ui.js and app.js. -->
   <script src="/static/brain-picker.js?v=3"></script>
   <!-- One Reorder box (drag or arrows) for projects, pinned chats and tags (0.454.0). Before sessions-ui.js. -->
   <script src="/static/reorder-dialog.js?v=2"></script>
@@ -1233,7 +1233,7 @@
   <!-- Phần đọc cấu hình của form "Tự thêm MCP" (thuần, có test node). Nạp TRƯỚC console.js. -->
   <script src="/static/mcp-form-parse.js?v=1"></script>
   <!-- Webhooks section of the Work page (0.198.0): load BEFORE console.js, which mounts window.ReiWebhooks. -->
-  <!-- Health section of the Work page (0.199.0): incidents Rei Core handles and the read-only scan. -->
+  <!-- Health section of the Work page (0.199.0): incidents Lunax Core handles and the read-only scan. -->
   <script src="/static/health-panel.js?v=1"></script>
   <!-- Watch tab of the Recurring work page (0.239.0): token-free web page watching (server/web_watch.py). -->
   <script src="/static/web-watch.js?v=3"></script>

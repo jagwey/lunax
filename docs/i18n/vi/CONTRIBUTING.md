@@ -1,4 +1,4 @@
-# Đóng góp cho Rei
+# Đóng góp cho Lunax
 
 *[English](../../../CONTRIBUTING.md) · **Tiếng Việt***
 
@@ -64,7 +64,7 @@ người giữ repo thêm file lúc merge.
 - **Comment giải thích vì sao** (ràng buộc ẩn, cách lách, lỗi từng gặp), không lặp lại cái dòng
   code bên dưới đã nói.
 - **Không dùng em dash (U+2014) hay en dash (U+2013)** ở bất cứ đâu: code, tài liệu, chuỗi. Dùng
-  gạch nối, dấu phẩy hoặc hai chấm. Hai dấu này làm giọng đọc TTS khựng, và test kiểm chữ Rei hiện lên hay đọc ra.
+  gạch nối, dấu phẩy hoặc hai chấm. Hai dấu này làm giọng đọc TTS khựng, và test kiểm chữ Lunax hiện lên hay đọc ra.
 - **Ngôn ngữ của code:** module, tên hàm và comment MỚI viết bằng tiếng Anh. Sửa một file có sẵn
   thì theo ngôn ngữ của file đó cho nhất quán; không cần dịch phần code mình không sửa.
 - **Chữ hiện lên màn hình không viết cứng một thứ tiếng:**
@@ -80,7 +80,7 @@ nằm ở [docs/quy-uoc-dev.md](../../quy-uoc-dev.md).
 
 ## Dịch thuật
 
-Rei vốn đã **trả lời** bằng bất kỳ thứ tiếng nào người dùng viết. Bản dịch thêm vào là giao
+Lunax vốn đã **trả lời** bằng bất kỳ thứ tiếng nào người dùng viết. Bản dịch thêm vào là giao
 diện, tài liệu và giọng đọc bằng thứ tiếng đó. Ba cách góp, từ nhỏ tới lớn:
 
 1. **README.** README và hướng dẫn cài nhanh bằng các thứ tiếng khác (Trung, Tây Ban Nha, Nhật, Hindi, Bồ Đào Nha, Hàn, Nga, Đức, Pháp, Indonesia) trong

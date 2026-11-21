@@ -1,7 +1,7 @@
 /* call-bar.js - THANH GỌI ngay trên khung chat (0.65.18, docs/dev/2026-10-voice-call-spec.md mục 4).
 
-   Bấm mic là gọi Rei; thanh này cho biết cuộc gọi đang ở đâu (đang nghe, Rei đang nói, đang
-   làm việc, đang chờ gọi tên, đang nối lại), đếm giờ, và có hai nút: tắt mic (Rei vẫn nói được)
+   Bấm mic là gọi Lunax; thanh này cho biết cuộc gọi đang ở đâu (đang nghe, Lunax đang nói, đang
+   làm việc, đang chờ gọi tên, đang nối lại), đếm giờ, và có hai nút: tắt mic (Lunax vẫn nói được)
    và cúp máy. Lời hai bên vẫn chạy thành bong bóng chat thường nên bảng số, file, kết quả việc
    hiện đầy đủ, thanh chỉ là phần điều khiển.
 

@@ -43,7 +43,7 @@ $ProgressPreference = "SilentlyContinue"
 # UTF-8 without BOM: the wizard reads these lines as UTF-8, and a BOM would show up as a stray
 # character at the start of its log.
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
-try { $Host.UI.RawUI.WindowTitle = "REI - cai dat" } catch { }
+try { $Host.UI.RawUI.WindowTitle = "Lunax - cai dat" } catch { }
 if ($LogFile) { try { Start-Transcript -Path $LogFile -Force | Out-Null } catch { } }
 
 function Line($t) { Write-Host $t }
@@ -106,7 +106,7 @@ function Finish($code) {
     if (-not $NoPause) { Read-Host "Nhan Enter de dong cua so nay" | Out-Null }
   } else {
     Line ""
-    Ok "Xong. Lan sau mo Rei bang bieu tuong REI tren Desktop hoac Start menu."
+    Ok "Xong. Lan sau mo Lunax bang bieu tuong Lunax tren Desktop hoac Start menu."
     if (-not $NoPause) { Start-Sleep -Seconds 3 }
   }
   exit $code
@@ -114,7 +114,7 @@ function Finish($code) {
 
 Line ""
 Line " =========================================="
-Line "  REI - kiem tra va cai nhung gi may con thieu"
+Line "  Lunax - kiem tra va cai nhung gi may con thieu"
 Line "  Thu muc cai: $Dir"
 Line " =========================================="
 
@@ -155,13 +155,13 @@ if (-not (Have "git")) {
 Ok ((git --version) 2>&1)
 
 # ---------------------------------------------------------------- [B] ma nguon
-Step "B" "REI dosyalari hazirlaniyor"
+Step "B" "Lunax dosyalari hazirlaniyor"
 $bundled = Join-Path $PSScriptRoot "app"
 $haveBundle = Test-Path (Join-Path $bundled "server\main.py")
 if (Test-Path (Join-Path $Dir ".git")) {
   # Re-running the setup (repair, or after a failed step) must not touch an existing clone:
   # it holds the user's brain, and updates go through the Update button.
-  Ok "Mevcut Rei kurulumu ($Dir) giu nguyen (veriler ve beyin korundu)"
+  Ok "Mevcut Lunax kurulumu ($Dir) giu nguyen (veriler ve beyin korundu)"
   if (Test-Path (Join-Path $bundled "REI.exe")) {
     Copy-Item -Path (Join-Path $bundled "REI.exe") -Destination $Dir -Force
     if (Test-Path (Join-Path $bundled "_internal")) {
@@ -176,20 +176,20 @@ if (Test-Path (Join-Path $Dir ".git")) {
     } | ForEach-Object {
       Copy-Item -Path $_.FullName -Destination (Join-Path $Dir $_.Name) -Recurse -Force
     }
-    Ok "Mevcut Rei surumu ve REI.exe guncellendi: $Dir"
+    Ok "Mevcut Lunax surumu ve REI.exe guncellendi: $Dir"
   } else {
-    Ok "Rei dosyalari hazir: $Dir"
+    Ok "Lunax dosyalari hazir: $Dir"
   }
 } else {
   if ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1) -and -not $haveBundle) {
-    Err "$Dir klasoru bos degil ama khong phai ban Rei tai bang git."
+    Err "$Dir klasoru bos degil ama khong phai ban Lunax tai bang git."
     Line "    Klasor adini degistirip Rei-Setup.exe dosyasini tekrar calistirin."
     Finish 1
   }
   if ($haveBundle -and -not ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1))) {
     New-Item -ItemType Directory -Force -Path $Dir | Out-Null
     Copy-Item -Path (Join-Path $bundled "*") -Destination $Dir -Recurse -Force
-    Ok "Kurulum paketindeki Rei kopyalandi: $Dir"
+    Ok "Kurulum paketindeki Lunax kopyalandi: $Dir"
     if (Get-Command uv -ErrorAction SilentlyContinue) {
       Line "    uv ile sanal ortam ve kutuphaneler kuruluyor..."
       Push-Location $Dir
@@ -201,10 +201,10 @@ if (Test-Path (Join-Path $Dir ".git")) {
   } else {
   # blob:none = every commit, file contents fetched only when needed. The updater merges and
   # rolls back on this history, which a --depth clone can refuse to do.
-  Line "    Dang tai ma nguon Rei (1-2 phut)..."
+  Line "    Dang tai ma nguon Lunax (1-2 phut)..."
   git clone --filter=blob:none --branch $Branch $Repo $Dir
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $Dir "install.ps1"))) {
-    Err "Khong tai duoc Rei tu $Repo (kiem tra mang Internet)."
+    Err "Khong tai duoc Lunax tu $Repo (kiem tra mang Internet)."
     Finish 1
   }
   Ok "Da tai ve $Dir"

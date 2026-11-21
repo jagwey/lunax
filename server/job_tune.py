@@ -47,7 +47,7 @@ def run(args: dict, vault_root: str = "") -> str:
         st["intent_label"] = _INTENT_WORDS.get(st["intent"], st["intent"])
         st["ok"] = True
         st["note"] = ("Mỗi việc nền tự tìm model nhẹ nhất làm được việc: hỏng do model thì lần sau leo một bậc, chạy tốt "
-                      "nhiều lần thì thử xuống một bậc. `fails` chỉ đếm lần hỏng do model. `knobs` là các núm Rei "
+                      "nhiều lần thì thử xuống một bậc. `fails` chỉ đếm lần hỏng do model. `knobs` là các núm Lunax "
                       "Core tự chỉnh; mã thay đổi dạng k12 hay số đều hoàn lại được bằng op=undo.")
         st.update(core_loop.status())
         st["pinned_tools"] = tool_pins.status()

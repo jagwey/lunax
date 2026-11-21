@@ -176,8 +176,8 @@ def _pack_brain(pid: str) -> str:
 
 
 def _tu_choi():
-    return JSONResponse({"ok": False, "error": localefmt.chu("Cần đăng nhập vào Rei để quản lý gói.",
-                                                         "Sign in to Rei to manage packs.")},
+    return JSONResponse({"ok": False, "error": localefmt.chu("Cần đăng nhập vào Lunax để quản lý gói.",
+                                                         "Sign in to Lunax to manage packs.")},
                         status_code=401)
 
 

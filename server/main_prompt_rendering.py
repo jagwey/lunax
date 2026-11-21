@@ -142,7 +142,7 @@ def render_capability_summary(c: dict, latest_workflow_line: str = "") -> str:
     """Render already observed capabilities; never discover or load plugins here."""
     if not any(c.values()):
         return ""
-    parts = ["\n\n# === NĂNG LỰC REI HIỆN CÓ (đọc `Rei/index.md` để biết chi tiết + trigger) ==="]
+    parts = ["\n\n# === NĂNG LỰC LUNAX HIỆN CÓ (đọc `Rei/index.md` để biết chi tiết + trigger) ==="]
     if c["agents"]:
         parts.append("Agents: " + ", ".join(a["name"] for a in c["agents"][:30]))
     if c["skills"]:
@@ -199,9 +199,9 @@ def render_usage_block(today_total: dict) -> str:
     _t = today_total
     if _t.get("in") or _t.get("out"):
         _c = f", ~${_t.get('cost', 0):.4f}" if _t.get("cost") else ""
-        return (f"\n\n# === MỨC DÙNG HÔM NAY (Rei tự đo) ===\n"
+        return (f"\n\n# === MỨC DÙNG HÔM NAY (Lunax tự đo) ===\n"
                 f"{_t.get('in', 0):,} token vào + {_t.get('out', 0):,} token ra qua "
-                f"{_t.get('turns', 0)} lượt{_c}. Đây là token Rei TỰ ĐO, KHÔNG phải hạn mức gói "
+                f"{_t.get('turns', 0)} lượt{_c}. Đây là token Lunax TỰ ĐO, KHÔNG phải hạn mức gói "
                 f"thuê bao (đa số nhà cung cấp không cho lấy hạn mức tài khoản qua API). Chi tiết "
                 f"từng nhà cung cấp ở panel 'Mức dùng' trên dashboard.")
     return ""

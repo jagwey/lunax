@@ -234,10 +234,10 @@ class HangLuot:
             self._xep_hang(chat, text, meta)   # the turn has not opened its inbox yet, or too many are waiting
             live = False
         await self._send(client, chat, localefmt.chu(
-            "↪ Đã nhận, Rei đọc tin này ngay ở bước kế tiếp của việc đang làm.",
-            "↪ Got it, Rei reads this at the next step of the current work.") if live else localefmt.chu(
-            "📥 Đã nhận, Rei làm tin này ngay sau câu đang trả lời.",
-            "📥 Got it, Rei handles this right after the current answer."))
+            "↪ Đã nhận, Lunax đọc tin này ngay ở bước kế tiếp của việc đang làm.",
+            "↪ Got it, Lunax reads this at the next step of the current work.") if live else localefmt.chu(
+            "📥 Đã nhận, Lunax làm tin này ngay sau câu đang trả lời.",
+            "📥 Got it, Lunax handles this right after the current answer."))
 
     async def _turn(self, client, chat, text, meta=None):
         if self.giau_trang_thai:

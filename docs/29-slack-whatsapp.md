@@ -2,15 +2,15 @@
 
 ***Tiếng Việt** · [English](en/29-slack-whatsapp.md)*
 
-Từ 0.71.0 Rei nói chuyện được trên Slack và WhatsApp, theo đúng hai cách như Telegram và Zalo:
+Từ 0.71.0 Lunax nói chuyện được trên Slack và WhatsApp, theo đúng hai cách như Telegram và Zalo:
 
-- **Kênh điều khiển:** bạn chat với chính Rei (brain, công cụ, việc nền của bạn). Cài ở trang **Kênh Admin**.
+- **Kênh điều khiển:** bạn chat với chính Lunax (brain, công cụ, việc nền của bạn). Cài ở trang **Kênh Admin**.
 - **Bot khách hàng:** một agent chuyên trách trả lời khách hoặc đội nhóm, mọi cuộc chat vào hộp thư chung, tiếp quản được khi cần người thật. Cài ở trang **Chatbot**.
 
 | | Slack | WhatsApp |
 |---|---|---|
-| Rei kết nối thế nào | Socket Mode: Rei tự mở kết nối, **không cần tên miền** | Webhook: Meta gọi vào Rei, **cần tên miền HTTPS** |
-| Nhóm | Kênh (Rei trả lời khi được gọi tên, trong thread) | Chỉ chat riêng |
+| Lunax kết nối thế nào | Socket Mode: Lunax tự mở kết nối, **không cần tên miền** | Webhook: Meta gọi vào Lunax, **cần tên miền HTTPS** |
+| Nhóm | Kênh (Lunax trả lời khi được gọi tên, trong thread) | Chỉ chat riêng |
 | File | Ảnh và tài liệu, cả hai chiều | Ảnh và tài liệu, cả hai chiều |
 | Tin thoại | Chép thành chữ (cần key Groq ở trang Models) | Chép thành chữ (như trên) |
 | Nhắn trước | Lúc nào cũng được | Chỉ trong 24 giờ kể từ tin cuối của người đó |
@@ -62,7 +62,7 @@ settings:
 3. **Basic Information → App-Level Tokens → Generate Token and Scopes**: thêm scope `connections:write`, tạo, chép token bắt đầu bằng `xapp-`.
 4. **Install App → Install to Workspace**, rồi chép **Bot User OAuth Token** bắt đầu bằng `xoxb-`.
 
-### 2a. Kênh điều khiển (bạn chat với Rei)
+### 2a. Kênh điều khiển (bạn chat với Lunax)
 
 1. Trang **Kênh Admin** → tab **Slack**: dán bot token và app token, bấm **Lưu và bật kênh**.
 2. Mở Slack, tìm app trong mục **Apps**, nhắn một câu bất kỳ. Bạn sẽ hiện trên thẻ kèm mã 4 số; đối chiếu mã rồi bấm **Cho phép**. Danh sách để trống là cố ý: chưa ai chạm được vào brain của bạn cho tới khi bạn cho phép.
@@ -80,12 +80,12 @@ Lệnh bot trên Slack bắt đầu bằng `!` thay cho `/`, vì Slack giữ `/`
 
 ## WhatsApp
 
-WhatsApp chỉ chạy qua **WhatsApp Business Cloud API** chính thức của Meta. Rei không đăng nhập WhatsApp cá nhân (làm vậy là vi phạm điều khoản WhatsApp và số rất dễ bị khoá).
+WhatsApp chỉ chạy qua **WhatsApp Business Cloud API** chính thức của Meta. Lunax không đăng nhập WhatsApp cá nhân (làm vậy là vi phạm điều khoản WhatsApp và số rất dễ bị khoá).
 
 ### Trước khi bắt đầu
 
-- Rei phải truy cập được qua **HTTPS bằng tên miền** (VPS có tên miền, xem [DEPLOY.md](../DEPLOY.md)). Meta từ chối `http://` và địa chỉ IP.
-- Khi chưa đặt mật khẩu đăng nhập, tên miền phải là tên Rei biết (tên miền riêng, xem [15 - Thương hiệu và tên miền](15-thuong-hieu-ten-mien.md), hoặc `REI_ALLOWED_HOSTS`), nếu không Rei trả Meta mã 403.
+- Lunax phải truy cập được qua **HTTPS bằng tên miền** (VPS có tên miền, xem [DEPLOY.md](../DEPLOY.md)). Meta từ chối `http://` và địa chỉ IP.
+- Khi chưa đặt mật khẩu đăng nhập, tên miền phải là tên Lunax biết (tên miền riêng, xem [15 - Thương hiệu và tên miền](15-thuong-hieu-ten-mien.md), hoặc `REI_ALLOWED_HOSTS`), nếu không Lunax trả Meta mã 403.
 - Meta có thể tính phí một số cuộc hội thoại; xem trang bảng giá hiện tại của họ.
 
 ### 1. Tạo app Meta (một lần)
@@ -93,7 +93,7 @@ WhatsApp chỉ chạy qua **WhatsApp Business Cloud API** chính thức của Me
 1. [developers.facebook.com](https://developers.facebook.com) → **My Apps → Create App** → loại **Business** → thêm sản phẩm **WhatsApp**.
 2. **WhatsApp → API Setup**: ghi lại **Phone number ID** (là một mã, không phải số điện thoại). Số thử nghiệm miễn phí chỉ nhắn được tối đa 5 số bạn xác minh ở đó; muốn chạy thật thì thêm số thật.
 3. **Access token vĩnh viễn**: Business Settings → **Users → System users** → thêm một người dùng hệ thống, gán app với toàn quyền, **Generate token** với `whatsapp_business_messaging` và `whatsapp_business_management`. (Token ở trang API Setup hết hạn sau 24 giờ.)
-4. **App settings → Basic**: hiện và chép **App secret**. Rei dùng nó để kiểm mọi lời gọi webhook có đúng là từ Meta.
+4. **App settings → Basic**: hiện và chép **App secret**. Lunax dùng nó để kiểm mọi lời gọi webhook có đúng là từ Meta.
 
 ### 2a. Kênh điều khiển
 
@@ -105,7 +105,7 @@ WhatsApp chỉ chạy qua **WhatsApp Business Cloud API** chính thức của Me
 
 1. Dùng một số khác (mỗi số thuộc về một bot).
 2. Trang **Chatbot** → **Tài khoản** → thêm tài khoản, kênh **WhatsApp**, dán ba giá trị **cách nhau dấu cách**: `<phone number id> <access token> <app secret>`.
-3. Webhook dùng chung Callback URL và Verify token ở trang Kênh Admin: một địa chỉ phục vụ mọi số, Rei tự chia tin theo số mà khách nhắn tới.
+3. Webhook dùng chung Callback URL và Verify token ở trang Kênh Admin: một địa chỉ phục vụ mọi số, Lunax tự chia tin theo số mà khách nhắn tới.
 
 ### Cửa sổ 24 giờ
 

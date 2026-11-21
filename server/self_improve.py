@@ -788,7 +788,7 @@ class LoopFeature:
             ), ""
         if goal == "product":
             base = (
-                "MỤC TIÊU: TỰ CẢI THIỆN REI hữu dụng hơn với người dùng.\n"
+                "MỤC TIÊU: TỰ CẢI THIỆN Lunax hữu dụng hơn với người dùng.\n"
                 "Đọc log hội thoại gần đây (Memory/conversations) + các agent/workflow trong Rei/ + ghi chú phản hồi. "
                 "Nhận diện: người dùng hay vướng gì, yêu cầu lặp lại gì, thiếu agent/workflow/skill nào, chỗ nào gây khó. "
                 "KHÔNG sửa code server.\n"
@@ -800,7 +800,7 @@ class LoopFeature:
                     "hoặc ghi 1 note đề xuất cải tiến UX/tính năng vào '05 - Projects'. Báo cáo NGẮN: cải tiến gì, file nào, vì sao."
                 ), ""
             return base + (
-                "CHẾ ĐỘ ĐỀ XUẤT - chỉ đọc, không ghi. Liệt kê 3-5 cải tiến giá trị nhất để Rei hữu dụng hơn (mỗi cái 1 dòng + lý do)."
+                "CHẾ ĐỘ ĐỀ XUẤT - chỉ đọc, không ghi. Liệt kê 3-5 cải tiến giá trị nhất để Lunax hữu dụng hơn (mỗi cái 1 dòng + lý do)."
             ), ""
         if goal == "custom":
             objective = (loop.get("body") or "").strip() or "Cải thiện vault theo cách hữu ích nhất bạn thấy."
@@ -1070,7 +1070,7 @@ class LoopFeature:
                 sysprompt = await asyncio.to_thread(self.deps.build_agent_prompt, brain, loop["agent"])
                 as_agent = loop["agent"]
             except Exception as _e:
-                print(f"[loops] {slug}: assistant '{loop['agent']}' unavailable, running as Rei: "
+                print(f"[loops] {slug}: assistant '{loop['agent']}' unavailable, running as Lunax: "
                       f"{type(_e).__name__}: {_e}", file=sys.stderr)
         if sysprompt is None:
             # 2026-11-09: built on a worker thread. It reads every skill, agent and plugin of the brain; on the event loop it

@@ -1,6 +1,6 @@
 /* Camera and hand gestures. Frames stay in this browser. Model is the local lite file.
    Camera starts on. Ctrl+Shift+H toggles it. Ctrl+Shift+M hard-mutes camera and mic.
-   Open palm OR the wake word "Rei" starts listening. Other gestures do not wait for both. */
+   Open palm OR the wake word "Lunax" (legacy "Rei") starts listening. Other gestures do not wait for both. */
 (function () {
   "use strict";
   var L = window.ReiGestureLogic;
@@ -511,7 +511,7 @@
       paint(label("rei.muted", "Muted", "Sessiz"), "");
     } else if (nativeRunning) {
       var blockedMsg = osInputBlocked
-        ? ("Windows fare engelli" + (osInputError ? (" (hata " + osInputError + ")") : "") + " — REI'yi Masaüstünden açın")
+        ? ("Windows fare engelli" + (osInputError ? (" (hata " + osInputError + ")") : "") + " — Lunax'ı Masaüstünden açın")
         : "";
       var hudPose = blockedMsg || poseLabel(metrics.rawPose) || (metrics.handCount > 0 ? "El algılandı" : "");
       paint(label("rei.camera_on", "Camera on", "Kamera açık"), hudPose || modelError);
@@ -638,7 +638,7 @@
 
   function onHeard(text) {
     var raw = String(text || "");
-    var wake = /\brei\b/i.test(raw);
+    var wake = /\b(?:lunax|lunaks|luneks|lüneks|lunex|luniks|lunaz|luna\s*x|luna\s*ks|rei)\b/i.test(raw);
     if (wake) lastWake = Date.now();
     if (L.estop(raw, lastGesture)) {
       post("/rei/estop", {});

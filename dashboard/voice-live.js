@@ -16,12 +16,12 @@
    ChatGPT Live (0.65.17, docs/dev/2026-10-voice-call-spec.md mục 3.4): khung `ready` mang
    transport "webrtc" thì KHÔNG đẩy PCM. Trình duyệt dựng RTCPeerConnection lấy track mic, kênh
    dữ liệu "oai-events" (offer thiếu nó là bị từ chối), gửi offer qua khung webrtc_offer, nhận
-   webrtc_answer rồi nói chuyện THẲNG với OpenAI; tiếng Rei là track remote. onReady chỉ báo
-   sau khi bắt tay xong, vì chữ gửi trước lúc đó (câu gọi Rei) không có phiên nào nhận.
+   webrtc_answer rồi nói chuyện THẲNG với OpenAI; tiếng Lunax là track remote. onReady chỉ báo
+   sau khi bắt tay xong, vì chữ gửi trước lúc đó (câu gọi Lunax) không có phiên nào nhận.
 
    One call, one set of audio parts (0.339.0). After 30 quiet seconds the call closes the provider and waits (app.js
    tickVoiceFocus); the first real sentence reopens it. That reopen happens in no press, and an iPhone only lets audio
-   run when it was started by one: the new AudioContexts stayed suspended, so the model heard nothing and Rei made
+   run when it was started by one: the new AudioContexts stayed suspended, so the model heard nothing and Lunax made
    no sound ("khi nghe lại âm thanh thì không còn đàm thoại được", owner 2026-10-26). So stop() now only suspends the
    two contexts and keeps the remote <audio> element, all of them unlocked by the press that started the call, and
    the next session reuses them. unlock() is called inside a press; release() closes everything at hang-up.

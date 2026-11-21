@@ -5,7 +5,7 @@
 #   sudo systemctl daemon-reload && sudo systemctl enable --now rei
 #   journalctl -u rei -f
 [Unit]
-Description=Rei
+Description=Lunax
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0

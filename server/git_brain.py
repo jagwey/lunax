@@ -171,7 +171,7 @@ _GI_DONG = "# <<< hết khối của rei - viết luật riêng của bạn ở 
 # trước, mở lại cho chữ, rồi mới chặn lần nữa mấy thư mục không được vào kể cả khi là chữ.
 # Đảo thứ tự này là log thô (có thể chứa secret) lọt vào git dưới dạng .json.
 _GITIGNORE_BODY = (
-    ["# Rei chỉ đưa CHỮ vào git, không đưa media. Lý do dài nằm ở server/git_brain.py;",
+    ["# Lunax chỉ đưa CHỮ vào git, không đưa media. Lý do dài nằm ở server/git_brain.py;",
      "# nói gọn: git nhớ mãi mãi, nên một file video commit vào là nằm đó vĩnh viễn, xoá về",
      "# sau cũng không đòi lại được dung lượng. Media vẫn nằm nguyên trên đĩa, chỉ là không",
      "# đi vào lịch sử git.",
@@ -198,7 +198,7 @@ _GITIGNORE_BODY = (
        "memory/agents/*/runs/",
        "Memory/agents/*/runs/",
        ".rei-agy/",
-       "# Cấu hình MCP của hai engine CLI Google - chứa hub token của Rei, không phải tri thức.",
+       "# Cấu hình MCP của hai engine CLI Google - chứa hub token của Lunax, không phải tri thức.",
        ".agents/mcp_config.json",
        ".antigravity/",
        ".antigravitycli/",
@@ -225,7 +225,7 @@ _GITIGNORE = "\n".join([_GI_MO] + _GITIGNORE_BODY + [_GI_DONG]) + "\n"
 # Mọi dòng mà các bản template TRƯỚC ĐÂY từng ghi ra. Dọn đúng những dòng này khi nâng cấp một
 # brain cũ, để chúng không nằm lẫn ngoài khối rồi phá thứ tự luật ở trên.
 _GITIGNORE_CU = {
-    "# Rei brain - KHÔNG commit: khoá, log thô (có thể chứa secret), nhật ký nền.",
+    "# Lunax brain - KHÔNG commit: khoá, log thô (có thể chứa secret), nhật ký nền.",
     "# Git chỉ version TRI THỨC ĐÃ CHƯNG CẤT (facts/wiki/skills/MEMORY.md) → undo sạch, an toàn.",
     ".rei-learn.lock", "Rei/learn-staging/", "Rei/learn-log/", "Rei/loop-log/",
     "Rei/skill-usage.json", "memory/conversations/", "Memory/conversations/", "*.tmp",
@@ -382,7 +382,7 @@ def ensure_git_repo(root: str) -> dict:
                     "error": (r.stderr or _c("git init lỗi", "git init failed"))[:200]}
         # Cấu hình identity cục bộ (repo có thể chạy trong container không có global config)
         _git(root, "config", "user.email", "rei@localhost")
-        _git(root, "config", "user.name", "Rei Learn")
+        _git(root, "config", "user.name", "Lunax Learn")
         _ensure_gitignore_lines(root)   # merge chứ không ghi đè (brain có thể đã có .gitignore)
         _git(root, "add", ".gitignore")
         _git(root, "add", "-A")   # commit NỀN duy nhất được phép add -A (baseline, chưa có state học)
@@ -1114,7 +1114,7 @@ def _sync_brains_locked(brains_dir: str, mirror_dir: str, repo_url: str, token: 
         if r.returncode != 0:
             return {**rep, "error": (r.stderr or _c("git init lỗi", "git init failed"))[:200]}
     _git(mirror_dir, "config", "user.email", "rei@localhost")
-    _git(mirror_dir, "config", "user.name", f"Rei Sync ({_host_tag()})")
+    _git(mirror_dir, "config", "user.name", f"Lunax Sync ({_host_tag()})")
     # Sync truyền BYTE NGUYÊN VĂN giữa các máy: tắt autocrlf để git Windows không tự đổi
     # LF↔CRLF lúc add/checkout (nếu không, cùng 1 file sẽ lệch byte giữa local và VPS mãi mãi).
     _git(mirror_dir, "config", "core.autocrlf", "false")

@@ -21,7 +21,7 @@ cleanup() { [ -n "${MNT}" ] && hdiutil detach -quiet "${MNT}" 2>/dev/null; rm -r
 trap cleanup EXIT
 
 echo ""
-echo "  REI: dang tai bo cai... (downloading)"
+echo "  Lunax: dang tai bo cai... (downloading)"
 curl -fL --progress-bar -o "${TMP}/Rei-macOS.dmg" "${URL}"
 MNT="$(hdiutil attach -nobrowse -readonly "${TMP}/Rei-macOS.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')"
 [ -d "${MNT}/REI.app" ] || { echo "The disk image has no REI.app"; exit 1; }
@@ -33,11 +33,11 @@ DEST="/Applications"
 rm -rf "${DEST}/REI.app"
 cp -R "${MNT}/REI.app" "${DEST}/"
 xattr -dr com.apple.quarantine "${DEST}/REI.app" 2>/dev/null || true
-echo "  Da chep REI vao ${DEST} (copied to ${DEST})"
+echo "  Da chep Lunax vao ${DEST} (copied to ${DEST})"
 
 APP="${DEST}/REI.app"
 if [ -d "${HOME}/Rei/.git" ] && [ -x "${HOME}/Rei/.venv/bin/python" ]; then
-  echo "  Rei da cai san, dang mo... (already installed, opening)"
+  echo "  Lunax da cai san, dang mo... (already installed, opening)"
   open "${APP}"
   exit 0
 fi

@@ -22,7 +22,7 @@ switch ($Action.ToLower()) {
   "install" {
     $vbs = Join-Path $Root "start-rei.vbs"
     if (-not (Test-Path $vbs)) {
-      Write-Host "Khong thay start-rei.vbs canh script nay - dat rei-autostart.ps1 o goc thu muc Rei."
+      Write-Host "Khong thay start-rei.vbs canh script nay - dat rei-autostart.ps1 o goc thu muc Lunax."
       exit 1
     }
     # Cung chuoi voi _autostart_command() trong server/main.py, de dashboard bao "Bat" chu khong bao "duong dan cu".
@@ -37,7 +37,7 @@ switch ($Action.ToLower()) {
       }
     } catch { }
     if (Test-Path $Lnk) { Remove-Item $Lnk -Force }
-    Write-Host "Da bat tu khoi dong cung Windows: dang nhap may la Rei tu chay va tu mo dashboard."
+    Write-Host "Da bat tu khoi dong cung Windows: dang nhap may la Lunax tu chay va tu mo dashboard."
     Write-Host "Tat: rei-autostart.bat uninstall (hoac nut trong dashboard, trang Cai dat)."
   }
   "uninstall" {

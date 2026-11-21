@@ -2,23 +2,23 @@
 
 *[Tiếng Việt](../14-bao-mat-tai-khoan.md) · **English***
 
-This page explains how Rei protects itself when you put it on the network, and how to use the **Account** page in the dashboard to set a password, sign out, turn login off and rename the workspace.
+This page explains how Lunax protects itself when you put it on the network, and how to use the **Account** page in the dashboard to set a password, sign out, turn login off and rename the workspace.
 
 ## What this feature is
 
-Rei runs an AI brain with **full power over your machine or VPS**: it can read files, run commands, call tools. So if the dashboard is exposed to the Internet without a password, anyone who knows the address controls your machine.
+Lunax runs an AI brain with **full power over your machine or VPS**: it can read files, run commands, call tools. So if the dashboard is exposed to the Internet without a password, anyone who knows the address controls your machine.
 
-Rei handles this in 7 layers:
+Lunax handles this in 7 layers:
 
-1. **Login is forced automatically when running public.** When the server listens externally (not just this machine), Rei blocks every function until you sign in. On a personal machine (localhost) nothing is forced and you use it as before.
+1. **Login is forced automatically when running public.** When the server listens externally (not just this machine), Lunax blocks every function until you sign in. On a personal machine (localhost) nothing is forced and you use it as before.
 2. **Set the admin early, then turn on two-factor.** The first-run screen only asks for a username and password, so on a public server **whoever opens the link before an admin exists can create it**. Preset the admin through environment variables (or create the account right after deploying), then turn on 2FA (TOTP) on the **Account** page.
 3. **Brute-force protection.** Too many wrong attempts temporarily locks that IP address; every wrong attempt is slowed down.
-4. **Blocking foreign web pages from commanding Rei (CSRF) and blocking unknown domains pointed at your machine (DNS rebinding).** See the dedicated section below.
+4. **Blocking foreign web pages from commanding Lunax (CSRF) and blocking unknown domains pointed at your machine (DNS rebinding).** See the dedicated section below.
 5. **Encryption of secret keys stored in `settings.json`.** API keys, Telegram tokens, GitHub tokens and the rest are not sitting on disk in plain text.
-6. **API tokens for CLI and scripts, with NONE existing by default.** The login cookie only suits a browser; to call Rei from a terminal you must create a token by hand, choose its scope, and can revoke it at any time. See the dedicated section below.
+6. **API tokens for CLI and scripts, with NONE existing by default.** The login cookie only suits a browser; to call Lunax from a terminal you must create a token by hand, choose its scope, and can revoke it at any time. See the dedicated section below.
 7. **Blocking search engines and AI bots.** If the admin link leaks, Google does not list it and AI bots read nothing, not even the login screen. See the dedicated section below.
 
-## Where to open it in Rei
+## Where to open it in Lunax
 
 Every account action lives under **Account** in the **System** group of the left nav rail. The **Settings** page has a condensed block covering the three most common actions (change password, sign out, turn login off) plus a two-factor status line; enabling two-factor and the sign-in history are on the **Security** tab of the **Account** page. API tokens for the CLI and scripts are on the **Integrations** page (**Work** group), tab **API token**.
 
@@ -31,14 +31,14 @@ The **Account** tab:
 
 The **Security** tab (added after the incident of 2026-11-09):
 
-- **Overview**: whether 2FA is on, devices signed in, the last sign-in (time, IP, device), failed sign-ins in 7 days, API tokens. A red line when the settings file was ever changed outside Rei, an amber line while `REI_ADMIN_PASSWORD` or `REI_RESET_2FA` is still in the environment.
+- **Overview**: whether 2FA is on, devices signed in, the last sign-in (time, IP, device), failed sign-ins in 7 days, API tokens. A red line when the settings file was ever changed outside Lunax, an amber line while `REI_ADMIN_PASSWORD` or `REI_RESET_2FA` is still in the environment.
 - **Two-factor authentication**: turn on, turn off, regenerate recovery codes.
 - **Devices signed in**: one row per browser (device, IP, last activity). Sign out one, or press **Sign out all other devices** without changing the password.
 - **Sign-in and security history**: every successful and failed sign-in, sign-out, username or password change, 2FA change, new token, reset from the environment, outside edit of the settings file, and AI assistant call blocked near a secret file. Filter by Sign-ins, Changes, Warnings.
 
-## When Rei forces a login
+## When Lunax forces a login
 
-Rei decides whether to force a login based on how the server is running:
+Lunax decides whether to force a login based on how the server is running:
 
 | Situation | Login forced? |
 |---|---|
@@ -48,42 +48,42 @@ Rei decides whether to force a login based on how the server is running:
 
 You can force it either way with the `REI_REQUIRE_LOGIN` environment variable:
 
-- `REI_REQUIRE_LOGIN=1` : always force login, localhost included. Set this when you expose Rei through a tunnel (Cloudflare Tunnel, ngrok...) from a personal machine.
+- `REI_REQUIRE_LOGIN=1` : always force login, localhost included. Set this when you expose Lunax through a tunnel (Cloudflare Tunnel, ngrok...) from a personal machine.
 - `REI_REQUIRE_LOGIN=0` : turn forced login off.
 
-The safety principle is fail-closed: if the server listens on an address that is **not** purely localhost, Rei treats it as public and turns login on. Environment variable details in [.env configuration](16-env-configuration.md).
+The safety principle is fail-closed: if the server listens on an address that is **not** purely localhost, Lunax treats it as public and turns login on. Environment variable details in [.env configuration](16-env-configuration.md).
 
 ## How to use it (step by step)
 
 ### A. Creating the first admin account on a VPS or public server
 
-The first time you open the dashboard on a public server with no admin yet, Rei shows the **create account** screen, which only asks for a username and password. Whoever opens the link first can create the admin, so do not let that window stay open. There are 2 ways:
+The first time you open the dashboard on a public server with no admin yet, Lunax shows the **create account** screen, which only asks for a username and password. Whoever opens the link first can create the admin, so do not let that window stay open. There are 2 ways:
 
 **Way 1 - Set the admin through environment variables (recommended):**
 
 1. In your deploy configuration (the Hostinger compose file, say), add 2 variables:
    - `REI_ADMIN_PASSWORD` : the admin password you choose.
    - `REI_ADMIN_USER` : the username (optional, defaults to `admin`).
-2. Start Rei. At boot it creates the admin from these two variables and **closes** the create-account screen entirely. Opening the app takes you straight to the sign-in screen.
+2. Start Lunax. At boot it creates the admin from these two variables and **closes** the create-account screen entirely. Opening the app takes you straight to the sign-in screen.
 3. Sign in with the user and password you just set.
 
 **Way 2 - Create the account right after deploying:**
 
 1. Open the dashboard as soon as the deploy finishes.
 2. On the create-account screen, enter a username and a password (**at least 8 characters**).
-3. Click the create-account button. Rei creates the admin and signs you straight in.
+3. Click the create-account button. Lunax creates the admin and signs you straight in.
 
 Whichever way you pick, **turn on two-factor authentication (2FA)** on the **Account** page after your first sign-in.
 
 ### B. Setting a password (running on a personal machine, no password yet)
 
-If you run Rei at home and want to lock it before moving to a VPS:
+If you run Lunax at home and want to lock it before moving to a VPS:
 
 1. Go to **Account** in the left nav rail.
 2. In the **Login account** block, enter the **Username** (leaving it empty uses `admin`).
 3. Enter the **Password**.
 4. Click **Set password**.
-5. Rei saves the account and immediately grants you a session (it never locks you out).
+5. Lunax saves the account and immediately grants you a session (it never locks you out).
 
 The password must be at least **8 characters**, and the interface enforces exactly that number before sending, so you do not click Save and only then discover it was too short.
 
@@ -102,15 +102,15 @@ Changing only the username leaves other sessions alive, since the password did n
 
 **If you forget the current password** there is no back door in the dashboard, you have to fix it from the server:
 
-1. Stop the container (or stop Rei).
+1. Stop the container (or stop Lunax).
 2. Delete (or empty) the `"auth"` block in `settings.json` in the state folder (Docker: `/data/state/settings.json`).
-3. Set `REI_ADMIN_PASSWORD` (and `REI_ADMIN_USER` if you want) then restart. Rei recreates the admin from the environment variables at boot.
+3. Set `REI_ADMIN_PASSWORD` (and `REI_ADMIN_USER` if you want) then restart. Lunax recreates the admin from the environment variables at boot.
 
 ### D. Signing out
 
 1. Go to **Account**.
 2. Click **Sign out**.
-3. Rei deletes the current session and reloads the page. Next time you must sign in again.
+3. Lunax deletes the current session and reloads the page. Next time you must sign in again.
 
 Signing out only ends the session in this browser, it does not delete the password.
 
@@ -121,7 +121,7 @@ Only do this on a personal machine, never on a VPS.
 1. Go to **Account**.
 2. Click **Turn login off**.
 3. Confirm in the dialog warning that anyone opening the dashboard will be able to use it.
-4. Rei deletes the password and **signs out every open session**.
+4. Lunax deletes the password and **signs out every open session**.
 
 Note: if the server is still running public (or you set `REI_REQUIRE_LOGIN=1`), turning the password off does **not** throw the dashboard open, it returns to the forced create-account screen. Login is only truly off when the server listens on localhost and login is not forced.
 
@@ -133,7 +133,7 @@ Note: if the server is still running public (or you set `REI_REQUIRE_LOGIN=1`), 
 
 ## Security log and alerts
 
-Rei writes each security event as one line of `security_log.jsonl` in the state folder (Docker: `/data/state`), so the log **survives updates and redeploys**, unlike container logs. Each line has the time, IP, browser, the username typed and details. Passwords, 2FA codes and tokens are never written. Behind Caddy or Traefik the IP is the visitor's real address, not the proxy's.
+Lunax writes each security event as one line of `security_log.jsonl` in the state folder (Docker: `/data/state`), so the log **survives updates and redeploys**, unlike container logs. Each line has the time, IP, browser, the username typed and details. Passwords, 2FA codes and tokens are never written. Behind Caddy or Traefik the IP is the visitor's real address, not the proxy's.
 
 These events are **sent to the owner right away** (bell, push notification, the owner's Telegram):
 
@@ -141,31 +141,31 @@ These events are **sent to the owner right away** (bell, push notification, the 
 - A sign-in with a 2FA recovery code.
 - Username or password changed, 2FA turned on or off, recovery codes regenerated, API token created, login turned off.
 - The account created or reset from the environment, 2FA removed with `REI_RESET_2FA`.
-- **The settings file changed outside Rei** (below).
+- **The settings file changed outside Lunax** (below).
 
 ### Detecting an outside edit of the settings file
 
-Every time Rei itself writes the account (password change, 2FA...), it stores a fingerprint of the account block in `.auth_stamp.json`. When the username, password or 2FA in `settings.json` changes WITHOUT going through Rei (someone in a server terminal editing the file), Rei sees the mismatch within seconds, **signs out every device**, logs the event and tells the owner. Before, such an edit signed nobody out, so the owner could miss it entirely.
+Every time Lunax itself writes the account (password change, 2FA...), it stores a fingerprint of the account block in `.auth_stamp.json`. When the username, password or 2FA in `settings.json` changes WITHOUT going through Lunax (someone in a server terminal editing the file), Lunax sees the mismatch within seconds, **signs out every device**, logs the event and tells the owner. Before, such an edit signed nobody out, so the owner could miss it entirely.
 
 It detects, it does not prevent: whoever can write files on the server can still edit it. It tells you AT ONCE so you can follow "If you suspect a takeover" below. If you edit the file yourself over SSH (removing 2FA by hand, say), you are signed out once too; sign in again.
 
 ### The AI assistant may not touch secret files
 
-The assistant runs commands on the server and reads messages from outside (Zalo, Telegram, webhooks). A planted message could ask it to edit the settings file. So at **every permission level** Rei refuses a shell command or tool call that touches: `settings.json` in the state folder, `.secret_key`, the session and token files, the security log, `~/.claude/.credentials.json`, `~/.codex/auth.json`, `authorized_keys`. This covers Claude Code (refused before the tool runs) and the terminal of the API engines. Each refusal is logged. Codex, Grok Build and Antigravity run in their own sandboxes and do not have this layer yet.
+The assistant runs commands on the server and reads messages from outside (Zalo, Telegram, webhooks). A planted message could ask it to edit the settings file. So at **every permission level** Lunax refuses a shell command or tool call that touches: `settings.json` in the state folder, `.secret_key`, the session and token files, the security log, `~/.claude/.credentials.json`, `~/.codex/auth.json`, `authorized_keys`. This covers Claude Code (refused before the tool runs) and the terminal of the API engines. Each refusal is logged. Codex, Grok Build and Antigravity run in their own sandboxes and do not have this layer yet.
 
 It stops the plain request, it is not a wall: code running as the same OS user can still build the path in pieces. To read or edit those files, use the Account page or a real server terminal (SSH, hPanel).
 
 ## If you suspect a takeover
 
-Signs: an unknown username, the right password reported wrong, your 2FA codes no longer accepted, a "settings file changed outside Rei" alert, or an unknown device in the Security tab. In this order:
+Signs: an unknown username, the right password reported wrong, your 2FA codes no longer accepted, a "settings file changed outside Lunax" alert, or an unknown device in the Security tab. In this order:
 
-1. **Take the account back.** On Hostinger: add `REI_ADMIN_USER` and `REI_ADMIN_PASSWORD` (a NEW password) in the Environment box and redeploy. Rei resets the account, keeps 2FA and signs out every old session.
-2. **2FA is not yours?** Add `REI_RESET_2FA=1` in the same step. Rei removes 2FA once at startup. It applies once per value; to use it again later, set another value, such as the date (`REI_RESET_2FA=2026-11-09`).
+1. **Take the account back.** On Hostinger: add `REI_ADMIN_USER` and `REI_ADMIN_PASSWORD` (a NEW password) in the Environment box and redeploy. Lunax resets the account, keeps 2FA and signs out every old session.
+2. **2FA is not yours?** Add `REI_RESET_2FA=1` in the same step. Lunax removes 2FA once at startup. It applies once per value; to use it again later, set another value, such as the date (`REI_RESET_2FA=2026-11-09`).
 3. **Sign in, open Account > Security.** Read the sign-in history (IP, device, time) and press **Sign out all other devices**.
 4. **Turn 2FA on again** with your phone and keep the 8 recovery codes somewhere safe.
 5. **Remove `REI_ADMIN_PASSWORD` and `REI_RESET_2FA` from the Environment box** and redeploy. The account is not affected. The password sits there in plain text, so do not leave it.
 6. **Find how they got in.** Whoever edited the settings file had access to the server: look for unknown SSH keys (`cat /root/.ssh/authorized_keys`), change the root password (`passwd`), change the password of the Hostinger account and turn on its 2FA, block port 7777 at the firewall once an HTTPS domain works.
-7. **Rotate the connection keys** stored in Rei (POS, Cloudflare, Gmail, Zalo, API keys), money and customer data first: someone on the server may have read them.
+7. **Rotate the connection keys** stored in Lunax (POS, Cloudflare, Gmail, Zalo, API keys), money and customer data first: someone on the server may have read them.
 8. **Look for anything left behind**: unknown recurring jobs, reminders, agents, plugins, MCP servers; on the server run `crontab -l`.
 
 From this version the Hostinger compose closes port 7777 to the Internet once `DOMAIN_NAME` is set (HTTPS through the domain only). Without a domain the port stays open as before, since it is the only way in.
@@ -176,7 +176,7 @@ This layer runs in the background and needs nothing turned on, but it is worth k
 
 The problem it solves: the dashboard listens on `localhost:7777`. When you have **not** set a password, any web page open in your browser can still fire a POST request at `http://localhost:7777/...`. The browser stops that page from READING the result, but it does not stop the request from running, so the action still happens. An attacker can also point one of their domains at `127.0.0.1` to slip past origin checks.
 
-Rei blocks both paths with a gate standing in front of the login gate itself:
+Lunax blocks both paths with a gate standing in front of the login gate itself:
 
 | Case | Handling |
 |---|---|
@@ -188,7 +188,7 @@ Rei blocks both paths with a gate standing in front of the login gate itself:
 
 The allowlist contains: `localhost`, `127.0.0.1`, `::1`, `0.0.0.0`, plus the custom domain you set in **Settings → Domain and SSL**, plus every name in the `REI_ALLOWED_HOSTS` environment variable (comma separated).
 
-When you might need to touch this: running Rei behind a reverse proxy on a domain not declared in the app, while **no** password is set. Rei then treats that domain as unknown and returns 403. The fix: set a password (turning the login gate on makes the Host check step aside), or add the domain to `REI_ALLOWED_HOSTS`.
+When you might need to touch this: running Lunax behind a reverse proxy on a domain not declared in the app, while **no** password is set. Lunax then treats that domain as unknown and returns 403. The fix: set a password (turning the login gate on makes the Host check step aside), or add the domain to `REI_ALLOWED_HOSTS`.
 
 ## Blocking search engines and AI bots
 
@@ -196,11 +196,11 @@ This layer also runs in the background and needs nothing turned on. It is for th
 
 | Layer | What it does |
 |---|---|
-| `X-Robots-Tag: noindex` header | Sent with EVERY answer from Rei (login page, share links, error pages), so any page a search engine does reach is dropped from its results. |
+| `X-Robots-Tag: noindex` header | Sent with EVERY answer from Lunax (login page, share links, error pages), so any page a search engine does reach is dropped from its results. |
 | `/robots.txt` | Tells AI bots (GPTBot, ClaudeBot, PerplexityBot, CCBot...), SEO tools and every unknown robot to fetch nothing. |
 | 403 answer | A request that calls itself an AI bot, search engine, SEO tool or scanner (Shodan, Censys), or signs as a bot (`Signature-Agent`), gets 403 and sees none of the page. |
 
-Never blocked: real people's browsers (including the ones inside Zalo, Facebook and Coc Coc), link previews when a link is pasted into Zalo, Telegram, Facebook, Slack or Discord, webhooks and OAuth callbacks from outside services, Rei Gate (ChatGPT and Claude calling into Rei), the CLI, `curl` and tools running on this machine.
+Never blocked: real people's browsers (including the ones inside Zalo, Facebook and Coc Coc), link previews when a link is pasted into Zalo, Telegram, Facebook, Slack or Discord, webhooks and OAuth callbacks from outside services, Lunax Gate (ChatGPT and Claude calling into Lunax), the CLI, `curl` and tools running on this machine.
 
 Why `robots.txt` does not block Google: Google can only remove a page it is able to read. Blocked by `robots.txt`, Google never reads it, never sees `noindex`, and can still show the bare link in results when another page points to it. Letting Google in and answering 403 with `noindex` is what removes the link for good.
 
@@ -216,15 +216,15 @@ This layer only catches bots that NAME themselves. A bot posing as Chrome still 
 
 ## API tokens, the door for CLI and scripts
 
-The login cookie only suits a browser. When you want [the Rei CLI](24-cli.md) or a script to call Rei, you need a different credential: an **API token**, created at **Integrations > API token (for the CLI)** (Work group, the same page as webhooks: both are doors for another program to call Rei).
+The login cookie only suits a browser. When you want [the Lunax CLI](24-cli.md) or a script to call Lunax, you need a different credential: an **API token**, created at **Integrations > API token (for the CLI)** (Work group, the same page as webhooks: both are doors for another program to call Lunax).
 
 The most important point: **no token exists by default**. Until you click create yourself, no token exists and there is no door in except the browser. Opening another door to the Internet has to be a deliberate act.
 
-How Rei keeps tokens:
+How Lunax keeps tokens:
 
 | Rule | Why |
 |---|---|
-| Two scopes: **chat only** and **full power** | The chat-only level follows a WHITELIST (`/chat`, `/version`, `/health`, `/sessions`). Whitelisting rather than blacklisting, because a blacklist means every new endpoint added to Rei is automatically exposed to the narrow token. |
+| Two scopes: **chat only** and **full power** | The chat-only level follows a WHITELIST (`/chat`, `/version`, `/health`, `/sessions`). Whitelisting rather than blacklisting, because a blacklist means every new endpoint added to Lunax is automatically exposed to the narrow token. |
 | Only a SHA-256 hash is on disk | Whoever can read the server's config file still cannot obtain the token. The raw string is shown exactly once, at creation. |
 | Comparison with `compare_digest` | Ordinary string comparison exits early at the first differing character, and that timing difference is enough to guess a token character by character. |
 | The token travels in the `Authorization` header, never in the query string | Query strings end up in the logs of every proxy along the way. |
@@ -236,7 +236,7 @@ The token list shows each token's **last used** time. If you see a token you do 
 
 ## Secrets in settings.json are encrypted
 
-Sensitive fields in `settings.json` are not stored in plain text. Rei encrypts them with Fernet (AES-128-CBC + HMAC) before writing to disk and decrypts them on read. An encrypted value carries the `enc:` prefix.
+Sensitive fields in `settings.json` are not stored in plain text. Lunax encrypts them with Fernet (AES-128-CBC + HMAC) before writing to disk and decrypts them on read. An encrypted value carries the `enc:` prefix.
 
 The encrypted fields:
 
@@ -255,27 +255,27 @@ The encryption key lives in the **`.secret_key`** file in the state folder (`REI
 
 Operational consequences worth remembering:
 
-- **Copying `settings.json` to another machine while forgetting `.secret_key` loses every key.** Rei sees `enc:` but cannot decrypt it, so it returns an empty string and you must re-enter every key. This is a deliberate trade-off: better to force re-entry than to leave keys exposed.
+- **Copying `settings.json` to another machine while forgetting `.secret_key` loses every key.** Lunax sees `enc:` but cannot decrypt it, so it returns an empty string and you must re-enter every key. This is a deliberate trade-off: better to force re-entry than to leave keys exposed.
 - **Back up the pair together**, `settings.json` + `.secret_key`, and keep them equally private.
-- If the machine lacks the `cryptography` library, Rei cannot encrypt: secrets fall back to the `plain:` prefix and the server prints a warning to the log. Install it with `pip install cryptography` and restart to bring encryption back.
+- If the machine lacks the `cryptography` library, Lunax cannot encrypt: secrets fall back to the `plain:` prefix and the server prints a warning to the log. Install it with `pip install cryptography` and restart to bring encryption back.
 - Older values without a prefix (saved before encryption existed) still read normally and are wrapped in `enc:` on the next write.
 
 ## How the security works (for those who want the depth)
 
 | Mechanism | What actually happens |
 |---|---|
-| Password storage | The raw password is never stored. Rei hashes it with PBKDF2-HMAC-SHA256 (120,000 rounds) with a random salt. |
+| Password storage | The raw password is never stored. Lunax hashes it with PBKDF2-HMAC-SHA256 (120,000 rounds) with a random salt. |
 | Login session | Granted through the `rei_session` cookie, marked `httponly` (JavaScript cannot read it) and `samesite=lax`. |
 | Session expiry | Each session lives at most **30 days** then expires and requires signing in again. |
 | Sessions across restarts | Sessions are written to a file, so **restarting the server does not sign you out**. |
-| Brute-force protection | Failure counts are kept per IP. Enough consecutive failures (8) locks that IP for about 5 minutes; every failure is slowed by half a second. When locked, Rei reports too many failed attempts and asks you to retry in a few minutes. |
+| Brute-force protection | Failure counts are kept per IP. Enough consecutive failures (8) locks that IP for about 5 minutes; every failure is slowed by half a second. When locked, Lunax reports too many failed attempts and asks you to retry in a few minutes. |
 | Secure cookie on HTTPS | When you use a **custom domain** with HTTPS on (Caddy On-Demand TLS), the cookie is marked `secure` (only sent over HTTPS). |
 | CORS | Only open to `localhost` / `127.0.0.1` / `::1` (convenient during development). Other web pages cannot read the API from a browser. |
 | The CSRF gate | Blocks cross-origin write requests, and blocks unknown Hosts while login is off (see the dedicated section above). |
 | Bot blocking | `noindex` on every answer, `/robots.txt`, and 403 for self-declared AI bots, search engines, SEO tools and scanners (see the dedicated section above). |
 | Secrets on disk | API keys and tokens in `settings.json` are Fernet-encrypted with `.secret_key` in the state folder. |
 
-About the `secure` cookie: by default Rei does **not** force it, so it runs over both HTTP and HTTPS (avoiding a login loop behind an HTTP proxy such as a path-style `http://host/PORT/`). If you are certain you run HTTPS end to end, set `REI_SECURE_COOKIE=1` in the environment (see [.env configuration](16-env-configuration.md)). Accessing through the proper custom domain makes Rei enable `secure` on its own without that variable (based on the Host matching the domain, not inferred from `X-Forwarded-Proto`).
+About the `secure` cookie: by default Lunax does **not** force it, so it runs over both HTTP and HTTPS (avoiding a login loop behind an HTTP proxy such as a path-style `http://host/PORT/`). If you are certain you run HTTPS end to end, set `REI_SECURE_COOKIE=1` in the environment (see [.env configuration](16-env-configuration.md)). Accessing through the proper custom domain makes Lunax enable `secure` on its own without that variable (based on the Host matching the domain, not inferred from `X-Forwarded-Proto`).
 
 ## Quick reference of buttons and states
 
@@ -298,7 +298,7 @@ About the `secure` cookie: by default Rei does **not** force it, so it runs over
 - **Always set the admin before going public.** The surest way is setting `REI_ADMIN_USER` + `REI_ADMIN_PASSWORD` at deploy time, so the server is never without an admin.
 - **Use a long enough password.** At least 8 characters; a long, hard to guess phrase is better.
 - **Run over HTTPS for remote access.** Use a custom domain (a Hostinger `*.hstgr.cloud` name, say) or Cloudflare Tunnel rather than exposing raw port 7777 to the Internet. How to point a domain and enable HTTPS: [Branding and custom domains](15-branding-and-domains.md).
-- **Localhost plus a tunnel you run yourself means setting `REI_REQUIRE_LOGIN=1`.** When the machine only listens on localhost but you run a tunnel (cloudflared, ngrok...) outside Rei, Rei cannot tell it is public, so force login manually. The **Remote access** section in Settings does not need this: Rei knows its tunnel is on, forces login and only runs it once a password is set.
+- **Localhost plus a tunnel you run yourself means setting `REI_REQUIRE_LOGIN=1`.** When the machine only listens on localhost but you run a tunnel (cloudflared, ngrok...) outside Lunax, Lunax cannot tell it is public, so force login manually. The **Remote access** section in Settings does not need this: Lunax knows its tunnel is on, forces login and only runs it once a password is set.
 - **Turn on two-factor (2FA) right after the first sign-in.** If the password leaks, a stranger still lacks the TOTP code on your phone.
 - **Back up `.secret_key` alongside `settings.json`.** Missing either one means re-entering every API key.
 
@@ -317,13 +317,13 @@ Usually the `secure` cookie is on while you access over HTTP (many proxies serve
 You (or someone on the same IP) got the password wrong too many times. Wait about 5 minutes and try again. Restarting the server also clears the counter.
 
 **Everything returns 403 "host not allowed".**
-You are reaching Rei through a domain it does not know, while no password is set. Add that domain to `REI_ALLOWED_HOSTS`, or enter it under **Settings → Domain and SSL**, or simply set a password.
+You are reaching Lunax through a domain it does not know, while no password is set. Add that domain to `REI_ALLOWED_HOSTS`, or enter it under **Settings → Domain and SSL**, or simply set a password.
 
 **Everything returns 403 "cross-origin request blocked".**
-You are calling the Rei API from another page (a script, an extension, a third-party iframe). This is the CSRF layer doing its job. If it is your own tool, add its hostname to `REI_ALLOWED_HOSTS`.
+You are calling the Lunax API from another page (a script, an extension, a third-party iframe). This is the CSRF layer doing its job. If it is your own tool, add its hostname to `REI_ALLOWED_HOSTS`.
 
 **You forgot the password.**
-On Docker or Hostinger (since 0.77.1): change `REI_ADMIN_PASSWORD` (and `REI_ADMIN_USER` if you like) in the Environment box and redeploy. At startup Rei sees the env value differs from last time and resets the admin to it; 2FA stays on and every old session is signed out. Leaving the env unchanged changes nothing, so a password you set in the dashboard is not overwritten on every restart.
+On Docker or Hostinger (since 0.77.1): change `REI_ADMIN_PASSWORD` (and `REI_ADMIN_USER` if you like) in the Environment box and redeploy. At startup Lunax sees the env value differs from last time and resets the admin to it; 2FA stays on and every old session is signed out. Leaving the env unchanged changes nothing, so a password you set in the dashboard is not overwritten on every restart.
 
 On Windows the repo ships a **`reset-auth.bat`** script in the project root: running it clears the account and password in `server/settings.json` and returns the app to setup (it prints an OK line then tells you to restart). If the script is not usable: edit or delete the `auth` section of `settings.json` in the state folder (Docker: `/data/state`) then restart; or set the admin again with `REI_ADMIN_PASSWORD` after deleting the old `auth` section.
 
@@ -331,13 +331,13 @@ On Windows the repo ships a **`reset-auth.bat`** script in the project root: run
 You copied `settings.json` without `.secret_key`. There is no recovery: re-enter the keys on the Models page, the Admin channels page and Settings. Next time bring both files.
 
 **Login is turned off but it still asks for an account.**
-Because the server is still public (or `REI_REQUIRE_LOGIN=1`). In that mode Rei does not allow login to be turned off entirely, it forces the account to be recreated. To run without a password the server must listen purely on localhost.
+Because the server is still public (or `REI_REQUIRE_LOGIN=1`). In that mode Lunax does not allow login to be turned off entirely, it forces the account to be recreated. To run without a password the server must listen purely on localhost.
 
 ## Related
 
-- [Getting started and first setup](01-getting-started.md) - standing Rei up and creating the first admin.
+- [Getting started and first setup](01-getting-started.md) - standing Lunax up and creating the first admin.
 - [Branding and custom domains](15-branding-and-domains.md) - pointing a domain and enabling automatic HTTPS.
 - [.env configuration](16-env-configuration.md) - the list of security environment variables (`REI_HOST`, `REI_REQUIRE_LOGIN`, `REI_ADMIN_USER/PASSWORD`, `REI_SECURE_COOKIE`, `REI_ALLOWED_HOSTS`, `REI_STATE_DIR`).
 - [Plugins](20-plugins.md) - why plugins you install yourself must be enabled through an environment variable.
-- [The Rei CLI (terminal)](24-cli.md) - using an API token to call Rei from another machine.
+- [The Lunax CLI (terminal)](24-cli.md) - using an API token to call Lunax from another machine.
 - [Troubleshooting and FAQ](17-troubleshooting.md) - other common errors.

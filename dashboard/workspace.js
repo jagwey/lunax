@@ -593,7 +593,7 @@
             'aria-label="' + esc(t("ws.resize_list")) + '" title="' + esc(t("ws.resize_hint")) + '"></div>' +
           '<div class="ws-left-foot"><button type="button" class="ws-btn" id="wsNew">' + ic("plus") + ' ' + esc(t("ws.new_item")) + '</button>' +
           '<button type="button" class="ws-btn" id="wsImport">' + ic("upload-cloud") + ' ' + esc(t("ws.upload_agent")) + '</button>' +
-          '<button type="button" class="ws-btn" id="wsStore">' + ic("package") + ' Rei Store</button></div>' +
+          '<button type="button" class="ws-btn" id="wsStore">' + ic("package") + ' Lunax Store</button></div>' +
         '</aside>' +
         '<div class="ws-main">' +
           '<div class="ws-bar">' +
@@ -1251,7 +1251,7 @@
     // tay dễ nhầm với dấu ghim) và nhãn Auto nhỏ khi Auto đang bật. Dấu ghim không vẽ: thẻ ghim đã nằm dưới tiêu đề "Đã ghim".
     // 2026-11-08: tags are back on the card, as the one-line row under the name (cardSubHtml), with the System badge.
     var laAgent = S.loai === "agent";
-    var he = laAgent && !!x.system;   // Rei Core: no Auto switch, no "..." menu (the server refuses those anyway)
+    var he = laAgent && !!x.system;   // Lunax Core: no Auto switch, no "..." menu (the server refuses those anyway)
     var tg = laAgent ? tagsCua(x) : [];
     var bd = laAgent && S.jc && window.ReiAgentJobs && window.ReiAgentJobs.badgeHtml
       ? window.ReiAgentJobs.badgeHtml(S.jc[x.slug]) : "";
@@ -1838,7 +1838,7 @@
       '<div class="ws-ob-acts">' +
         '<button type="button" class="ws-btn primary" id="wsObAgent">' + ic("plus") + ' ' + esc(t("ws.new_agent")) + '</button>' +
         '<button type="button" class="ws-btn primary" id="wsObWf">' + ic("plus") + ' ' + esc(t("ws.new_workflow")) + '</button>' +
-        '<button type="button" class="ws-btn" id="wsObStore">' + ic("package") + ' Rei Store</button>' +
+        '<button type="button" class="ws-btn" id="wsObStore">' + ic("package") + ' Lunax Store</button>' +
       '</div>';
     var nut = function (id, fn) { var b = host.querySelector(id); if (b) b.onclick = fn; };
     nut("#wsObAgent", function () { taoMoi("agent"); });

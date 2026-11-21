@@ -17,7 +17,7 @@
     </intent>
   </queries>
   <application
-      android:label="Rei"
+      android:label="Lunax"
       android:icon="@drawable/rei_icon"
       android:theme="@style/AppTheme"
       android:allowBackup="false"

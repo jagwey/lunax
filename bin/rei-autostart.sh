@@ -29,7 +29,7 @@ if [ "${ACTION}" = "uninstall" ]; then
   launchctl unload "${PLIST}" 2>/dev/null || true
   launchctl unload "${OPEN_PLIST}" 2>/dev/null || true
   rm -f "${PLIST}" "${OPEN_PLIST}"
-  echo "REI auto-start removed."
+  echo "Lunax auto-start removed."
   exit 0
 fi
 
@@ -73,7 +73,7 @@ PLISTEOF
 
 launchctl unload "${PLIST}" 2>/dev/null || true
 launchctl load "${PLIST}"
-echo "REI auto-start installed -> http://127.0.0.1:${PORT}"
+echo "Lunax auto-start installed -> http://127.0.0.1:${PORT}"
 
 launchctl unload "${OPEN_PLIST}" 2>/dev/null || true
 if [ "${REI_AUTOSTART_OPEN:-1}" = "0" ]; then

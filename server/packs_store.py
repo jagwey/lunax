@@ -201,12 +201,12 @@ async def lay(lam_moi: bool = False) -> dict:
         if not isinstance(d, dict):
             raise ValueError(localefmt.chu("gốc phải là object", "the root must be an object"))
         if str(d.get("format")) != FORMAT:
-            raise ValueError(localefmt.chu("tệp này không phải danh mục gói của Rei", "this file is not a Rei pack catalog"))
+            raise ValueError(localefmt.chu("tệp này không phải danh mục gói của Lunax", "this file is not a Lunax pack catalog"))
         fv = int(d.get("format_version") or 0)
         if fv > FORMAT_VERSION:
             # Đọc nửa vời một định dạng mới hơn là cách chắc chắn để hiện sai. Nói thẳng.
-            raise ValueError(localefmt.chu(f"kho này cần bản Rei mới hơn (định dạng v{fv})",
-                                           f"this store needs a newer Rei (format v{fv})"))
+            raise ValueError(localefmt.chu(f"kho này cần bản Lunax mới hơn (định dạng v{fv})",
+                                           f"this store needs a newer Lunax (format v{fv})"))
         goi = [_lam_sach(x) for x in (d.get("packs") or [])[:MAX_GOI] if isinstance(x, dict)]
         # Mục thiếu id hoặc thiếu chỗ tải thì bỏ: hiện một thẻ bấm vào không cài được thì tệ
         # hơn là không hiện.

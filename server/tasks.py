@@ -157,11 +157,11 @@ def sandbox_block_reason() -> str:
     return localefmt.chu(
         "Codex (ChatGPT) không ghi được file vì rào sandbox của chính Codex đang chỉ cho đọc, dù việc này chạy ở mức "
         "được ghi. Đây là lỗi môi trường, trả lời câu hỏi không sửa được. Trên Windows, xem mục [windows] sandbox "
-        "trong config.toml của Codex (để trống thì Rei tự đặt \"unelevated\"), hoặc chuyển việc nền sang bộ não "
+        "trong config.toml của Codex (để trống thì Lunax tự đặt \"unelevated\"), hoặc chuyển việc nền sang bộ não "
         "khác, rồi chạy lại việc.",
         "Codex (ChatGPT) could not write files because its own sandbox only allowed reading, although this job runs "
         "at a level that may write. This is an environment problem that no answer can fix. On Windows, check "
-        "[windows] sandbox in Codex's config.toml (left empty, Rei sets \"unelevated\"), or move background work "
+        "[windows] sandbox in Codex's config.toml (left empty, Lunax sets \"unelevated\"), or move background work "
         "to another brain, then run the job again.")
 # Gom thông báo việc KẸT: chờ ngần này giây kể từ việc kẹt đầu tiên rồi mới bắn MỘT tin cho
 # cả chùm. Điều phối lấy việc ra chạy theo lô nên việc kẹt hay kẹt thành chùm trong cùng một
@@ -859,7 +859,7 @@ class TasksFeature:
         if not roster:
             return 'agent: luôn để rỗng ("").'
         dong = ["Trợ lý sẵn có trong brain. Chọn MỘT slug nếu việc khớp RÕ chuyên môn của trợ lý đó, "
-                'không khớp rõ thì để rỗng ("") cho Rei tự làm:']
+                'không khớp rõ thì để rỗng ("") cho Lunax tự làm:']
         for a in roster:
             vai = str(a.get("role") or "").strip().replace("\n", " ")[:120]
             dong.append(f"- {a['slug']}: {str(a.get('name') or a['slug'])[:60]}" + (f" ({vai})" if vai else ""))
@@ -870,7 +870,7 @@ class TasksFeature:
         roster = self._roster(task)
         roster_block = self._roster_block(roster)
         prompt = f"""
-Bạn là specifier của hàng đợi AI Rei. Chuẩn hoá goal dưới đây thành một task có thể
+Bạn là specifier của hàng đợi AI Lunax. Chuẩn hoá goal dưới đây thành một task có thể
 chạy headless. Không thực thi task, không hỏi người dùng, không thêm mục tiêu ngoài phạm vi.
 
 Tiêu đề: {task.get('title', '')}
@@ -1154,7 +1154,7 @@ nói rõ đã được phép tự hành động; nếu không thì để auto đ
             pass
         acceptance = task.get("metadata", {}).get("acceptance") or []
         prompt = f"""
-Bạn là autonomous worker của Rei. Hãy hoàn thành đúng task được giao trong brain đã
+Bạn là autonomous worker của Lunax. Hãy hoàn thành đúng task được giao trong brain đã
 ghim. Tự kiểm tra kết quả trước khi kết thúc. Không mở rộng phạm vi và không hỏi trong
 chat vì đây là worker headless.
 
@@ -1505,9 +1505,9 @@ Trả DUY NHẤT một dòng JSON, không markdown:
             return parts
         if len(items) == 1:
             parts = [localefmt.chu(
-                f"Việc '{items[0]['title']}' tạm dừng vì một trục trặc kỹ thuật. Bạn không cần làm gì: Rei đã ghi lại, "
+                f"Việc '{items[0]['title']}' tạm dừng vì một trục trặc kỹ thuật. Bạn không cần làm gì: Lunax đã ghi lại, "
                 "sẽ tự thử lại khi được, và chỉ nhắn bạn nếu thật sự cần bạn.",
-                f"Job '{items[0]['title']}' paused on a technical hitch. You do not need to do anything: Rei logged "
+                f"Job '{items[0]['title']}' paused on a technical hitch. You do not need to do anything: Lunax logged "
                 "it, will retry when it can, and only messages you if it really needs you.")]
             cho = items[0].get("waiting") or []
             if cho:
@@ -1521,8 +1521,8 @@ Trả DUY NHẤT một dòng JSON, không markdown:
                 parts.append(localefmt.chu("Chi tiết kỹ thuật: ", "Technical detail: ") + items[0]["reason"][:240])
         else:
             parts = [localefmt.chu(
-                f"{len(items)} việc tạm dừng vì trục trặc kỹ thuật. Bạn không cần làm gì, Rei đang lo:",
-                f"{len(items)} jobs paused on technical hitches. You do not need to do anything, Rei is on it:")]
+                f"{len(items)} việc tạm dừng vì trục trặc kỹ thuật. Bạn không cần làm gì, Lunax đang lo:",
+                f"{len(items)} jobs paused on technical hitches. You do not need to do anything, Lunax is on it:")]
             parts += [f"- {it['title']}" for it in items[:BAO_GOM_LIET_KE]]
             if len(items) > BAO_GOM_LIET_KE:
                 con = len(items) - BAO_GOM_LIET_KE
@@ -1579,12 +1579,12 @@ Trả DUY NHẤT một dòng JSON, không markdown:
         if len(treo) > 5:
             dong += localefmt.chu(f"\n- ...và {len(treo) - 5} thao tác nữa", f"\n- ...and {len(treo) - 5} more")
         return localefmt.chu(
-            f"Lần chạy trước có {len(treo)} thao tác ra ngoài mà Rei không chắc đã tới nơi (máy chủ dừng hoặc mất "
-            f"kết nối đúng lúc đang gọi):\n{dong}\nBạn kiểm tra giúp rồi trả lời \"đã gửi\" (Rei bỏ qua, không làm "
-            "lại) hoặc \"chưa gửi\" (Rei làm lại).",
-            f"The previous run made {len(treo)} outside action(s) that Rei cannot confirm went through (the server "
-            f"stopped or the connection dropped mid-call):\n{dong}\nPlease check, then answer \"sent\" (Rei skips "
-            "them) or \"not sent\" (Rei does them again).")
+            f"Lần chạy trước có {len(treo)} thao tác ra ngoài mà Lunax không chắc đã tới nơi (máy chủ dừng hoặc mất "
+            f"kết nối đúng lúc đang gọi):\n{dong}\nBạn kiểm tra giúp rồi trả lời \"đã gửi\" (Lunax bỏ qua, không làm "
+            "lại) hoặc \"chưa gửi\" (Lunax làm lại).",
+            f"The previous run made {len(treo)} outside action(s) that Lunax cannot confirm went through (the server "
+            f"stopped or the connection dropped mid-call):\n{dong}\nPlease check, then answer \"sent\" (Lunax skips "
+            "them) or \"not sent\" (Lunax does them again).")
 
     @staticmethod
     def _cau_hoi_dang_cho(task: dict) -> str:
@@ -1805,13 +1805,13 @@ Trả DUY NHẤT một dòng JSON, không markdown:
         if kind == "limit" and reason:
             return reason  # already written for people: which plan, and when it runs again
         if st == "blocked":
-            return localefmt.chu("Tạm dừng vì một trục trặc kỹ thuật. Bạn không cần làm gì: Rei đã ghi lại, tự thử "
+            return localefmt.chu("Tạm dừng vì một trục trặc kỹ thuật. Bạn không cần làm gì: Lunax đã ghi lại, tự thử "
                                  "lại khi được, và chỉ nhắn bạn nếu thật sự cần.",
-                                 "Paused on a technical hitch. You do not need to do anything: Rei logged it, retries "
+                                 "Paused on a technical hitch. You do not need to do anything: Lunax logged it, retries "
                                  "when it can, and only messages you if it really needs you.")
         if st in ("ready", "todo", "triage") and kind:
-            return localefmt.chu("Lần trước gặp trục trặc, Rei sẽ tự chạy lại.",
-                                 "The last try hit a hitch; Rei will run it again by itself.")
+            return localefmt.chu("Lần trước gặp trục trặc, Lunax sẽ tự chạy lại.",
+                                 "The last try hit a hitch; Lunax will run it again by itself.")
         return ""
 
     @classmethod

@@ -37,7 +37,7 @@ class LanOnly:
             if scope["type"] == "websocket":
                 await send({"type": "websocket.close", "code": 1008})
                 return
-            body = b"Rei listens on localhost and the LAN only. Set REI_EXPOSE_PUBLIC=1 to change that.\n"
+            body = b"Lunax listens on localhost and the LAN only. Set REI_EXPOSE_PUBLIC=1 to change that.\n"
             await send({
                 "type": "http.response.start",
                 "status": 403,
@@ -85,7 +85,7 @@ class LanOnly:
         if os.environ.get("REI_REQUIRE_TOKEN") == "1" and scope["type"] == "http":
             if not is_pair_or_health:
                 if not guard.token_ok(headers, query):
-                    body = b"Rei token required. Open the URL from REI.bat, or send X-Rei-Token.\n"
+                    body = b"Lunax token required. Open the URL from REI.bat, or send X-Rei-Token.\n"
                     await send({
                         "type": "http.response.start",
                         "status": 401,

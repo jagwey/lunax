@@ -124,11 +124,11 @@ for name, text in (("system prompt (CLAUDE.md)", CLAUDE_MD),
     check(f'{name} không còn nhãn "chat-only"', "chat-only" not in text.lower())
 
 check("nhãn kiểu của provider API là 'MCP Rei', không phải 'chat'",
-      '"MCP Rei"' in CONSOLE_JS and re.search(r'p\.kind === "cli" \? "MCP/skill" : "chat"', CONSOLE_JS) is None)
+      '"MCP Lunax"' in CONSOLE_JS and re.search(r'p\.kind === "cli" \? "MCP/skill" : "chat"', CONSOLE_JS) is None)
 _vi_i18n_api = (ROOT / "dashboard" / "i18n" / "vi.json").read_text(encoding="utf-8")
 # 0.351.0: the Main Model box gave way to the usage order (its top card is MAIN); each card still names its kind.
 check("thẻ trong thứ tự dùng vẫn ghi kiểu MCP Rei cho provider API",
-      '"MCP Rei"' in CONSOLE_JS and '"models.h_order"' in _vi_i18n_api)
+      '"MCP Lunax"' in CONSOLE_JS and '"models.h_order"' in _vi_i18n_api)
 
 # Gemini từng bị sót khỏi MCP_PROVIDERS nên trang Kết nối báo nhầm "chưa hỗ trợ gọi công cụ"
 # dù _api_stream_mcp đã phục vụ nó. Danh sách trên UI phải khớp danh sách thật ở server.
@@ -164,11 +164,11 @@ check("README mở đầu bằng AI agentic đổi được bộ não",
 check("README nêu triết lý năng lực nằm ở Rei chứ không ở model",
       "năng lực nằm ở Rei, không nằm ở model" in README)
 check("doc Models nêu đổi model không mất chức năng",
-      "đổi model KHÔNG làm Rei mất chức năng" in DOC10.replace("**", ""))
+      "đổi model KHÔNG làm Lunax mất chức năng" in DOC10.replace("**", ""))
 check("doc Models có cột riêng cho lệnh máy để nói rõ khác biệt",
       "Chạy lệnh máy (Bash)" in DOC10)
 check("doc Bắt đầu nói rõ chọn provider nào cũng đủ chức năng",
-      "Chọn cái nào cũng ra một Rei đủ chức năng" in DOC01)
+      "Chọn cái nào cũng ra một Lunax đủ chức năng" in DOC01)
 
 
 if fails:

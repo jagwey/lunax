@@ -133,7 +133,7 @@ public class QrScanActivity extends AppCompatActivity {
                 root.addView(new ReticleView(this), new FrameLayout.LayoutParams(-1, -1));
 
                 TextView topBanner = new TextView(this);
-                topBanner.setText("R.E.I. // OPTİK QR EŞLEŞTİRME");
+                topBanner.setText("LUNAX // OPTİK QR EŞLEŞTİRME");
                 topBanner.setTextColor(Color.rgb(0, 229, 255));
                 topBanner.setTextSize(13f);
                 topBanner.setLetterSpacing(0.08f);
@@ -148,7 +148,7 @@ public class QrScanActivity extends AppCompatActivity {
                 root.addView(topBanner, topLp);
 
                 statusBanner = new TextView(this);
-                statusBanner.setText("Bilgisayardaki Rei QR kodunu çerçeveye hizala");
+                statusBanner.setText("Bilgisayardaki Lunax QR kodunu çerçeveye hizala");
                 statusBanner.setTextColor(Color.rgb(228, 244, 255));
                 statusBanner.setTextSize(13f);
                 statusBanner.setBackground(topBg);
@@ -242,7 +242,7 @@ public class QrScanActivity extends AppCompatActivity {
                         Toast.makeText(
                             this,
                             reachable != null
-                                ? "Rei ile eşleştirildi (" + reachable + ")"
+                                ? "Lunax ile eşleştirildi (" + reachable + ")"
                                 : "QR kaydedildi; ağ testi bilgisayar yanıtı bekliyor.",
                             Toast.LENGTH_SHORT
                         ).show();
@@ -251,9 +251,9 @@ public class QrScanActivity extends AppCompatActivity {
                     });
                 } catch (Exception e) {
                     runOnUiThread(() -> {
-                        Toast.makeText(this, "Geçersiz Rei QR kodu: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Geçersiz Lunax QR kodu: " + e.getMessage(), Toast.LENGTH_LONG).show();
                         if (statusBanner != null) {
-                            statusBanner.setText("Bilgisayardaki Rei QR kodunu çerçeveye hizala");
+                            statusBanner.setText("Bilgisayardaki Lunax QR kodunu çerçeveye hizala");
                             statusBanner.setTextColor(Color.rgb(228, 244, 255));
                         }
                         done.set(false);

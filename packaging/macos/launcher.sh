@@ -35,5 +35,5 @@ then
   # %q escapes spaces and quotes in a form both bash and zsh (the Terminal default) accept.
   printf 'REI_HOME=%q bash %q\n' "${REI_HOME}" "${RES}/bootstrap.sh" | pbcopy
   open -a Terminal
-  osascript -e 'display alert "REI" message "Terminal is open. Paste (Cmd+V) and press Enter to install REI.\n\nTerminal da mo. Dan (Cmd+V) roi bam Enter de cai REI."' >/dev/null 2>&1 || true
+  osascript -e 'display alert "Lunax" message "Terminal is open. Paste (Cmd+V) and press Enter to install Lunax.\n\nTerminal da mo. Dan (Cmd+V) roi bam Enter de cai Lunax."' >/dev/null 2>&1 || true
 fi

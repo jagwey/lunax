@@ -257,7 +257,7 @@ check("status shows the lessons, the knobs and their moves in one answer",
 
 import memory_chat  # noqa: E402
 
-listed = memory_chat.run({"op": "lessons", "agent": "Rei Core"}, ROOT_BRAIN)
+listed = memory_chat.run({"op": "lessons", "agent": "Lunax Core"}, ROOT_BRAIN)
 check("they are listed like any assistant's lessons", "doanh thu từng ngày" in listed, listed[:200])
 lid = res["lesson"]
 out = memory_chat.run({"op": "lesson_revoke", "agent": "rei-core", "id": lid}, ROOT_BRAIN)

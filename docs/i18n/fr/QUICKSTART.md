@@ -1,28 +1,28 @@
 <!-- translated-from: QUICKSTART.en.md sha256:2f4928f341af -->
-# Rei - Démarrage rapide
+# Lunax - Démarrage rapide
 
 *[English](../../../QUICKSTART.en.md) · [Tiếng Việt](../../../QUICKSTART.md) · [简体中文](../zh/QUICKSTART.md) · [Español](../es/QUICKSTART.md) · [日本語](../ja/QUICKSTART.md) · [हिन्दी](../hi/QUICKSTART.md) · [Português](../pt-BR/QUICKSTART.md) · [한국어](../ko/QUICKSTART.md) · [Русский](../ru/QUICKSTART.md) · [Deutsch](../de/QUICKSTART.md) · **Français** · [Bahasa Indonesia](../id/QUICKSTART.md)*
 
 > Ceci est une traduction automatique du guide de démarrage rapide anglais.
 
-Faites tourner Rei en quelques minutes. Guides complets : [docs/en/](../../../docs/en/README.md).
+Faites tourner Lunax en quelques minutes. Guides complets : [docs/en/](../../../docs/en/README.md).
 
 ## Ordinateur personnel (Windows, macOS) - télécharger l'installeur
 
-Installez Rei comme n'importe quelle application : téléchargez un fichier, ouvrez-le, et vous avez une icône REI à cliquer chaque jour. L'installeur vérifie ce qui manque à l'ordinateur (Git, Python, Node, les cerveaux IA) et n'installe que cela.
+Installez Lunax comme n'importe quelle application : téléchargez un fichier, ouvrez-le, et vous avez une icône Lunax à cliquer chaque jour. L'installeur vérifie ce qui manque à l'ordinateur (Git, Python, Node, les cerveaux IA) et n'installe que cela.
 
-- **Windows 10/11 :** téléchargez [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe), double-cliquez et appuyez sur Next jusqu'au bout. Une fenêtre noire affiche la progression (quelques minutes). À la fin, une icône REI apparaît sur le Bureau et dans le menu Démarrer.
-- **macOS 11 ou plus récent :** téléchargez [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg), ouvrez-le, glissez **REI** dans **Applications**, puis ouvrez-le depuis le Launchpad. La première fois, le Terminal s'ouvre pour installer (il peut demander une fois de créer un compte administrateur Rei et le mot de passe du Mac).
+- **Windows 10/11 :** téléchargez [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe), double-cliquez et appuyez sur Next jusqu'au bout. Une fenêtre noire affiche la progression (quelques minutes). À la fin, une icône Lunax apparaît sur le Bureau et dans le menu Démarrer.
+- **macOS 11 ou plus récent :** téléchargez [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg), ouvrez-le, glissez **Lunax** dans **Applications**, puis ouvrez-le depuis le Launchpad. La première fois, le Terminal s'ouvre pour installer (il peut demander une fois de créer un compte administrateur Lunax et le mot de passe du Mac).
 
-Un clic sur l'icône ouvre Rei dans sa propre fenêtre (sans barre d'adresse), Rei démarre avec l'ordinateur et le bouton **Update** de l'application fonctionne comme d'habitude. Vos données sont dans le dossier `Rei` de votre dossier utilisateur ; désinstaller l'application conserve ce dossier.
+Un clic sur l'icône ouvre Lunax dans sa propre fenêtre (sans barre d'adresse), Lunax démarre avec l'ordinateur et le bouton **Update** de l'application fonctionne comme d'habitude. Vos données sont dans le dossier `Rei` de votre dossier utilisateur ; désinstaller l'application conserve ce dossier.
 
 Les deux installeurs ne sont pas encore signés, l'ordinateur demande donc une fois :
 - Windows affiche "Windows protected your PC" : cliquez sur **More info**, puis sur **Run anyway**.
-- macOS indique qu'il ne peut pas ouvrir l'application : allez dans **System Settings → Privacy & Security**, faites défiler, cliquez sur **Open Anyway**, puis rouvrez REI.
+- macOS indique qu'il ne peut pas ouvrir l'application : allez dans **System Settings → Privacy & Security**, faites défiler, cliquez sur **Open Anyway**, puis rouvrez Lunax.
 
 ## Option 1 - VPS Hostinger (Docker Manager, en un clic)
 
-> 🛒 **Pas encore de VPS ?** [Prenez un VPS Hostinger ici](https://www.hostinger.com?REFERRALCODE=REIOS). Docker Manager est intégré, donc Rei s'installe en un clic. Une fois prêt, revenez aux étapes ci-dessous.
+> 🛒 **Pas encore de VPS ?** [Prenez un VPS Hostinger ici](https://www.hostinger.com?REFERRALCODE=REIOS). Docker Manager est intégré, donc Lunax s'installe en un clic. Une fois prêt, revenez aux étapes ci-dessous.
 
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 2. Collez cette URL :

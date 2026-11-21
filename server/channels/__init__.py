@@ -273,7 +273,7 @@ async def gui(kenh: str, tk: dict, chat_id: str, text: str, chat_type: str = "pr
     if not s or not m:
         return False, f"kênh '{kenh}' không có trong sổ đăng ký"
     if not s.nl("tra_loi_tu_rei"):
-        return False, f"{s.nhan} chưa gửi được tin từ Rei"
+        return False, f"{s.nhan} chưa gửi được tin từ Lunax"
     try:
         return await m.gui(tk, str(chat_id), str(text or ""), chat_type or "private", **extra)
     except Exception as e:

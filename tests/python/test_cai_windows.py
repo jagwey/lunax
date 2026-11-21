@@ -120,7 +120,7 @@ check("cả bốn CLI đều có cửa thoát bằng biến môi trường",
 _cau = cc.cau_thieu_cli("claude", "Claude")
 check("câu báo có lệnh cài cụ thể", "npm install -g @anthropic-ai/claude-code" in _cau)
 check("câu báo nhắc KHỞI ĐỘNG LẠI REI (tiến trình giữ PATH cũ)",
-      "KHỞI ĐỘNG LẠI REI" in _cau)
+      "KHỞI ĐỘNG LẠI LUNAX" in _cau)
 check("câu báo giữ nguyên cụm cũ để người quen vẫn nhận ra", _cau.startswith("Claude CLI chưa cài"))
 for _t, _l in (("codex", "npm install -g @openai/codex"),
                ("agy", "antigravity.google/cli/install"),
@@ -172,11 +172,11 @@ readme = (ROOT / "docs" / "i18n" / "vi" / "README.md").read_text(encoding="utf-8
 readme_en = (ROOT / "README.md").read_text(encoding="utf-8")
 check("README nói một lệnh cài hết cho Windows", "install.ps1" in readme)
 check("README nhắc phải khởi động lại Rei khi cài thêm CLI",
-      "khởi động lại rei" in readme.lower())
+      "khởi động lại lunax" in readme.lower())
 check("README không còn mời Gemini CLI (đã gỡ ở 0.50.0)", "Gemini CLI" not in readme)
 # Từ 0.66.0 README.md gốc là tiếng Anh: ba điều trên phải đúng ở cả bản đó.
 check("README (en) nói một lệnh cài hết cho Windows", "install.ps1" in readme_en)
-check("README (en) nhắc phải khởi động lại Rei khi cài thêm CLI", "restart rei" in readme_en.lower())
+check("README (en) nhắc phải khởi động lại Rei khi cài thêm CLI", "restart lunax" in readme_en.lower())
 check("README (en) không mời Gemini CLI", "Gemini CLI" not in readme_en)
 
 if _fails:

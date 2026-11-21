@@ -70,8 +70,8 @@ def capabilities(c: dict) -> list:
 
 
 def _no(what: str) -> dict:
-    return {"ok": False, "error": localefmt.chu(f"Kênh này không cho {what} qua Rei",
-                                                f"This channel does not allow {what} from Rei")}
+    return {"ok": False, "error": localefmt.chu(f"Kênh này không cho {what} qua Lunax",
+                                                f"This channel does not allow {what} from Lunax")}
 
 
 def _messenger_creds(c: dict) -> dict:

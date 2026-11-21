@@ -95,7 +95,7 @@ class AppServer:
                 return
             self._spawn()
             await self.request("initialize", {
-                "clientInfo": {"name": "rei_os", "title": "Rei", "version": "1.0"},
+                "clientInfo": {"name": "rei_os", "title": "Lunax", "version": "1.0"},
                 "capabilities": {"experimentalApi": True},
             }, timeout=INIT_TIMEOUT)
             self._write({"method": "initialized", "params": {}})
@@ -194,7 +194,7 @@ class AppServer:
                     # Yêu cầu từ server (duyệt lệnh, duyệt file, gọi tool động): luôn từ chối.
                     try:
                         self._write({"id": msg["id"], "error": {"code": -32000,
-                                     "message": "Rei không cho phiên realtime tự làm việc trên máy."}})
+                                     "message": "Lunax không cho phiên realtime tự làm việc trên máy."}})
                     except AppServerError:
                         pass
                     continue

@@ -70,19 +70,19 @@ pick_run_user() {
     esac
   fi
   if [ "$want" != root ] && ! command -v runuser >/dev/null 2>&1; then
-    warn "'runuser' is missing, so this install cannot hand Rei to a regular account."; want=root
+    warn "'runuser' is missing, so this install cannot hand Lunax to a regular account."; want=root
   fi
   if [ "$want" != root ] && ! id -u "$want" >/dev/null 2>&1; then
     if command -v useradd >/dev/null 2>&1; then
-      log "Creating the account '$want' to run Rei (not root)..."
+      log "Creating the account '$want' to run Lunax (not root)..."
       useradd --create-home --shell /bin/bash "$want"
     else
       warn "'useradd' is missing, so the account '$want' cannot be created."; want=root
     fi
   fi
   if [ "$want" = root ]; then
-    warn "Rei will run as root. Claude Code refuses Full access under root, so Claude chats fail unless"
-    warn "IS_SANDBOX=1 is in .env. Only add it on a machine dedicated to Rei: it gives the AI the whole machine."
+    warn "Lunax will run as root. Claude Code refuses Full access under root, so Claude chats fail unless"
+    warn "IS_SANDBOX=1 is in .env. Only add it on a machine dedicated to Lunax: it gives the AI the whole machine."
     return 0
   fi
   RUN_AS="$want"; RUN_USER="$want"; RUN_HOME="$(getent passwd "$want" | cut -d: -f6)"
@@ -108,7 +108,7 @@ pick_run_user() {
     exec bash "$dest/install.sh" "$@"
   fi
   own "$APP_DIR"
-  ok "Rei will run as the regular account '$RUN_AS' (home $RUN_HOME), not as root"
+  ok "Lunax will run as the regular account '$RUN_AS' (home $RUN_HOME), not as root"
 }
 pick_run_user "$@"
 
@@ -319,7 +319,7 @@ if [ -t 0 ]; then
   if [ -n "${VP:-}" ]; then
     if grep -q '^OBSIDIAN_VAULT_PATH=' .env; then sed -i.bak "s|^OBSIDIAN_VAULT_PATH=.*|OBSIDIAN_VAULT_PATH=$VP|" .env && rm -f .env.bak; else echo "OBSIDIAN_VAULT_PATH=$VP" >> .env; fi
     if [ -n "$RUN_AS" ] && [ -e "$VP" ] && ! as_user test -w "$VP"; then
-      warn "The account '$RUN_AS' cannot write to $VP. Give it access (chown -R $RUN_AS: \"$VP\") or Rei cannot use that vault."
+      warn "The account '$RUN_AS' cannot write to $VP. Give it access (chown -R $RUN_AS: \"$VP\") or Lunax cannot use that vault."
     fi
   fi
 fi
@@ -377,7 +377,7 @@ else
   ADMIN_PW=""
   if [ -t 0 ]; then
     echo ""
-    log "Rei admin account (required: the AI brain runs with full rights on this machine):"
+    log "Lunax admin account (required: the AI brain runs with full rights on this machine):"
     read -rp "  Username [admin]: " AU || true
     [ -n "${AU:-}" ] && ADMIN_USER="$AU"
     while :; do
@@ -453,7 +453,7 @@ elif command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   log "Installing systemd service ($SVC.service, port $PORT)..."
   $SUDO tee "/etc/systemd/system/$SVC.service" >/dev/null <<UNIT
 [Unit]
-Description=Rei ($SVC)
+Description=Lunax ($SVC)
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0
@@ -501,7 +501,7 @@ else
 fi
 
 echo ""
-ok "Rei is up at: http://127.0.0.1:$PORT"
+ok "Lunax is up at: http://127.0.0.1:$PORT"
 if [ -n "$RUN_AS" ]; then log "Installed in $APP_DIR, running as the regular account '$RUN_AS' (not root). Update later with: $APP_DIR/update.sh"; fi
 log "Remote access (SSH tunnel): ssh -L $PORT:localhost:$PORT $(whoami)@<vps-ip>"
 

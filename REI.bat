@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Rei
+title Lunax
 cd /d "%~dp0"
 
 if exist "%~dp0REI.exe" (
@@ -24,7 +24,7 @@ REM Chi mo cua so.
 curl -sf -m 2 -o nul %URL%/health 2>nul
 if %errorlevel%==0 goto :open
 
-echo Dang bat Rei (chay nen, log o server\rei.log)...
+echo Dang bat Lunax (chay nen, log o server\rei.log)...
 wscript //nologo start-rei.vbs
 
 REM Cho server len (toi da ~45 giay) roi moi mo - mo som chi thay trang trang.

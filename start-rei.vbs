@@ -1,5 +1,5 @@
 ' ============================================
-'  Rei - chạy NGẦM (ẩn cửa sổ cmd)
+'  Lunax - chạy NGẦM (ẩn cửa sổ cmd)
 '  Double-click file này (hoặc start-rei.bat) để bật server ở chế độ nền.
 '  Log ghi vào server\rei.log. Dừng bằng stop-rei.bat.
 ' ============================================

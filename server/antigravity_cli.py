@@ -318,10 +318,10 @@ def _cau_bao_tam_thoi(loi: str, so_lan: int = len(_NHIP_THU_LAI)) -> str:
     `so_lan` is the number of retries that really ran: a turn that already used a tool is never
     retried, and the old text claimed "retried 2 times" for it anyway (owner's screenshot 2026-10-18).
     """
-    vi_thu = ("Rei đã tự thử lại " + str(so_lan) + " lần, vẫn chưa được.\n\n" if so_lan
-              else "Lượt này đã làm được một phần nên Rei không tự chạy lại, tránh làm một việc hai lần.\n\n")
-    en_thu = ("Rei retried " + str(so_lan) + " times without success.\n\n" if so_lan
-              else "This turn had already done part of the work, so Rei did not run it again (that would repeat it).\n\n")
+    vi_thu = ("Lunax đã tự thử lại " + str(so_lan) + " lần, vẫn chưa được.\n\n" if so_lan
+              else "Lượt này đã làm được một phần nên Lunax không tự chạy lại, tránh làm một việc hai lần.\n\n")
+    en_thu = ("Lunax retried " + str(so_lan) + " times without success.\n\n" if so_lan
+              else "This turn had already done part of the work, so Lunax did not run it again (that would repeat it).\n\n")
     return localefmt.chu(
         "Google (Antigravity) đang trục trặc tạm thời nên lượt này không gửi đi được. " + vi_thu +
         "Chờ một lát rồi nhắn lại, hoặc đổi sang bộ não khác ở trang Models. Đây là lỗi "
@@ -342,14 +342,14 @@ def _cau_bao_het_gio(loi: str, giay: float) -> str:
         vi_luot, en_luot = "Lượt này chạy quá lâu", "This turn ran too long"
     return localefmt.chu(
         vi_luot + " nên Antigravity CLI tự dừng. Đây là trần thời gian "
-        "Rei đặt cho một lượt, không phải lỗi của Google hay cấu hình của bạn. Các bước đã chạy xong "
+        "Lunax đặt cho một lượt, không phải lỗi của Google hay cấu hình của bạn. Các bước đã chạy xong "
         "vẫn giữ kết quả.\n\n"
         "Nhắn \"làm tiếp\" để làm nốt phần còn lại, hoặc giao việc dài như vậy thành việc nền ở trang "
         "Việc. Trần này đến từ biến môi trường REI_AGY_TIMEOUT (tính bằng giây): xoá biến đó hoặc đặt "
         "bằng 0 để bỏ trần.\n\n"
         "_Nguyên văn:_ " + (loi or "")[:400],
         en_luot + ", so Antigravity CLI stopped it. That is the time "
-        "cap Rei sets for one turn, not a Google error or your configuration. Steps that finished keep "
+        "cap Lunax sets for one turn, not a Google error or your configuration. Steps that finished keep "
         "their results.\n\n"
         "Send \"continue\" to finish the rest, or give a job this long to the background queue on the "
         "Work page. The cap comes from the environment variable REI_AGY_TIMEOUT (in seconds): remove it "
@@ -699,13 +699,13 @@ def _loi_nhac_file(duong_dan: str, cau_hoi: str) -> str:
 
 
 _CANH_BAO_CHUA_DOC = (
-    "\n\n_(Lưu ý của Rei: bản `agy` trên máy này không mở file ngữ cảnh, nên lượt vừa rồi trả "
-    "lời mà chưa có system prompt và bộ nhớ của Rei. Muốn chuẩn thì nâng cấp `agy` lên bản mới "
+    "\n\n_(Lưu ý của Lunax: bản `agy` trên máy này không mở file ngữ cảnh, nên lượt vừa rồi trả "
+    "lời mà chưa có system prompt và bộ nhớ của Lunax. Muốn chuẩn thì nâng cấp `agy` lên bản mới "
     "(nhận prompt qua stdin), hoặc đổi bộ não khác ở trang Models.)_"
 )
 _CANH_BAO_CHUA_DOC_EN = (
-    "\n\n_(Note from Rei: the `agy` version on this machine does not open the context file, so the last "
-    "answer was given without Rei's system prompt and memory. To fix this, upgrade `agy` to a newer version "
+    "\n\n_(Note from Lunax: the `agy` version on this machine does not open the context file, so the last "
+    "answer was given without Lunax's system prompt and memory. To fix this, upgrade `agy` to a newer version "
     "(that takes the prompt over stdin), or switch to another brain on the Models page.)_"
 )
 # Bơm stdin theo mẩu bao nhiêu byte. 4096 là kích thước một trang ống dẫn: đủ nhỏ để bên đọc
@@ -752,25 +752,25 @@ def _ghi_stdin(proc, s: str) -> None:
 
 
 _CANH_BAO_HONG_DAU = (
-    "\n\n_(Lưu ý của Rei: bản `agy` trên máy này làm hỏng dấu tiếng Việt khi nhận prompt dài "
+    "\n\n_(Lưu ý của Lunax: bản `agy` trên máy này làm hỏng dấu tiếng Việt khi nhận prompt dài "
     "(chữ biến thành `�`), và đổi đường gửi cũng không cứu được. Lỗi nằm trong chính CLI, "
-    "Rei không vá được - nâng cấp `agy` lên bản mới, hoặc đổi bộ não khác ở trang Models.)_"
+    "Lunax không vá được - nâng cấp `agy` lên bản mới, hoặc đổi bộ não khác ở trang Models.)_"
 )
 _CANH_BAO_HONG_DAU_EN = (
-    "\n\n_(Note from Rei: the `agy` version on this machine breaks Vietnamese diacritics in long prompts "
+    "\n\n_(Note from Lunax: the `agy` version on this machine breaks Vietnamese diacritics in long prompts "
     "(letters turn into `�`), and switching the delivery route did not help. The bug is in the CLI itself, "
-    "Rei cannot patch it - upgrade `agy`, or switch to another brain on the Models page.)_"
+    "Lunax cannot patch it - upgrade `agy`, or switch to another brain on the Models page.)_"
 )
 _CANH_BAO_DOC_HONG = (
-    "\n\n_(Lưu ý của Rei: `agy` có thử mở file ngữ cảnh nhưng KHÔNG đọc được (thường là do mức "
+    "\n\n_(Lưu ý của Lunax: `agy` có thử mở file ngữ cảnh nhưng KHÔNG đọc được (thường là do mức "
     "quyền hoặc sandbox chặn), nên lượt vừa rồi trả lời mà chưa có system prompt và bộ nhớ của "
-    "Rei. `agy` từ bản 1.1.1 nhận prompt qua stdin và Rei tự đo lại đường đó mỗi ngày; muốn "
+    "Lunax. `agy` từ bản 1.1.1 nhận prompt qua stdin và Lunax tự đo lại đường đó mỗi ngày; muốn "
     "ép ngay thì đặt biến môi trường REI_AGY_PROMPT_DAI=stdin.)_"
 )
 _CANH_BAO_DOC_HONG_EN = (
-    "\n\n_(Note from Rei: `agy` tried to open the context file but could NOT read it (usually blocked by "
-    "the permission level or sandbox), so the last answer was given without Rei's system prompt and "
-    "memory. `agy` 1.1.1 and later takes the prompt over stdin, and Rei re-measures that route daily; "
+    "\n\n_(Note from Lunax: `agy` tried to open the context file but could NOT read it (usually blocked by "
+    "the permission level or sandbox), so the last answer was given without Lunax's system prompt and "
+    "memory. `agy` 1.1.1 and later takes the prompt over stdin, and Lunax re-measures that route daily; "
     "to force it now, set the environment variable REI_AGY_PROMPT_DAI=stdin.)_"
 )
 
@@ -975,8 +975,8 @@ def rei_off() -> bool:
 
 def _off_status() -> dict:
     return {"connected": False, "method": "", "email": "", "rei_off": True,
-            "error": localefmt.chu("Đã ngắt khỏi Rei. Bấm Kết nối lại để dùng tiếp.",
-                                   "Disconnected from Rei. Tap Connect again to use it.")}
+            "error": localefmt.chu("Đã ngắt khỏi Lunax. Bấm Kết nối lại để dùng tiếp.",
+                                   "Disconnected from Lunax. Tap Connect again to use it.")}
 
 
 def logout_argv() -> Optional[list]:
@@ -1044,10 +1044,10 @@ def auth_status(bo_qua_cache: bool = False) -> dict:
         # "đã cài rồi mà Rei không nhận". Trang Code của dashboard mở shell bằng chính user
         # của Rei nên đăng nhập ở đó là chắc ăn nhất.
         d = {"connected": False, "method": "", "email": "",
-             "error": "Đã cài Antigravity CLI nhưng phiên của Rei chưa đăng nhập. Mở trang "
-                      "Code (Terminal) NGAY TRONG Rei, gõ `agy` rồi làm theo hướng dẫn - "
-                      "phải đăng nhập bằng ĐÚNG user đang chạy Rei; SSH bằng user khác "
-                      "(vd root) đăng nhập xong Rei vẫn không thấy."}
+             "error": "Đã cài Antigravity CLI nhưng phiên của Lunax chưa đăng nhập. Mở trang "
+                      "Code (Terminal) NGAY TRONG Lunax, gõ `agy` rồi làm theo hướng dẫn - "
+                      "phải đăng nhập bằng ĐÚNG user đang chạy Lunax; SSH bằng user khác "
+                      "(vd root) đăng nhập xong Lunax vẫn không thấy."}
     _AUTH_CACHE.update(ts=now, val=dict(d))
     return _hien_auth(d)
 
@@ -1057,14 +1057,14 @@ def auth_status(bo_qua_cache: bool = False) -> dict:
 _METHOD_KEYRING = "google (keyring của máy)"
 _AUTH_EN = {
     _METHOD_KEYRING: "google (machine keyring)",
-    "Đã cài Antigravity CLI nhưng phiên của Rei chưa đăng nhập. Mở trang "
-    "Code (Terminal) NGAY TRONG Rei, gõ `agy` rồi làm theo hướng dẫn - "
-    "phải đăng nhập bằng ĐÚNG user đang chạy Rei; SSH bằng user khác "
-    "(vd root) đăng nhập xong Rei vẫn không thấy.":
-        "Antigravity CLI is installed but Rei's session is not signed in. Open the "
-        "Terminal page RIGHT IN Rei, type `agy` and follow the steps - "
-        "you must sign in as the SAME user that runs Rei; signing in over SSH as another user "
-        "(e.g. root) still leaves Rei unable to see it.",
+    "Đã cài Antigravity CLI nhưng phiên của Lunax chưa đăng nhập. Mở trang "
+    "Code (Terminal) NGAY TRONG Lunax, gõ `agy` rồi làm theo hướng dẫn - "
+    "phải đăng nhập bằng ĐÚNG user đang chạy Lunax; SSH bằng user khác "
+    "(vd root) đăng nhập xong Lunax vẫn không thấy.":
+        "Antigravity CLI is installed but Lunax's session is not signed in. Open the "
+        "Terminal page RIGHT IN Lunax, type `agy` and follow the steps - "
+        "you must sign in as the SAME user that runs Lunax; signing in over SSH as another user "
+        "(e.g. root) still leaves Lunax unable to see it.",
 }
 
 
@@ -1147,17 +1147,17 @@ def login_huong_dan() -> dict:
         "cai": lenh_cai(),
         "dang_nhap": "agy",
         "ghi_chu": localefmt.chu(
-            "Dùng trang Terminal (nhóm Năng lực) NGAY TRONG Rei - nó mở shell bằng đúng user "
-            "đang chạy Rei, đăng nhập ở đó là Rei nhận liền. (SSH bằng user khác, "
-            "vd root, đăng nhập xong Rei vẫn không thấy - đây là lý do hay gặp nhất "
+            "Dùng trang Terminal (nhóm Năng lực) NGAY TRONG Lunax - nó mở shell bằng đúng user "
+            "đang chạy Lunax, đăng nhập ở đó là Lunax nhận liền. (SSH bằng user khác, "
+            "vd root, đăng nhập xong Lunax vẫn không thấy - đây là lý do hay gặp nhất "
             "của cảnh 'cài rồi mà không nhận'.) Gõ `agy`: nó in ra một đường link. Mở "
             "link đó trên máy của bạn, đăng nhập Google xong trình duyệt nhảy sang một "
             "địa chỉ localhost báo không mở được - đó là bước ĐÚNG, copy nguyên địa "
             "chỉ trên thanh URL rồi dán ngược vào terminal và Enter. Chỉ phải làm một "
             "lần.",
-            "Use the Terminal page RIGHT IN Rei - it opens a shell as the same user "
-            "running Rei, so signing in there is picked up right away. (Signing in over SSH as another user, "
-            "e.g. root, still leaves Rei unable to see it - the most common reason "
+            "Use the Terminal page RIGHT IN Lunax - it opens a shell as the same user "
+            "running Lunax, so signing in there is picked up right away. (Signing in over SSH as another user, "
+            "e.g. root, still leaves Lunax unable to see it - the most common reason "
             "for 'installed but not recognized'.) Type `agy`: it prints a link. Open "
             "that link on your own machine; after the Google sign-in the browser jumps to a "
             "localhost address that fails to load - that is the CORRECT step, copy the whole "
@@ -1166,10 +1166,10 @@ def login_huong_dan() -> dict:
         "cuu_ho": localefmt.chu(
             "Nếu terminal không hiện chỗ dán (bản `agy` cũ): mở thêm một phiên terminal "
             "rồi chạy curl \"<địa chỉ localhost vừa copy>\" - cổng đó đang mở ngay "
-            "trên máy chạy Rei nên mã về đúng chỗ.",
+            "trên máy chạy Lunax nên mã về đúng chỗ.",
             "If the terminal shows no place to paste (older `agy`): open another terminal session "
             "and run curl \"<the localhost address you copied>\" - that port is open right "
-            "on the machine running Rei, so the code lands in the right place."),
+            "on the machine running Lunax, so the code lands in the right place."),
     }
 
 
@@ -1467,10 +1467,10 @@ class AntigravityCLI:
             yield {"type": "error",
                    "content": localefmt.chu(
                        f"Không tìm thấy Antigravity CLI (`agy`). Cài một lần trên máy "
-                       f"chạy Rei:\n\n`{lenh_cai()}`\n\nRồi gõ `agy` một lần để đăng "
+                       f"chạy Lunax:\n\n`{lenh_cai()}`\n\nRồi gõ `agy` một lần để đăng "
                        f"nhập Google.",
                        f"Antigravity CLI (`agy`) not found. Install it once on the machine "
-                       f"running Rei:\n\n`{lenh_cai()}`\n\nThen type `agy` once to sign "
+                       f"running Lunax:\n\n`{lenh_cai()}`\n\nThen type `agy` once to sign "
                        f"in to Google.")}
             return
         full = (self.instructions.strip() + "\n\n" + prompt) if self.instructions else prompt
@@ -1639,12 +1639,12 @@ class AntigravityCLI:
                 yield {"type": "error",
                        "content": localefmt.chu(
                            f"Không ghi được file ngữ cảnh cho Antigravity CLI "
-                           f"({type(e).__name__}: {e}). Prompt của Rei dài hơn trần "
+                           f"({type(e).__name__}: {e}). Prompt của Lunax dài hơn trần "
                            f"dòng lệnh của hệ điều hành nên phải đi qua file. Kiểm tra "
                            f"quyền ghi của thư mục state, hoặc đổi bộ não khác ở trang "
                            f"Models.",
                            f"Could not write the context file for Antigravity CLI "
-                           f"({type(e).__name__}: {e}). Rei's prompt is longer than the operating "
+                           f"({type(e).__name__}: {e}). Lunax's prompt is longer than the operating "
                            f"system's command-line limit, so it must go through a file. Check "
                            f"write permission on the state folder, or switch to another brain on the "
                            f"Models page.")}
@@ -1885,10 +1885,10 @@ class AntigravityCLI:
                 return [{"type": "error",
                          "content": localefmt.chu(
                              "Antigravity CLI chưa đăng nhập. Mở terminal trên máy chạy "
-                             "Rei, gõ `agy` rồi làm theo hướng dẫn (qua SSH thì nó in "
+                             "Lunax, gõ `agy` rồi làm theo hướng dẫn (qua SSH thì nó in "
                              "ra một link để mở trên máy bạn).",
                              "Antigravity CLI is not signed in. Open a terminal on the machine running "
-                             "Rei, type `agy` and follow the steps (over SSH it prints "
+                             "Lunax, type `agy` and follow the steps (over SSH it prints "
                              "a link to open on your own machine).")}]
             if not loi:
                 loi = localefmt.chu(f"Antigravity CLI thoát với mã {ev.get('_exit')}.",
@@ -1961,9 +1961,9 @@ class AntigravityCLI:
             if _la_loi_chua_dang_nhap(tin):
                 return [{"type": "error",
                          "content": localefmt.chu("Antigravity CLI chưa đăng nhập. Gõ `agy` một lần trên máy "
-                                                  "chạy Rei.",
+                                                  "chạy Lunax.",
                                                   "Antigravity CLI is not signed in. Type `agy` once on the machine "
-                                                  "running Rei.")}]
+                                                  "running Lunax.")}]
             if str(ev.get("severity") or "error") == "warning":
                 return []
             return [{"type": "error", "content": tin[:1500]}]
@@ -2090,9 +2090,9 @@ def kiem_tra_nhanh(timeout: float = 60.0) -> dict:
         if _la_loi_chua_dang_nhap(_ra) or "select login method" in _ra.lower():
             return {"ok": False,
                     "error": localefmt.chu("Chưa đăng nhập - CLI đang đứng ở màn chọn cách đăng nhập. Mở "
-                                           "terminal trên máy chạy Rei, gõ `agy` rồi làm theo hướng dẫn.",
+                                           "terminal trên máy chạy Lunax, gõ `agy` rồi làm theo hướng dẫn.",
                                            "Not signed in - the CLI is waiting at the sign-in method menu. Open a "
-                                           "terminal on the machine running Rei, type `agy` and follow the steps.")}
+                                           "terminal on the machine running Lunax, type `agy` and follow the steps.")}
         return {"ok": False, "error": localefmt.chu("Antigravity CLI không trả lời kịp.",
                                                     "Antigravity CLI did not answer in time.")}
     except Exception as e:
@@ -2101,8 +2101,8 @@ def kiem_tra_nhanh(timeout: float = 60.0) -> dict:
     if r.returncode != 0:
         loi = (r.stderr or out or "").strip()
         if _la_loi_chua_dang_nhap(loi):
-            return {"ok": False, "error": localefmt.chu("Chưa đăng nhập. Gõ `agy` một lần trên máy chạy Rei.",
-                                                        "Not signed in. Type `agy` once on the machine running Rei.")}
+            return {"ok": False, "error": localefmt.chu("Chưa đăng nhập. Gõ `agy` một lần trên máy chạy Lunax.",
+                                                        "Not signed in. Type `agy` once on the machine running Lunax.")}
         return {"ok": False, "error": loi[:400] or localefmt.chu(f"Thoát mã {r.returncode}",
                                                                  f"Exit code {r.returncode}")}
     if not out:

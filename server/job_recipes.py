@@ -429,7 +429,7 @@ def finish(vault_root: str, job: str, *, ok: bool, task: str, mode: str, run_day
         "version": VERSION, "job": key, "task_sha": sha, "mode": str(mode or ""), "skeleton": skel,
         "slots": slots, "days": [run_day.isoformat()], "observations": 1, "replays": 0, "fails": 0,
         "recorded_at": int(time.time()),
-        "note": "Read calls Rei repeats for this recurring job before the model starts. Delete this file to "
+        "note": "Read calls Lunax repeats for this recurring job before the model starts. Delete this file to "
                 "forget it.",
     })
     return "learned" if old is None else "reset"
@@ -510,8 +510,8 @@ def prompt_block(results: list, run_day: Optional[date] = None) -> str:
     lines = [
         "",
         "",
-        f"DỮ LIỆU REI ĐÃ LẤY SẴN ({run_day.isoformat()}): đây là các lệnh ĐỌC mà việc này đã tự gọi ở những lần chạy "
-        "trước, Rei vừa chạy lại cho kỳ hiện tại. Dùng luôn, không cần tìm tool hay gọi lại. KIỂM TRA tham số "
+        f"DỮ LIỆU Lunax ĐÃ LẤY SẴN ({run_day.isoformat()}): đây là các lệnh ĐỌC mà việc này đã tự gọi ở những lần chạy "
+        "trước, Lunax vừa chạy lại cho kỳ hiện tại. Dùng luôn, không cần tìm tool hay gọi lại. KIỂM TRA tham số "
         "(nhất là ngày) của từng lệnh có khớp việc được giao không; sai kỳ hoặc thiếu dữ liệu thì cứ gọi tool như "
         "bình thường. Mọi hành động ra ngoài (gửi, đăng, tạo) vẫn do bạn quyết định và tự làm.",
     ]

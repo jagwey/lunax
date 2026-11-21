@@ -3,10 +3,10 @@
    Idea borrowed from OpenMausBot's calendar calls: a reminder created with the "call" option rings the open
    dashboard like an incoming phone call. The server marks the pushed message's REI_VIEC block with
    "call": "1" (server/reminders.py). Answering starts the ordinary voice call (the mic button, so Live when
-   it is set up, the basic voice path otherwise) and its first line asks Rei to read the reminder or report
+   it is set up, the basic voice path otherwise) and its first line asks Lunax to read the reminder or report
    aloud, then keep talking. Declining or not answering in 45 seconds leaves the message in the chat as usual.
 
-   Nothing rings when no Rei tab is open: Telegram still gets the text (and the voice note when "read it
+   Nothing rings when no Lunax tab is open: Telegram still gets the text (and the voice note when "read it
    aloud" is on). The ringtone is a short synthesized double beep, so no audio file ships with it.
 
    `parse` and `script` are pure (tested under node); `show` draws the card. */

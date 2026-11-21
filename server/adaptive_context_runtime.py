@@ -486,8 +486,8 @@ class AdaptiveContextCanary:
                 return AdaptiveContextPlan(
                     "reject", quota_reason, feature_status=status, compiler_report=report,
                     rejection_message=(
-                        localefmt.chu("Rei chưa gửi request vì biết trước là sẽ vượt hạn mức. ",
-                                      "Rei did not send the request because it would exceed the limit. ")
+                        localefmt.chu("Lunax chưa gửi request vì biết trước là sẽ vượt hạn mức. ",
+                                      "Lunax did not send the request because it would exceed the limit. ")
                         + model_limits.blocked_hint(provider, model, needed,
                                                     self._configured_providers())
                     ),

@@ -6,7 +6,7 @@
    1. Báo khoảnh khắc vui cho server, đúng lúc người dùng rảnh tay:
       - heart: vừa thả tim / like một câu trả lời (chat-reactions.js phát `rei:react-positive`).
         Chủ repo: "lần đầu thả tim ấy là lúc dễ add sao nhất".
-      - work: việc nền vừa trả kết quả, hay một lượt Rei làm nhiều bước vừa xong (app.js gọi
+      - work: việc nền vừa trả kết quả, hay một lượt Lunax làm nhiều bước vừa xong (app.js gọi
         ReiStar.moment("work")).
       - load: mở app (server tự xem có cột mốc mới hay bản vừa cập nhật không).
       - manual: người dùng tự bấm nút sao ở góc trái hay trên trang Cập nhật.
@@ -83,7 +83,7 @@
       : mat === "mong"
         ? "/static/mascot/frames/13-think-01.png"
         : "/static/mascot/portrait.png";
-    return '<img class="sn-sao sn-kazuha" src="' + src + '" alt="Rei" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:12px;">';
+    return '<img class="sn-sao sn-kazuha" src="' + src + '" alt="Lunax" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:12px;">';
   }
 
   // ── Hình minh hoạ: đúng chỗ nút Star trên trang GitHub ───────────────────────────────────
@@ -94,7 +94,7 @@
     if (laDienThoai()) {
       return '<div class="sn-gh sn-gh-dt" aria-hidden="true">'
         + '<div class="sn-gh-ten"><span class="sn-gh-ava"></span>jagwey / <b>rei</b></div>'
-        + '<div class="sn-gh-mota">Rei</div>'
+        + '<div class="sn-gh-mota">Lunax</div>'
         + '<div class="sn-gh-hang">' + nutStar + '<span class="sn-gh-nut">' + ic("git-branch") + " Fork</span></div></div>";
     }
     return '<div class="sn-gh" aria-hidden="true">'

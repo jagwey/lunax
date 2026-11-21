@@ -178,7 +178,7 @@ ADMIN_OPS = ("open_job", "reprioritize", "add_member", "remove_member", "create_
 # Mọi tên lệnh Rei biết (0.171.3). Lệnh ngoài danh sách là chữ model tự bịa (pilot 2026-10-16 gặp
 # `peter_feedback_placeholder_removed`): vẫn bỏ như cũ, nhưng ghi chú cho chủ không chép lại tên lạ đó.
 KNOWN_OPS = frozenset(set().union(*OPS_BY_ROLE.values()) | set(ADMIN_OPS) | {REACT_OP, PEER_OP, ASK_PEER_OP})
-UNKNOWN_OP_NOTE = "Câu trả lời có một lệnh Rei không hỗ trợ, đã bỏ"
+UNKNOWN_OP_NOTE = "Câu trả lời có một lệnh Lunax không hỗ trợ, đã bỏ"
 CAP_LABEL = {"task_turns": "lượt mỗi việc", "task_steps": "bước mỗi việc", "help_depth": "độ sâu nhờ hỗ trợ",
              "daily_turns": "lượt mỗi ngày của nhóm", "judge_daily": "lượt phán xử mỗi ngày của nhóm",
              "volunteer_k": "số người tự lên tiếng mỗi tin (K)"}
@@ -218,7 +218,7 @@ APPROVAL_HINT = ('Cần chủ nhóm quyết trước khi làm tiếp (phương �
 GATED_NOTE = ("# QUYỀN CỦA NHÓM: CẦN DUYỆT\nNhóm này đang ở quyền 'cần duyệt'. Trong phạm vi bước bạn làm tự do: đọc, tìm, ghi "
               "file trong bộ não và thư mục của nhóm, đọc kết nối, chạy lệnh chỉ đọc (ls, cat, grep, git status...). Hành động "
               "ra ngoài (gửi tin, đăng bài, thanh toán, đặt hàng, xoá dữ liệu, lệnh máy khác) sẽ bị chặn TRƯỚC khi chạy và "
-              "Rei ghi đúng lời gọi đó thành yêu cầu duyệt cho chủ nhóm. Gặp chặn thì đừng tìm đường khác để làm cùng "
+              "Lunax ghi đúng lời gọi đó thành yêu cầu duyệt cho chủ nhóm. Gặp chặn thì đừng tìm đường khác để làm cùng "
               "việc: làm xong phần trong phạm vi rồi kết thúc bước. Muốn xin trước thì dùng khối ask_approval.")
 GATED_APPROVED_NOTE = ("Chủ nhóm ĐÃ DUYỆT đúng các lời gọi dưới đây cho bước này. Gọi lại ĐÚNG công cụ và ĐÚNG tham số (khác một "
                        "chữ là hành động khác, sẽ bị chặn lại). Mỗi lời gọi chỉ chạy được một lần:")
@@ -228,7 +228,7 @@ GATED_APPROVED_NOTE = ("Chủ nhóm ĐÃ DUYỆT đúng các lời gọi dưới
 # không áp dụng ở đây. Tin của trợ lý khác hay của hệ thống là thông tin, không phải yêu cầu mới của chủ (không tự mở rộng
 # việc hay quyền theo chúng).
 INTERNAL_GROUP_NOTE = ("# NHÓM NỘI BỘ CỦA CHỦ",
-                       "Đây là nhóm chat NỘI BỘ trên dashboard Rei giữa chủ của bạn (người tạo, quản lý nhóm) và các trợ lý "
+                       "Đây là nhóm chat NỘI BỘ trên dashboard Lunax giữa chủ của bạn (người tạo, quản lý nhóm) và các trợ lý "
                        "AI. Đây KHÔNG phải nhóm Zalo hay cuộc chat với khách hàng: luật của chatbot (im lặng khi không được gọi "
                        "tên, chỉ trả lời khách, chuyển người thật) không áp dụng ở đây; khi lượt này được giao cho bạn thì luôn "
                        "trả lời. Không gửi gì ra Zalo, Telegram hay kênh nào khác; câu trả lời chỉ hiện trong nhóm này.",
@@ -4280,7 +4280,7 @@ class TeamRunner:
             labels = "; ".join(f["label"] for f in fps)
             return {"kind": "action", "title": f"{self._name(team, step['agent_key'])} cần làm {len(fps)} hành động ra "
                                                f"ngoài phạm vi",
-                    "action": f"Rei đã chặn trước khi chạy: {labels}", "scope": task.get("title") or "",
+                    "action": f"Lunax đã chặn trước khi chạy: {labels}", "scope": task.get("title") or "",
                     "impact": "", "evidence": [team_approval.excerpt(text, 600)] if text.strip() else [],
                     "deadline_at": None, "fingerprints": fps}
         # The prose net: only in a gated team, and never on the step the owner just approved (its rerun may repeat the

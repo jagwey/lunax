@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
-title Rei
+title Lunax
 echo.
 echo  ==========================================
-echo   REI
+echo   Lunax
 echo  ==========================================
 echo   Muon cai MOT LUOT ca 4 bo nao CLI
 echo   (claude, codex, agy, grok) thi chay:
@@ -36,7 +36,7 @@ call .venv\Scripts\activate.bat
 pip install -r requirements.txt -q
 if errorlevel 1 (
   echo.
-  echo  [LOI] Cai thu vien Python THAT BAI - Rei se thieu claude-agent-sdk va khong chay duoc.
+  echo  [LOI] Cai thu vien Python THAT BAI - Lunax se thieu claude-agent-sdk va khong chay duoc.
   echo        Chay tay de doc loi day du:
   echo          .venv\Scripts\python.exe -m pip install -r requirements.txt
   echo.
@@ -79,7 +79,7 @@ for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":7777" ^| findstr "LISTENING
 
 echo.
 echo  ==========================================
-echo   Rei dang chay tai: http://localhost:7777
+echo   Lunax dang chay tai: http://localhost:7777
 echo   (Chon bo nao o trang Models - khong bat buoc mua API key)
 echo   Nhan Ctrl+C de dung.
 echo  ==========================================
@@ -128,6 +128,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "try { irm %3 -UseBasicPa
 if errorlevel 1 (
   echo       [!] Chua cai duoc. Cai tay: irm %3 ^| iex
 ) else (
-  echo       Da chay script cai. Neu trang Models van bao chua cai thi khoi dong lai Rei.
+  echo       Da chay script cai. Neu trang Models van bao chua cai thi khoi dong lai Lunax.
 )
 goto :eof

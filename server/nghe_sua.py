@@ -38,11 +38,11 @@ import unicodedata
 
 # Tên trợ lý luôn có mặt, không cần người dùng khai. Bộ từ vựng người dùng thêm nằm ở
 # settings `voice.hotwords` (chuỗi, ngăn bằng dấu phẩy hoặc xuống dòng).
-BASE_VOCABULARY = ("Rei",)
+BASE_VOCABULARY = ("Lunax", "Rei")  # Rei = legacy wake name, still understood
 # Thuật ngữ AI và sản phẩm hay bị nghe nhầm, đưa vào LỚP SỬA luôn (không chỉ mồi Whisper). Mỗi tên
 # phải tự khác âm với các tên còn lại, nếu không lớp sửa sẽ đổi nhầm: "Groq" và "Grok" đều có,
 # nên nói "Groq" vẫn giữ nguyên, còn "Grox" mới được sửa thành "Grok" (2026-11-06).
-AI_TERMS = ("Rei", "Groq", "Grok", "Claude", "ChatGPT", "Gemini", "OpenAI", "OpenRouter",
+AI_TERMS = ("Lunax", "Rei", "Groq", "Grok", "Claude", "ChatGPT", "Gemini", "OpenAI", "OpenRouter",
              "DeepSeek", "Ollama", "Whisper", "Codex", "Antigravity", "Anthropic", "Telegram")
 MAX_VOCABULARY = 60          # Whisper chỉ nhìn ~224 token cuối của prompt; hơn nữa là vô ích
 MAX_GHEP = 3              # ghép tối đa 3 tiếng liền nhau làm một ứng viên ("Gia vít", "Open Router")
@@ -295,7 +295,8 @@ def _ten_rieng_hai_chu(toks, i, n, s, term) -> bool:
 
 # Ca nghe nhầm ĐÃ BIẾT, sửa theo đúng chính tả, không cần so âm. Tên Rei hay bị máy nghe ra
 # "Jarvis" (2026-11-06, chủ dự án báo: nói "Rei" mà chép thành "Jarvis OS").
-KNOWN_MISHEARINGS = (("Jarvis OS", "Rei"), ("Jarvis", "Rei"))
+KNOWN_MISHEARINGS = (("Jarvis OS", "Rei"), ("Jarvis", "Rei"), ("Lunaks", "Lunax"), ("Luneks", "Lunax"), ("Lüneks", "Lunax"),
+                      ("Luniks", "Lunax"), ("Lunex", "Lunax"), ("Luna x", "Lunax"), ("Luna ks", "Lunax"))
 _KNOWN_MISHEARINGS_RE = [(re.compile(r"(?<!\w)" + re.escape(a) + r"(?!\w)", re.IGNORECASE), b)
                  for a, b in KNOWN_MISHEARINGS]
 

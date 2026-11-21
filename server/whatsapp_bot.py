@@ -393,7 +393,7 @@ class WhatsAppBot(HangLuot):
         }
         if self.chat_ids and chat not in self.chat_ids:
             await self._send(client, chat, localefmt.chu(
-                "Bạn không có quyền dùng bot Rei này.", "You are not allowed to use this Rei bot."))
+                "Bạn không có quyền dùng bot Lunax này.", "You are not allowed to use this Lunax bot."))
             return
         text = await self._message_text(client, msg, chat)
         if not text:
