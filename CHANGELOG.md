@@ -6,6 +6,10 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.2.0] - 2026-11-21
+### Thêm mới
+- **Di chuyển cửa sổ bằng dấu tay Người Nhện.** Giơ ngón trỏ và ngón út của tay phải, gập hai ngón giữa, giữ khoảng 0,12 giây để nắm cửa sổ dưới con trỏ, rồi di tay để kéo nó. Một mạng nhện hoạt hình bắn ra từ điểm nắm, bao trọn đúng khung cửa sổ, bám theo gần như tức thì và co giãn theo khi cửa sổ đổi kích thước. Bỏ dấu tay là thả.
+
 ## [3.1.2] - 2026-11-21
 ### Sửa lỗi
 - **Cửa sổ desktop không còn tải lại liên tục.** Trình duyệt tích hợp không hỗ trợ nhận dạng giọng nói của trình duyệt, gọi vào đó làm sập trang và app tải lại mãi. Giờ tính năng này được ẩn trong cửa sổ desktop, và nếu trang vẫn sập nhiều lần trong một phút thì app dừng tải lại và hiện nút thử lại.

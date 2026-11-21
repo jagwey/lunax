@@ -8,6 +8,10 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.2.0] - 2026-11-21
+### Added
+- **Move windows with the Spider-Man hand sign.** Raise the index and pinky of the right hand with the middle two folded, hold about 0.12 s to grab the window under the cursor, then move the hand to drag it. An animated web shoots out from the grab point, wraps exactly the window frame, follows it within a few milliseconds and resizes with it. Drop the sign to let go.
+
 ## [3.1.2] - 2026-11-21
 ### Fixed
 - **The desktop window no longer reloads in a loop.** Its built-in browser cannot run the browser's speech recognition, and calling it crashed the page, which the app then reloaded forever. The window now hides that API, and if the page still crashes several times in a minute the app stops reloading and shows a retry link.
