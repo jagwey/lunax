@@ -6,6 +6,10 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.2.1] - 2026-11-21
+### Sửa lỗi
+- **Không còn cử chỉ nhầm khi chống cằm hay đang ăn.** Khi lòng bàn tay nằm trên mặt, trên cằm hoặc ngay dưới cằm, hoặc từ hai đầu ngón tay trở lên chạm vào mặt, tay đó bị bỏ qua và không kích hoạt cử chỉ nào. Sau khi bỏ tay xuống, cử chỉ vẫn bị chặn thêm 0,35 giây. Có thể tắt bằng khoá cấu hình `face_guard`.
+
 ## [3.2.0] - 2026-11-21
 ### Thêm mới
 - **Di chuyển cửa sổ bằng dấu tay Người Nhện.** Giơ ngón trỏ và ngón út của tay phải, gập hai ngón giữa, giữ khoảng 0,12 giây để nắm cửa sổ dưới con trỏ, rồi di tay để kéo nó. Một mạng nhện hoạt hình bắn ra từ điểm nắm, bao trọn đúng khung cửa sổ, bám theo gần như tức thì và co giãn theo khi cửa sổ đổi kích thước. Bỏ dấu tay là thả.

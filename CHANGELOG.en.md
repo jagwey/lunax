@@ -8,6 +8,10 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.2.1] - 2026-11-21
+### Fixed
+- **No stray gestures while resting the chin or eating.** A hand whose palm is on the face, on the chin or just under it, or with two or more fingertips on the face, is ignored and fires nothing. Gestures stay blocked for 0.35 s after the hand drops away. Turn it off with the `face_guard` config key.
+
 ## [3.2.0] - 2026-11-21
 ### Added
 - **Move windows with the Spider-Man hand sign.** Raise the index and pinky of the right hand with the middle two folded, hold about 0.12 s to grab the window under the cursor, then move the hand to drag it. An animated web shoots out from the grab point, wraps exactly the window frame, follows it within a few milliseconds and resizes with it. Drop the sign to let go.
