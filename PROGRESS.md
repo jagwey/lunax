@@ -143,3 +143,5 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
   - **Ayarlar** altındaki sekmelere `Kamera` sekmesi (`renderCameraSettingsPage`) eklendi ve `Genel` sekmesine hızlı yönlendirme kartı konuldu. Canlı kamera önizlemesi, sağ/sol el durum rozetleri, `Büyük Kamera Modu`, FPS / iki el / baskın el / imleç hassasiyeti / basılı tutma süresi / hareket güven eşiği ayarları ile aktif komutu canlı vurgulayan 8 adımlı rehber eklendi.
 - **Doğrulama (2026-11-15)**:
   - Python ve JS test paketleri çalıştırıldı; `QWebEngineView` ile ana ekran, Büyük Kamera Modu (`600x338`, `ovHud: false`), Kamera ve El paneli ve `Ayarlar > Kamera` ekran görüntüleri doğrulandı; `C:\Users\Osman\Rei` ve `AppData\Local\Programs\REI\app` kopyaları güncellendi.
+
+- 2026-11-21: v3.1.0 yayınlandı: görünen ad Rei -> Lunax (dahili REI_*/yollar aynı). Repo jagwey/lunax; release jagwey/lunax + jagwey/rei-releases (v3.1.0, exe+portable, APK yok). PC kurulumu C:\Users\Osman\Rei güncellendi.
