@@ -8,6 +8,10 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.1.0] - 2026-11-21
+### Improved
+- **Rei is now Lunax.** The app, installer, shortcuts, docs and the assistant's own introduction show the name Lunax. The new wake word is "Lunax" (say: loo-naks); "Rei" still works as the legacy name. Data folders, environment variables, API paths and Google connections are unchanged, so nothing needs doing when you upgrade.
+
 ## [3.0.7] - 2026-11-17
 ### Fixed & Improved
 - **Strict Left-Hand Click-Only Role (`vision_service.py`, `rei-gesture-logic.js`, `rei-gesture.js`)**: In two-hand mode, the physical Left/action hand can **never** claim the pointer slot or move the cursor even when it is the only hand in view; it strictly performs click/drag commands at the current cursor position.
