@@ -8,6 +8,10 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.1.1] - 2026-11-21
+### Fixed
+- **Menu labels say Lunax.** Navigation labels that still said "Rei" now say Lunax.
+
 ## [3.1.0] - 2026-11-21
 ### Improved
 - **Rei is now Lunax.** The app, installer, shortcuts, docs and the assistant's own introduction show the name Lunax. The new wake word is "Lunax" (say: loo-naks); "Rei" still works as the legacy name. Data folders, environment variables, API paths and Google connections are unchanged, so nothing needs doing when you upgrade.

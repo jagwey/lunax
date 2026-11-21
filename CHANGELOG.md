@@ -6,6 +6,10 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.1.1] - 2026-11-21
+### Sửa lỗi
+- **Nhãn menu hiện Lunax.** Các nhãn còn ghi "Rei" trên thanh điều hướng giờ ghi Lunax.
+
 ## [3.1.0] - 2026-11-21
 ### İyileştirmeler
 - **Rei artık Lunax.** Uygulama, kurulum sihirbazı, kısayollar, belgeler ve asistanın kendini tanıtışı Lunax adını gösterir. Yeni uyandırma sözcüğü "Lunax" (okunuşu: lu-naks); "Rei" eski ad olarak hâlâ çalışır. Veri klasörleri, ortam değişkenleri, API yolları ve Google bağlantıları aynı kaldığı için güncellemede yapılacak bir şey yoktur.
