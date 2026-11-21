@@ -165,7 +165,9 @@ if (Test-Path (Join-Path $Dir ".git")) {
   if (Test-Path (Join-Path $bundled "REI.exe")) {
     Copy-Item -Path (Join-Path $bundled "REI.exe") -Destination $Dir -Force
     if (Test-Path (Join-Path $bundled "_internal")) {
-      Copy-Item -Path (Join-Path $bundled "_internal") -Destination $Dir -Recurse -Force
+      # Copy the CONTENTS: copying a folder onto an existing one nests it (_internal\_internal).
+      New-Item -ItemType Directory -Force -Path (Join-Path $Dir "_internal") | Out-Null
+      Copy-Item -Path (Join-Path $bundled "_internal\*") -Destination (Join-Path $Dir "_internal") -Recurse -Force
     }
     Ok "Masaustu uygulamasi REI.exe guncellendi"
   }
@@ -174,7 +176,14 @@ if (Test-Path (Join-Path $Dir ".git")) {
     Get-ChildItem -Path $bundled -Force | Where-Object {
       $_.Name -notin @("brains", "vault", ".venv", ".env", "data")
     } | ForEach-Object {
-      Copy-Item -Path $_.FullName -Destination (Join-Path $Dir $_.Name) -Recurse -Force
+      $dest = Join-Path $Dir $_.Name
+      if ($_.PSIsContainer) {
+        # Copy the CONTENTS: copying a folder onto an existing one nests it (server\server).
+        New-Item -ItemType Directory -Force -Path $dest | Out-Null
+        Copy-Item -Path (Join-Path $_.FullName "*") -Destination $dest -Recurse -Force
+      } else {
+        Copy-Item -Path $_.FullName -Destination $dest -Force
+      }
     }
     Ok "Mevcut Lunax surumu ve REI.exe guncellendi: $Dir"
   } else {
