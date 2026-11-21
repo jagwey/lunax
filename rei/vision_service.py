@@ -34,6 +34,7 @@ from rei.os_input import (
     VK_TAB,
     foreground_info,
 )
+from rei.window_web import WebGrab
 
 _ROOT = Path(__file__).resolve().parents[1]
 _HAND_TASK = _ROOT / "dashboard" / "vendor" / "mediapipe" / "hand_landmarker.task"
@@ -70,6 +71,7 @@ _POSE_LABELS_TR = {
     "swipe_right": "Sağa Savurma · Sonraki Sekme",
     "thumbs_up": "Başparmak Yukarı · Onayla",
     "thumb_down": "Başparmak Aşağı · Sustur",
+    "spider": "Örümcek Ağı · Pencere Taşı",
 }
 
 
@@ -239,6 +241,10 @@ def classify_hand(
         elif (-dy) > palm_scale * 0.44 and tdy > max(palm_scale * 0.25, tdx * 1.25):
             name = "thumb_down"
             confidence = 0.88
+    elif index and pinky and not middle and not ring and _folded(landmarks, "middle") and _folded(landmarks, "ring"):
+        # Spider-Man web shooter (thumb optional): grabs the window under the cursor and moves it.
+        name = "spider"
+        confidence = 0.90
     elif index and middle and not ring and not pinky:
         idx_reach = _dist2d(landmarks[8], landmarks[0])
         mid_reach = _dist2d(landmarks[12], landmarks[0])
@@ -615,6 +621,10 @@ class VisionService:
         self._clutch_off_y = 0.0
         self._last_any_hand_at = 0.0
         self._slot_tracks: dict[str, tuple[float, float, float]] = {}
+        # Spider-Man web shooter on the pointer hand: grab and move the window under the cursor.
+        self._web = WebGrab(dry_run=self.os_input.dry_run)
+        self._spider_since = 0.0
+        self._spider_last = 0.0
 
         # Left/action hand state machine (OK pinch = left click / hold drag, V sign = right click, fist = double click)
         self._left_prev_pinch = False
@@ -740,6 +750,8 @@ class VisionService:
             self._face_worker = None
             self._running = False
             self._release_left_drag()
+            self._web.end()
+            self._spider_since = 0.0
             self._last_hand_landmarks = []
             self._metrics["hand_count"] = 0
             self._metrics["raw_pose"] = "none"
@@ -753,6 +765,23 @@ class VisionService:
             self._last_pt = None
             BUS.publish(privacy={"camera": False})
             return self.status()
+
+    def _step_spider(self, abs_pt: tuple[int, int] | None, now_s: float, pointer_out, in_rei: bool) -> None:
+        """Spider pose held 120ms grabs the window under the cursor; 150ms without it drops (flicker grace)."""
+        if abs_pt is not None:
+            if not self._spider_since:
+                self._spider_since = now_s
+            self._spider_last = now_s
+            if self._web.active:
+                self._web.update(*abs_pt)
+            elif (now_s - self._spider_since) >= 0.12 and self._web.begin(*abs_pt):
+                self._emit_event("window_grab", "spider", pointer_out, in_rei)
+            return
+        if self._spider_since and (now_s - self._spider_last) > 0.15:
+            self._spider_since = 0.0
+            if self._web.active:
+                self._web.end()
+                self._emit_event("window_drop", "spider", pointer_out, in_rei)
 
     def _release_left_drag(self) -> None:
         if self._left_dragging:
@@ -874,6 +903,7 @@ class VisionService:
             "left_pose": self._metrics["left_pose"],
             "clutch_active": self._metrics["clutch_active"],
             "left_dragging": self._metrics["left_dragging"],
+            "window_grab": bool(self._metrics.get("window_grab")),
             "two_hand_mode": bool(self.cfg.get("two_hand_mode", True)),
             "pose_label": _POSE_LABELS_TR.get(self._metrics["raw_pose"], self._metrics["raw_pose"]),
             "raw_confidence": self._metrics["raw_confidence"],
@@ -1317,6 +1347,7 @@ class VisionService:
             self._metrics["left_pose"] = "none"
             self._metrics["clutch_active"] = False
             self._step_action_hand(None, now_s, False, False, None, in_rei)
+            self._step_spider(None, now_s, None, in_rei)
             self._metrics["left_dragging"] = False
             self._preview_overlay = {"roles": [], "poses": {}, "clutch": False, "dragging": False}
             if (now_s - self._last_any_hand_at) > 1.5:
@@ -1352,6 +1383,7 @@ class VisionService:
         # Two-hand mode: the left/action hand NEVER becomes the pointer, even when it is the only hand in view.
 
         pointer_out = None
+        spider_abs = None
         right_pose = "none"
         raw_name = "none"
         eff_name = "none"
@@ -1437,6 +1469,9 @@ class VisionService:
                 if pointer_out and can_steer:
                     self.os_input.move_norm(pointer_out["x"], pointer_out["y"], margin=self.cfg["edge_margin"])
                     self._scroll_ref_y = None
+                elif eff_name == "spider" and pointer_out and not self._left_dragging and self.cfg.get("window_grab", True):
+                    spider_abs = self.os_input.move_norm(pointer_out["x"], pointer_out["y"], margin=self.cfg["edge_margin"])
+                    self._scroll_ref_y = None
                 elif eff_name == "two" and self.cfg["scroll_on_two"]:
                     cy = float(lm[8]["y"])
                     if self._scroll_ref_y is not None:
@@ -1457,6 +1492,7 @@ class VisionService:
             self._scroll_ref_y = None
 
         left_pose = self._step_action_hand(action_lm, now_s, permitted, os_active, pointer_out, in_rei)
+        self._step_spider(spider_abs, now_s, pointer_out, in_rei)
 
         # Single-hand pinch click ONLY in one-hand mode (two-hand mode: clicks come from the left hand alone)
         left_present_or_recent = two_hand_on or action_lm is not None
@@ -1492,7 +1528,7 @@ class VisionService:
             now_s,
         )
         debounced = self._debounce_pose(eff_name if lm is not None else "none", now_s)
-        trigger = swipe or (eff_name if debounced and eff_name not in ("point", "two", "pinch", "middle_pinch", "fist") else "")
+        trigger = swipe or (eff_name if debounced and eff_name not in ("point", "two", "pinch", "middle_pinch", "fist", "spider") else "")
 
         if trigger == "open_palm":
             if permitted:
@@ -1530,6 +1566,7 @@ class VisionService:
         self._metrics["left_pose"] = left_pose
         self._metrics["clutch_active"] = clutch_active
         self._metrics["left_dragging"] = self._left_dragging
+        self._metrics["window_grab"] = self._web.active
         self._metrics["raw_confidence"] = round(conf * 100)
         self._metrics["pointer"] = pointer_out
 

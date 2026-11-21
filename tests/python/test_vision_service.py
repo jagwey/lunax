@@ -186,6 +186,39 @@ def test_face_geometry_and_crop() -> None:
     assert crop is not None and crop.shape == (112, 112, 3)
 
 
+def test_spider_pose_grabs_moves_and_drops_window() -> None:
+    spider = _base_hand()
+    _extend(spider, "index", x=0.45, y=0.30)
+    _extend(spider, "pinky", x=0.58, y=0.32)
+    assert classify_hand(spider)["name"] == "spider"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["REI_FACES_DIR"] = tmp
+        face_store.reset()
+        svc = VisionService(os_input=OsInputController(dry_run=True))
+        svc._fg_cache = {"title": "Notepad", "is_rei": False}
+        svc._fg_cache_at = 10_000.0
+        web = svc._web
+        assert web.dry_run
+
+        svc.process_landmarks([spider], None, now_s=1.00, handedness=["Right"])
+        assert not web.active  # 120ms hold before grabbing
+        st = svc.process_landmarks([spider], None, now_s=1.15, handedness=["Right"])
+        assert web.active and st["window_grab"] and web.events[0]["kind"] == "grab"
+
+        moved = _base_hand()
+        _extend(moved, "index", x=0.30, y=0.30)
+        _extend(moved, "pinky", x=0.43, y=0.32)
+        for i in range(4):
+            svc.process_landmarks([moved], None, now_s=1.20 + i * 0.03, handedness=["Right"])
+        assert any(e["kind"] == "move" and e["dx"] != 0 for e in web.events)
+
+        svc.process_landmarks([], None, now_s=1.35)  # one lost frame keeps the grab
+        assert web.active
+        svc.process_landmarks([], None, now_s=1.50)
+        assert not web.active and web.events[-1]["kind"] == "release"
+
+
 def test_global_os_input_and_owner_gate() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["REI_FACES_DIR"] = tmp
