@@ -6,6 +6,10 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.1.2] - 2026-11-21
+### Sửa lỗi
+- **Cửa sổ desktop không còn tải lại liên tục.** Trình duyệt tích hợp không hỗ trợ nhận dạng giọng nói của trình duyệt, gọi vào đó làm sập trang và app tải lại mãi. Giờ tính năng này được ẩn trong cửa sổ desktop, và nếu trang vẫn sập nhiều lần trong một phút thì app dừng tải lại và hiện nút thử lại.
+
 ## [3.1.1] - 2026-11-21
 ### Sửa lỗi
 - **Nhãn menu hiện Lunax.** Các nhãn còn ghi "Rei" trên thanh điều hướng giờ ghi Lunax.

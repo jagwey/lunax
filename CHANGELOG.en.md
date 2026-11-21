@@ -8,6 +8,10 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.1.2] - 2026-11-21
+### Fixed
+- **The desktop window no longer reloads in a loop.** Its built-in browser cannot run the browser's speech recognition, and calling it crashed the page, which the app then reloaded forever. The window now hides that API, and if the page still crashes several times in a minute the app stops reloading and shows a retry link.
+
 ## [3.1.1] - 2026-11-21
 ### Fixed
 - **Menu labels say Lunax.** Navigation labels that still said "Rei" now say Lunax.
