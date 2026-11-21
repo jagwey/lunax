@@ -54,7 +54,7 @@ from PySide6.QtGui import (
     QTransform,
 )
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
+from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
     QApplication,
@@ -1347,6 +1347,18 @@ class ReiDesktopApp:
         settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
         settings.setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
+        # QtWebEngine has no SpeechRecognizer binder: touching the Web Speech API kills the
+        # renderer ("bad Mojo message"). Hide it so the dashboard uses its server STT instead.
+        no_speech = QWebEngineScript()
+        no_speech.setName("lunax-no-web-speech")
+        no_speech.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        no_speech.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+        no_speech.setRunsOnSubFrames(True)
+        no_speech.setSourceCode(
+            "try{delete window.SpeechRecognition;delete window.webkitSpeechRecognition;}catch(e){}"
+            "window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;"
+        )
+        self.page.scripts().insert(no_speech)
         self.page.loadFinished.connect(self._on_load_finished)
         self.page.renderProcessTerminated.connect(self._on_render_terminated)
         self.view.setPage(self.page)
@@ -1799,9 +1811,22 @@ class ReiDesktopApp:
     def _on_render_terminated(self, status: QWebEnginePage.RenderProcessTerminationStatus, _code: int) -> None:
         if self._quitting or status == QWebEnginePage.RenderProcessTerminationStatus.NormalTerminationStatus:
             return
-        if self._load_retries < 2:
-            self._load_retries += 1
+        # loadFinished resets _load_retries, so count crashes by time to stop a reload loop.
+        now = time.monotonic()
+        self._crash_times = [t for t in getattr(self, "_crash_times", []) if now - t < 60.0] + [now]
+        if len(self._crash_times) <= 3:
             QTimer.singleShot(500, lambda: (not self._quitting) and self.view.load(QUrl(self.base_url)))
+            return
+        self._crash_times = []
+        self.view.setHtml(
+            "<html><body style='background:#050a14;color:#e5e7eb;font-family:Segoe UI,sans-serif;"
+            "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
+            "<div style='text-align:center;max-width:480px;padding:24px;'>"
+            "<h2 style='margin:0 0 8px 0;'>Lunax Arayüzü Sürekli Çöküyor</h2>"
+            "<p style='color:#9ca3af;margin:0 0 14px 0;'>Sayfa bir dakikada birkaç kez kapandı, yeniden yükleme durduruldu.</p>"
+            f"<a href='{self.base_url}' style='color:#00e5ff;'>Yeniden Dene</a>"
+            "</div></body></html>"
+        )
 
     def _load_dashboard(self) -> None:
         if self._loaded_url:
