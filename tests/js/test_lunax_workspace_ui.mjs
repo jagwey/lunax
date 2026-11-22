@@ -190,6 +190,13 @@ check("formatUnifiedDiff returns honest empty state for blank diff",
   check("lunax-workspace.js wires all shared /api/lunax/workspace/* endpoints including mind-graph",
     missingEndpoints.length === 0 && LX.API_ENDPOINTS.mindGraph === "/api/lunax/workspace/mind-graph" && LX.API_ENDPOINTS.mindStream === "/api/lunax/workspace/mind-stream",
     missingEndpoints.join(", "));
+  check("lunax-workspace.js auto-bootstraps /lunax/token, appends SSE token param, and renders mind legend",
+    wsSrc.includes("/lunax/token")
+    && wsSrc.includes("withTokenParam")
+    && wsSrc.includes("lunax_token=")
+    && wsSrc.includes("lx-mind-legend")
+    && wsSrc.includes("open-login")
+    && panelJs.includes("QtWebEngine"));
 
   // ---- 8. Live Mind Network pure layout & filter helpers ----
   const sampleGraph = {

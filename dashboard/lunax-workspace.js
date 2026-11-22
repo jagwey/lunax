@@ -449,6 +449,7 @@
 
       health: null,
       offlineError: "",
+      authRequired: false,
       projects: [],
       selectedProjectId: "",
       providers: [],
@@ -532,6 +533,80 @@
       try { localStorage.setItem(k, v); } catch (e) {}
     }
 
+    var _tokenInflight = null;
+
+    function getStoredToken() {
+      try {
+        var ss = typeof sessionStorage !== "undefined" ? sessionStorage : null;
+        if (ss) {
+          var sTok = ss.getItem("lunax_token") || ss.getItem("rei_token");
+          if (sTok) return sTok;
+        }
+        var lTok = lsGet("lunax_token", "") || lsGet("rei_token", "");
+        if (lTok) return lTok;
+        if (typeof location !== "undefined" && location.search) {
+          var qTok = new URLSearchParams(location.search).get("lunax_token") || new URLSearchParams(location.search).get("rei_token");
+          if (qTok) {
+            setStoredToken(qTok);
+            return qTok;
+          }
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    function setStoredToken(tok) {
+      try {
+        if (typeof sessionStorage !== "undefined") {
+          if (tok) {
+            sessionStorage.setItem("lunax_token", tok);
+            sessionStorage.setItem("rei_token", tok);
+          } else {
+            sessionStorage.removeItem("lunax_token");
+            sessionStorage.removeItem("rei_token");
+          }
+        }
+      } catch (e) {}
+    }
+
+    function withTokenParam(url) {
+      var tok = getStoredToken();
+      if (!tok) return url;
+      var sep = String(url).indexOf("?") >= 0 ? "&" : "?";
+      return url + sep + "lunax_token=" + encodeURIComponent(tok);
+    }
+
+    async function bootstrapLoopbackToken(forceRefresh) {
+      if (!forceRefresh) {
+        var existing = getStoredToken();
+        if (existing) return existing;
+      } else {
+        setStoredToken("");
+      }
+      if (_tokenInflight && !forceRefresh) return _tokenInflight;
+      if (typeof fetch !== "function") return "";
+      var run = (async function () {
+        try {
+          var r = await fetch("/lunax/token", { cache: "no-store" });
+          if (!r.ok) return "";
+          var j = await r.json().catch(function () { return null; });
+          var tok = (j && typeof j.token === "string") ? j.token.trim() : "";
+          if (tok) {
+            setStoredToken(tok);
+            S.authRequired = false;
+            return tok;
+          }
+        } catch (e) {}
+        return "";
+      })();
+      if (!forceRefresh) _tokenInflight = run;
+      try {
+        return await run;
+      } finally {
+        if (_tokenInflight === run) _tokenInflight = null;
+      }
+    }
+
     function toast(msg, tone) {
       if (!S.toastEl) return;
       var el = document.createElement("div");
@@ -544,13 +619,10 @@
     async function apiFetch(path, opts) {
       var init = Object.assign({ cache: "no-store" }, opts || {});
       var headers = Object.assign({}, init.headers || {});
-      if (!headers["X-Lunax-Token"] && !headers["X-Rei-Token"] && !headers["Authorization"]) {
-        try {
-          var tok = (typeof sessionStorage !== "undefined" && (sessionStorage.getItem("lunax_token") || sessionStorage.getItem("rei_token")))
-            || lsGet("lunax_token", "")
-            || lsGet("rei_token", "");
-          if (tok) headers["X-Lunax-Token"] = tok;
-        } catch (e) {}
+      var hadCallerAuth = !!(headers["X-Lunax-Token"] || headers["X-Rei-Token"] || headers["Authorization"]);
+      if (!hadCallerAuth) {
+        var tok = getStoredToken() || await bootstrapLoopbackToken(false);
+        if (tok) headers["X-Lunax-Token"] = tok;
       }
       if (init.body && typeof init.body === "object" && !(init.body instanceof FormData)) {
         headers["Content-Type"] = "application/json";
@@ -558,15 +630,25 @@
       }
       init.headers = headers;
       var res = await fetch(path, init);
+      if (res.status === 401 && !hadCallerAuth) {
+        var fresh = await bootstrapLoopbackToken(true);
+        if (fresh) {
+          headers["X-Lunax-Token"] = fresh;
+          init.headers = headers;
+          res = await fetch(path, init);
+        }
+      }
       var data = null;
       try { data = await res.json(); } catch (e) { data = null; }
       if (!res.ok) {
+        if (res.status === 401) S.authRequired = true;
         var detail = (data && (data.detail || data.error || data.message)) || ("HTTP " + res.status);
         var err = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
         err.status = res.status;
         err.data = data;
         throw err;
       }
+      S.authRequired = false;
       return data || {};
     }
 
@@ -693,9 +775,13 @@
       try {
         S.health = await apiFetch(API_ENDPOINTS.health);
         S.offlineError = "";
+        S.authRequired = false;
       } catch (e) {
         S.health = null;
-        S.offlineError = "Lunax Çalışma Alanı servisine ulaşılamıyor (" + (e.message || "bağlantı hatası") + ").";
+        S.authRequired = !!(e && e.status === 401);
+        S.offlineError = S.authRequired
+          ? "Oturum doğrulaması gerekiyor."
+          : ("Lunax Çalışma Alanı servisine ulaşılamıyor (" + (e.message || "bağlantı hatası") + ").");
       }
     }
 
@@ -872,8 +958,7 @@
 
     async function loadDevicesQuickCount() {
       try {
-        var tok = "";
-        try { tok = sessionStorage.getItem("lunax_token") || sessionStorage.getItem("rei_token") || ""; } catch (e) {}
+        var tok = getStoredToken() || await bootstrapLoopbackToken(false);
         var headers = tok ? { "X-Lunax-Token": tok, "X-Rei-Token": tok } : {};
         var r = await fetch("/lunax/devices", { headers: headers, cache: "no-store" });
         if (r.ok) {
@@ -988,7 +1073,7 @@
       }
       if (S.mindSse) return;
       try {
-        var es = new EventSource(API_ENDPOINTS.mindStream);
+        var es = new EventSource(withTokenParam(API_ENDPOINTS.mindStream));
         S.mindSse = es;
         var onSnap = function (e) {
           try {
@@ -1117,7 +1202,7 @@
       }
       closeStream();
       S.sseSessionId = sessionId;
-      var url = API_ENDPOINTS.sessions + "/" + encodeURIComponent(sessionId) + "/stream?since=" + encodeURIComponent(S.lastSeq);
+      var url = withTokenParam(API_ENDPOINTS.sessions + "/" + encodeURIComponent(sessionId) + "/stream?since=" + encodeURIComponent(S.lastSeq));
       try {
         var es = new EventSource(url);
         S.sse = es;
@@ -1869,11 +1954,19 @@
             '<button type="button" class="lx-mind-filter" data-lx-mind-act="reset">Sıfırla</button>' +
             '<button type="button" class="lx-mind-filter" data-lx-mind-act="zoom-in">＋</button>' +
             '<button type="button" class="lx-mind-filter" data-lx-mind-act="zoom-out">－</button>' +
+            '<span class="lx-mind-sep"></span>' +
+            '<button type="button" class="lx-mind-filter" data-lx-act="open-coordinator" title="Çoklu Ajan Swarm Planı Başlat">⚡ Swarm Başlat</button>' +
           "</div>" +
           '<div class="lx-mind-summary" id="lxMindSummaryPills">' + renderMindSummaryInner() + "</div>" +
           '<div class="lx-mind-ticker">' +
             '<div class="lx-mind-ticker-head"><span>CANLI ZİHİN AKIŞI</span><span>SSE</span></div>' +
             '<div class="lx-mind-ticker-body" id="lxMindTickerBody">' + renderMindTickerInner() + "</div>" +
+          "</div>" +
+          '<div class="lx-mind-legend">' +
+            '<span><i class="lx-dot emerald pulse"></i> Çalışıyor</span>' +
+            '<span><i class="lx-dot amber"></i> Onay</span>' +
+            '<span><i class="lx-dot cyan"></i> Hazır</span>' +
+            '<span><i class="lx-dot crimson"></i> Hata</span>' +
           "</div>" +
           '<div id="lxMindInspectorHost">' + renderMindInspectorHtml() + "</div>" +
         "</div>"
@@ -2675,9 +2768,11 @@
       destroyMindController();
 
       var shellCls = "lx-shell" + (S.leftCollapsed ? " left-collapsed" : "") + (S.rightCollapsed ? " right-collapsed" : "");
-      var bannerHtml = S.offlineError
-        ? '<div class="lx-banner"><span>' + escHtml(S.offlineError) + '</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="retry-connect">Yeniden Bağlan</button></div>'
-        : "";
+      var bannerHtml = S.authRequired
+        ? '<div class="lx-banner"><span>Lunax Çalışma Alanı için oturum açmanız gerekiyor.</span><div style="display:flex;gap:8px"><button type="button" class="lx-btn lx-btn-primary lx-btn-xs" data-lx-act="open-login">Giriş Ekranına Geç</button><button type="button" class="lx-btn lx-btn-xs" data-lx-act="retry-connect">Yeniden Dene</button></div></div>'
+        : (S.offlineError
+          ? '<div class="lx-banner"><span>' + escHtml(S.offlineError) + '</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="retry-connect">Yeniden Bağlan</button></div>'
+          : "");
 
       S.rootEl.innerHTML =
         renderTopBar() +
@@ -2991,6 +3086,7 @@
         else if (act === "run-tests") { handleRunTerminal(true); }
         else if (act === "refresh-system") { loadSystemInfo().then(render); }
         else if (act === "coord-plan") { handleCoordinatorPlan(); }
+        else if (act === "open-login") { setMode("classic", "brain"); }
         else if (act === "retry-connect") { refreshCore(); }
       });
 

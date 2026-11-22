@@ -705,6 +705,10 @@ class CrossBranchIntegrationTests(unittest.TestCase):
 
                     self.assertEqual(lan_client.get("/lunax/workspace/sessions", headers=hdrs).status_code, 200)
                     self.assertEqual(lan_client.get("/lunax/workspace/approvals", headers=hdrs).status_code, 200)
+                    r_mg = lan_client.get("/lunax/workspace/mind-graph", headers=hdrs)
+                    self.assertEqual(r_mg.status_code, 200, r_mg.text)
+                    self.assertIn("nodes", r_mg.json())
+                    self.assertEqual(lan_client.get("/api/lunax/workspace/mind-graph", headers=hdrs).status_code, 200)
 
                     apr = orch.store.create_approval(
                         session_id=sid,

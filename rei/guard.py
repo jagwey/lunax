@@ -352,6 +352,7 @@ _COMPANION_WS_EXACT = frozenset({
     "projects",
     "sessions",
     "approvals",
+    "mind-graph",
 })
 _COMPANION_WS_SESSION_SUBPATHS = frozenset({
     "message",

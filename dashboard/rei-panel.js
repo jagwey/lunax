@@ -555,6 +555,7 @@
       }
     };
     function voiceOn() {
+      if (/QtWebEngine/i.test(navigator.userAgent || "")) return;
       if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return;
       var btn = document.getElementById("voiceBtn");
       if (btn && !btn.classList.contains("handsfree") && !btn.classList.contains("in-call")) btn.click();

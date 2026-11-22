@@ -1362,6 +1362,32 @@ body.lunax-ws-active #lunax-ws-return-btn {
   animation: lxSlideUp 140ms ease;
 }
 
+.lx-mind-legend {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 229, 255, 0.24);
+  background: rgba(8, 13, 26, 0.84);
+  backdrop-filter: blur(14px);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lx-text-2);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.lx-mind-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* ==========================================================================
    Right Inspector Panel (6 Tabs + J.A.R.V.I.S. SVG Arc Gauges)
    ========================================================================== */
@@ -1605,5 +1631,5 @@ body.lunax-ws-active #lunax-ws-return-btn {
   .lx-shell.right-collapsed .lx-right { transform: translateX(105%); }
   .lx-welcome-grid { grid-template-columns: 1fr; }
   .lx-conn-pill, .lx-cmdk-btn { display: none; }
-  .lx-mind-ticker { display: none; }
+  .lx-mind-ticker, .lx-mind-legend { display: none; }
 }
