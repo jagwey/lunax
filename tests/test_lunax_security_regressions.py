@@ -612,5 +612,153 @@ class GameGuardTests(unittest.TestCase):
             self.assertTrue(any(e["kind"] == "move" for e in ctrl.events))
 
 
+class CrossBranchIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self._env_patch = mock.patch.dict(
+            os.environ,
+            {
+                "REI_TEST": "1",
+                "REI_TOKEN": "lunax-cross-branch-token-123456789",
+                "LUNAX_TOKEN": "",
+                "LUNAX_EXPOSE_PUBLIC": "",
+                "REI_EXPOSE_PUBLIC": "",
+                "LUNAX_REQUIRE_TOKEN": "",
+                "REI_REQUIRE_TOKEN": "",
+            },
+            clear=False,
+        )
+        self._env_patch.start()
+        guard.reset_token_cache()
+
+    def tearDown(self):
+        guard.reset_token_cache()
+        self._env_patch.stop()
+
+    def test_android_model_aliases_and_decision_normalization(self):
+        from lunax_workspace.models import ApprovalDecideRequest, SessionCreateRequest
+
+        s1 = SessionCreateRequest(provider="claude", prompt="merhaba")
+        self.assertEqual(s1.provider_id, "claude-code")
+        self.assertEqual(s1.project_id, "")
+        self.assertEqual(SessionCreateRequest(provider="gemini").provider_id, "gemini-cli")
+        self.assertEqual(SessionCreateRequest(provider="antigravity").provider_id, "antigravity-acp")
+        self.assertEqual(SessionCreateRequest(provider="auto").provider_id, "auto")
+
+        self.assertEqual(ApprovalDecideRequest(decision="reject").decision, "deny")
+        self.assertEqual(ApprovalDecideRequest(decision="allow").decision, "approve")
+        self.assertEqual(ApprovalDecideRequest(approved=False).decision, "deny")
+
+    def test_companion_lan_token_workspace_allowlist_and_blocks(self):
+        import asyncio
+        import shutil
+        from lunax_workspace import WorkspaceOrchestrator, create_router
+        from lunax_workspace.providers.base import ProviderAdapter, TurnResult
+
+        class _StubProvider(ProviderAdapter):
+            provider_id = "stub"
+            name = "Stub"
+
+            async def discover(self):
+                return {"id": "stub", "name": "Stub", "installed": True, "auth_status": "ready", "models": []}
+
+            async def run_turn(self, session, prompt, cwd, emit, cancel_event, resume_id=None, on_handle=None, approval_callback=None):
+                return TurnResult(text="ok")
+
+        tmp = Path(tempfile.mkdtemp(prefix="lunax-cross-ws-"))
+        try:
+            proj_dir = tmp / "repo"
+            proj_dir.mkdir(parents=True, exist_ok=True)
+            orch = WorkspaceOrchestrator(state_dir=tmp / "state", providers={"claude-code": _StubProvider()})
+            app = FastAPI()
+            app.include_router(devices_api.router)
+            app.include_router(create_router(orch, prefix="/api/lunax/workspace"))
+            app.include_router(create_router(orch, prefix="/lunax/workspace"))
+
+            @app.post("/auth/setup")
+            def _setup():
+                return {"ok": True}
+
+            @app.websocket("/ws/terminal")
+            async def _ws_term(ws: WebSocket):
+                await ws.accept()
+                await ws.close()
+
+            app.add_middleware(LanOnly)
+
+            with TestClient(app, client=("127.0.0.1", 51234)) as local_client:
+                proj = local_client.post("/api/lunax/workspace/projects", json={"path": str(proj_dir), "name": "CrossProj"}).json()["project"]
+                pid = proj["id"]
+
+                tok = guard.token()
+                hdrs = {"X-Lunax-Token": tok}
+                lan_client = TestClient(app, client=("192.168.1.50", 51234))
+                lan_client.__enter__()
+                try:
+                    self.assertEqual(lan_client.get("/lunax/workspace/projects", headers=hdrs).status_code, 200)
+                    r_sess = lan_client.post(
+                        "/lunax/workspace/sessions",
+                        headers=hdrs,
+                        json={"project_id": pid, "provider": "claude", "title": "Phone Session", "prompt": "", "use_worktree": False},
+                    )
+                    self.assertEqual(r_sess.status_code, 200, r_sess.text)
+                    sid = r_sess.json()["session"]["id"]
+
+                    self.assertEqual(lan_client.get("/lunax/workspace/sessions", headers=hdrs).status_code, 200)
+                    self.assertEqual(lan_client.get("/lunax/workspace/approvals", headers=hdrs).status_code, 200)
+
+                    apr = orch.store.create_approval(
+                        session_id=sid,
+                        kind="acp_permission",
+                        target="write_file",
+                        summary="Test approval",
+                    )
+                    r_dec = lan_client.post(
+                        f"/lunax/workspace/approvals/{apr['id']}/decide",
+                        headers=hdrs,
+                        json={"decision": "reject", "approved": False},
+                    )
+                    self.assertEqual(r_dec.status_code, 200, r_dec.text)
+                    self.assertEqual(r_dec.json()["approval"]["status"], "denied")
+
+                    r_estop = lan_client.post("/lunax/workspace/estop", headers=hdrs)
+                    self.assertEqual(r_estop.status_code, 200, r_estop.text)
+                    self.assertTrue(r_estop.json().get("ok"))
+
+                    # Least-privilege blocks on dangerous / privileged endpoints
+                    self.assertEqual(lan_client.post("/lunax/workspace/terminal/run", headers=hdrs, json={"project_id": pid, "command": "whoami"}).status_code, 403)
+                    self.assertEqual(lan_client.post("/api/lunax/workspace/terminal/run", headers=hdrs, json={"project_id": pid, "command": "whoami"}).status_code, 403)
+                    self.assertEqual(lan_client.get(f"/lunax/workspace/projects/{pid}/file?path=x", headers=hdrs).status_code, 403)
+                    self.assertEqual(lan_client.get(f"/lunax/workspace/projects/{pid}/tree", headers=hdrs).status_code, 403)
+                    self.assertEqual(lan_client.post(f"/lunax/workspace/sessions/{sid}/worktree/cleanup", headers=hdrs, json={"force": False}).status_code, 403)
+                    self.assertEqual(lan_client.post("/lunax/workspace/coordinator/plan", headers=hdrs, json={"project_id": pid, "instruction": "x"}).status_code, 403)
+                    self.assertEqual(lan_client.post("/auth/setup", headers=hdrs).status_code, 403)
+
+                    with self.assertRaises((WebSocketDisconnect, Exception)):
+                        with lan_client.websocket_connect("/ws/terminal", headers=hdrs) as ws:
+                            ws.receive_text()
+                finally:
+                    lan_client.__exit__(None, None, None)
+                    asyncio.run(orch.shutdown())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_auth_setup_rejects_non_loopback_and_forwarding_headers(self):
+        import main
+
+        mini_app = FastAPI()
+        mini_app.post("/auth/setup")(main.auth_setup)
+        lan_client = TestClient(mini_app, client=("192.168.1.50", 51234))
+        r_lan = lan_client.post("/auth/setup", data={"username": "eve", "password": "password123"})
+        self.assertEqual(r_lan.status_code, 403)
+
+        local_client = TestClient(mini_app, client=("127.0.0.1", 51234))
+        r_fwd = local_client.post(
+            "/auth/setup",
+            data={"username": "eve", "password": "password123"},
+            headers={"X-Forwarded-For": "203.0.113.5"},
+        )
+        self.assertEqual(r_fwd.status_code, 403)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -185,7 +185,28 @@ def mount(app) -> None:
     from devices.api import mount_extras, router, shutdown_vision, startup_vision
 
     app.include_router(router)
+    try:
+        from lunax_workspace.routes import create_router as create_workspace_router
+    except ImportError:
+        from server.lunax_workspace.routes import create_router as create_workspace_router
+
+    app.include_router(create_workspace_router(prefix="/api/lunax/workspace"))
+    app.include_router(create_workspace_router(prefix="/lunax/workspace"))
+
+    async def _shutdown_workspace() -> None:
+        try:
+            try:
+                import lunax_workspace.orchestrator as _ws_orch
+            except ImportError:
+                import server.lunax_workspace.orchestrator as _ws_orch
+            inst = getattr(_ws_orch, "_ORCHESTRATOR_SINGLETON", None)
+            if inst is not None:
+                await inst.shutdown()
+        except Exception:
+            pass
+
     app.add_middleware(LanOnly)
     app.router.on_startup.append(startup_vision)
     app.router.on_shutdown.append(shutdown_vision)
+    app.router.on_shutdown.append(_shutdown_workspace)
     mount_extras()

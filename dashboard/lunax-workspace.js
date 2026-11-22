@@ -506,6 +506,14 @@
     async function apiFetch(path, opts) {
       var init = Object.assign({ cache: "no-store" }, opts || {});
       var headers = Object.assign({}, init.headers || {});
+      if (!headers["X-Lunax-Token"] && !headers["X-Rei-Token"] && !headers["Authorization"]) {
+        try {
+          var tok = (typeof sessionStorage !== "undefined" && (sessionStorage.getItem("lunax_token") || sessionStorage.getItem("rei_token")))
+            || lsGet("lunax_token", "")
+            || lsGet("rei_token", "");
+          if (tok) headers["X-Lunax-Token"] = tok;
+        } catch (e) {}
+      }
       if (init.body && typeof init.body === "object" && !(init.body instanceof FormData)) {
         headers["Content-Type"] = "application/json";
         init.body = JSON.stringify(init.body);
@@ -894,7 +902,21 @@
         }
       }
       if (!silent) {
-        if (ev.type === "approval_requested" || ev.type === "approval_decided" || ev.type === "status" || ev.type === "completed" || ev.type === "error" || ev.type === "cancelled") {
+        var metaEvents = {
+          approval_requested: 1,
+          approval_decided: 1,
+          status: 1,
+          completed: 1,
+          error: 1,
+          cancelled: 1,
+          turn_completed: 1,
+          session_error: 1,
+          session_cancelled: 1,
+          git_merged: 1,
+          git_merge_failed: 1,
+          worktree_cleaned: 1,
+        };
+        if (metaEvents[ev.type]) {
           refreshActiveSessionMeta();
         } else {
           renderTimelineOnly();

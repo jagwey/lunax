@@ -450,12 +450,17 @@ async def _auth_guard(request: Request, call_next):
             # cookie để dashboard không phải đọc file token mỗi request.
             from rei import guard as rei_guard
             client_ip = request.client.host if request.client else ""
-            pair_ok = path == "/pair" and request.method == "POST" and rei_guard.client_allowed(client_ip)
+            pair_ok = (
+                path in ("/pair", "/lunax/pair", "/rei/pair")
+                and request.method == "POST"
+                and rei_guard.client_allowed(client_ip)
+                and not rei_guard.has_forwarding_headers(request.headers)
+            )
             local_rei_ok = (
                 _direct_local_request(request)
                 and (
-                    (path == "/rei/token" and request.headers.get("sec-fetch-site") not in ("cross-site",))
-                    or (path.startswith("/rei/") and rei_guard.token_ok(request.headers, request.url.query))
+                    (path in ("/rei/token", "/lunax/token") and request.headers.get("sec-fetch-site") not in ("cross-site",))
+                    or (path.startswith(("/rei/", "/lunax/", "/api/lunax/workspace/")) and rei_guard.token_ok(request.headers, request.url.query))
                 )
             )
             companion_ok = rei_guard.companion_request_allowed(path, request.headers, client_ip)
@@ -1810,6 +1815,16 @@ async def auth_status(request: Request):
 @app.post("/auth/setup")
 async def auth_setup(request: Request, username: str = Form(...), password: str = Form(...),
                      setup_token: str = Form("")):
+    from rei import guard as rei_guard
+    client_ip = request.client.host if request.client else "testclient"
+    if (
+        (not rei_guard.is_loopback(client_ip) or rei_guard.has_forwarding_headers(request.headers))
+        and os.environ.get("LUNAX_ALLOW_REMOTE_SETUP") != "1"
+    ):
+        return JSONResponse(
+            {"ok": False, "error": "Initial setup is only allowed from localhost."},
+            status_code=403,
+        )
     cfg = cfgmod.read_settings()
     if cfgmod.auth_enabled(cfg):
         return JSONResponse({"ok": False, "error": localefmt.chu("Đã có tài khoản - hãy đăng nhập.", "An account already exists - please sign in.")}, status_code=400)

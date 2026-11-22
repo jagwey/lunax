@@ -344,6 +344,48 @@ def companion_pc_op_allowed(op: str, ip: str) -> bool:
     return str(op or "").strip().lower() in _COMPANION_SAFE_PC_OPS
 
 
+_COMPANION_WS_EXACT = frozenset({
+    "health",
+    "providers",
+    "system",
+    "estop",
+    "projects",
+    "sessions",
+    "approvals",
+})
+_COMPANION_WS_SESSION_SUBPATHS = frozenset({
+    "message",
+    "cancel",
+    "events",
+    "diff",
+    "merge-request",
+})
+
+
+def _companion_workspace_path_allowed(path: str) -> bool:
+    """Allow only least-privilege Lunax Workspace routes for paired companion devices."""
+    clean = (path or "").split("?", 1)[0].rstrip("/")
+    sub = ""
+    for prefix in ("/lunax/workspace/", "/api/lunax/workspace/"):
+        if clean.startswith(prefix):
+            sub = clean[len(prefix):]
+            break
+    if not sub or "//" in sub:
+        return False
+    parts = sub.split("/")
+    if any(p in ("", ".", "..") for p in parts):
+        return False
+    if len(parts) == 1 and parts[0] in _COMPANION_WS_EXACT:
+        return True
+    if len(parts) == 2 and parts[0] == "sessions":
+        return True
+    if len(parts) == 3 and parts[0] == "sessions" and parts[2] in _COMPANION_WS_SESSION_SUBPATHS:
+        return True
+    if len(parts) == 3 and parts[0] == "approvals" and parts[2] == "decide":
+        return True
+    return False
+
+
 def companion_request_allowed(path: str, headers, ip: str) -> bool:
     """Pairing credentials authenticate only the companion API, never the dashboard."""
     if has_forwarding_headers(headers):
@@ -354,7 +396,12 @@ def companion_request_allowed(path: str, headers, ip: str) -> bool:
     )
     companion_prefix = path.startswith(("/jobs/", "/approvals/", "/phone/results/"))
     return (
-        (path in _COMPANION_ENDPOINTS or device_command or companion_prefix)
+        (
+            path in _COMPANION_ENDPOINTS
+            or device_command
+            or companion_prefix
+            or _companion_workspace_path_allowed(path)
+        )
         and client_allowed(ip)
         and token_ok(headers)
     )

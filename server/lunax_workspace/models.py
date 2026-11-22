@@ -205,9 +205,16 @@ class ProjectUpdateRequest(BaseModel):
     settings: dict[str, Any] | None = None
 
 
+_PROVIDER_ALIASES = {
+    "claude": "claude-code",
+    "gemini": "gemini-cli",
+    "antigravity": "antigravity-acp",
+}
+
+
 class SessionCreateRequest(BaseModel):
-    project_id: str = Field(..., min_length=1)
-    provider_id: str = Field(default="claude-code", min_length=1)
+    project_id: str = ""
+    provider_id: str = Field(default="auto", min_length=1)
     model: str | None = None
     title: str | None = None
     prompt: str | None = None
@@ -221,8 +228,13 @@ class SessionCreateRequest(BaseModel):
             out = dict(data)
             if not out.get("provider_id") and out.get("provider"):
                 out["provider_id"] = out["provider"]
-            if not out.get("provider_id"):
-                out["provider_id"] = "claude-code"
+            raw_pid = str(out.get("provider_id") or "").strip()
+            if not raw_pid:
+                out["provider_id"] = "auto"
+            else:
+                out["provider_id"] = _PROVIDER_ALIASES.get(raw_pid.lower(), raw_pid)
+            if out.get("project_id") is None:
+                out["project_id"] = ""
             return out
         return data
 

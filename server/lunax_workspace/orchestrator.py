@@ -585,21 +585,39 @@ class WorkspaceOrchestrator:
     async def create_session(
         self,
         *,
-        project_id: str,
-        provider_id: str,
+        project_id: str = "",
+        provider_id: str = "auto",
         model: str | None = None,
         title: str | None = None,
         prompt: str | None = None,
         use_worktree: bool = True,
         permission_mode: str = "supervised",
     ) -> dict[str, Any]:
-        proj = self._require_project(project_id)
-        if provider_id not in self.providers:
-            raise ValidationError(f"Bilinmeyen sağlayıcı: {provider_id}")
+        pid = (project_id or "").strip()
+        if not pid:
+            recent = self.store.list_projects()
+            if not recent:
+                raise ValidationError("Önce bir proje ekleyin.")
+            proj = recent[0]
+            pid = proj["id"]
+        else:
+            proj = self._require_project(pid)
+
+        resolved_provider = (provider_id or "").strip() or "auto"
+        if resolved_provider == "auto":
+            proj_default = (proj.get("default_provider") or "").strip()
+            if proj_default and proj_default in self.providers:
+                resolved_provider = proj_default
+            elif "claude-code" in self.providers:
+                resolved_provider = "claude-code"
+            elif self.providers:
+                resolved_provider = next(iter(self.providers))
+        if resolved_provider not in self.providers:
+            raise ValidationError(f"Bilinmeyen sağlayıcı: {resolved_provider}")
 
         sid = new_id("ses")
         resolved_title = (title or "").strip() or (
-            (prompt or "").strip().splitlines()[0][:64] if (prompt or "").strip() else f"{provider_id} oturumu"
+            (prompt or "").strip().splitlines()[0][:64] if (prompt or "").strip() else f"{resolved_provider} oturumu"
         )
         cwd = proj["path"]
         worktree_path: str | None = None
@@ -613,7 +631,7 @@ class WorkspaceOrchestrator:
                     repo_path=proj["path"],
                     base_dir=self.worktrees_dir,
                     session_id=sid,
-                    provider_id=provider_id,
+                    provider_id=resolved_provider,
                     slug=resolved_title,
                 )
                 worktree_path = wt["worktree_path"]
@@ -624,9 +642,9 @@ class WorkspaceOrchestrator:
         initial_status = "running" if (prompt or "").strip() else "waiting"
         session = self.store.create_session(
             session_id=sid,
-            project_id=project_id,
+            project_id=pid,
             title=resolved_title,
-            provider_id=provider_id,
+            provider_id=resolved_provider,
             model=model or proj.get("default_model"),
             status=initial_status,
             cwd=cwd,
@@ -638,9 +656,9 @@ class WorkspaceOrchestrator:
         await self._emit_event(
             sid,
             "session_created",
-            f"Oturum oluşturuldu ({provider_id})",
+            f"Oturum oluşturuldu ({resolved_provider})",
             {
-                "provider_id": provider_id,
+                "provider_id": resolved_provider,
                 "cwd": cwd,
                 "worktree_branch": worktree_branch,
                 "base_branch": base_branch,
