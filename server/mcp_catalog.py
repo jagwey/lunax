@@ -33,6 +33,15 @@ WRITE_HINTS = ("create", "update", "delete", "add", "remove", "edit", "send", "s
                "grant", "rename", "insert", "patch", "replace", "merge", "subscribe", "enable", "disable",
                "notify", "restore", "import")
 
+# External sharing, permission escalation, and public/external upload heuristics:
+# tools matching these on connectors without explicit tool_meta classification are elevated
+# to "danger" so they require Full access rather than slipping through Draft ("safe") mode.
+DANGER_HINTS = (
+    "permission", "make_public", "set_public", "share_public",
+    "external_share", "share_external", "public_link", "grant_access",
+    "set_acl", "upload_public", "upload_external",
+)
+
 PERM_RANK = {"readonly": 0, "safe": 1, "full": 2}
 # "gated" (0.207.0, team_gate.py): a Team step that needs the owner's approval for outside actions. Caps like auto, so
 # anything that does not know the gate fails closed; the hub lists the step's tools like full and asks the gate.
@@ -562,6 +571,8 @@ def classify(connector, tool, args=None):
         return "write"
     if param and not isinstance(args, dict):
         return "read"   # đa hành động, chưa có args → xem ghi chú docstring
+    if any(h in t for h in DANGER_HINTS):
+        return "danger"
     if any(h in t for h in WRITE_HINTS):
         return "write"
     return "read"
