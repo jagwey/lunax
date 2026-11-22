@@ -180,3 +180,26 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
   2. İsteğe bağlı Android APK derlemesini ASCII geçici yolda (`%TEMP%\lunax-android` altında `gradle assembleDebug`) üretip telefon/Galaxy Tab S11 Ultra ile Wi-Fi + `adb reverse` kabulünü yap.
   3. Onay sonrası `feat/lunax-next` dalını `main` ile birleştir; gerekirse `Lunax.spec` (`PyInstaller`) ve `packaging/windows/lunax-setup.iss` (`ISCC.exe`) ile yeni kurulum paketini üretip `C:\Users\Osman\Rei` kurulumunu güncelle (`git push` kullanıcı onayıyla).
   4. Faz 2'ye geç (`docs/LUNAX_NEXT_ROADMAP.md`): Gemini CLI / OpenCode gerçek kurulum doğrulamaları, Ollama model yöneticisi ve oturum/proje bazlı birleşik token/kota panosu.
+
+---
+
+## 2026-11-23 — Lunax 3.3.0 (T3 Code × J.A.R.V.I.S. Arayüzü, Canlı Zihin Ağı, Kurulum & Android APK)
+
+- **Sürüm & Birleştirme (`main`):**
+  - `ed50696` (`merge: Lunax Next 3.3.0 (multi-agent workspace, security hardening, full rebrand)`) ile `VERSION=3.3.0`, `~/.lunax/faces` göçü (`rei/face_store.py`) ve `Lunax.exe` paketleme akışı `main` dalına alındı (push yok).
+  - `7e24928` (`feat(lunax-ui): T3 Code x JARVIS UI overhaul and live Canli Zihin Agi sub-agent network`) ile `server/lunax_workspace/{orchestrator,routes}.py` içine canlı `/mind-graph` ve SSE `/mind-stream` uç noktaları, `dashboard/lunax-mind-network.js`, yeniden tasarlanmış T3 Code × J.A.R.V.I.S. `dashboard/lunax-workspace.{css,js}` arayüzü ve `dashboard/index.html` bağlantıları eklendi (`route_table.json` 990 rota).
+- **Kendi Kendini Denetleme ve Otomatik Uygulanan 4 İyileştirme (`75fec42`):**
+  1. `dashboard/lunax-workspace.js` (+ `lunax-workspace.css`): Loopback `/lunax/token` otomatik token bootstrap'ı (`bootstrapLoopbackToken`) + tek seferlik 401 yeniden denemesi, `EventSource` SSE akışlarına `withTokenParam` (`lunax_token=`) eklenmesi, yetkisiz erişimde `"Giriş Ekranına Geç"` (`open-login`) geri dönüş bandı, `.lx-mind-legend` durum göstergesi ve `⚡ Swarm Başlat` düğmesi.
+  2. `dashboard/rei-panel.js`: `voiceOn()` içinde `/QtWebEngine/i` kullanıcı aracısı koruması ile masaüstü gömülü tarayıcıda Web Speech API çağrısının önlenmesi.
+  3. `packaging/windows/bootstrap.ps1`: `& uv venv --seed .venv` ile `pip` modülünün hazır kurulması (pure ASCII korundu).
+  4. `rei/guard.py` & `tests/test_lunax_security_regressions.py`: `_COMPANION_WS_EXACT` listesine `"mind-graph"` eklenerek eşleştirilmiş LAN cihazlarına en az ayrıcalıklı salt-okunur ağ grafiği erişimi açıldı.
+- **Doğrulanan Test Sonuçları (`C:\Users\Osman\Lunax\.venv\Scripts\python.exe`, `75fec42` sonrası):**
+  - **Kodlama / Syntax**: `bootstrap.ps1` ve `install.ps1` pure ASCII, `packaging/windows/lunax-setup.iss` UTF-8 BOM doğrulandı; `node --check` 3 JS dosyasında (`lunax-mind-network.js`, `lunax-workspace.js`, `rei-panel.js`) geçti.
+  - **JS Test Paketleri (6/6 PASS)**: `tests/js/test_lunax_workspace_ui.mjs`, `tests/js/test_i18n.mjs`, `tests/js/test_tinh_gon.mjs`, `tests/js/test_rei_gesture.js`, `tests/js/test_rei_core_ui.js`, `tests/js/test_theme_schedule.js`.
+  - **Python Birim Testleri**: `tests.test_lunax_workspace` (10), `tests.test_lunax_security_regressions` (24), `tests.test_kazuha_motion` (5), `tests.test_companion_pair_api` (4), `tests.test_companion_auth` (1), `tests.test_adb_discovery` (4) -> **48/48 OK** (not: ilk çağrıda yanlış yazılan üst-düzey `test_mascot_physics` / `test_rei_desktop_*` adları bu dosya adlarıyla mevcut değildi).
+  - **`tests/run.py` Süitleri**: `route_table`, `nhat_ky_song_ngu`, `rei_face`, `vision_service`, `voice_privacy`, `coding`, `secret`, `auth_disable`, `rei_devices` -> **16/16 yeşil (25 sn)**.
+  - **Masaüstü & Canlı WebEngine Doğrulaması**: `lunax_desktop.py --smoke-test` ve `C:\Users\Osman\Lunax\Lunax.exe --smoke-test` (`SMOKE_TEST_OK app=Lunax animations=13 frames=56 mascot_size=128px`, ExitCode `0`). Canlı `http://127.0.0.1:7777/` üzerinde manuel token başlığı olmadan `QWebEngineView` (`1366x860`): `load_ok=True`, `activeMode=True`, `rootDisplay='flex'`, `authRequired=False`, `clicked_mind=True`, `#lxMindCanvas` (`865x988`, `nodes=7`), `.lx-mind-legend` görünür ve **`JS_ERRORS=[]` (`WEBENGINE_VERIFY_OK`)**.
+- **PC Göçü, Release Paketleri ve Android APK Kurulumu:**
+  - Eski `REI` / `Rei` kurulum ve kayıt kalıntıları kaldırıldı (`C:\Users\Osman\AppData\Local\Programs\REI`, `C:\Users\Osman\Rei`, `C:\Users\Osman\.rei`, eski kısayollar ve `Run\Rei`), kullanıcı verileri `C:\Users\Osman\AppData\Local\Temp\lunax-backup-20261123.zip` (`10,307,015` bayt) ile yedeklenip `C:\Users\Osman\.lunax` (`faces enrolled=True name=Jagwey count=20`) ve `C:\Users\Osman\Lunax` içine taşındı.
+  - Güncel `Lunax-Setup-3.3.0.exe` (`265,024,473` bayt, tam bundle payload) ve `Lunax-Android-3.3.0.apk` (`4,493,260` bayt, `versionCode=30300`, `versionName=3.3.0`) `dist\` ve `%TEMP%\lunax-release-330\` içine üretildi; `C:\Users\Osman\Lunax` canlı çalışır hâlde (`http://127.0.0.1:7777/health` `status=ok`, `/lunax/health` `version=3.3.0`).
+  - USB cihaz `QC59AM55BMCIEUHQ` (`2311DRK48G`) üzerine `Lunax-Android-3.3.0.apk` kuruldu, `adb reverse tcp:7777 tcp:7777` tanımlandı ve `com.jagwey.rei.companion/.MainActivity` (`pidof=15295`) hatasız başlatıldı.
