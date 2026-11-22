@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import ctypes
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -18,6 +20,7 @@ from .models import (
     new_id,
     redact_secrets,
     resolve_state_dir,
+    utc_now_iso,
 )
 from .providers import (
     ProviderAdapter,
@@ -324,6 +327,527 @@ class WorkspaceOrchestrator:
             "active_agents": active_agents,
             "running_commands": running_commands,
         }
+
+    # ------------------------------------------------------------------
+    # Canlı Alt-Ajan Zihin Ağı (Live Sub-Agent Mind Graph & SSE)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _summarize_event_activity(ev: dict[str, Any]) -> str:
+        kind = str(ev.get("kind") or "")
+        data = ev.get("data") if isinstance(ev.get("data"), dict) else {}
+        text = str(ev.get("text") or "").strip()
+        if kind in ("tool_call", "tool_use", "tool_result"):
+            tool_name = str(data.get("tool") or text or kind).strip()
+            snippet = f"⚡ {tool_name}"
+        elif kind == "approval_requested":
+            snippet = f"Onay bekliyor: {text or data.get('kind') or 'işlem'}"
+        elif kind == "worktree_ready":
+            snippet = f"Worktree hazır: {data.get('branch') or text}"
+        elif text:
+            snippet = re.sub(r"\s+", " ", text)
+        else:
+            snippet = kind
+        return redact_secrets(snippet)[:90]
+
+    async def get_mind_graph(self, *, project_id: str | None = None) -> dict[str, Any]:
+        """Gerçek zamanlı proje, sağlayıcı, alt-ajan, terminal, onay ve cihaz topolojisi üretir."""
+        pid_filter = project_id.strip() if project_id else None
+        projects_all = await self.list_projects()
+        projects = [p for p in projects_all if (not pid_filter or p["id"] == pid_filter)]
+        project_ids = {p["id"] for p in projects}
+
+        providers = await self.discover_providers(refresh=False)
+        plans = self.store.list_plans(project_id=pid_filter)[:12]
+        sessions_raw = self.store.list_sessions(project_id=pid_filter)
+        active_statuses = {"running", "planning", "awaiting_approval"}
+        sessions_sorted = sorted(
+            sessions_raw,
+            key=lambda s: (0 if s.get("status") in active_statuses else 1, s.get("updated_at") or ""),
+        )
+        # Active first, then newest first within each group
+        active_group = [s for s in sessions_raw if s.get("status") in active_statuses]
+        idle_group = [s for s in sessions_raw if s.get("status") not in active_statuses]
+        sessions = (active_group + idle_group)[:30]
+        session_ids = {s["id"] for s in sessions}
+
+        pending_approvals_all = self.store.list_approvals(status="pending")
+        if pid_filter:
+            all_proj_sids = {s["id"] for s in sessions_raw}
+            pending_approvals = [
+                a for a in pending_approvals_all
+                if not a.get("session_id") or a["session_id"] in all_proj_sids
+            ]
+        else:
+            pending_approvals = pending_approvals_all
+
+        runs_raw = self.store.list_terminal_runs(project_id=pid_filter, limit=24)
+        active_runs = [r for r in runs_raw if r.get("status") in ("running", "queued", "awaiting_approval")]
+        recent_done_runs = [r for r in runs_raw if r.get("status") not in ("running", "queued", "awaiting_approval")][:6]
+        runs = active_runs + recent_done_runs
+
+        metrics = await self.get_system_metrics()
+
+        # Real paired non-mock devices only (no boot(), no mocks)
+        real_devices: list[dict[str, Any]] = []
+        try:
+            from devices import registry as dev_reg
+
+            for dev_id, driver in list(getattr(dev_reg, "_DRIVERS", {}).items()):
+                if str(dev_id).startswith("mock-"):
+                    continue
+                st = driver.status() if hasattr(driver, "status") else {"id": dev_id}
+                if str(st.get("kind") or "").lower() == "mock":
+                    continue
+                real_devices.append(st)
+        except Exception:
+            real_devices = []
+
+        # Map coordinator plan steps <-> session ids
+        step_by_session: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+        session_by_plan_step: dict[tuple[str, str], str] = {}
+        for pl in plans:
+            for step in pl.get("steps") or []:
+                sid = step.get("session_id")
+                if sid:
+                    step_by_session[sid] = (pl, step)
+                    session_by_plan_step[(pl["id"], str(step.get("id") or ""))] = sid
+
+        pending_by_session: dict[str, int] = {}
+        for ap in pending_approvals:
+            sid = ap.get("session_id")
+            if sid:
+                pending_by_session[sid] = pending_by_session.get(sid, 0) + 1
+
+        active_sessions_by_prov: dict[str, int] = {}
+        for s in sessions:
+            if s.get("status") in active_statuses and s.get("provider_id"):
+                pv = s["provider_id"]
+                active_sessions_by_prov[pv] = active_sessions_by_prov.get(pv, 0) + 1
+
+        nodes: list[dict[str, Any]] = []
+        edges: list[dict[str, Any]] = []
+        recent_feed: list[dict[str, Any]] = []
+
+        core_status = (
+            "active"
+            if (active_group or [r for r in active_runs if r.get("status") == "running"])
+            else ("approval" if pending_approvals else "idle")
+        )
+        nodes.append(
+            {
+                "id": "core:lunax",
+                "kind": "core",
+                "label": "LUNAX CORE",
+                "status": core_status,
+                "version": get_app_version(),
+                "active_agents": len(active_group),
+                "pending_approvals": len(pending_approvals),
+                "running_commands": metrics.get("running_commands", 0),
+                "metrics": metrics,
+            }
+        )
+
+        for p in projects:
+            proj_active = int(p.get("active_agents") or 0) > 0 or any(
+                r.get("project_id") == p["id"] and r.get("status") == "running" for r in active_runs
+            )
+            nodes.append(
+                {
+                    "id": f"proj:{p['id']}",
+                    "kind": "project",
+                    "raw_id": p["id"],
+                    "label": p.get("name") or p["id"],
+                    "path": p.get("path") or "",
+                    "git_branch": p.get("git_branch") or "",
+                    "git_dirty": bool(p.get("git_dirty")),
+                    "is_git_repo": bool(p.get("is_git_repo")),
+                    "active_agents": int(p.get("active_agents") or 0),
+                    "status": "active" if proj_active else "idle",
+                }
+            )
+            edges.append(
+                {
+                    "id": f"edge:core->proj:{p['id']}",
+                    "source": "core:lunax",
+                    "target": f"proj:{p['id']}",
+                    "kind": "owns_project",
+                    "active": proj_active,
+                    "label": p.get("git_branch") or "",
+                }
+            )
+
+        ready_providers = 0
+        for pv in providers:
+            pvid = str(pv.get("id") or "")
+            auth = str(pv.get("auth_status") or "").lower()
+            installed = bool(pv.get("installed"))
+            ready = installed and auth in ("authenticated", "ready", "logged_in", "ok", "local", "available", "connected")
+            if ready:
+                ready_providers += 1
+            active_cnt = active_sessions_by_prov.get(pvid, 0)
+            pv_status = "running" if active_cnt > 0 else ("ready" if ready else ("needs_auth" if installed else "uninstalled"))
+            nodes.append(
+                {
+                    "id": f"prov:{pvid}",
+                    "kind": "provider",
+                    "raw_id": pvid,
+                    "label": pv.get("name") or pvid,
+                    "installed": installed,
+                    "auth_status": pv.get("auth_status") or "",
+                    "active_sessions": active_cnt,
+                    "status": pv_status,
+                }
+            )
+            edges.append(
+                {
+                    "id": f"edge:core->prov:{pvid}",
+                    "source": "core:lunax",
+                    "target": f"prov:{pvid}",
+                    "kind": "provider_link",
+                    "active": active_cnt > 0,
+                    "label": f"{active_cnt} aktif" if active_cnt > 0 else "",
+                }
+            )
+
+        plan_ids: set[str] = set()
+        for pl in plans:
+            pl_id = pl["id"]
+            plan_ids.add(pl_id)
+            steps = pl.get("steps") or []
+            completed_cnt = sum(1 for st in steps if st.get("status") == "completed")
+            pl_active = pl.get("status") == "running"
+            nodes.append(
+                {
+                    "id": f"plan:{pl_id}",
+                    "kind": "plan",
+                    "raw_id": pl_id,
+                    "project_id": pl.get("project_id") or "",
+                    "label": (pl.get("instruction") or "Koordinatör Planı")[:48],
+                    "instruction": pl.get("instruction") or "",
+                    "status": pl.get("status") or "planned",
+                    "step_total": len(steps),
+                    "step_completed": completed_cnt,
+                    "steps": [
+                        {
+                            "id": st.get("id"),
+                            "title": st.get("title"),
+                            "role": st.get("role"),
+                            "provider_id": st.get("provider_id"),
+                            "status": st.get("status"),
+                            "session_id": st.get("session_id"),
+                            "depends_on": st.get("depends_on") or [],
+                        }
+                        for st in steps
+                    ],
+                    "updated_at": pl.get("updated_at") or "",
+                }
+            )
+            if pl.get("project_id") in project_ids:
+                edges.append(
+                    {
+                        "id": f"edge:proj:{pl['project_id']}->plan:{pl_id}",
+                        "source": f"proj:{pl['project_id']}",
+                        "target": f"plan:{pl_id}",
+                        "kind": "orchestrates",
+                        "active": pl_active,
+                        "label": f"{completed_cnt}/{len(steps)}",
+                    }
+                )
+
+        known_provider_ids = {str(pv.get("id") or "") for pv in providers}
+        for s in sessions:
+            sid = s["id"]
+            ev_list = self.store.list_events(sid, since=0, limit=200)
+            tail_events = ev_list[-3:] if ev_list else []
+            current_activity = ""
+            last_event_kind = ""
+            last_event_at = s.get("updated_at") or ""
+            for ev in reversed(tail_events):
+                summary_line = self._summarize_event_activity(ev)
+                if summary_line:
+                    current_activity = summary_line
+                    last_event_kind = str(ev.get("kind") or "")
+                    last_event_at = str(ev.get("created_at") or last_event_at)
+                    break
+
+            parent_info = step_by_session.get(sid)
+            parent_plan_id = parent_info[0]["id"] if parent_info else None
+            step_meta = parent_info[1] if parent_info else None
+            is_subagent = parent_plan_id is not None
+            is_active = s.get("status") in active_statuses
+
+            nodes.append(
+                {
+                    "id": f"sess:{sid}",
+                    "kind": "subagent" if is_subagent else "session",
+                    "raw_id": sid,
+                    "session_id": sid,
+                    "project_id": s.get("project_id") or "",
+                    "provider_id": s.get("provider_id") or "",
+                    "model": s.get("model") or "",
+                    "label": (s.get("title") or "Ajan Oturumu")[:44],
+                    "title": s.get("title") or "Ajan Oturumu",
+                    "status": s.get("status") or "waiting",
+                    "role": (step_meta.get("role") if step_meta else "agent") or "agent",
+                    "parent_plan_id": parent_plan_id,
+                    "step_id": step_meta.get("id") if step_meta else None,
+                    "depends_on": list(step_meta.get("depends_on") or []) if step_meta else [],
+                    "worktree_branch": s.get("worktree_branch") or "",
+                    "cwd": s.get("cwd") or "",
+                    "permission_mode": s.get("permission_mode") or "supervised",
+                    "usage": s.get("usage") or {},
+                    "duration_ms": int(s.get("duration_ms") or 0),
+                    "pending_approvals": pending_by_session.get(sid, 0),
+                    "last_error": s.get("last_error") or "",
+                    "current_activity": current_activity,
+                    "last_event_kind": last_event_kind,
+                    "last_event_at": last_event_at,
+                    "updated_at": s.get("updated_at") or "",
+                }
+            )
+
+            if parent_plan_id and parent_plan_id in plan_ids:
+                edges.append(
+                    {
+                        "id": f"edge:plan:{parent_plan_id}->sess:{sid}",
+                        "source": f"plan:{parent_plan_id}",
+                        "target": f"sess:{sid}",
+                        "kind": "subagent",
+                        "active": is_active,
+                        "label": str(step_meta.get("role") or "") if step_meta else "",
+                    }
+                )
+                for dep_step_id in (step_meta.get("depends_on") or []) if step_meta else []:
+                    dep_sid = session_by_plan_step.get((parent_plan_id, str(dep_step_id)))
+                    if dep_sid and dep_sid in session_ids:
+                        edges.append(
+                            {
+                                "id": f"edge:dep:{dep_sid}->sess:{sid}",
+                                "source": f"sess:{dep_sid}",
+                                "target": f"sess:{sid}",
+                                "kind": "depends_on",
+                                "active": is_active,
+                                "label": "bağımlılık",
+                            }
+                        )
+            elif s.get("project_id") in project_ids:
+                edges.append(
+                    {
+                        "id": f"edge:proj:{s['project_id']}->sess:{sid}",
+                        "source": f"proj:{s['project_id']}",
+                        "target": f"sess:{sid}",
+                        "kind": "session_link",
+                        "active": is_active,
+                        "label": s.get("worktree_branch") or "",
+                    }
+                )
+
+            pvid = str(s.get("provider_id") or "")
+            if pvid and pvid in known_provider_ids:
+                edges.append(
+                    {
+                        "id": f"edge:sess:{sid}->prov:{pvid}",
+                        "source": f"sess:{sid}",
+                        "target": f"prov:{pvid}",
+                        "kind": "uses_provider",
+                        "active": is_active,
+                        "label": "",
+                    }
+                )
+
+            if tail_events:
+                latest = tail_events[-1]
+                recent_feed.append(
+                    {
+                        "ts": str(latest.get("created_at") or s.get("updated_at") or ""),
+                        "node_id": f"sess:{sid}",
+                        "session_id": sid,
+                        "kind": str(latest.get("kind") or s.get("status") or "event"),
+                        "title": (s.get("title") or sid)[:42],
+                        "detail": current_activity or str(s.get("status") or ""),
+                        "tone": "cyan" if is_active else ("crimson" if s.get("status") == "error" else "emerald"),
+                    }
+                )
+
+        for r in runs:
+            rid = r["id"]
+            r_active = r.get("status") in ("running", "queued", "awaiting_approval")
+            nodes.append(
+                {
+                    "id": f"term:{rid}",
+                    "kind": "terminal",
+                    "raw_id": rid,
+                    "project_id": r.get("project_id") or "",
+                    "session_id": r.get("session_id"),
+                    "label": (r.get("command") or "terminal")[:36],
+                    "command": r.get("command") or "",
+                    "status": r.get("status") or "completed",
+                    "is_test": bool(r.get("is_test")),
+                    "exit_code": r.get("exit_code"),
+                    "duration_ms": int(r.get("duration_ms") or 0),
+                    "updated_at": r.get("updated_at") or "",
+                }
+            )
+            if r.get("session_id") and r["session_id"] in session_ids:
+                edges.append(
+                    {
+                        "id": f"edge:sess:{r['session_id']}->term:{rid}",
+                        "source": f"sess:{r['session_id']}",
+                        "target": f"term:{rid}",
+                        "kind": "terminal",
+                        "active": r_active,
+                        "label": "test" if r.get("is_test") else "cmd",
+                    }
+                )
+            elif r.get("project_id") in project_ids:
+                edges.append(
+                    {
+                        "id": f"edge:proj:{r['project_id']}->term:{rid}",
+                        "source": f"proj:{r['project_id']}",
+                        "target": f"term:{rid}",
+                        "kind": "terminal",
+                        "active": r_active,
+                        "label": "test" if r.get("is_test") else "cmd",
+                    }
+                )
+            recent_feed.append(
+                {
+                    "ts": str(r.get("updated_at") or r.get("created_at") or ""),
+                    "node_id": f"term:{rid}",
+                    "session_id": r.get("session_id") or "",
+                    "kind": "terminal",
+                    "title": (r.get("command") or "")[:40],
+                    "detail": f"durum={r.get('status')}" + (f" ({r.get('exit_code')})" if r.get("exit_code") is not None else ""),
+                    "tone": "cyan" if r_active else ("emerald" if r.get("exit_code") == 0 else "crimson"),
+                }
+            )
+
+        for ap in pending_approvals:
+            aid = ap["id"]
+            nodes.append(
+                {
+                    "id": f"appr:{aid}",
+                    "kind": "approval",
+                    "raw_id": aid,
+                    "session_id": ap.get("session_id"),
+                    "label": (ap.get("target") or ap.get("kind") or "Onay")[:36],
+                    "approval_kind": ap.get("kind") or "",
+                    "risk_level": ap.get("risk_level") or "medium",
+                    "summary": ap.get("summary") or "",
+                    "status": "pending",
+                    "created_at": ap.get("created_at") or "",
+                }
+            )
+            parent_ref = (
+                f"sess:{ap['session_id']}"
+                if ap.get("session_id") and ap["session_id"] in session_ids
+                else "core:lunax"
+            )
+            edges.append(
+                {
+                    "id": f"edge:{parent_ref}->appr:{aid}",
+                    "source": parent_ref,
+                    "target": f"appr:{aid}",
+                    "kind": "approval",
+                    "active": True,
+                    "label": ap.get("risk_level") or "onay",
+                }
+            )
+            recent_feed.append(
+                {
+                    "ts": str(ap.get("created_at") or ""),
+                    "node_id": f"appr:{aid}",
+                    "session_id": ap.get("session_id") or "",
+                    "kind": "approval",
+                    "title": f"Onay: {(ap.get('target') or ap.get('kind') or '')[:32]}",
+                    "detail": (ap.get("summary") or "")[:72],
+                    "tone": "amber",
+                }
+            )
+
+        for dev in real_devices:
+            did = str(dev.get("id") or dev.get("name") or "device")
+            connected = bool(dev.get("connected"))
+            nodes.append(
+                {
+                    "id": f"dev:{did}",
+                    "kind": "device",
+                    "raw_id": did,
+                    "label": str(dev.get("name") or did)[:32],
+                    "status": "ready" if connected else "idle",
+                    "connected": connected,
+                    "device_type": dev.get("kind") or dev.get("platform") or "device",
+                }
+            )
+            edges.append(
+                {
+                    "id": f"edge:core->dev:{did}",
+                    "source": "core:lunax",
+                    "target": f"dev:{did}",
+                    "kind": "device",
+                    "active": connected,
+                    "label": "bağlı" if connected else "",
+                }
+            )
+
+        recent_feed.sort(key=lambda item: item.get("ts") or "", reverse=True)
+        return {
+            "nodes": nodes,
+            "edges": edges,
+            "recent_feed": recent_feed[:15],
+            "summary": {
+                "total_nodes": len(nodes),
+                "total_edges": len(edges),
+                "active_agents": len(active_group),
+                "running_commands": metrics.get("running_commands", 0),
+                "pending_approvals": len(pending_approvals),
+                "ready_providers": ready_providers,
+                "total_providers": len(providers),
+                "generated_at": utc_now_iso(),
+            },
+        }
+
+    async def stream_mind_graph(
+        self,
+        *,
+        project_id: str | None = None,
+        interval_s: float = 1.5,
+        once: bool = False,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Zihin Ağı topoloji anlık görüntülerini SSE akışı olarak yayınlar."""
+
+        def _sig(snap: dict[str, Any]) -> str:
+            payload = {
+                "nodes": [
+                    (n.get("id"), n.get("status"), n.get("current_activity"), n.get("step_completed"), n.get("pending_approvals"))
+                    for n in snap.get("nodes") or []
+                ],
+                "edges": [(e.get("id"), e.get("active")) for e in snap.get("edges") or []],
+                "summary": {
+                    k: (snap.get("summary") or {}).get(k)
+                    for k in ("active_agents", "running_commands", "pending_approvals", "ready_providers")
+                },
+            }
+            return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+        first = await self.get_mind_graph(project_id=project_id)
+        last_sig = _sig(first)
+        last_emit = time.monotonic()
+        yield first
+        if once:
+            return
+
+        step = max(0.5, float(interval_s))
+        while True:
+            await asyncio.sleep(step)
+            snap = await self.get_mind_graph(project_id=project_id)
+            cur_sig = _sig(snap)
+            now = time.monotonic()
+            if cur_sig != last_sig or (now - last_emit) >= 4.5:
+                last_sig = cur_sig
+                last_emit = now
+                yield snap
 
     # ------------------------------------------------------------------
     # Projeler, Dosya Ağacı ve Git İnceleme

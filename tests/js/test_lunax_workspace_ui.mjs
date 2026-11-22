@@ -13,6 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 const LX = require(path.join(ROOT, "dashboard", "lunax-workspace.js"));
+const MN = require(path.join(ROOT, "dashboard", "lunax-mind-network.js"));
 
 let failures = 0;
 function check(name, cond, detail = "") {
@@ -146,8 +147,9 @@ check("formatUnifiedDiff returns honest empty state for blank diff",
     && sw.includes('type: "lunax-open-inbox"'));
 
   const html = read("dashboard/index.html");
-  check("index.html mounts lunax-workspace.css, lunax-workspace.js, and #lunax-workspace-root",
+  check("index.html mounts lunax-workspace.css, lunax-mind-network.js, lunax-workspace.js, and #lunax-workspace-root",
     html.includes('/static/lunax-workspace.css?v=1')
+    && html.includes('/static/lunax-mind-network.js?v=1')
     && html.includes('/static/lunax-workspace.js?v=1')
     && html.includes('<div id="lunax-workspace-root"></div>'));
   check("index.html preserves required legacy scripts and updates user-facing Rei strings",
@@ -180,13 +182,47 @@ check("formatUnifiedDiff returns honest empty state for blank diff",
   const requiredPaths = [
     "/health", "/projects", "/providers", "/sessions", "/approvals",
     "/coordinator/plan", "/coordinator/execute", "/coordinator/plans",
-    "/terminal/run", "/terminal/runs", "/system", "/estop",
+    "/terminal/run", "/terminal/runs", "/system", "/mind-graph", "/mind-stream", "/estop",
     "/tree?subpath=", "/file?path=", "/git", "/diff", "/merge-request",
     "/worktree/cleanup", "/stream?since=", "/events?since=", "/message", "/cancel", "/decide",
   ];
   const missingEndpoints = requiredPaths.filter((p) => !wsSrc.includes(p));
-  check("lunax-workspace.js wires all shared /api/lunax/workspace/* endpoints",
-    missingEndpoints.length === 0, missingEndpoints.join(", "));
+  check("lunax-workspace.js wires all shared /api/lunax/workspace/* endpoints including mind-graph",
+    missingEndpoints.length === 0 && LX.API_ENDPOINTS.mindGraph === "/api/lunax/workspace/mind-graph" && LX.API_ENDPOINTS.mindStream === "/api/lunax/workspace/mind-stream",
+    missingEndpoints.join(", "));
+
+  // ---- 8. Live Mind Network pure layout & filter helpers ----
+  const sampleGraph = {
+    nodes: [
+      { id: "core:lunax", kind: "core", status: "active", active_agents: 1 },
+      { id: "proj:p1", kind: "project", raw_id: "p1", status: "active" },
+      { id: "prov:claude-code", kind: "provider", raw_id: "claude-code", status: "ready" },
+      { id: "plan:pl1", kind: "plan", raw_id: "pl1", project_id: "p1", status: "running", step_total: 2, step_completed: 0 },
+      { id: "sess:s1", kind: "subagent", raw_id: "s1", session_id: "s1", project_id: "p1", parent_plan_id: "pl1", role: "analyst", status: "running", depends_on: [] },
+      { id: "sess:s2", kind: "session", raw_id: "s2", session_id: "s2", project_id: "p1", status: "completed", depends_on: [] },
+    ],
+    edges: [
+      { id: "e1", source: "core:lunax", target: "proj:p1", active: true },
+      { id: "e2", source: "proj:p1", target: "plan:pl1", active: true },
+      { id: "e3", source: "plan:pl1", target: "sess:s1", active: true },
+      { id: "e4", source: "proj:p1", target: "sess:s2", active: false },
+    ],
+  };
+  const layout = MN.computeRadialLayout(sampleGraph, 1200, 800);
+  check("computeRadialLayout centers core and separates project, plan, and subagent rings",
+    layout.positions["core:lunax"].x === 0
+    && layout.positions["core:lunax"].y === 0
+    && Math.hypot(layout.positions["sess:s1"].x, layout.positions["sess:s1"].y) > Math.hypot(layout.positions["plan:pl1"].x, layout.positions["plan:pl1"].y)
+    && Math.hypot(layout.positions["plan:pl1"].x, layout.positions["plan:pl1"].y) > Math.hypot(layout.positions["proj:p1"].x, layout.positions["proj:p1"].y));
+  const activeOnly = MN.filterMindGraph(sampleGraph, "active");
+  check("filterMindGraph('active') retains core + active chain and excludes idle sessions",
+    activeOnly.nodes.some((n) => n.id === "core:lunax")
+    && activeOnly.nodes.some((n) => n.id === "sess:s1")
+    && activeOnly.nodes.some((n) => n.id === "plan:pl1")
+    && !activeOnly.nodes.some((n) => n.id === "sess:s2"));
+  check("nodeStatusStyle sets pulse=true only for active/approval nodes",
+    MN.nodeStatusStyle({ kind: "subagent", status: "running" }).pulse === true
+    && MN.nodeStatusStyle({ kind: "session", status: "completed" }).pulse === false);
 
   for (const lang of ["tr", "en", "vi"]) {
     const dict = JSON.parse(read(`dashboard/i18n/${lang}.json`));

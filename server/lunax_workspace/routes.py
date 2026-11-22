@@ -384,6 +384,70 @@ def create_router(
     async def system_metrics() -> dict[str, Any]:
         return await _orch().get_system_metrics()
 
+    @api.get("/mind-graph")
+    async def mind_graph(project_id: str | None = Query(default=None)) -> dict[str, Any]:
+        pid = project_id.strip() if project_id else None
+        return await _orch().get_mind_graph(project_id=pid)
+
+    @api.get("/mind-stream")
+    async def mind_stream(
+        request: Request,
+        project_id: str | None = Query(default=None),
+        once: bool = Query(default=False),
+    ) -> StreamingResponse:
+        pid = project_id.strip() if project_id else None
+        orch = _orch()
+
+        async def _sse_gen() -> AsyncIterator[str]:
+            aiter = orch.stream_mind_graph(project_id=pid, once=once).__aiter__()
+            pending_next: asyncio.Task[Any] | None = None
+            idle_seconds = 0.0
+            try:
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    if pending_next is None:
+                        pending_next = asyncio.create_task(aiter.__anext__())
+                    done, _ = await asyncio.wait({pending_next}, timeout=0.6)
+                    if not done:
+                        idle_seconds += 0.6
+                        if idle_seconds >= 15.0:
+                            idle_seconds = 0.0
+                            yield ": keepalive\n\n"
+                        continue
+                    try:
+                        snap = pending_next.result()
+                    except StopAsyncIteration:
+                        pending_next = None
+                        break
+                    finally:
+                        pending_next = None
+                    idle_seconds = 0.0
+                    payload = json.dumps(snap, ensure_ascii=False, separators=(",", ":"))
+                    yield f"event: mind_snapshot\ndata: {payload}\n\n"
+                    if once:
+                        break
+            finally:
+                if pending_next is not None and not pending_next.done():
+                    pending_next.cancel()
+                    try:
+                        await pending_next
+                    except (asyncio.CancelledError, StopAsyncIteration):
+                        pass
+                aclose = getattr(aiter, "aclose", None)
+                if aclose is not None:
+                    await aclose()
+
+        return StreamingResponse(
+            _sse_gen(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
+
     @api.post("/estop")
     async def emergency_stop() -> dict[str, Any]:
         return await _orch().emergency_stop()

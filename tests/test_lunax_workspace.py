@@ -893,6 +893,41 @@ class LunaxWorkspaceApiTests(unittest.TestCase):
         self.assertEqual(len(listed), 1)
         self.assertEqual(listed[0]["id"], plan["id"])
 
+    def test_09_live_mind_graph_and_sse_stream(self) -> None:
+        pid = self.client.post("/api/lunax/workspace/projects", json={"path": str(self.repo_dir)}).json()["project"]["id"]
+        exec_plan = self.client.post(
+            "/api/lunax/workspace/coordinator/plan",
+            json={
+                "project_id": pid,
+                "instruction": "Zihin Ağı alt-ajan testi",
+                "preferred_providers": ["fake-a", "fake-b"],
+            },
+        ).json()["plan"]
+        self.client.post(
+            "/api/lunax/workspace/coordinator/execute",
+            json={"plan_id": exec_plan["id"], "wait": True},
+        )
+
+        mg = self.client.get(f"/api/lunax/workspace/mind-graph?project_id={pid}")
+        self.assertEqual(mg.status_code, 200, mg.text)
+        data = mg.json()
+        node_ids = {n["id"]: n for n in data["nodes"]}
+        self.assertIn("core:lunax", node_ids)
+        self.assertIn(f"proj:{pid}", node_ids)
+        self.assertIn(f"plan:{exec_plan['id']}", node_ids)
+        subagents = [n for n in data["nodes"] if n["kind"] == "subagent"]
+        self.assertGreaterEqual(len(subagents), 3)
+        dep_edges = [e for e in data["edges"] if e["kind"] == "depends_on"]
+        self.assertGreaterEqual(len(dep_edges), 1)
+        self.assertTrue(isinstance(data.get("recent_feed"), list) and len(data["recent_feed"]) >= 1)
+        self.assertGreaterEqual(data["summary"]["total_nodes"], len(data["nodes"]))
+
+        with self.client.stream("GET", f"/api/lunax/workspace/mind-stream?project_id={pid}&once=true") as resp:
+            self.assertEqual(resp.status_code, 200)
+            body = "".join(resp.iter_text())
+        self.assertIn("event: mind_snapshot", body)
+        self.assertIn("core:lunax", body)
+
 
 class LunaxAcpProtocolTests(unittest.IsolatedAsyncioTestCase):
     """Gerçek JSON-RPC 2.0 ACP stdio istemcisi + etkileşimli izin onayı testi."""

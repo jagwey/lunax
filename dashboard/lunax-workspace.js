@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Lunax Workspace — Multi-Agent Orchestration & Coding Desktop Web UI
+   Lunax Workspace — T3 Code Clarity x J.A.R.V.I.S. Holographic Web UI
    Binds exclusively to /api/lunax/workspace/* with ZERO fake data.
-   Preserves all classic Lunax modules (Second Brain, Voice, Mascot, Hand Control).
+   Includes live Canli Zihin Agi (/mind-graph & /mind-stream SSE) + Classic mode.
    ========================================================================== */
 (function (root, factory) {
   var api = factory();
@@ -28,6 +28,8 @@
     terminalRun: API_BASE + "/terminal/run",
     terminalRuns: API_BASE + "/terminal/runs",
     system: API_BASE + "/system",
+    mindGraph: API_BASE + "/mind-graph",
+    mindStream: API_BASE + "/mind-stream",
     estop: API_BASE + "/estop",
   };
 
@@ -56,12 +58,16 @@
   var PERMISSION_LABELS = {
     supervised: "Gözetimli",
     plan: "Plan / Salt Okunur",
+    read_only: "Plan / Salt Okunur",
     auto_edit: "Otomatik Düzenleme",
+    accept_edits: "Otomatik Düzenleme",
+    autonomous: "Otonom",
   };
 
   var APPROVAL_KIND_LABELS = {
     git_merge: "Git Birleştirme",
     shell_command: "Kabuk Komutu",
+    terminal_command: "Terminal Komutu",
     command: "Riskli Komut",
     file_write: "Dosya Değişikliği",
     worktree_cleanup: "Worktree Temizliği",
@@ -108,6 +114,14 @@
   function permissionModeLabelTr(mode) {
     var key = String(mode || "supervised").toLowerCase();
     return PERMISSION_LABELS[key] || key;
+  }
+
+  function toApiPermissionMode(mode) {
+    var key = String(mode || "supervised").toLowerCase();
+    if (key === "plan") return "read_only";
+    if (key === "auto_edit") return "accept_edits";
+    if (key === "read_only" || key === "accept_edits" || key === "autonomous" || key === "supervised") return key;
+    return "supervised";
   }
 
   function migrateLegacyStorage(storage) {
@@ -244,7 +258,7 @@
           '<span class="lx-pill ' + statusTone + '">' + escHtml(statusLabel) + "</span>" +
         "</div>" +
       "</div>" +
-      (summary ? '<div style="font-size:12.6px;color:var(--lx-text-2)">' + escHtml(summary) + "</div>" : "") +
+      (summary ? '<div style="font-size:12.4px;color:var(--lx-text-2)">' + escHtml(summary) + "</div>" : "") +
       diffHtml;
     return {
       id: String(a.id || ""),
@@ -389,21 +403,23 @@
   }
 
   /* ------------------------------------------------------------------------
-     Interactive Lunax Workspace Controller (Browser Runtime)
+     Icons (Clean Inline SVGs)
      ------------------------------------------------------------------------ */
-
   var ICONS = {
-    logo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
-      '<path d="M16.8 15.2A7 7 0 0 1 8.8 7.2a7 7 0 1 0 8 8Z" fill="url(#lxGrad)" stroke="#93c5fd" stroke-width="1.4"/>' +
-      '<ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="1.25"/>' +
-      '<circle cx="19.3" cy="8.7" r="1.6" fill="#7c9cff"/>' +
-      '<defs><linearGradient id="lxGrad" x1="5" y1="5" x2="18" y2="18" gradientUnits="userSpaceOnUse"><stop stop-color="#7c9cff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>' +
+    reactor: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<circle class="lx-ring-cw" cx="12" cy="12" r="9.5" stroke="#00e5ff" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+      '<circle class="lx-ring-ccw" cx="12" cy="12" r="6" stroke="#7c9cff" stroke-width="1.6" stroke-dasharray="6 4"/>' +
+      '<circle cx="12" cy="12" r="2.3" fill="#cffafe"/>' +
+      "</svg>",
+    logo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<path d="M16.8 15.2A7 7 0 0 1 8.8 7.2a7 7 0 1 0 8 8Z" fill="#00e5ff" stroke="#bae6fd" stroke-width="1.2"/>' +
       "</svg>",
     panelLeft: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>',
     panelRight: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg>',
     plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>',
     layers: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>',
-    stop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></svg>',
+    mind: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M9.6 10.2 6.5 7.5M14.4 10.2l3.1-2.7M9.6 13.8l-3.1 2.7M14.4 13.8l3.1 2.7"/></svg>',
+    stop: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></svg>',
     refresh: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>',
     folder: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>',
     file: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>',
@@ -418,12 +434,19 @@
     play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
   };
 
+  /* ------------------------------------------------------------------------
+     Interactive Controller
+     ------------------------------------------------------------------------ */
   function createWorkspaceApp() {
     var S = {
-      mode: "workspace", // "workspace" | "classic"
+      mode: "workspace",       // "workspace" | "classic"
+      centerView: "chat",      // "chat" | "mind"
       leftCollapsed: false,
       rightCollapsed: false,
-      rightTab: "files", // files | git | terminal | tests | info | system
+      rightTab: "git",         // git | files | terminal | tests | system | info
+      providersOpen: false,
+      expandedProjects: {},
+
       health: null,
       offlineError: "",
       projects: [],
@@ -436,6 +459,16 @@
       lastSeq: 0,
       sessionApprovals: [],
       pendingApprovals: [],
+
+      // Mind Network state
+      mindGraph: null,
+      mindFilter: "all",       // all | active | subagents | providers
+      mindSelectedNodeId: "",
+      mindController: null,
+      mindSse: null,
+      mindRetryTimer: null,
+      mindPollTimer: null,
+
       // Right panel data
       treeRoot: "",
       treeEntries: [],
@@ -450,25 +483,30 @@
       testCmd: "",
       systemInfo: null,
       devicesCount: null,
-      // Composer state
+
+      // Composer
       composerProvider: "",
       composerModel: "",
       useWorktree: true,
+      swarmComposer: false,
       permissionMode: "supervised",
       composerText: "",
       sending: false,
-      // UI popups / forms
+
+      // Popups & Modals
       showAddProject: false,
       addProjectPath: "",
       addProjectName: "",
       addProjectProvider: "",
-      modal: null, // { type: "provider"|"project_settings"|"coordinator"|"approvals", data: ... }
+      modal: null,             // provider | project_settings | coordinator | approvals | cmdk
+      cmdkQuery: "",
       coordinatorPlans: [],
       coordinatorInstruction: "",
       coordinatorProviders: [],
       coordinatorPlan: null,
       coordinatorBusy: false,
-      // Internals
+
+      // SSE & timers
       sse: null,
       sseSessionId: "",
       sseRetryMs: 2000,
@@ -566,7 +604,51 @@
       return null;
     }
 
+    function getMindNodeById(id) {
+      var nodes = (S.mindGraph && Array.isArray(S.mindGraph.nodes)) ? S.mindGraph.nodes : [];
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].id === id) return nodes[i];
+      }
+      return null;
+    }
+
+    function getLiveSubagentActivityMap() {
+      var map = Object.create(null);
+      var nodes = (S.mindGraph && Array.isArray(S.mindGraph.nodes)) ? S.mindGraph.nodes : [];
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].session_id && nodes[i].current_activity) {
+          map[nodes[i].session_id] = nodes[i].current_activity;
+        }
+      }
+      return map;
+    }
+
+    function getActiveMindNodes() {
+      var nodes = (S.mindGraph && Array.isArray(S.mindGraph.nodes)) ? S.mindGraph.nodes : [];
+      var active = [];
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if ((n.kind === "session" || n.kind === "subagent") && statusMeta(n.status).active && n.status !== "waiting") {
+          active.push(n);
+        } else if (n.kind === "terminal" && (n.status === "running" || n.status === "queued")) {
+          active.push(n);
+        }
+      }
+      return active;
+    }
+
     /* ---------------- Mode Switching ---------------- */
+
+    function setCenterView(view) {
+      var target = view === "mind" ? "mind" : "chat";
+      S.centerView = target;
+      lsSet("lunax.workspace.center", target);
+      if (target === "mind") {
+        loadMindGraph();
+        openMindStream();
+      }
+      render();
+    }
 
     function setMode(nextMode, target) {
       S.mode = nextMode === "classic" ? "classic" : "workspace";
@@ -574,7 +656,10 @@
       if (typeof document !== "undefined" && document.body) {
         document.body.classList.toggle("lunax-ws-active", S.mode === "workspace");
       }
-      if (S.mode === "classic" && target) {
+      if (S.mode === "classic") {
+        destroyMindController();
+        closeMindStream();
+        closeStream();
         if (target === "brain") {
           try { if (window.Alpine && Alpine.store("nav")) Alpine.store("nav").go("home"); } catch (e) {}
         } else if (target === "mascot") {
@@ -584,9 +669,10 @@
         } else if (target === "settings") {
           try { if (window.Alpine && Alpine.store("nav")) Alpine.store("nav").go("settings"); } catch (e) {}
         }
-      }
-      if (S.mode === "workspace") {
+      } else {
+        if (target === "mind" || target === "chat") S.centerView = target;
         refreshCore();
+        openMindStream();
       }
       render();
     }
@@ -625,6 +711,7 @@
           var found = S.projects.find(function (p) { return p.id === savedProj; });
           S.selectedProjectId = found ? found.id : S.projects[0].id;
         }
+        if (S.selectedProjectId) S.expandedProjects[S.selectedProjectId] = true;
       } catch (e) {
         S.projects = [];
       }
@@ -680,6 +767,14 @@
       } catch (e) {
         S.sessions = [];
       }
+    }
+
+    async function loadMindGraph() {
+      try {
+        S.mindGraph = await apiFetch(API_ENDPOINTS.mindGraph);
+        if (S.centerView === "mind") updateMindStageInPlace();
+        else updateGlobalLiveBadges();
+      } catch (e) {}
     }
 
     async function loadProjectDetails() {
@@ -779,12 +874,12 @@
       try {
         var tok = "";
         try { tok = sessionStorage.getItem("lunax_token") || sessionStorage.getItem("rei_token") || ""; } catch (e) {}
-        var headers = tok ? { "X-Rei-Token": tok } : {};
-        var r = await fetch("/rei/devices", { headers: headers, cache: "no-store" });
+        var headers = tok ? { "X-Lunax-Token": tok, "X-Rei-Token": tok } : {};
+        var r = await fetch("/lunax/devices", { headers: headers, cache: "no-store" });
         if (r.ok) {
           var j = await r.json();
           var list = Array.isArray(j.devices) ? j.devices : [];
-          S.devicesCount = list.filter(function (d) { return d && d.connected; }).length;
+          S.devicesCount = list.filter(function (d) { return d && d.connected && !String(d.id || "").startsWith("mock-"); }).length;
         }
       } catch (e) {}
     }
@@ -792,6 +887,7 @@
     async function selectProject(projectId) {
       if (!projectId) return;
       S.selectedProjectId = projectId;
+      S.expandedProjects[projectId] = true;
       lsSet("lunax.workspace.project", projectId);
       closeStream();
       S.selectedSessionId = "";
@@ -816,7 +912,7 @@
       }
     }
 
-    async function selectSession(sessionId) {
+    async function selectSession(sessionId, forceChatView) {
       if (!sessionId) {
         closeStream();
         S.selectedSessionId = "";
@@ -825,9 +921,11 @@
         S.lastSeq = 0;
         S.sessionApprovals = [];
         S.diffInfo = null;
+        if (forceChatView) S.centerView = "chat";
         render();
         return;
       }
+      if (forceChatView) S.centerView = "chat";
       closeStream();
       S.selectedSessionId = sessionId;
       S.events = [];
@@ -859,7 +957,7 @@
       scrollTimelineToBottom();
     }
 
-    /* ---------------- SSE Streaming + Auto-Reconnect + Polling Fallback ---------------- */
+    /* ---------------- Session & Mind Network SSE Streaming ---------------- */
 
     function closeStream() {
       if (S.sse) {
@@ -871,13 +969,65 @@
       if (S.pollEventsTimer) { clearInterval(S.pollEventsTimer); S.pollEventsTimer = null; }
     }
 
+    function closeMindStream() {
+      if (S.mindSse) {
+        try { S.mindSse.close(); } catch (e) {}
+        S.mindSse = null;
+      }
+      if (S.mindRetryTimer) { clearTimeout(S.mindRetryTimer); S.mindRetryTimer = null; }
+      if (S.mindPollTimer) { clearInterval(S.mindPollTimer); S.mindPollTimer = null; }
+    }
+
+    function openMindStream() {
+      if (S.mode !== "workspace") return;
+      if (typeof EventSource === "undefined") {
+        if (!S.mindPollTimer) {
+          S.mindPollTimer = setInterval(loadMindGraph, 3000);
+        }
+        return;
+      }
+      if (S.mindSse) return;
+      try {
+        var es = new EventSource(API_ENDPOINTS.mindStream);
+        S.mindSse = es;
+        var onSnap = function (e) {
+          try {
+            var next = JSON.parse(e.data);
+            S.mindGraph = next;
+            if (S.centerView === "mind") updateMindStageInPlace();
+            else updateGlobalLiveBadges();
+          } catch (err) {}
+        };
+        es.addEventListener("mind_snapshot", onSnap);
+        es.onmessage = onSnap;
+        es.onopen = function () {
+          if (S.mindPollTimer) { clearInterval(S.mindPollTimer); S.mindPollTimer = null; }
+        };
+        es.onerror = function () {
+          if (S.mindSse === es) {
+            try { es.close(); } catch (e2) {}
+            S.mindSse = null;
+          }
+          if (S.mode !== "workspace") return;
+          if (!S.mindPollTimer) S.mindPollTimer = setInterval(loadMindGraph, 3500);
+          if (!S.mindRetryTimer) {
+            S.mindRetryTimer = setTimeout(function () {
+              S.mindRetryTimer = null;
+              openMindStream();
+            }, 5000);
+          }
+        };
+      } catch (e) {
+        if (!S.mindPollTimer) S.mindPollTimer = setInterval(loadMindGraph, 3500);
+      }
+    }
+
     function ingestEvent(raw, silent) {
       var ev = normalizeEvent(raw);
       if (!ev) return;
       if (ev.seq > 0 && ev.seq <= S.lastSeq) return;
       if (ev.seq > S.lastSeq) S.lastSeq = ev.seq;
 
-      // Coalesce streaming text deltas cleanly into previous assistant turn
       var isDelta = ev.type === "delta" || ev.type === "text_delta" || ev.type === "assistant_delta" || ev.type === "chunk";
       if (isDelta && S.events.length) {
         var prev = S.events[S.events.length - 1];
@@ -933,9 +1083,9 @@
         if (S.selectedSessionId !== sid) return;
         if (res.session) S.sessionDetail = res.session;
         if (Array.isArray(res.approvals)) S.sessionApprovals = res.approvals;
-        await Promise.all([loadSessions(), loadApprovals()]);
+        await Promise.all([loadSessions(), loadApprovals(), loadMindGraph()]);
         if (S.rightTab === "git") await loadSessionDiff();
-        render();
+        if (S.centerView !== "mind") render();
         scrollTimelineToBottom();
       } catch (e) {}
     }
@@ -1033,6 +1183,7 @@
         } else {
           render();
         }
+        loadMindGraph();
         toast("Proje eklendi.", "ok");
       } catch (e) {
         toast("Proje eklenemedi: " + e.message, "error");
@@ -1054,6 +1205,7 @@
           S.events = [];
           render();
         }
+        loadMindGraph();
       } catch (e) {
         toast("Proje silinemedi: " + e.message, "error");
       }
@@ -1081,9 +1233,20 @@
         toast("Önce sol panelden bir proje seçin veya ekleyin.", "warn");
         return;
       }
+
+      // Swarm mode directly drafts a transparent Coordinator Plan from the composer
+      if (!S.selectedSessionId && S.swarmComposer) {
+        S.coordinatorInstruction = prompt;
+        S.composerText = "";
+        S.modal = { type: "coordinator" };
+        await handleCoordinatorPlan();
+        return;
+      }
+
       S.sending = true;
       render();
       try {
+        var apiPerm = toApiPermissionMode(S.permissionMode);
         if (!S.selectedSessionId) {
           var provId = S.composerProvider || (S.providers[0] && S.providers[0].id) || "claude-code";
           var res = await apiFetch(API_ENDPOINTS.sessions, {
@@ -1095,7 +1258,7 @@
               title: prompt.slice(0, 72),
               prompt: prompt,
               use_worktree: !!S.useWorktree,
-              permission_mode: S.permissionMode || "supervised",
+              permission_mode: apiPerm,
             },
           });
           S.composerText = "";
@@ -1103,13 +1266,14 @@
           if (res.session && res.session.id) {
             await selectSession(res.session.id);
           }
+          loadMindGraph();
         } else {
           await apiFetch(API_ENDPOINTS.sessions + "/" + encodeURIComponent(S.selectedSessionId) + "/message", {
             method: "POST",
             body: {
               prompt: prompt,
               model: S.composerModel || undefined,
-              permission_mode: S.permissionMode || "supervised",
+              permission_mode: apiPerm,
             },
           });
           S.composerText = "";
@@ -1142,7 +1306,7 @@
           API_ENDPOINTS.sessions + "/" + encodeURIComponent(S.selectedSessionId) + "/merge-request",
           { method: "POST", body: {} }
         );
-        toast("Birleştirme onayı oluşturuldu. Onay kartından inceleyip karar verebilirsiniz.", "ok");
+        toast("Birleştirme onayı oluşturuldu.", "ok");
         await refreshActiveSessionMeta();
         if (res.conflict_check && res.conflict_check.can_merge_cleanly === false) {
           toast("Dikkat: Birleştirmede dosya çakışmaları tespit edildi.", "warn");
@@ -1191,7 +1355,6 @@
         var cr = typeof res.cancelled_runs === "number" ? res.cancelled_runs : 0;
         toast("ACİL DURDUR uygulandı: " + cs + " oturum, " + cr + " komut durduruldu.", "warn");
       } catch (e) {
-        // Fallback to global /lunax/estop or /rei/estop
         try {
           await fetch("/lunax/estop", { method: "POST" });
           toast("Acil durdurma komutu gönderildi.", "warn");
@@ -1222,7 +1385,7 @@
           },
         });
         if (!isTest) S.terminalCmd = "";
-        await loadTerminalRuns();
+        await Promise.all([loadTerminalRuns(), loadMindGraph()]);
         render();
       } catch (e) {
         toast("Komut başlatılamadı: " + e.message, "error");
@@ -1233,7 +1396,7 @@
       try {
         await apiFetch(API_ENDPOINTS.terminalRuns + "/" + encodeURIComponent(runId) + "/cancel", { method: "POST" });
         toast("Komut iptal edildi.", "warn");
-        await loadTerminalRuns();
+        await Promise.all([loadTerminalRuns(), loadMindGraph()]);
         render();
       } catch (e) {
         toast("Komut iptal edilemedi: " + e.message, "error");
@@ -1256,7 +1419,7 @@
           },
         });
         S.coordinatorPlan = res.plan || null;
-        await loadCoordinatorPlans();
+        await Promise.all([loadCoordinatorPlans(), loadMindGraph()]);
       } catch (e) {
         toast("Plan oluşturulamadı: " + e.message, "error");
       } finally {
@@ -1275,8 +1438,11 @@
           body: { plan_id: planId },
         });
         S.coordinatorPlan = res.plan || S.coordinatorPlan;
-        toast("Koordinatör planı başlatıldı.", "ok");
-        await Promise.all([loadCoordinatorPlans(), loadSessions()]);
+        S.modal = null;
+        S.centerView = "mind";
+        toast("Çoklu ajan Swarm başlatıldı — Zihin Ağında canlı izleyebilirsiniz.", "ok");
+        await Promise.all([loadCoordinatorPlans(), loadSessions(), loadMindGraph()]);
+        openMindStream();
       } catch (e) {
         toast("Plan yürütülemedi: " + e.message, "error");
       } finally {
@@ -1294,7 +1460,7 @@
         S.termTimer = setInterval(async function () {
           if (S.mode !== "workspace" || !S.selectedProjectId) return;
           await loadTerminalRuns();
-          render();
+          if (S.centerView !== "mind") render();
         }, 2000);
       } else if (!hasActive && S.termTimer) {
         clearInterval(S.termTimer);
@@ -1305,10 +1471,14 @@
     function syncSystemPolling() {
       var need = S.mode === "workspace" && !S.rightCollapsed && S.rightTab === "system";
       if (need && !S.sysTimer) {
-        loadSystemInfo().then(render);
+        loadSystemInfo().then(function () {
+          if (S.centerView !== "mind") render();
+        });
         S.sysTimer = setInterval(function () {
           if (document.visibilityState === "hidden") return;
-          loadSystemInfo().then(render);
+          loadSystemInfo().then(function () {
+            if (S.centerView !== "mind") render();
+          });
         }, 5000);
       } else if (!need && S.sysTimer) {
         clearInterval(S.sysTimer);
@@ -1317,7 +1487,7 @@
     }
 
     async function refreshCore() {
-      await Promise.all([loadHealth(), loadProjects(), loadProviders(false), loadApprovals(), loadDevicesQuickCount()]);
+      await Promise.all([loadHealth(), loadProjects(), loadProviders(false), loadApprovals(), loadDevicesQuickCount(), loadMindGraph()]);
       if (S.selectedProjectId) {
         await Promise.all([loadSessions(), loadProjectDetails()]);
         if (S.selectedSessionId) {
@@ -1327,7 +1497,71 @@
         }
       }
       syncSystemPolling();
-      render();
+      openMindStream();
+      if (S.centerView !== "mind") render();
+    }
+
+    /* ---------------- Mind Network Controller Lifecycle ---------------- */
+
+    function destroyMindController() {
+      if (S.mindController) {
+        try { S.mindController.destroy(); } catch (e) {}
+        S.mindController = null;
+      }
+    }
+
+    function mountMindControllerIfNeeded() {
+      if (!S.rootEl || S.centerView !== "mind") return;
+      var canvas = S.rootEl.querySelector("#lxMindCanvas");
+      if (!canvas) return;
+      if (typeof window === "undefined" || !window.LunaxMindNetwork || typeof window.LunaxMindNetwork.createController !== "function") return;
+      destroyMindController();
+      S.mindController = window.LunaxMindNetwork.createController(canvas, {
+        selectedNodeId: S.mindSelectedNodeId,
+        onSelectNode: function (node) {
+          S.mindSelectedNodeId = node ? node.id : "";
+          updateMindInspectorOnly();
+        },
+        onOpenSession: function (sessionId) {
+          if (sessionId) selectSession(sessionId, true);
+        },
+      });
+      if (S.mindGraph) S.mindController.update(S.mindGraph);
+      S.mindController.setFilter(S.mindFilter);
+    }
+
+    function updateGlobalLiveBadges() {
+      if (!S.rootEl) return;
+      var summary = (S.mindGraph && S.mindGraph.summary) || {};
+      var activeAgents = typeof summary.active_agents === "number" ? summary.active_agents : 0;
+      var badge = S.rootEl.querySelector("#lxMindActiveBadge");
+      if (badge) {
+        badge.textContent = String(activeAgents);
+        badge.hidden = activeAgents <= 0;
+      }
+      var reactor = S.rootEl.querySelector("#lxArcCoreBadge");
+      if (reactor) {
+        reactor.classList.toggle("busy", activeAgents > 0);
+      }
+    }
+
+    function updateMindInspectorOnly() {
+      if (!S.rootEl) return;
+      var host = S.rootEl.querySelector("#lxMindInspectorHost");
+      if (host) host.innerHTML = renderMindInspectorHtml();
+    }
+
+    function updateMindStageInPlace() {
+      if (!S.rootEl || S.centerView !== "mind") return;
+      updateGlobalLiveBadges();
+      if (S.mindController && S.mindGraph) {
+        S.mindController.update(S.mindGraph);
+      }
+      var pills = S.rootEl.querySelector("#lxMindSummaryPills");
+      if (pills) pills.innerHTML = renderMindSummaryInner();
+      var ticker = S.rootEl.querySelector("#lxMindTickerBody");
+      if (ticker) ticker.innerHTML = renderMindTickerInner();
+      updateMindInspectorOnly();
     }
 
     /* ---------------- Rendering ---------------- */
@@ -1335,26 +1569,34 @@
     function renderTopBar() {
       var pendingCount = S.pendingApprovals.length;
       var online = !!(S.health && S.health.ok);
+      var summary = (S.mindGraph && S.mindGraph.summary) || {};
+      var activeAgents = typeof summary.active_agents === "number"
+        ? summary.active_agents
+        : S.sessions.filter(function (s) { return s.status === "running" || s.status === "planning"; }).length;
+
       return (
         '<header class="lx-topbar">' +
           '<div class="lx-topbar-left">' +
             '<button type="button" class="lx-icon-btn' + (S.leftCollapsed ? "" : " active") + '" data-lx-act="toggle-left" title="Sol paneli aç/kapat (Ctrl+B)">' + ICONS.panelLeft + "</button>" +
             '<div class="lx-brand">' +
-              '<span class="lx-logo">' + ICONS.logo + "</span>" +
-              '<span class="lx-brand-name">Lunax</span>' +
-              '<span class="lx-brand-badge">Çalışma Alanı</span>' +
+              '<span id="lxArcCoreBadge" class="lx-reactor-badge' + (activeAgents > 0 ? " busy" : "") + '">' + ICONS.reactor + "</span>" +
+              '<span class="lx-brand-title"><span class="lx-brand-name">LUNAX</span><span class="lx-brand-sub">NEURAL WORKSPACE</span></span>' +
             "</div>" +
           "</div>" +
-          '<nav class="lx-topbar-center lx-mode-pills" aria-label="Lunax mod seçici">' +
-            '<button type="button" class="lx-mode-pill active" data-lx-mode="workspace">Çalışma Alanı</button>' +
-            '<button type="button" class="lx-mode-pill" data-lx-mode="brain">Asistan &amp; Beyin</button>' +
-            '<button type="button" class="lx-mode-pill" data-lx-mode="mascot">Maskot &amp; El Kontrolü</button>' +
-            '<button type="button" class="lx-mode-pill" data-lx-mode="devices">Cihazlar' + (S.devicesCount ? " (" + S.devicesCount + ")" : "") + "</button>" +
+          '<nav class="lx-mode-pills" aria-label="Lunax mod seçici">' +
+            '<button type="button" class="lx-mode-pill' + (S.mode === "workspace" && S.centerView === "chat" ? " active" : "") + '" data-lx-center="chat">Çalışma Alanı</button>' +
+            '<button type="button" class="lx-mode-pill' + (S.mode === "workspace" && S.centerView === "mind" ? " active" : "") + '" data-lx-center="mind">' +
+              ICONS.mind + "<span>Zihin Ağı</span>" +
+              '<span class="lx-nav-badge" id="lxMindActiveBadge"' + (activeAgents > 0 ? "" : " hidden") + ">" + activeAgents + "</span>" +
+            "</button>" +
+            '<button type="button" class="lx-mode-pill" data-lx-mode="brain">Beyin &amp; Notlar</button>' +
+            '<button type="button" class="lx-mode-pill" data-lx-mode="mascot">Cihazlar &amp; Maskot</button>' +
           "</nav>" +
           '<div class="lx-topbar-right">' +
+            '<button type="button" class="lx-cmdk-btn" data-lx-act="open-cmdk" title="Hızlı Komut Paleti (Ctrl+K)"><span>Ara / Komut</span><span class="lx-kbd">Ctrl+K</span></button>' +
             '<span class="lx-conn-pill" title="' + escHtml(S.offlineError || (online ? ("Lunax " + (S.health.version || "")) : "Bağlantı kontrol ediliyor")) + '">' +
-              '<span class="lx-dot ' + (online ? "emerald" : (S.offlineError ? "crimson" : "amber")) + '"></span>' +
-              "<span>" + (online ? "Canlı" : (S.offlineError ? "Çevrimdışı" : "Bağlanıyor")) + "</span>" +
+              '<span class="lx-dot ' + (online ? "emerald" : (S.offlineError ? "crimson" : "amber")) + (online ? " pulse" : "") + '"></span>' +
+              "<span>" + (online ? ("v" + escHtml(S.health.version || "")) : (S.offlineError ? "Çevrimdışı" : "...")) + "</span>" +
             "</span>" +
             '<button type="button" class="lx-approval-pill' + (pendingCount > 0 ? " has-pending" : "") + '" data-lx-act="open-approvals" title="Bekleyen onaylar">' +
               ICONS.shield +
@@ -1370,7 +1612,30 @@
       );
     }
 
+    function renderSessionCard(s, activityMap, indented) {
+      var sm = statusMeta(s.status);
+      var active = s.id === S.selectedSessionId;
+      var actText = activityMap[s.id] || "";
+      return (
+        '<div class="lx-session-item' + (active ? " active" : "") + '" data-lx-session="' + escHtml(s.id) + '">' +
+          '<div class="lx-session-top">' +
+            '<span class="lx-session-title">' + (indented ? "↳ " : "") + escHtml(s.title || "İsimsiz görev") + "</span>" +
+            '<span class="lx-pill ' + sm.tone + '">' +
+              (sm.active && s.status !== "waiting" ? '<span class="lx-dot ' + sm.tone + ' pulse"></span>' : "") +
+              escHtml(sm.label) +
+            "</span>" +
+          "</div>" +
+          '<div class="lx-session-meta">' +
+            "<span>" + escHtml(s.provider_id || "") + (s.model ? " · " + escHtml(s.model) : "") + "</span>" +
+            (s.worktree_branch ? '<span class="lx-branch-chip">' + escHtml(s.worktree_branch) + "</span>" : "") +
+          "</div>" +
+          (actText ? '<div class="lx-session-activity">' + escHtml(actText) + "</div>" : "") +
+        "</div>"
+      );
+    }
+
     function renderLeftPanel() {
+      var activityMap = getLiveSubagentActivityMap();
       var projHtml = "";
       if (S.showAddProject) {
         var provOpts = '<option value="">Varsayılan sağlayıcı (otomatik)</option>' +
@@ -1394,27 +1659,72 @@
         projHtml += '<div class="lx-empty">Henüz proje eklenmedi. Yukarıdan bir klasör yolu ekleyerek başlayın.</div>';
       } else {
         projHtml += '<div class="lx-row-list">' + S.projects.map(function (p) {
-          var active = p.id === S.selectedProjectId;
+          var isSelProj = p.id === S.selectedProjectId;
+          var expanded = isSelProj ? S.expandedProjects[p.id] !== false : !!S.expandedProjects[p.id];
           var branch = p.is_git_repo ? (p.git_branch || "HEAD") : "Git yok";
+          var threadsHtml = "";
+
+          if (expanded && isSelProj) {
+            var sessById = Object.create(null);
+            for (var i = 0; i < S.sessions.length; i++) sessById[S.sessions[i].id] = S.sessions[i];
+            var planOwnedSids = Object.create(null);
+            var plansHtml = S.coordinatorPlans.slice(0, 4).map(function (pl) {
+              var steps = Array.isArray(pl.steps) ? pl.steps : [];
+              var childCards = [];
+              for (var k = 0; k < steps.length; k++) {
+                var st = steps[k];
+                if (st.session_id && sessById[st.session_id]) {
+                  planOwnedSids[st.session_id] = true;
+                  childCards.push(renderSessionCard(sessById[st.session_id], activityMap, true));
+                }
+              }
+              if (!childCards.length) return "";
+              return (
+                '<div class="lx-plan-branch">' +
+                  '<div class="lx-plan-head">' +
+                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">⚡ ' + escHtml((pl.instruction || "Swarm").slice(0, 32)) + "</span>" +
+                    '<span class="lx-pill violet">' + escHtml(pl.status || "") + "</span>" +
+                  "</div>" +
+                  childCards.join("") +
+                "</div>"
+              );
+            }).join("");
+
+            var standalone = S.sessions.filter(function (s) { return !planOwnedSids[s.id]; });
+            threadsHtml =
+              '<div class="lx-thread-tree">' +
+                plansHtml +
+                standalone.map(function (s) { return renderSessionCard(s, activityMap, false); }).join("") +
+                (!plansHtml && !standalone.length
+                  ? '<div style="font-size:11px;color:var(--lx-text-3);padding:4px">Henüz ajan oturumu yok.</div>'
+                  : "") +
+              "</div>";
+          }
+
           return (
-            '<div class="lx-proj-item' + (active ? " active" : "") + '" data-lx-project="' + escHtml(p.id) + '" title="' + escHtml(p.path || "") + '">' +
-              '<div class="lx-proj-main">' +
-                '<div class="lx-proj-name">' + escHtml(p.name || p.path || p.id) + "</div>" +
-                '<div class="lx-proj-sub">' +
-                  '<span class="lx-branch-chip' + (p.git_dirty ? " dirty" : "") + '">' + ICONS.git + " " + escHtml(branch) + (p.git_dirty ? " *" : "") + "</span>" +
-                  (p.active_agents > 0 ? '<span class="lx-pill cyan">' + p.active_agents + " aktif</span>" : "") +
+            '<div class="lx-proj-group' + (isSelProj ? " active" : "") + (expanded ? " expanded" : "") + '">' +
+              '<div class="lx-proj-item" data-lx-project="' + escHtml(p.id) + '" title="' + escHtml(p.path || "") + '">' +
+                '<span class="lx-proj-caret">▸</span>' +
+                '<div class="lx-proj-main">' +
+                  '<div class="lx-proj-name">' + escHtml(p.name || p.path || p.id) + "</div>" +
+                  '<div class="lx-proj-sub">' +
+                    '<span class="lx-branch-chip' + (p.git_dirty ? " dirty" : "") + '">' + ICONS.git + " " + escHtml(branch) + (p.git_dirty ? " *" : "") + "</span>" +
+                    (p.active_agents > 0 ? '<span class="lx-pill cyan"><span class="lx-dot cyan pulse"></span>' + p.active_agents + " aktif</span>" : "") +
+                  "</div>" +
+                "</div>" +
+                '<div class="lx-proj-tools">' +
+                  '<button type="button" class="lx-tiny-icon" data-lx-proj-settings="' + escHtml(p.id) + '" title="Proje ayarları">' + ICONS.settings + "</button>" +
+                  '<button type="button" class="lx-tiny-icon danger" data-lx-proj-del="' + escHtml(p.id) + '" title="Projeyi kaldır">' + ICONS.trash + "</button>" +
                 "</div>" +
               "</div>" +
-              '<div class="lx-proj-tools">' +
-                '<button type="button" class="lx-tiny-icon" data-lx-proj-settings="' + escHtml(p.id) + '" title="Proje ayarları">' + ICONS.settings + "</button>" +
-                '<button type="button" class="lx-tiny-icon danger" data-lx-proj-del="' + escHtml(p.id) + '" title="Projeyi kaldır">' + ICONS.trash + "</button>" +
-              "</div>" +
+              threadsHtml +
             "</div>"
           );
         }).join("") + "</div>";
       }
 
-      var provHtml = !S.providers.length
+      var readyCount = S.providers.filter(function (p) { return buildProviderBadge(p).ready; }).length;
+      var provHtml = !S.providersOpen ? "" : (!S.providers.length
         ? '<div class="lx-empty">Sağlayıcı bilgisi alınamadı.</div>'
         : '<div class="lx-row-list">' + S.providers.map(function (p) {
             var b = buildProviderBadge(p);
@@ -1427,56 +1737,30 @@
                 '<span class="lx-pill ' + b.tone + '">' + escHtml(b.statusText) + "</span>" +
               "</button>"
             );
-          }).join("") + "</div>";
-
-      var sessHtml = !S.sessions.length
-        ? '<div class="lx-empty">' + (S.selectedProjectId ? "Bu projede henüz ajan oturumu yok." : "Oturumları görmek için bir proje seçin.") + "</div>"
-        : '<div class="lx-row-list">' + S.sessions.map(function (s) {
-            var sm = statusMeta(s.status);
-            var active = s.id === S.selectedSessionId;
-            return (
-              '<div class="lx-session-item' + (active ? " active" : "") + '" data-lx-session="' + escHtml(s.id) + '">' +
-                '<div class="lx-session-top">' +
-                  '<span class="lx-session-title">' + escHtml(s.title || "İsimsiz görev") + "</span>" +
-                  '<span class="lx-pill ' + sm.tone + '">' +
-                    (sm.active ? '<span class="lx-dot ' + sm.tone + ' pulse"></span>' : "") +
-                    escHtml(sm.label) +
-                  "</span>" +
-                "</div>" +
-                '<div class="lx-session-meta">' +
-                  "<span>" + escHtml(s.provider_id || "") + (s.model ? " · " + escHtml(s.model) : "") + "</span>" +
-                  (s.worktree_branch ? '<span class="lx-branch-chip">' + escHtml(s.worktree_branch) + "</span>" : "") +
-                "</div>" +
-              "</div>"
-            );
-          }).join("") + "</div>";
+          }).join("") + "</div>");
 
       return (
         '<aside class="lx-left">' +
           '<div class="lx-left-actions">' +
             '<button type="button" class="lx-btn lx-btn-primary" data-lx-act="new-task">' + ICONS.plus + " Yeni Görev</button>" +
-            '<button type="button" class="lx-btn lx-btn-violet" data-lx-act="open-coordinator">' + ICONS.layers + " Koordinatör</button>" +
+            '<button type="button" class="lx-btn lx-btn-violet" data-lx-act="open-coordinator">' + ICONS.layers + " Swarm Planı</button>" +
           "</div>" +
           '<div class="lx-left-scroll">' +
             "<section>" +
               '<div class="lx-sec-head">' +
-                '<span class="lx-sec-title">Projeler (' + S.projects.length + ")</span>" +
-                '<button type="button" class="lx-mini-link" data-lx-act="toggle-add-project">+ Proje Ekle</button>' +
+                '<span class="lx-sec-title">Projeler &amp; Oturumlar (' + S.projects.length + ")</span>" +
+                '<button type="button" class="lx-mini-link" data-lx-act="toggle-add-project">+ Ekle</button>' +
               "</div>" +
               projHtml +
             "</section>" +
             "<section>" +
               '<div class="lx-sec-head">' +
-                '<span class="lx-sec-title">Sağlayıcılar &amp; Ajanlar</span>' +
-                '<button type="button" class="lx-mini-link" data-lx-act="refresh-providers" title="Sağlayıcı durumlarını yeniden tara">' + ICONS.refresh + " Yenile</button>" +
+                '<button type="button" class="lx-mini-link" data-lx-act="toggle-providers" style="padding-left:0;color:var(--lx-text-2)">' +
+                  (S.providersOpen ? "▾ " : "▸ ") + "Motorlar (" + readyCount + "/" + S.providers.length + " Hazır)" +
+                "</button>" +
+                '<button type="button" class="lx-mini-link" data-lx-act="refresh-providers" title="Sağlayıcıları tara">' + ICONS.refresh + "</button>" +
               "</div>" +
               provHtml +
-            "</section>" +
-            "<section>" +
-              '<div class="lx-sec-head">' +
-                '<span class="lx-sec-title">Aktif Ajanlar &amp; Oturumlar (' + S.sessions.length + ")</span>" +
-              "</div>" +
-              sessHtml +
             "</section>" +
           "</div>" +
           '<div class="lx-left-foot">' +
@@ -1489,26 +1773,139 @@
       );
     }
 
+    /* ---------------- Mind Network Center Stage ---------------- */
+
+    function renderMindSummaryInner() {
+      var s = (S.mindGraph && S.mindGraph.summary) || {};
+      return (
+        '<span><span class="lx-dot ' + (s.active_agents > 0 ? "cyan pulse" : "emerald") + '" style="display:inline-block;margin-right:4px"></span>' + (s.active_agents || 0) + " aktif</span>" +
+        "<span>·</span>" +
+        "<span>" + (s.total_nodes || 0) + " düğüm</span>" +
+        "<span>·</span>" +
+        "<span>" + (s.ready_providers || 0) + "/" + (s.total_providers || 0) + " motor</span>"
+      );
+    }
+
+    function renderMindTickerInner() {
+      var feed = (S.mindGraph && Array.isArray(S.mindGraph.recent_feed)) ? S.mindGraph.recent_feed : [];
+      if (!feed.length) {
+        return '<div class="lx-empty" style="padding:12px">Henüz kaydedilmiş canlı aktivite yok.</div>';
+      }
+      return feed.slice(0, 12).map(function (f) {
+        return (
+          '<button type="button" class="lx-feed-row" data-lx-mind-select="' + escHtml(f.node_id || "") + '">' +
+            '<span class="lx-dot ' + escHtml(f.tone || "cyan") + '" style="margin-top:4px"></span>' +
+            '<span class="lx-feed-main">' +
+              '<div class="lx-feed-title">' + escHtml(f.title || f.kind || "Olay") + "</div>" +
+              '<div class="lx-feed-detail">' + escHtml(f.detail || "") + "</div>" +
+            "</span>" +
+            '<span style="font-family:var(--lx-mono);font-size:10px;color:var(--lx-text-3)">' + escHtml(formatTimeShort(f.ts)) + "</span>" +
+          "</button>"
+        );
+      }).join("");
+    }
+
+    function renderMindInspectorHtml() {
+      if (!S.mindSelectedNodeId) return "";
+      var nd = getMindNodeById(S.mindSelectedNodeId);
+      if (!nd) return "";
+      var style = (typeof window !== "undefined" && window.LunaxMindNetwork && window.LunaxMindNetwork.nodeStatusStyle)
+        ? window.LunaxMindNetwork.nodeStatusStyle(nd)
+        : { badge: String(nd.status || "").toUpperCase() };
+      var sm = statusMeta(nd.status || "waiting");
+      var actionBtns = "";
+      if ((nd.kind === "session" || nd.kind === "subagent") && nd.session_id) {
+        actionBtns += '<button type="button" class="lx-btn lx-btn-primary lx-btn-xs" data-lx-mind-open-sess="' + escHtml(nd.session_id) + '">Thread\'i Aç →</button>';
+        if (sm.active && nd.status !== "waiting") {
+          actionBtns += '<button type="button" class="lx-btn lx-btn-crimson lx-btn-xs" data-lx-mind-cancel-sess="' + escHtml(nd.session_id) + '">Durdur</button>';
+        }
+      } else if (nd.kind === "approval" && nd.raw_id) {
+        actionBtns += '<button type="button" class="lx-btn lx-btn-emerald lx-btn-xs" data-lx-decide="approve" data-lx-approval-id="' + escHtml(nd.raw_id) + '">Onayla</button>';
+        actionBtns += '<button type="button" class="lx-btn lx-btn-crimson lx-btn-xs" data-lx-decide="deny" data-lx-approval-id="' + escHtml(nd.raw_id) + '">Reddet</button>';
+      } else if (nd.kind === "project" && nd.raw_id) {
+        actionBtns += '<button type="button" class="lx-btn lx-btn-primary lx-btn-xs" data-lx-project="' + escHtml(nd.raw_id) + '">Projeye Git</button>';
+      }
+
+      return (
+        '<div class="lx-mind-inspector">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+            '<div style="font-weight:700;font-size:13px;color:#ecfeff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(nd.label || nd.id) + "</div>" +
+            '<span class="lx-pill ' + sm.tone + '">' + escHtml(style.badge || sm.label) + "</span>" +
+          "</div>" +
+          '<div class="lx-kv">' +
+            '<span class="lx-kv-k">Tür / Rol</span><span class="lx-kv-v">' + escHtml(nd.kind + (nd.role ? " · " + nd.role : "")) + "</span>" +
+            (nd.provider_id ? '<span class="lx-kv-k">Sağlayıcı</span><span class="lx-kv-v">' + escHtml(nd.provider_id + (nd.model ? " / " + nd.model : "")) + "</span>" : "") +
+            (nd.worktree_branch ? '<span class="lx-kv-k">Worktree</span><span class="lx-kv-v">' + escHtml(nd.worktree_branch) + "</span>" : "") +
+            (nd.command ? '<span class="lx-kv-k">Komut</span><span class="lx-kv-v">' + escHtml(nd.command) + "</span>" : "") +
+            (nd.summary ? '<span class="lx-kv-k">Özet</span><span class="lx-kv-v">' + escHtml(nd.summary) + "</span>" : "") +
+          "</div>" +
+          (nd.current_activity
+            ? '<div class="lx-term-out" style="max-height:74px;font-size:11px">' + escHtml(nd.current_activity) + "</div>"
+            : "") +
+          (nd.last_error
+            ? '<div style="font-size:11.4px;color:#fda4af">' + escHtml(nd.last_error) + "</div>"
+            : "") +
+          (actionBtns ? '<div style="display:flex;gap:6px;flex-wrap:wrap">' + actionBtns + "</div>" : "") +
+        "</div>"
+      );
+    }
+
+    function renderMindStage() {
+      var filters = [
+        ["all", "Tümü"],
+        ["active", "Aktif Akış"],
+        ["subagents", "Alt-Ajanlar"],
+        ["providers", "Motorlar"],
+      ];
+      return (
+        '<div class="lx-mind-stage">' +
+          '<canvas id="lxMindCanvas" aria-label="Canlı Alt-Ajan Zihin Ağı"></canvas>' +
+          '<div class="lx-mind-toolbar">' +
+            filters.map(function (f) {
+              return '<button type="button" class="lx-mind-filter' + (S.mindFilter === f[0] ? " active" : "") + '" data-lx-mind-filter="' + f[0] + '">' + f[1] + "</button>";
+            }).join("") +
+            '<span class="lx-mind-sep"></span>' +
+            '<button type="button" class="lx-mind-filter" data-lx-mind-act="focus">Aktife Odakla</button>' +
+            '<button type="button" class="lx-mind-filter" data-lx-mind-act="reset">Sıfırla</button>' +
+            '<button type="button" class="lx-mind-filter" data-lx-mind-act="zoom-in">＋</button>' +
+            '<button type="button" class="lx-mind-filter" data-lx-mind-act="zoom-out">－</button>' +
+          "</div>" +
+          '<div class="lx-mind-summary" id="lxMindSummaryPills">' + renderMindSummaryInner() + "</div>" +
+          '<div class="lx-mind-ticker">' +
+            '<div class="lx-mind-ticker-head"><span>CANLI ZİHİN AKIŞI</span><span>SSE</span></div>' +
+            '<div class="lx-mind-ticker-body" id="lxMindTickerBody">' + renderMindTickerInner() + "</div>" +
+          "</div>" +
+          '<div id="lxMindInspectorHost">' + renderMindInspectorHtml() + "</div>" +
+        "</div>"
+      );
+    }
+
+    /* ---------------- Timeline & Chat Center Stage ---------------- */
+
     function renderTimelineInner() {
       var session = getSelectedSession();
       if (!session) {
         var proj = getSelectedProject();
         return (
           '<div class="lx-welcome">' +
-            '<div class="lx-welcome-logo">' + ICONS.logo + "</div>" +
-            "<h2>Lunax Çoklu Ajan Çalışma Alanı</h2>" +
+            '<div class="lx-welcome-logo">' + ICONS.reactor + "</div>" +
+            "<h2>Lunax T3 × J.A.R.V.I.S. Çalışma Alanı</h2>" +
             "<p>" + (proj
-              ? ("Aktif proje: <strong>" + escHtml(proj.name || proj.path) + "</strong>. Aşağıdan yeni bir ajan görevi başlatın veya Çoklu Ajan Koordinatörü ile paralel görev planı oluşturun.")
-              : "Başlamak için sol panelden bir proje klasörü ekleyin. Her ajan izole Git worktree dalında güvenle çalışır ve birleştirme işlemleri onayınız olmadan yapılmaz.") +
+              ? ("Aktif proje: <strong>" + escHtml(proj.name || proj.path) + "</strong>. Tekil ajan başlatın, Swarm ile paralel alt-ajan planlayın veya Zihin Ağı sekmesinden tüm ajanları canlı izleyin.")
+              : "1) Sol panelden bir proje ekleyin → 2) Tekli ajan veya Swarm görevi başlatın → 3) Zihin Ağı'nda tüm alt-ajanları canlı izleyin.") +
             "</p>" +
             '<div class="lx-welcome-grid">' +
               '<div class="lx-welcome-card" data-lx-act="focus-composer">' +
-                "<b>Tekil Ajan Oturumu</b>" +
-                "<span>Kurulu sağlayıcı ve model seçip izole worktree üzerinde canlı akışla görev çalıştırın.</span>" +
+                "<b>1. Tekil Ajan Thread</b>" +
+                "<span>Seçili modelle izole Git worktree üzerinde gerçek zamanlı görev yürütün.</span>" +
               "</div>" +
               '<div class="lx-welcome-card" data-lx-act="open-coordinator">' +
-                "<b>Çoklu Ajan Koordinatörü</b>" +
-                "<span>Tek cümleyle plan oluşturun, şeffaf adım listesini onaylayın ve paralel ajanları başlatın.</span>" +
+                "<b>2. Çoklu Ajan Swarm</b>" +
+                "<span>Analyst, Implementer ve Reviewer alt-ajanlarını şeffaf planla başlatın.</span>" +
+              "</div>" +
+              '<div class="lx-welcome-card" data-lx-center="mind">' +
+                "<b>3. Canlı Zihin Ağı</b>" +
+                "<span>Hangi alt-ajanın hangi araçla çalıştığını gerçek zamanlı nöral ağda izleyin.</span>" +
               "</div>" +
             "</div>" +
           "</div>"
@@ -1516,7 +1913,6 @@
       }
 
       var parts = [];
-      // Pending approvals for this session first
       var sessionPending = S.sessionApprovals.filter(function (a) { return String(a.status || "").toLowerCase() === "pending"; });
       for (var i = 0; i < sessionPending.length; i++) {
         var ap = sessionPending[i];
@@ -1533,7 +1929,6 @@
         );
       }
 
-      // Real error banner if session.last_error is present
       if (session.last_error) {
         parts.push(
           '<div class="lx-msg error">' +
@@ -1600,7 +1995,15 @@
         }
       }
 
-      // Real usage bar (ONLY when backend reports actual usage/duration)
+      if (session.status === "running" || session.status === "planning") {
+        parts.push(
+          '<div class="lx-shimmer-card">' +
+            '<span class="lx-dot cyan pulse"></span>' +
+            "<span>J.A.R.V.I.S. · " + escHtml(session.provider_id || "ajan") + " aktif görev yürütüyor...</span>" +
+          "</div>"
+        );
+      }
+
       var realUsage = formatRealUsage(session.usage, session.duration_ms);
       if (realUsage) {
         parts.push('<div class="lx-usage-bar"><span>Gerçek Kullanım:</span><span>' + escHtml(realUsage) + "</span></div>");
@@ -1609,7 +2012,31 @@
       return parts.join("");
     }
 
+    function renderLiveRibbon() {
+      var liveNodes = getActiveMindNodes();
+      if (!liveNodes.length) return "";
+      return (
+        '<div class="lx-live-ribbon">' +
+          '<span class="lx-live-ribbon-lbl">CANLI AKIŞ (' + liveNodes.length + ")</span>" +
+          liveNodes.slice(0, 6).map(function (nd) {
+            return (
+              '<button type="button" class="lx-live-chip" data-lx-mind-jump="' + escHtml(nd.id) + '">' +
+                '<span class="lx-dot cyan pulse"></span>' +
+                "<span>" + escHtml(nd.label || nd.id) + "</span>" +
+                (nd.current_activity ? '<span style="color:var(--lx-cyan);font-family:var(--lx-mono)">· ' + escHtml(nd.current_activity.slice(0, 28)) + "</span>" : "") +
+              "</button>"
+            );
+          }).join("") +
+          '<button type="button" class="lx-mini-link" style="margin-left:auto" data-lx-center="mind">Zihin Ağında İzle →</button>' +
+        "</div>"
+      );
+    }
+
     function renderCenterPanel() {
+      if (S.centerView === "mind") {
+        return '<main class="lx-center">' + renderLiveRibbon() + renderMindStage() + "</main>";
+      }
+
       var session = getSelectedSession();
       var sm = session ? statusMeta(session.status) : null;
       var activeProv = getProviderById(S.composerProvider);
@@ -1631,8 +2058,9 @@
               "</div>" +
             "</div>" +
             '<div class="lx-sh-actions">' +
+              '<button type="button" class="lx-btn lx-btn-xs" data-lx-act="focus-in-mind">' + ICONS.mind + " Zihin Ağında Gör</button>" +
               (sm.active
-                ? '<button type="button" class="lx-btn lx-btn-crimson lx-btn-xs" data-lx-act="cancel-session">Bu Ajanı Durdur</button>'
+                ? '<button type="button" class="lx-btn lx-btn-crimson lx-btn-xs" data-lx-act="cancel-session">Durdur</button>'
                 : "") +
               '<button type="button" class="lx-btn lx-btn-xs" data-lx-act="open-git-diff">Diff &amp; Birleştir</button>' +
             "</div>" +
@@ -1644,6 +2072,7 @@
               '<div class="lx-sh-title-row"><span class="lx-sh-title">Yeni Ajan Görevi</span></div>' +
               '<div class="lx-sh-sub"><span>' + escHtml((getSelectedProject() && getSelectedProject().path) || "Proje seçilmedi") + "</span></div>" +
             "</div>" +
+            '<div class="lx-sh-actions"><button type="button" class="lx-btn lx-btn-xs" data-lx-center="mind">' + ICONS.mind + " Zihin Ağı</button></div>" +
           "</div>"
         );
 
@@ -1661,11 +2090,12 @@
         : '<option value="">Varsayılan model</option>';
 
       var warnBanner = (provBadge && !provBadge.installed)
-        ? '<div class="lx-composer-warn">Seçili sağlayıcı (' + escHtml(provBadge.name) + ') bu bilgisayarda kurulu değil. Sol panelden sağlayıcıya tıklayarak kurulum yönergesini görebilirsiniz.</div>'
+        ? '<div class="lx-composer-warn">Seçili sağlayıcı (' + escHtml(provBadge.name) + ') kurulu değil. Sol paneldeki Motorlar listesinden kurulum adımını görebilirsiniz.</div>'
         : "";
 
       return (
         '<main class="lx-center">' +
+          renderLiveRibbon() +
           headerHtml +
           '<div class="lx-timeline" id="lxTimeline">' + renderTimelineInner() + "</div>" +
           '<div class="lx-composer-wrap">' +
@@ -1675,25 +2105,50 @@
                 '<select class="lx-select" id="lxCompModel" aria-label="Model">' + modelOptions + "</select>" +
                 '<select class="lx-select" id="lxCompPerm" aria-label="İzin modu">' +
                   '<option value="supervised"' + (S.permissionMode === "supervised" ? " selected" : "") + ">Gözetimli</option>" +
-                  '<option value="plan"' + (S.permissionMode === "plan" ? " selected" : "") + ">Plan / Salt Okunur</option>" +
-                  '<option value="auto_edit"' + (S.permissionMode === "auto_edit" ? " selected" : "") + ">Otomatik Düzenleme</option>" +
+                  '<option value="plan"' + (S.permissionMode === "plan" || S.permissionMode === "read_only" ? " selected" : "") + ">Plan / Salt Okunur</option>" +
+                  '<option value="auto_edit"' + (S.permissionMode === "auto_edit" || S.permissionMode === "accept_edits" ? " selected" : "") + ">Otomatik Düzenleme</option>" +
                 "</select>" +
                 (!session
-                  ? '<button type="button" class="lx-toggle-chip' + (S.useWorktree ? " on" : "") + '" data-lx-act="toggle-worktree">' + ICONS.git + " İzole Git Worktree: " + (S.useWorktree ? "Açık" : "Kapalı") + "</button>"
+                  ? (
+                    '<button type="button" class="lx-toggle-chip' + (S.useWorktree ? " on" : "") + '" data-lx-act="toggle-worktree">' + ICONS.git + " Worktree: " + (S.useWorktree ? "Açık" : "Kapalı") + "</button>" +
+                    '<button type="button" class="lx-toggle-chip swarm' + (S.swarmComposer ? " on" : "") + '" data-lx-act="toggle-swarm">⚡ Swarm Modu</button>'
+                  )
                   : (session.worktree_branch ? '<span class="lx-toggle-chip on">' + ICONS.git + " " + escHtml(session.worktree_branch) + "</span>" : "")) +
               "</div>" +
               '<div class="lx-composer-input-row">' +
                 '<textarea class="lx-composer-ta" id="lxComposerTa" rows="2" placeholder="' +
-                  escHtml(session ? "Bu ajana takip talimatı yazın... (Ctrl+Enter ile gönder)" : "Yeni ajan görevi yazın... (Ctrl+Enter ile başlat)") +
+                  escHtml(session
+                    ? "Bu ajana takip talimatı yazın... (Ctrl+Enter)"
+                    : (S.swarmComposer
+                      ? "Çoklu alt-ajan Swarm planı oluşturmak için görevi tarif edin... (Ctrl+Enter)"
+                      : "Yeni ajan görevi yazın... (Ctrl+Enter ile başlat)")) +
                 '">' + escHtml(S.composerText) + "</textarea>" +
                 '<button type="button" class="lx-btn lx-btn-primary" data-lx-act="send-prompt"' + (S.sending ? " disabled" : "") + ">" +
-                  ICONS.send + "<span>" + (S.sending ? "Gönderiliyor" : "Gönder") + "</span>" +
+                  ICONS.send + "<span>" + (S.sending ? "Başlatılıyor" : (S.swarmComposer && !session ? "Planla" : "Gönder")) + "</span>" +
                 "</button>" +
               "</div>" +
               warnBanner +
             "</div>" +
           "</div>" +
         "</main>"
+      );
+    }
+
+    function renderArcGauge(label, pct, sub) {
+      var val = typeof pct === "number" && isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
+      var cls = val >= 90 ? "danger" : (val >= 75 ? "warn" : "");
+      var r = 26;
+      var circ = 2 * Math.PI * r;
+      var offset = circ * (1 - val / 100);
+      return (
+        '<div class="lx-gauge-card">' +
+          '<svg class="lx-gauge-svg" viewBox="0 0 66 66">' +
+            '<circle class="lx-gauge-bg" cx="33" cy="33" r="' + r + '"/>' +
+            '<circle class="lx-gauge-fg ' + cls + '" cx="33" cy="33" r="' + r + '" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"/>' +
+          "</svg>" +
+          '<div class="lx-gauge-val">' + (pct != null ? Number(pct).toFixed(0) + "%" : "-") + "</div>" +
+          '<div class="lx-gauge-lbl">' + escHtml(label) + (sub ? "<br><span>" + escHtml(sub) + "</span>" : "") + "</div>" +
+        "</div>"
       );
     }
 
@@ -1792,13 +2247,13 @@
                   '<div class="lx-kv">' +
                     '<span class="lx-kv-k">Worktree Dalı</span><span class="lx-kv-v">' + escHtml(d.branch || session.worktree_branch || "-") + "</span>" +
                     '<span class="lx-kv-k">Taban Dalı</span><span class="lx-kv-v">' + escHtml(d.base_branch || session.base_branch || "-") + "</span>" +
-                    '<span class="lx-kv-k">Çakışma Kontrolü</span><span class="lx-kv-v">' +
+                    '<span class="lx-kv-k">Çakışma</span><span class="lx-kv-v">' +
                       '<span class="lx-pill ' + (canMerge ? "emerald" : "crimson") + '">' + (canMerge ? "Temiz birleştirilebilir" : ("Çakışma: " + conflicts.length)) + "</span>" +
                     "</span>" +
                   "</div>" +
                   ((d.files && d.files.length)
                     ? '<div class="lx-row-list">' + d.files.map(function (f) {
-                        return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 6px;border-radius:5px;background:rgba(11,13,18,0.45)">' +
+                        return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.3px;padding:3px 6px;border-radius:5px;background:rgba(5,8,17,0.55)">' +
                           '<span style="font-family:var(--lx-mono);overflow:hidden;text-overflow:ellipsis">' + escHtml(f.path) + "</span>" +
                           '<span style="flex:none"><span class="lx-diff-stat-add">+' + (f.added || 0) + '</span> <span class="lx-diff-stat-del">-' + (f.removed || 0) + "</span></span>" +
                         "</div>";
@@ -1869,18 +2324,17 @@
               '<span class="lx-kv-k">Sağlayıcı</span><span class="lx-kv-v">' + escHtml(session.provider_id || "-") + "</span>" +
               '<span class="lx-kv-k">Model</span><span class="lx-kv-v">' + escHtml(session.model || "Varsayılan") + "</span>" +
               '<span class="lx-kv-k">İzin Modu</span><span class="lx-kv-v">' + escHtml(permissionModeLabelTr(session.permission_mode)) + "</span>" +
-              '<span class="lx-kv-k">Çalışma Dizini</span><span class="lx-kv-v">' + escHtml(session.cwd || "-") + "</span>" +
-              '<span class="lx-kv-k">Worktree Yolu</span><span class="lx-kv-v">' + escHtml(session.worktree_path || "Kullanılmıyor") + "</span>" +
-              '<span class="lx-kv-k">Worktree Dalı</span><span class="lx-kv-v">' + escHtml(session.worktree_branch || "-") + "</span>" +
+              '<span class="lx-kv-k">Dizin</span><span class="lx-kv-v">' + escHtml(session.cwd || "-") + "</span>" +
+              '<span class="lx-kv-k">Worktree</span><span class="lx-kv-v">' + escHtml(session.worktree_branch || "Yok") + "</span>" +
               '<span class="lx-kv-k">Taban Dalı</span><span class="lx-kv-v">' + escHtml(session.base_branch || "-") + "</span>" +
               '<span class="lx-kv-k">Sağlayıcı Oturumu</span><span class="lx-kv-v">' + escHtml(session.provider_session_id || "-") + "</span>" +
             "</div>" +
           "</div>" +
           '<div class="lx-card">' +
-            '<div class="lx-card-head"><span>Gerçek Kullanım &amp; Limit Notu</span></div>' +
-            '<div style="font-size:12.2px;color:var(--lx-text-2)">' + escHtml(realUsage || "Sağlayıcı bu oturum için henüz kullanım verisi bildirmedi.") + "</div>" +
+            '<div class="lx-card-head"><span>Gerçek Kullanım</span></div>' +
+            '<div style="font-size:12px;color:var(--lx-text-2)">' + escHtml(realUsage || "Sağlayıcı bu oturum için henüz kullanım verisi bildirmedi.") + "</div>" +
             (prov && (prov.usage_info || prov.note)
-              ? '<div style="font-size:11.6px;color:var(--lx-text-3)">' + escHtml(prov.usage_info || prov.note) + "</div>"
+              ? '<div style="font-size:11.4px;color:var(--lx-text-3)">' + escHtml(prov.usage_info || prov.note) + "</div>"
               : "") +
           "</div>" +
           '<div class="lx-card">' +
@@ -1890,36 +2344,29 @@
         );
       }
 
-      // System tab
+      // Telemetry ("system") tab with J.A.R.V.I.S. circular SVG gauges
       var sys = S.systemInfo;
       if (!sys) {
-        return '<div class="lx-card"><div class="lx-card-head"><span>Sistem Kaynakları</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="refresh-system">' + ICONS.refresh + " Yenile</button></div><div class=\"lx-empty\">Sistem verisi henüz alınamadı.</div></div>";
+        return '<div class="lx-card"><div class="lx-card-head"><span>J.A.R.V.I.S. Telemetri</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="refresh-system">' + ICONS.refresh + " Yenile</button></div><div class=\"lx-empty\">Sistem verisi henüz alınamadı.</div></div>";
       }
-      function meter(label, pct, detail) {
-        var val = typeof pct === "number" && isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
-        var cls = val >= 90 ? "danger" : (val >= 75 ? "warn" : "");
-        return (
-          '<div class="lx-meter-row">' +
-            '<div class="lx-meter-head"><span>' + escHtml(label) + "</span><b>" + escHtml(detail || (val.toFixed(1) + "%")) + "</b></div>" +
-            '<div class="lx-meter-track"><div class="lx-meter-fill ' + cls + '" style="width:' + val + '%"></div></div>' +
-          "</div>"
-        );
-      }
-      var gpuText = !sys.gpu ? "GPU bilgisi algılanmadı"
+      var gpuText = !sys.gpu ? "GPU algılanmadı"
         : (typeof sys.gpu === "string" ? sys.gpu : (sys.gpu.name || JSON.stringify(sys.gpu)));
+      var ramSub = (sys.memory_used_gb != null && sys.memory_total_gb != null)
+        ? (Number(sys.memory_used_gb).toFixed(1) + "/" + Number(sys.memory_total_gb).toFixed(0) + "G")
+        : "";
       return (
         '<div class="lx-card">' +
-          '<div class="lx-card-head"><span>Gerçek Sistem Kaynakları</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="refresh-system">' + ICONS.refresh + "</button></div>" +
-          meter("CPU Kullanımı", sys.cpu_percent, (sys.cpu_percent != null ? Number(sys.cpu_percent).toFixed(1) + "%" : "-")) +
-          meter("RAM Kullanımı", sys.memory_percent,
-            (sys.memory_used_gb != null && sys.memory_total_gb != null)
-              ? (Number(sys.memory_used_gb).toFixed(1) + " / " + Number(sys.memory_total_gb).toFixed(1) + " GB (" + Number(sys.memory_percent || 0).toFixed(0) + "%)")
-              : (sys.memory_percent != null ? Number(sys.memory_percent).toFixed(1) + "%" : "-")) +
-          meter("Disk Kullanımı", sys.disk_percent, (sys.disk_percent != null ? Number(sys.disk_percent).toFixed(1) + "%" : "-")) +
-          '<div class="lx-kv" style="padding-top:6px;border-top:1px solid var(--lx-border)">' +
+          '<div class="lx-card-head"><span>Gerçek Sistem Telemetrisi</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="refresh-system">' + ICONS.refresh + "</button></div>" +
+          '<div class="lx-gauge-grid">' +
+            renderArcGauge("CPU", sys.cpu_percent, "") +
+            renderArcGauge("RAM", sys.memory_percent, ramSub) +
+            renderArcGauge("DİSK", sys.disk_percent, "") +
+          "</div>" +
+          '<div class="lx-kv" style="padding-top:7px;border-top:1px solid var(--lx-border)">' +
             '<span class="lx-kv-k">GPU</span><span class="lx-kv-v">' + escHtml(gpuText) + "</span>" +
             '<span class="lx-kv-k">Aktif Ajanlar</span><span class="lx-kv-v">' + escHtml(String(sys.active_agents != null ? sys.active_agents : 0)) + "</span>" +
             '<span class="lx-kv-k">Çalışan Komut</span><span class="lx-kv-v">' + escHtml(String(sys.running_commands != null ? sys.running_commands : 0)) + "</span>" +
+            '<span class="lx-kv-k">Cihazlar</span><span class="lx-kv-v">' + escHtml(String(S.devicesCount != null ? S.devicesCount : 0)) + "</span>" +
           "</div>" +
         "</div>"
       );
@@ -1937,7 +2384,7 @@
       return (
         '<div class="lx-card">' +
           '<div class="lx-card-head">' +
-            '<span style="font-family:var(--lx-mono);font-size:11.6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(r.command || "") + "</span>" +
+            '<span style="font-family:var(--lx-mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(r.command || "") + "</span>" +
             '<span class="lx-pill ' + tone + '">' + escHtml(stLabel) + "</span>" +
           "</div>" +
           '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--lx-text-3)">' +
@@ -1953,12 +2400,12 @@
 
     function renderRightPanel() {
       var tabs = [
-        ["files", "Dosyalar"],
         ["git", "Git & Diff"],
+        ["files", "Dosyalar"],
         ["terminal", "Terminal"],
         ["tests", "Testler"],
+        ["system", "Telemetri"],
         ["info", "Bilgi"],
-        ["system", "Sistem"],
       ];
       return (
         '<aside class="lx-right">' +
@@ -1972,8 +2419,69 @@
       );
     }
 
+    function buildCommandPaletteItems() {
+      var q = S.cmdkQuery.trim().toLowerCase();
+      var items = [
+        { id: "go-chat", title: "Çalışma Alanı (Thread Görünümü)", tag: "Görünüm", run: function () { S.modal = null; setCenterView("chat"); } },
+        { id: "go-mind", title: "Canlı Zihin Ağı (Alt-Ajan Nöral Harita)", tag: "Görünüm", run: function () { S.modal = null; setCenterView("mind"); } },
+        { id: "new-task", title: "Yeni Ajan Görevi Başlat", tag: "Eylem", run: function () { S.modal = null; selectSession("", true); } },
+        { id: "open-coord", title: "Çoklu Ajan Swarm Koordinatörü", tag: "Swarm", run: function () { S.modal = { type: "coordinator" }; loadCoordinatorPlans().then(render); } },
+        { id: "open-appr", title: "Bekleyen Onayları Görüntüle (" + S.pendingApprovals.length + ")", tag: "Güvenlik", run: function () { S.modal = { type: "approvals" }; loadApprovals().then(render); } },
+        { id: "go-brain", title: "Klasik İkinci Beyin & Notlar", tag: "Mod", run: function () { S.modal = null; setMode("classic", "brain"); } },
+        { id: "go-mascot", title: "Maskot & Kamera El Kontrolü", tag: "Mod", run: function () { S.modal = null; setMode("classic", "mascot"); } },
+        { id: "estop", title: "ACİL DURDUR (Tüm Ajan & Komutları Kes)", tag: "Kritik", run: function () { S.modal = null; handleEstop(); } },
+      ];
+      for (var p = 0; p < S.projects.length; p++) {
+        (function (proj) {
+          items.push({
+            id: "proj:" + proj.id,
+            title: "Proje: " + (proj.name || proj.path),
+            tag: proj.git_branch || "Proje",
+            run: function () { S.modal = null; selectProject(proj.id); },
+          });
+        })(S.projects[p]);
+      }
+      for (var s = 0; s < S.sessions.length; s++) {
+        (function (sess) {
+          items.push({
+            id: "sess:" + sess.id,
+            title: "Thread: " + (sess.title || sess.id),
+            tag: sess.provider_id || "Ajan",
+            run: function () { S.modal = null; selectSession(sess.id, true); },
+          });
+        })(S.sessions[s]);
+      }
+      return items.filter(function (it) {
+        return !q || it.title.toLowerCase().indexOf(q) >= 0 || it.tag.toLowerCase().indexOf(q) >= 0;
+      });
+    }
+
     function renderModal() {
       if (!S.modal) return "";
+
+      if (S.modal.type === "cmdk") {
+        var rows = buildCommandPaletteItems();
+        return (
+          '<div class="lx-modal-backdrop" data-lx-close-modal="1">' +
+            '<div class="lx-modal" role="dialog" aria-modal="true" style="width:min(560px,100%)">' +
+              '<div class="lx-modal-head"><h3>⌘ Hızlı Komut Paleti</h3><button type="button" class="lx-icon-btn" data-lx-close-modal="1">×</button></div>' +
+              '<div class="lx-modal-body">' +
+                '<input class="lx-input" id="lxCmdkInput" placeholder="Proje, oturum, Zihin Ağı veya eylem ara..." value="' + escHtml(S.cmdkQuery) + '">' +
+                '<div class="lx-row-list">' +
+                  rows.slice(0, 14).map(function (it) {
+                    return '<button type="button" class="lx-cmdk-row" data-lx-cmdk-id="' + escHtml(it.id) + '">' +
+                      "<span>" + escHtml(it.title) + "</span>" +
+                      '<span class="lx-pill cyan">' + escHtml(it.tag) + "</span>" +
+                    "</button>";
+                  }).join("") +
+                  (!rows.length ? '<div class="lx-empty">Eşleşen komut bulunamadı.</div>' : "") +
+                "</div>" +
+              "</div>" +
+            "</div>" +
+          "</div>"
+        );
+      }
+
       if (S.modal.type === "provider") {
         var p = getProviderById(S.modal.id) || S.modal.data;
         if (!p) return "";
@@ -1983,7 +2491,7 @@
           '<div class="lx-modal-backdrop" data-lx-close-modal="1">' +
             '<div class="lx-modal" role="dialog" aria-modal="true">' +
               '<div class="lx-modal-head">' +
-                '<h3>' + escHtml(b.name) + ' <span class="lx-pill ' + b.tone + '" style="margin-left:8px">' + escHtml(b.statusText) + "</span></h3>" +
+                "<h3>" + escHtml(b.name) + ' <span class="lx-pill ' + b.tone + '" style="margin-left:8px">' + escHtml(b.statusText) + "</span></h3>" +
                 '<button type="button" class="lx-icon-btn" data-lx-close-modal="1">×</button>' +
               "</div>" +
               '<div class="lx-modal-body">' +
@@ -1999,16 +2507,16 @@
                   ? (
                     '<div class="lx-card">' +
                       '<div class="lx-card-head"><span>Türkçe Kurulum Yönergesi</span><button type="button" class="lx-btn lx-btn-xs" data-lx-copy-hint="' + escHtml(hint) + '">Komutu Kopyala</button></div>' +
-                      '<div style="font-size:12.4px;color:var(--lx-text-2)">Bu sağlayıcı makinenizde kurulu görünmüyor. Lunax kurulu olmayan araçları sahte olarak çalıştırmaz. Kurmak için aşağıdaki adımı uygulayıp Yenile butonuna basın:</div>' +
+                      '<div style="font-size:12.2px;color:var(--lx-text-2)">Bu sağlayıcı makinenizde kurulu görünmüyor. Kurmak için aşağıdaki adımı uygulayıp Yenile butonuna basın:</div>' +
                       '<pre class="lx-term-out">' + escHtml(hint) + "</pre>" +
                     "</div>"
                   )
                   : "") +
                 (p.usage_info || p.note
-                  ? '<div class="lx-card"><div class="lx-card-head"><span>Not &amp; Kullanım Bilgisi</span></div><div style="font-size:12.3px;color:var(--lx-text-2)">' + escHtml(p.usage_info || p.note) + "</div></div>"
+                  ? '<div class="lx-card"><div class="lx-card-head"><span>Not &amp; Kullanım</span></div><div style="font-size:12px;color:var(--lx-text-2)">' + escHtml(p.usage_info || p.note) + "</div></div>"
                   : "") +
                 ((Array.isArray(p.models) && p.models.length)
-                  ? '<div class="lx-card"><div class="lx-card-head"><span>Kullanılabilir Modeller (' + p.models.length + ')</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">' +
+                  ? '<div class="lx-card"><div class="lx-card-head"><span>Modeller (' + p.models.length + ')</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">' +
                       p.models.map(function (m) { return '<span class="lx-pill slate">' + escHtml(m) + "</span>"; }).join("") +
                     "</div></div>"
                   : "") +
@@ -2113,7 +2621,7 @@
               }).join("") +
               (plan.report ? '<div style="font-size:12.2px;color:var(--lx-text-2);padding-top:6px;border-top:1px solid var(--lx-border)">' + renderMarkdownSafe(plan.report) + "</div>" : "") +
               '<div style="display:flex;gap:8px;justify-content:flex-end">' +
-                '<button type="button" class="lx-btn lx-btn-emerald" data-lx-exec-plan="' + escHtml(plan.id) + '"' + (S.coordinatorBusy ? " disabled" : "") + ">Planı Onayla ve Ajanları Başlat</button>" +
+                '<button type="button" class="lx-btn lx-btn-emerald" data-lx-exec-plan="' + escHtml(plan.id) + '"' + (S.coordinatorBusy ? " disabled" : "") + ">Planı Onayla ve Zihin Ağında Başlat</button>" +
               "</div>" +
             "</div>";
         }
@@ -2132,10 +2640,10 @@
         return (
           '<div class="lx-modal-backdrop" data-lx-close-modal="1">' +
             '<div class="lx-modal" role="dialog" aria-modal="true">' +
-              '<div class="lx-modal-head"><h3>Çoklu Ajan Koordinatörü</h3><button type="button" class="lx-icon-btn" data-lx-close-modal="1">×</button></div>' +
+              '<div class="lx-modal-head"><h3>Çoklu Ajan Swarm Koordinatörü</h3><button type="button" class="lx-icon-btn" data-lx-close-modal="1">×</button></div>' +
               '<div class="lx-modal-body">' +
-                '<div style="font-size:12.4px;color:var(--lx-text-2)">Tek bir cümleyle görevi tarif edin. Lunax önce şeffaf bir çoklu ajan planı çıkarır; siz onaylamadan hiçbir ajan başlatılmaz.</div>' +
-                '<textarea class="lx-textarea" id="lxCoordInput" rows="3" placeholder="Örn. Projedeki hataları incele, Claude\'a düzeltme yaptır, Codex\'e test ve kod kontrolü yaptır">' + escHtml(S.coordinatorInstruction) + "</textarea>" +
+                '<div style="font-size:12.4px;color:var(--lx-text-2)">Tek cümleyle görevi tarif edin. Lunax önce şeffaf bir çoklu ajan planı çıkarır; siz onaylamadan hiçbir ajan başlatılmaz.</div>' +
+                '<textarea class="lx-textarea" id="lxCoordInput" rows="3" placeholder="Örn. Projedeki hataları incele, Claude\'a düzeltme yaptır, Codex\'e test eklet">' + escHtml(S.coordinatorInstruction) + "</textarea>" +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px">' + provChips + "</div>" +
                 '<div><button type="button" class="lx-btn lx-btn-violet" data-lx-act="coord-plan"' + (S.coordinatorBusy ? " disabled" : "") + ">" +
                   (S.coordinatorBusy ? "Plan hazırlanıyor..." : "Şeffaf Plan Oluştur") +
@@ -2160,10 +2668,11 @@
 
     function render() {
       if (!S.rootEl) return;
-      // Preserve active input focus/selection if user is typing in composer
       var activeId = document.activeElement && document.activeElement.id;
       var selStart = (document.activeElement && typeof document.activeElement.selectionStart === "number") ? document.activeElement.selectionStart : null;
       var selEnd = (document.activeElement && typeof document.activeElement.selectionEnd === "number") ? document.activeElement.selectionEnd : null;
+
+      destroyMindController();
 
       var shellCls = "lx-shell" + (S.leftCollapsed ? " left-collapsed" : "") + (S.rightCollapsed ? " right-collapsed" : "");
       var bannerHtml = S.offlineError
@@ -2179,6 +2688,10 @@
           renderRightPanel() +
         "</div>" +
         renderModal();
+
+      if (S.mode === "workspace" && S.centerView === "mind") {
+        mountMindControllerIfNeeded();
+      }
 
       if (activeId) {
         var nextFocus = S.rootEl.querySelector("#" + activeId);
@@ -2207,6 +2720,7 @@
         else if (t.id === "lxTermCwd") S.terminalCwd = t.value;
         else if (t.id === "lxTestCmd") S.testCmd = t.value;
         else if (t.id === "lxCoordInput") S.coordinatorInstruction = t.value;
+        else if (t.id === "lxCmdkInput") { S.cmdkQuery = t.value; render(); }
       });
 
       S.rootEl.addEventListener("change", function (e) {
@@ -2239,14 +2753,28 @@
       });
 
       S.rootEl.addEventListener("click", function (e) {
-        var el = e.target && e.target.closest ? e.target.closest("[data-lx-act],[data-lx-mode],[data-lx-overlay],[data-lx-project],[data-lx-proj-settings],[data-lx-proj-del],[data-lx-provider],[data-lx-session],[data-lx-tab],[data-lx-open-dir],[data-lx-open-file],[data-lx-tree-up],[data-lx-decide],[data-lx-cancel-run],[data-lx-close-modal],[data-lx-copy-code],[data-lx-copy-hint],[data-lx-save-proj-settings],[data-lx-coord-prov],[data-lx-exec-plan],[data-lx-open-plan],[data-lx-jump-session]") : null;
+        var selector = "[data-lx-act],[data-lx-center],[data-lx-mode],[data-lx-overlay],[data-lx-project],[data-lx-proj-settings],[data-lx-proj-del],[data-lx-provider],[data-lx-session],[data-lx-tab],[data-lx-open-dir],[data-lx-open-file],[data-lx-tree-up],[data-lx-decide],[data-lx-cancel-run],[data-lx-close-modal],[data-lx-copy-code],[data-lx-copy-hint],[data-lx-save-proj-settings],[data-lx-coord-prov],[data-lx-exec-plan],[data-lx-open-plan],[data-lx-jump-session],[data-lx-cmdk-id],[data-lx-mind-filter],[data-lx-mind-act],[data-lx-mind-select],[data-lx-mind-jump],[data-lx-mind-open-sess],[data-lx-mind-cancel-sess]";
+        var el = e.target && e.target.closest ? e.target.closest(selector) : null;
         if (!el) return;
 
-        // Close modal only when clicking backdrop directly or close button
         if (el.hasAttribute("data-lx-close-modal")) {
           if (el.classList.contains("lx-modal-backdrop") && e.target !== el) return;
           S.modal = null;
           render();
+          return;
+        }
+
+        var cmdkId = el.getAttribute("data-lx-cmdk-id");
+        if (cmdkId) {
+          var foundCmd = buildCommandPaletteItems().find(function (x) { return x.id === cmdkId; });
+          if (foundCmd && typeof foundCmd.run === "function") foundCmd.run();
+          render();
+          return;
+        }
+
+        var centerTarget = el.getAttribute("data-lx-center");
+        if (centerTarget) {
+          setCenterView(centerTarget);
           return;
         }
 
@@ -2260,6 +2788,45 @@
 
         var ov = el.getAttribute("data-lx-overlay");
         if (ov) { openClassicOverlay(ov); return; }
+
+        var mf = el.getAttribute("data-lx-mind-filter");
+        if (mf) {
+          S.mindFilter = mf;
+          if (S.mindController) S.mindController.setFilter(mf);
+          render();
+          return;
+        }
+
+        var mAct = el.getAttribute("data-lx-mind-act");
+        if (mAct && S.mindController) {
+          if (mAct === "focus") S.mindController.focusActive();
+          else if (mAct === "reset") S.mindController.resetView();
+          else if (mAct === "zoom-in") S.mindController.zoomBy(1.22);
+          else if (mAct === "zoom-out") S.mindController.zoomBy(0.82);
+          return;
+        }
+
+        var mSel = el.getAttribute("data-lx-mind-select");
+        if (mSel) {
+          S.mindSelectedNodeId = mSel;
+          if (S.mindController) S.mindController.selectNode(mSel);
+          updateMindInspectorOnly();
+          return;
+        }
+
+        var mJump = el.getAttribute("data-lx-mind-jump");
+        if (mJump) {
+          S.mindSelectedNodeId = mJump;
+          setCenterView("mind");
+          if (S.mindController) S.mindController.selectNode(mJump);
+          return;
+        }
+
+        var mOpenSess = el.getAttribute("data-lx-mind-open-sess");
+        if (mOpenSess) { selectSession(mOpenSess, true); return; }
+
+        var mCancelSess = el.getAttribute("data-lx-mind-cancel-sess");
+        if (mCancelSess) { handleCancelSession(mCancelSess); return; }
 
         var projSettings = el.getAttribute("data-lx-proj-settings");
         if (projSettings) {
@@ -2277,18 +2844,27 @@
         }
 
         var projId = el.getAttribute("data-lx-project");
-        if (projId) { selectProject(projId); return; }
+        if (projId) {
+          S.modal = null;
+          if (projId === S.selectedProjectId) {
+            S.expandedProjects[projId] = S.expandedProjects[projId] === false;
+            render();
+          } else {
+            selectProject(projId);
+          }
+          return;
+        }
 
         var provId = el.getAttribute("data-lx-provider");
         if (provId) { S.modal = { type: "provider", id: provId }; render(); return; }
 
         var sessId = el.getAttribute("data-lx-session");
-        if (sessId) { selectSession(sessId); return; }
+        if (sessId) { selectSession(sessId, true); return; }
 
         var jumpSid = el.getAttribute("data-lx-jump-session");
         if (jumpSid) {
           S.modal = null;
-          selectSession(jumpSid);
+          selectSession(jumpSid, true);
           return;
         }
 
@@ -2372,6 +2948,7 @@
         var act = el.getAttribute("data-lx-act");
         if (act === "toggle-left") { S.leftCollapsed = !S.leftCollapsed; render(); }
         else if (act === "toggle-right") { S.rightCollapsed = !S.rightCollapsed; syncSystemPolling(); render(); }
+        else if (act === "toggle-providers") { S.providersOpen = !S.providersOpen; render(); }
         else if (act === "toggle-add-project") { S.showAddProject = !S.showAddProject; render(); }
         else if (act === "cancel-add-project") { S.showAddProject = false; render(); }
         else if (act === "save-project") { handleAddProject(); }
@@ -2386,18 +2963,24 @@
               },
             });
           } else {
-            toast("Klasör seçici kullanılamıyor; klasör yolunu doğrudan yazabilirsiniz.", "warn");
+            toast("Klasör seçici kullanılamıyor; yolu yazabilirsiniz.", "warn");
           }
         }
         else if (act === "refresh-providers") { loadProviders(true).then(function () { toast("Sağlayıcılar güncellendi.", "ok"); render(); }); }
-        else if (act === "new-task") { selectSession(""); var ta = S.rootEl.querySelector("#lxComposerTa"); if (ta) ta.focus(); }
+        else if (act === "new-task") { selectSession("", true); var ta = S.rootEl.querySelector("#lxComposerTa"); if (ta) ta.focus(); }
         else if (act === "focus-composer") { var ta2 = S.rootEl.querySelector("#lxComposerTa"); if (ta2) ta2.focus(); }
         else if (act === "open-coordinator") { S.modal = { type: "coordinator" }; loadCoordinatorPlans().then(render); render(); }
         else if (act === "open-approvals") { S.modal = { type: "approvals" }; loadApprovals().then(render); render(); }
+        else if (act === "open-cmdk") { S.modal = { type: "cmdk" }; S.cmdkQuery = ""; render(); var ci = S.rootEl.querySelector("#lxCmdkInput"); if (ci) ci.focus(); }
         else if (act === "estop") { handleEstop(); }
         else if (act === "toggle-worktree") { S.useWorktree = !S.useWorktree; render(); }
+        else if (act === "toggle-swarm") { S.swarmComposer = !S.swarmComposer; render(); }
         else if (act === "send-prompt") { handleSendPrompt(); }
         else if (act === "cancel-session") { handleCancelSession(S.selectedSessionId); }
+        else if (act === "focus-in-mind") {
+          if (S.selectedSessionId) S.mindSelectedNodeId = "sess:" + S.selectedSessionId;
+          setCenterView("mind");
+        }
         else if (act === "open-git-diff") { S.rightCollapsed = false; S.rightTab = "git"; Promise.all([loadProjectGit(), loadSessionDiff()]).then(render); render(); }
         else if (act === "refresh-tree") { loadProjectTree(S.treeSubpath).then(render); }
         else if (act === "copy-opened-file") { if (S.openedFile) copyToClipboard(S.openedFile.content || "", S.openedFile.path); }
@@ -2416,6 +2999,15 @@
         if (e.key === "Escape" && S.modal) {
           S.modal = null;
           render();
+        } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "k" || e.key === "K")) {
+          e.preventDefault();
+          S.modal = (S.modal && S.modal.type === "cmdk") ? null : { type: "cmdk" };
+          S.cmdkQuery = "";
+          render();
+          if (S.modal) {
+            var ci = S.rootEl.querySelector("#lxCmdkInput");
+            if (ci) ci.focus();
+          }
         } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "b" || e.key === "B")) {
           var tag = (e.target && e.target.tagName) || "";
           if (tag !== "INPUT" && tag !== "TEXTAREA") {
@@ -2443,7 +3035,6 @@
 
       migrateLegacyStorage(typeof localStorage !== "undefined" ? localStorage : null);
 
-      // Service Worker message bridge: handles "lunax-open-inbox" (and legacy "rei-open-inbox" if push.js didn't)
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
         navigator.serviceWorker.addEventListener("message", function (ev) {
           var d = ev && ev.data;
@@ -2456,23 +3047,27 @@
         });
       }
 
-      // Floating quick-return pill when user is in Classic Assistant / Brain mode
-      S.returnBtn = document.createElement("button");
+      // Dual floating return dock when user visits Classic Brain / Mascot mode
+      S.returnBtn = document.createElement("div");
       S.returnBtn.id = "lunax-ws-return-btn";
-      S.returnBtn.type = "button";
-      S.returnBtn.innerHTML = ICONS.logo + "<span>Lunax Çalışma Alanı</span>";
-      S.returnBtn.onclick = function () { setMode("workspace"); };
+      S.returnBtn.innerHTML =
+        '<button type="button" class="lx-return-pill" data-lx-ret="chat">' + ICONS.logo + "<span>Çalışma Alanı</span></button>" +
+        '<button type="button" class="lx-return-pill mind" data-lx-ret="mind">' + ICONS.mind + "<span>Canlı Zihin Ağı</span></button>";
+      S.returnBtn.addEventListener("click", function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest("[data-lx-ret]") : null;
+        if (b) setMode("workspace", b.getAttribute("data-lx-ret"));
+      });
       document.body.appendChild(S.returnBtn);
 
       S.toastEl = document.createElement("div");
       S.toastEl.className = "lx-toast-wrap";
       document.body.appendChild(S.toastEl);
 
-      // Respect URL ?view=classic or persisted preference (default: Workspace mode)
       var qsView = "";
       try { qsView = new URLSearchParams(window.location.search).get("view") || ""; } catch (e) {}
       var savedMode = qsView === "classic" ? "classic" : lsGet("lunax.workspace.mode", "workspace");
       S.mode = savedMode === "classic" ? "classic" : "workspace";
+      S.centerView = qsView === "mind" ? "mind" : lsGet("lunax.workspace.center", "chat");
       document.body.classList.toggle("lunax-ws-active", S.mode === "workspace");
 
       bindEvents();
@@ -2482,18 +3077,25 @@
         refreshCore();
       }
 
-      // Lightweight live status sync while workspace is visible
       S.bgTimer = setInterval(function () {
         if (S.mode !== "workspace" || document.visibilityState === "hidden") return;
-        Promise.all([loadSessions(), loadApprovals()]).then(render);
-      }, 8000);
+        Promise.all([loadSessions(), loadApprovals()]).then(function () {
+          if (S.centerView !== "mind") render();
+          else updateGlobalLiveBadges();
+        });
+      }, 9000);
 
-      window.addEventListener("beforeunload", closeStream);
+      window.addEventListener("beforeunload", function () {
+        closeStream();
+        closeMindStream();
+        destroyMindController();
+      });
     }
 
     return {
       mount: mount,
       setMode: setMode,
+      setCenterView: setCenterView,
       refresh: refreshCore,
       getState: function () { return S; },
     };

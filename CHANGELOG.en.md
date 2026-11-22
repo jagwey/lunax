@@ -10,7 +10,8 @@ Format: each release is a `## [x.y.z] - date` block, with changes grouped under 
 
 ## [3.3.0] - 2026-11-23
 ### Added
-- **Lunax Multi-Agent Workspace.** New 3-pane workspace orchestrator integrating Claude Code, Codex, Antigravity ACP, Gemini CLI, OpenCode, and Ollama with isolated git worktrees, live SSE event streaming, and terminal execution.
+- **T3 Code x J.A.R.V.I.S. UI overhaul and Live Sub-Agent Mind Network.** Grouped project-thread-subagent sidebar, Ctrl+K command palette, circular arc telemetry gauges, and a 60fps interactive neural topology canvas fed by real-time `/mind-graph` and `/mind-stream` SSE events.
+- **Lunax Multi-Agent Workspace.** Multi-agent workspace orchestrator integrating Claude Code, Codex, Antigravity ACP, Gemini CLI, OpenCode, and Ollama with isolated git worktrees, live SSE event streaming, and terminal execution.
 - **Full Lunax rebrand across Desktop, Windows Installer, and Android.** Updated the Qt WebEngine shell (`lunax_desktop.py`), Inno Setup package (`Lunax-Setup.exe`), Android companion (`3.3.0`), and owner face storage (`~/.lunax/faces` with automatic migration from `~/.rei/faces`).
 ### Security
 - **Auth boundary hardening and Game / OBS Privacy Guard.** Enforced auth on `/api/lunax/*` and `/lunax/*`, restricted `POST /auth/setup` to non-proxied loopback callers, scoped LAN companion workspace paths, and paused camera/voice triggers when fullscreen games or OBS are active.

@@ -8,7 +8,8 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 ## [3.3.0] - 2026-11-23
 ### Thêm mới
-- **Không gian làm việc đa tác nhân Lunax Workspace.** Giao diện 3 cột mới kết nối đồng thời Claude Code, Codex, Antigravity ACP, Gemini CLI, OpenCode và Ollama cùng trình quản lý git worktree, luồng SSE thời gian thực và bảng điều khiển lệnh.
+- **Giao diện T3 Code kết hợp J.A.R.V.I.S. và Mạng lưới Tâm trí Trực tiếp (Canlı Zihin Ağı).** Cột dự án gom nhóm trực tiếp phiên tác nhân và các tác nhân con Swarm bên dưới, bảng lệnh nhanh Ctrl+K, đồng hồ đo CPU/RAM dạng vòng cung, cùng bản đồ nơ-ron 60fps hiển thị trực tiếp trạng thái hoạt động, kết nối phụ thuộc và luồng SSE `/mind-stream`.
+- **Không gian làm việc đa tác nhân Lunax Workspace.** Kết nối đồng thời Claude Code, Codex, Antigravity ACP, Gemini CLI, OpenCode và Ollama cùng trình quản lý git worktree, luồng SSE thời gian thực và bảng điều khiển lệnh.
 - **Đổi tên thương hiệu toàn diện sang Lunax.** Cập nhật vỏ desktop Qt WebEngine (`lunax_desktop.py`), trình cài đặt Windows (`Lunax-Setup.exe`), ứng dụng Android đồng hành (`3.3.0`) và cấu hình khuôn mặt chủ sở hữu sang `~/.lunax/faces` với tự động di chuyển dữ liệu cũ.
 ### Bảo mật
 - **Siết chặt ranh giới xác thực và bảo vệ phiên chơi game / OBS.** Khóa toàn bộ đường dẫn `/api/lunax/*` và `/lunax/*`, giới hạn `POST /auth/setup` cho máy cục bộ không qua proxy, áp dụng danh sách thư mục an toàn cho thiết bị LAN, và tạm dừng giọng nói / cử chỉ khi phát hiện game toàn màn hình hoặc OBS đang quay.
