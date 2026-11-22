@@ -42,7 +42,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** J.A.R.V.I.S. cyan-reticle QR scanner supporting multi-host Wi-Fi + USB reverse fallback. */
+/** Lunax cyan-reticle QR scanner supporting lunax:// and legacy rei:// multi-host pairing links. */
 public class QrScanActivity extends AppCompatActivity {
     static final int CAMERA = 77;
     final AtomicBoolean done = new AtomicBoolean(false);
@@ -50,6 +50,12 @@ public class QrScanActivity extends AppCompatActivity {
     final QRCodeReader reader = new QRCodeReader();
     final Map<DecodeHintType, Object> hints = new EnumMap<>(DecodeHintType.class);
     TextView statusBanner;
+
+    static boolean isPairingScheme(String text) {
+        if (text == null) return false;
+        String lower = text.trim().toLowerCase();
+        return lower.startsWith("lunax://") || lower.startsWith("rei://");
+    }
 
     private static final class ReticleView extends View {
         private final Paint maskPaint = new Paint();
@@ -80,13 +86,11 @@ public class QrScanActivity extends AppCompatActivity {
             float bottom = top + box;
             float len = box * 0.14f;
 
-            // Dim outside reticle
             canvas.drawRect(0, 0, w, top, maskPaint);
             canvas.drawRect(0, bottom, w, h, maskPaint);
             canvas.drawRect(0, top, left, bottom, maskPaint);
             canvas.drawRect(right, top, w, bottom, maskPaint);
 
-            // Cyan J.A.R.V.I.S. corner brackets
             canvas.drawLine(left, top, left + len, top, cornerPaint);
             canvas.drawLine(left, top, left, top + len, cornerPaint);
             canvas.drawLine(right - len, top, right, top, cornerPaint);
@@ -96,7 +100,6 @@ public class QrScanActivity extends AppCompatActivity {
             canvas.drawLine(right, bottom - len, right, bottom, cornerPaint);
             canvas.drawLine(right - len, bottom, right, bottom, cornerPaint);
 
-            // Subtle sweeping scan laser line
             beamY = (beamY + 4.5f);
             if (beamY > box) beamY = 0f;
             float y = top + beamY;
@@ -225,7 +228,7 @@ public class QrScanActivity extends AppCompatActivity {
             Result result = decodeSource(source);
             if (result == null) result = decodeSource(source.invert());
             String text = result == null ? null : result.getText();
-            if (text != null && text.startsWith("rei://") && done.compareAndSet(false, true)) {
+            if (isPairingScheme(text) && done.compareAndSet(false, true)) {
                 runOnUiThread(() -> {
                     if (statusBanner != null) {
                         statusBanner.setText("QR okundu // PC adresleri ve USB doğrulanıyor…");

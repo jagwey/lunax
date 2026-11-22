@@ -1,26 +1,24 @@
 # Security Policy
 
-Lunax runs an AI brain with full rights on the machine it is installed on, so security reports matter a great deal to us. Thank you for taking the time.
+Lunax runs local AI coding agents and personal assistant tools with access to your workspace and configured connections, so security reports are treated with high priority.
 
 ## Reporting a vulnerability
 
-**Please do not open a public issue for a security problem.** Report it privately instead:
+**Please do not open a public issue for a security vulnerability.** Report it privately:
 
-1. Open a private report at **[Security → Report a vulnerability](https://github.com/blogminhquy/rei-os/security/advisories/new)** on this repository. Only you and the maintainers can see it.
-2. If that page is not available, open a normal issue that says only "I have a security report, please give me a private contact", with no details, and the maintainer will reply with one.
+1. Open a private advisory at **[Security -> Report a vulnerability](https://github.com/jagwey/lunax/security/advisories/new)** on `jagwey/lunax`.
+2. If private advisories are unavailable, open a minimal issue requesting a private security contact without disclosing exploit details.
 
-Useful things to include: the version (shown under **Settings → Updates**, or in the `VERSION` file), how Lunax is deployed (Docker, VPS, local), the steps to reproduce, and what an attacker could do.
-
-## What to expect
-
-- An acknowledgement within a few days.
-- A fix released as a new version as soon as it is ready. Lunax updates itself through the Updates page, so fixes reach users quickly.
-- Credit in the changelog if you would like it.
+Please include the Lunax version (`VERSION` file or **Settings -> Updates**), deployment mode (Windows desktop, local server, LAN companion, Docker), reproduction steps, and expected impact.
 
 ## Supported versions
 
-Only the latest release receives security fixes. Please check that the problem still exists on the current `main` before reporting.
+Security fixes are delivered on the active `main` branch and latest release series (`3.2.x` / `3.3.0-dev` Lunax Next).
 
-## Scope notes
+## Security architecture & scope notes
 
-Some behaviour is by design and documented: the CLI brains can run shell commands on the host, user plugins run real Python inside the server (loaded by default once enabled in their manifest; `REI_ENABLE_USER_PLUGINS=false` turns them off), and connections at **Full access** can act on real accounts. A way to get past those safeguards (login, CSRF and DNS-rebinding protection, the plugin gate, connection permission levels) is exactly what we want to hear about.
+- **Localhost / LAN boundary**: By default Lunax binds locally and refuses public internet origins unless explicitly configured (`LUNAX_EXPOSE_PUBLIC=1` / legacy `REI_EXPOSE_PUBLIC=1`). Proxy forwarding headers are never trusted to bypass local pairing or loopback checks.
+- **Android Companion least-privilege boundary**: Paired mobile devices authenticate with a scoped pairing token stored in Android KeyStore. Provider API keys are never transmitted to or stored on mobile devices, and companion tokens cannot access unrestricted desktop terminal/file endpoints.
+- **Desktop WebEngine permissions**: `lunax_desktop.py` restricts `QWebEnginePage` feature grants exclusively to localhost (`127.0.0.1`, `localhost`, `::1`) and allowlists only audio/video capture and desktop notifications.
+- **Approval-gated actions & secret protection**: Destructive tool operations and Git worktree merges are approval-gated; stored secrets use per-machine encryption (Fernet + Windows DPAPI wrapping in Lunax Next).
+- **Documented by-design capabilities**: CLI engines (Claude Code, Codex, Antigravity) can run shell commands within configured scopes, user plugins execute Python inside the server once enabled (`LUNAX_ENABLE_USER_PLUGINS=false` / `REI_ENABLE_USER_PLUGINS=false` disables them), and **Full access** connectors can act on connected accounts. Any bypass of login, CSRF, DNS-rebinding, pairing, plugin, or permission gates is strictly in scope for security reports.
