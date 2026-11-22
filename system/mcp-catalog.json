@@ -376,13 +376,13 @@
         ]
       },
       "tool_meta": {
-        "write": ["*create*", "*update*", "*upload*", "*draft*", "*modify*", "*move*", "*add*", "*set*", "*manage*", "import_*"],
-        "danger": ["*send*", "*delete*", "run_*"]
+        "write": ["*create*", "*update*", "*draft*", "*modify*", "*move*", "*add*", "*set*", "*manage*", "import_*"],
+        "danger": ["*send*", "*delete*", "run_*", "*share*", "*permission*", "*upload*", "*public*"]
       },
       "_tool_meta_doc": "workspace-mcp 2.x thêm run_script_function (CHẠY một hàm Apps Script, tức làm được mọi thứ script đó làm) và import_to_google_*. Tên không chứa từ gợi ý ghi nào nên trước đây classify xếp cả hai vào nhóm ĐỌC. generate_trigger_code chỉ sinh đoạn code, không tạo trigger.",
       "ghi_da_can_nhac": ["generate_trigger_code"],
-      "default_perm": "safe",
-      "risk": "Mức Ghi nháp (mặc định) cho phép Lunax soạn nháp thư, tạo lịch, tạo tài liệu, và cả SỬA tài liệu có sẵn lẫn DI CHUYỂN file trong Drive.\nCác tool gộp (manage_event, manage_task...) cũng thuộc mức này, nên Lunax sửa và xoá được từng sự kiện lịch hay việc cần làm lẻ.\n\nMức Toàn quyền thêm quyền GỬI EMAIL THẬT, XOÁ file, thư, và CHẠY hàm Apps Script bằng tài khoản Google của bạn.\n\nChỉ cần đọc thì hạ xuống Chỉ đọc."
+      "default_perm": "readonly",
+      "risk": "Mức Chỉ đọc (mặc định) chỉ đọc dữ liệu Gmail, Lịch, Drive, Docs.\n\nMức Ghi nháp cho phép Lunax soạn nháp thư, tạo lịch, tạo tài liệu, và cả SỬA tài liệu có sẵn lẫn DI CHUYỂN file trong Drive.\nCác tool gộp (manage_event, manage_task...) cũng thuộc mức này, nên Lunax sửa và xoá được từng sự kiện lịch hay việc cần làm lẻ.\n\nMức Toàn quyền thêm quyền GỬI EMAIL THẬT, CHIA SẺ file, đổi quyền, tải lên, XOÁ file/thư, và CHẠY hàm Apps Script bằng tài khoản Google của bạn."
     },
     {
       "id": "google-tasks",
