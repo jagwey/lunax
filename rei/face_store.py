@@ -1,8 +1,9 @@
-"""Encrypted owner embeddings in ~/.rei/faces. Images are not written unless asked."""
+"""Encrypted owner embeddings in ~/.lunax/faces (auto-migrates legacy ~/.rei/faces)."""
 from __future__ import annotations
 
 import json
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -20,9 +21,28 @@ _PRESENCE = {
 
 
 def faces_dir() -> Path:
-    override = os.environ.get("REI_FACES_DIR", "").strip()
-    path = Path(override) if override else Path.home() / ".rei" / "faces"
+    override = (
+        os.environ.get("LUNAX_FACES_DIR", "").strip()
+        or os.environ.get("REI_FACES_DIR", "").strip()
+    )
+    if override:
+        path = Path(override)
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    path = Path.home() / ".lunax" / "faces"
     path.mkdir(parents=True, exist_ok=True)
+    legacy = Path.home() / ".rei" / "faces"
+    if not (path / "owner.json").is_file() and (legacy / "owner.json").is_file():
+        for fname in ("owner.json", "secret.key"):
+            src = legacy / fname
+            dst = path / fname
+            if src.is_file() and not dst.exists():
+                try:
+                    shutil.copy2(src, dst)
+                    os.chmod(dst, 0o600)
+                except OSError:
+                    pass
     return path
 
 

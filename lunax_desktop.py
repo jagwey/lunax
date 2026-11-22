@@ -122,11 +122,32 @@ def resolve_app_root() -> Path:
     """Return the Lunax installation directory containing server/ and dashboard/."""
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
+        env_home = (
+            os.environ.get("LUNAX_HOME", "").strip()
+            or os.environ.get("REI_HOME", "").strip()
+        )
+        if env_home:
+            env_path = Path(env_home)
+            if (env_path / "dashboard" / "mascot").is_dir():
+                return env_path
+        if (exe_dir / "dashboard" / "mascot").is_dir() and any(
+            (
+                (exe_dir / ".venv").is_dir(),
+                (exe_dir / ".env").is_file(),
+                (exe_dir / "brains").is_dir(),
+            )
+        ):
+            return exe_dir
+        lunax_home = Path.home() / "Lunax"
+        if (lunax_home / "dashboard" / "mascot").is_dir() and (
+            lunax_home / "server" / "main.py"
+        ).is_file():
+            return lunax_home
         for candidate in (
             exe_dir,
+            exe_dir / "_internal",
             exe_dir.parent,
             exe_dir / "app",
-            Path.home() / "Lunax",
             Path.home() / "Rei",
         ):
             if (candidate / "dashboard" / "mascot").is_dir():

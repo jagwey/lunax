@@ -115,6 +115,7 @@ Filename: "{code:LaunchTarget}"; Parameters: "{code:LaunchParams}"; Description:
 ; Clean up legacy REI shortcuts on upgrade
 Type: files; Name: "{autodesktop}\REI.lnk"
 Type: files; Name: "{autoprograms}\REI.lnk"
+Type: files; Name: "{autoprograms}\Stop REI.lnk"
 
 [UninstallDelete]
 Type: files; Name: "{app}\install.log"
@@ -151,9 +152,7 @@ var
 begin
   BundledExe := ExpandConstant('{app}\app\Lunax.exe');
   RootExe := CodeDir('') + '\Lunax.exe';
-  if FileExists(BundledExe) then
-    Result := BundledExe
-  else if FileExists(RootExe) then
+  if FileExists(RootExe) or FileExists(BundledExe) then
     Result := RootExe
   else
     Result := ExpandConstant('{sys}\wscript.exe');
