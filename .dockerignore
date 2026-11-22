@@ -92,6 +92,8 @@ server/usage-events.jsonl*
 server/usage_index.db*
 server/session_brain.db*
 server/kanban.sqlite3*
+server/lunax_workspace.sqlite3*
+server/lunax_worktrees/
 server/improvement/
 server/conversations.db
 server/conversations.db-wal

@@ -162,14 +162,19 @@ if (Test-Path (Join-Path $Dir ".git")) {
   # Re-running the setup (repair, or after a failed step) must not touch an existing clone:
   # it holds the user's brain, and updates go through the Update button.
   Ok "Mevcut Lunax kurulumu ($Dir) giu nguyen (veriler ve beyin korundu)"
-  if (Test-Path (Join-Path $bundled "REI.exe")) {
-    Copy-Item -Path (Join-Path $bundled "REI.exe") -Destination $Dir -Force
+  if ((Test-Path (Join-Path $bundled "Lunax.exe")) -or (Test-Path (Join-Path $bundled "REI.exe"))) {
+    foreach ($exeName in @("Lunax.exe", "REI.exe")) {
+      $srcExe = Join-Path $bundled $exeName
+      if (Test-Path $srcExe) {
+        Copy-Item -Path $srcExe -Destination $Dir -Force
+      }
+    }
     if (Test-Path (Join-Path $bundled "_internal")) {
       # Copy the CONTENTS: copying a folder onto an existing one nests it (_internal\_internal).
       New-Item -ItemType Directory -Force -Path (Join-Path $Dir "_internal") | Out-Null
       Copy-Item -Path (Join-Path $bundled "_internal\*") -Destination (Join-Path $Dir "_internal") -Recurse -Force
     }
-    Ok "Masaustu uygulamasi REI.exe guncellendi"
+    Ok "Masaustu uygulamasi Lunax.exe guncellendi"
   }
 } elseif (Test-Path (Join-Path $Dir "server\main.py")) {
   if ($haveBundle) {
@@ -185,7 +190,7 @@ if (Test-Path (Join-Path $Dir ".git")) {
         Copy-Item -Path $_.FullName -Destination $dest -Force
       }
     }
-    Ok "Mevcut Lunax surumu ve REI.exe guncellendi: $Dir"
+    Ok "Mevcut Lunax surumu ve Lunax.exe guncellendi: $Dir"
   } else {
     Ok "Lunax dosyalari hazir: $Dir"
   }

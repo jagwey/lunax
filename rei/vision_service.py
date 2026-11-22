@@ -25,6 +25,7 @@ from typing import Any, Callable
 from devices import registry
 from devices.state_bus import BUS
 from rei import face_embed, face_match, face_store, wakeword
+from rei.game_guard import GameGuard
 from rei.os_input import (
     OsInputController,
     VK_CONTROL,
@@ -497,6 +498,9 @@ def _load_initial_cfg() -> dict:
         "click_on_pinch": True,
         "scroll_on_two": True,
         "face_guard": bool(raw.get("face_guard", True)),
+        "game_guard": bool(raw.get("game_guard", True)),
+        "game_guard_override": bool(raw.get("game_guard_override", False)),
+        "game_guard_denylist": list(raw.get("game_guard_denylist") or []),
         "camera_index": int(raw.get("camera_index") or 0),
     }
 
@@ -735,6 +739,15 @@ class VisionService:
         self._last_stream_req = 0.0
         self._fg_cache_at = 0.0
         self._fg_cache = {"title": "", "is_rei": True}
+        self._game_guard = GameGuard(
+            enabled=bool(self.cfg.get("game_guard", True)),
+            override=bool(self.cfg.get("game_guard_override", False)),
+            denylist=self.cfg.get("game_guard_denylist") or (),
+            live=not self.os_input.dry_run,
+        )
+        self._game_guard_cache_at = 0.0
+        self._game_guard_state: dict[str, Any] = self._game_guard.state()
+        self._game_guard_was_active = False
 
     def available(self) -> bool:
         return _mediapipe_available() and _HAND_TASK.is_file()
@@ -863,6 +876,21 @@ class VisionService:
                 self.cfg["click_on_pinch"] = bool(patch["click_on_pinch"])
             if "scroll_on_two" in patch:
                 self.cfg["scroll_on_two"] = bool(patch["scroll_on_two"])
+            if "game_guard" in patch or "gameGuard" in patch:
+                val = bool(patch.get("game_guard", patch.get("gameGuard")))
+                self.cfg["game_guard"] = val
+                self._game_guard.enabled = val
+                self._game_guard_state = self._game_guard.state()
+            if "game_guard_override" in patch or "gameGuardOverride" in patch:
+                val = bool(patch.get("game_guard_override", patch.get("gameGuardOverride")))
+                self.cfg["game_guard_override"] = val
+                self._game_guard.override = val
+                self._game_guard_state = self._game_guard.state()
+            if "game_guard_denylist" in patch:
+                items = list(patch.get("game_guard_denylist") or [])
+                self.cfg["game_guard_denylist"] = items
+                self._game_guard.set_denylist(items)
+                self._game_guard_cache_at = 0.0
             if "enabled" in patch:
                 en = bool(patch["enabled"])
                 self.cfg["enabled"] = en
@@ -947,6 +975,8 @@ class VisionService:
             "os_shortcuts": bool(self.cfg.get("os_shortcuts", True)),
             "os_input_blocked": not bool(getattr(self.os_input, "last_send_ok", True)),
             "os_input_error": int(getattr(self.os_input, "last_error", 0) or 0),
+            "game_guard": dict(self._game_guard_state),
+            "game_guard_paused": bool(self._game_guard_state.get("active")),
             "config": dict(self.cfg),
             "face_present": self._face_present,
             "face": st_face,
@@ -1320,6 +1350,20 @@ class VisionService:
         if (now_s - self._fg_cache_at) >= 0.25:
             self._fg_cache = foreground_info()
             self._fg_cache_at = now_s
+        if self._game_guard_cache_at <= 0.0 or (now_s - self._game_guard_cache_at) >= 0.25:
+            self._game_guard_state = self._game_guard.check()
+            self._game_guard_cache_at = now_s
+        guard_paused = bool(self._game_guard_state.get("active"))
+        if guard_paused != self._game_guard_was_active:
+            self._game_guard_was_active = guard_paused
+            if guard_paused:
+                self._release_left_drag()
+                self._web.end()
+                self._spider_since = 0.0
+            BUS.publish(privacy={
+                "game_guard": guard_paused,
+                "game_guard_reason": str(self._game_guard_state.get("reason") or ""),
+            })
         in_rei = bool(self._fg_cache.get("is_rei", True))
         self._metrics["in_rei_window"] = in_rei
         self._metrics["active_window"] = self._fg_cache.get("title") or ""
@@ -1422,7 +1466,7 @@ class VisionService:
             return self.status()
 
         permitted = self._owner_permits_control()
-        os_active = bool(self.cfg["os_control"] and permitted and not self._muted)
+        os_active = bool(self.cfg["os_control"] and permitted and not self._muted and not guard_paused)
         shortcuts_on = bool(self.cfg.get("os_shortcuts", True))
         two_hand_on = bool(self.cfg.get("two_hand_mode", True))
         assigned = self._assign_hands(hands, handedness, handedness_scores=handedness_scores, now_s=now_s)

@@ -25,15 +25,28 @@ from typing import List
 _ALWAYS = (
     ".secret_key", ".sessions.json", ".sessions_meta.json", ".api_tokens.json", ".hub_token", ".auth_stamp.json",
     "security_log.jsonl", "security_log.1.jsonl", "auth_audit.jsonl", ".login_networks.json",
+    "mcp_servers.json", ".oauth_mcp.json",
     ".credentials.json",            # ~/.claude login of the Claude Code plan
     "authorized_keys",              # SSH keys of the machine (bare-metal installs)
 )
 # Name PREFIXES refused the same way. Kept apart from _ALWAYS, which lists whole file names (tests/python/
 # test_ignore_files.py checks each of those against .gitignore). 2026-11-10: the per-run MCP configs Rei writes for
 # Claude Code (`.mcp_hub_<mode>[_<hash>][_bot].json`) hold the hub bearer, like .hub_token itself.
-_ALWAYS_PREFIXES = (".mcp_hub_",)
-# ~/.codex/auth.json holds the ChatGPT plan login.
-_HOME_FILES = ((".codex", "auth.json"), (".claude", ".credentials.json"))
+_ALWAYS_PREFIXES = (".mcp_hub_", ".mcp_agy_")
+# Protected credential directories (checked separately from _ALWAYS so trailing-slash gitignore rules stay intact).
+_PROTECTED_DIRS = ("connector-files", "connector-cred")
+# Home / relative secret paths (checked after backslash->slash normalization).
+_HOME_FILES = (
+    (".codex", "auth.json"),
+    ("codex", "auth.json"),
+    (".claude", ".credentials.json"),
+    (".lunax", "token"),
+    (".rei", "token"),
+    ("faces", "secret.key"),
+)
+# .env files (excluding safe example/template files such as .env.example).
+_ENV_FILE_RE = re.compile(r"(?:^|[/\s=:,(\[{])\.env(?:\.([a-z0-9_-]+))?(?=$|[/\s;)|\]}>,&])")
+_ENV_SAFE_SUFFIXES = frozenset({"example", "sample", "template", "dist"})
 # Tools whose inputs name paths (Claude Code). Bash is checked as a command.
 _PATH_KEYS = ("file_path", "path", "notebook_path", "pattern", "glob", "include")
 
@@ -45,9 +58,10 @@ def _state_dirs() -> List[str]:
         out.append(str(Path(config.STATE_DIR)))
     except Exception:  # noqa: BLE001
         pass
-    env = os.getenv("REI_STATE_DIR", "")
-    if env:
-        out.append(env)
+    for var in ("LUNAX_STATE_DIR", "REI_STATE_DIR"):
+        env = os.getenv(var, "")
+        if env:
+            out.append(env)
     out.append("/data/state")
     seen, res = set(), []
     for d in out:
@@ -73,11 +87,23 @@ def check_text(text: str) -> str:
     for name in _ALWAYS + _ALWAYS_PREFIXES:
         if name in low:
             return name
+    for dname in _PROTECTED_DIRS:
+        if dname in low:
+            return dname
     for home, name in _HOME_FILES:
         if f"{home}/{name}" in low:
-            return f"~/{home}/{name}"
+            prefix = "~/" if home.startswith(".") else ""
+            return f"{prefix}{home}/{name}"
+    for m in _ENV_FILE_RE.finditer(low):
+        suffix = (m.group(1) or "").lower()
+        if suffix not in _ENV_SAFE_SUFFIXES:
+            return ".env"
     # settings.json only next to the state directory: alone it is also a project's .vscode/settings.json.
-    mentions_state = any(d.lower() in low for d in _state_dirs()) or "rei_state_dir" in low
+    mentions_state = (
+        any(d.lower() in low for d in _state_dirs())
+        or "rei_state_dir" in low
+        or "lunax_state_dir" in low
+    )
     if mentions_state and re.search(r"(^|[/\s=*?])settings(\.json|\*|\b)", low):
         return "settings.json"
     return ""

@@ -6,6 +6,15 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.3.0] - 2026-11-23
+### Thêm mới
+- **Không gian làm việc đa tác nhân Lunax Workspace.** Giao diện 3 cột mới kết nối đồng thời Claude Code, Codex, Antigravity ACP, Gemini CLI, OpenCode và Ollama cùng trình quản lý git worktree, luồng SSE thời gian thực và bảng điều khiển lệnh.
+- **Đổi tên thương hiệu toàn diện sang Lunax.** Cập nhật vỏ desktop Qt WebEngine (`lunax_desktop.py`), trình cài đặt Windows (`Lunax-Setup.exe`), ứng dụng Android đồng hành (`3.3.0`) và cấu hình khuôn mặt chủ sở hữu sang `~/.lunax/faces` với tự động di chuyển dữ liệu cũ.
+### Bảo mật
+- **Siết chặt ranh giới xác thực và bảo vệ phiên chơi game / OBS.** Khóa toàn bộ đường dẫn `/api/lunax/*` và `/lunax/*`, giới hạn `POST /auth/setup` cho máy cục bộ không qua proxy, áp dụng danh sách thư mục an toàn cho thiết bị LAN, và tạm dừng giọng nói / cử chỉ khi phát hiện game toàn màn hình hoặc OBS đang quay.
+### Cải thiện
+- **Hỗ trợ song song biến môi trường `LUNAX_*` và `REI_*`.** Giữ nguyên khả năng tương thích ngược với cấu hình `.env`, script khởi động và kho tri thức của người dùng khi nâng cấp lên bản mới.
+
 ## [3.2.1] - 2026-11-21
 ### Sửa lỗi
 - **Không còn cử chỉ nhầm khi chống cằm hay đang ăn.** Khi lòng bàn tay nằm trên mặt, trên cằm hoặc ngay dưới cằm, hoặc từ hai đầu ngón tay trở lên chạm vào mặt, tay đó bị bỏ qua và không kích hoạt cử chỉ nào. Sau khi bỏ tay xuống, cử chỉ vẫn bị chặn thêm 0,35 giây. Có thể tắt bằng khoá cấu hình `face_guard`.

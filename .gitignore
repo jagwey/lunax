@@ -119,6 +119,8 @@ server/workflow_runs.sqlite3*
 # Server chạy từ worktree mà không đặt REI_STATE_DIR sẽ ghi vào server/.
 server/resonance.sqlite3*
 server/team.sqlite3*
+server/lunax_workspace.sqlite3*
+server/lunax_worktrees/
 server/tg_brain.json
 server/update_state.json
 server/logs/

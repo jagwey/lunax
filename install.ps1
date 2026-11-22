@@ -318,25 +318,27 @@ Line ""
 # Dang nhap may la Rei tu chay nen roi tu mo dashboard. Tat: -NoAutostart, rei-autostart.bat uninstall,
 # hoac nut trong trang Cai dat.
 if (-not $NoAutostart) {
-  $as = Join-Path $Root "rei-autostart.ps1"
+  $as = Join-Path $Root "lunax-autostart.ps1"
+  if (-not (Test-Path $as)) { $as = Join-Path $Root "rei-autostart.ps1" }
   if (Test-Path $as) {
     $asCode = Invoke-Capped -File (Join-Path $PSHOME "powershell.exe") -Arguments "-NoProfile -ExecutionPolicy Bypass -File `"$as`" install" -Minutes 2 -Quiet
     if ($asCode -eq 0) { Ok "Tu khoi dong cung Windows: BAT (dang nhap may la Lunax tu mo)" }
-    else { Warn "Chua bat duoc tu khoi dong. Bat sau: rei-autostart.bat install" }
+    else { Warn "Chua bat duoc tu khoi dong. Bat sau: lunax-autostart.bat install" }
   }
 }
 
 # ---------------------------------------------------------------- [6] bat server
 if ($NoStart) {
-  Line "  Cai xong. Bat server: start-rei.vbs (chay nen) hoac setup.bat (hien cua so)."
+  Line "  Cai xong. Bat server: start-lunax.vbs (chay nen) hoac Lunax.bat (hien cua so)."
   exit 0
 }
 Step 6 "Bat Lunax"
-$vbs = Join-Path $Root "start-rei.vbs"
+$vbs = Join-Path $Root "start-lunax.vbs"
+if (-not (Test-Path $vbs)) { $vbs = Join-Path $Root "start-rei.vbs" }
 if (Test-Path $vbs) {
   # /open: cho server len roi mo dashboard luon (0.306.0).
   Start-Process "wscript.exe" -ArgumentList "//nologo `"$vbs`" /open" -WorkingDirectory $Root
-  Ok "Server dang chay nen, dashboard se tu mo. Log: server\rei.log"
+  Ok "Server dang chay nen, dashboard se tu mo. Log: server\lunax.log"
 } else {
   Start-Process $vpy -ArgumentList "main.py" -WorkingDirectory (Join-Path $Root "server")
   Ok "Server dang chay"

@@ -30,7 +30,19 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ReiActivity extends Activity {
-    public static final String VERSION = "3.0.7";
+    public static String VERSION = resolveBuildConfigVersion();
+
+    private static String resolveBuildConfigVersion() {
+        try {
+            Class<?> bc = Class.forName(ReiActivity.class.getPackage().getName() + ".BuildConfig");
+            Object val = bc.getField("VERSION_NAME").get(null);
+            if (val != null && !val.toString().trim().isEmpty()) {
+                return val.toString().trim();
+            }
+        } catch (Throwable ignored) { }
+        return "3.2.1";
+    }
+
     final int BG = Color.rgb(4, 8, 18),
         CARD = Color.rgb(10, 19, 36),
         RAISED = Color.rgb(16, 29, 53),
@@ -44,15 +56,16 @@ public class ReiActivity extends Activity {
 
     final ExecutorService worker = Executors.newFixedThreadPool(3);
     final Handler main = new Handler();
-    LinearLayout root, page, feed, connectionBox, nav, focusBox;
+    LinearLayout root, page, feed, connectionBox, nav, focusBox, workspaceBox;
     ScrollView scroll;
     TextView pill, subtitle, connectionHint, taskState, currentReply, updatesStatus;
     TextView coreStateLabel, teleLink, teleReactor, teleCamera, teleTarget;
     ArcReactorOrbView coreOrb, focusOrb;
     EditText code, message;
     JSONArray history = new JSONArray();
-    String screen = "chat", activeJob = "", approvalShown = "", lastSession = "", providerLabel = "Bilgisayar modeli";
-    String liveState = "offline", reactorSummary = "Beklemede", cameraSummary = "Kapali";
+    String screen = "chat", activeJob = "", approvalShown = "", lastSession = "", providerLabel = "Lunax Sunucusu";
+    String liveState = "offline", reactorSummary = "Beklemede", cameraSummary = "Kapalı";
+    int remoteVolume = 50;
     boolean online = false, checking = false, sending = false, destroyed = false, jobPolling = false;
 
     final Runnable heartbeat = new Runnable() {
@@ -150,6 +163,13 @@ public class ReiActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        try {
+            String pkgVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            if (pkgVersion != null && !pkgVersion.trim().isEmpty()) {
+                VERSION = pkgVersion.trim();
+            }
+        } catch (Exception ignored) { }
+
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         root = column();
         root.setBackgroundColor(BG);
@@ -175,16 +195,16 @@ public class ReiActivity extends Activity {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
         hp.leftMargin = dp(10);
         header.addView(heading, hp);
-        TextView brand = label("LUNAX // MOBIL", 20, ACCENT);
+        TextView brand = label("LUNAX // MOBİL", 20, ACCENT);
         brand.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         brand.setLetterSpacing(.12f);
         heading.addView(brand);
-        subtitle = label("J.A.R.V.I.S. Komuta Hatti", 11, MUTED);
+        subtitle = label("Lunax Komuta Hattı", 11, MUTED);
         subtitle.setSingleLine(true);
         subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         heading.addView(subtitle);
 
-        pill = label("BAGLANIYOR", 10, WARN);
+        pill = label("BAĞLANIYOR", 10, WARN);
         pill.setSingleLine(true);
         pill.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         pill.setGravity(Gravity.CENTER);
@@ -220,6 +240,7 @@ public class ReiActivity extends Activity {
         } catch (Exception ignored) { }
         activeJob = getSharedPreferences("rei", 0).getString("active_job", "");
         lastSession = getSharedPreferences("rei", 0).getString("server_session", "");
+        remoteVolume = Math.max(0, Math.min(100, getSharedPreferences("rei", 0).getInt("remote_volume", 50)));
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 303);
         }
@@ -297,7 +318,7 @@ public class ReiActivity extends Activity {
 
     String linkModeLabel() {
         String cur = Api.base(this);
-        if (!online) return "Kapali";
+        if (!online) return "Kapalı";
         return cur.contains("127.0.0.1") ? "USB ADB" : "Wi-Fi LAN";
     }
 
@@ -311,6 +332,7 @@ public class ReiActivity extends Activity {
         message = null;
         connectionBox = null;
         focusBox = null;
+        workspaceBox = null;
         coreOrb = null;
         focusOrb = null;
         main.removeCallbacks(focusTick);
@@ -332,6 +354,10 @@ public class ReiActivity extends Activity {
             buildTelemetryDeck(content);
             connectionBox = connectionCard(content);
             connectionBox.setVisibility(online ? View.GONE : View.VISIBLE);
+
+            workspaceBox = card(content, "Lunax Workspace · Aktif Ajanlar & Onaylar");
+            workspaceBox.addView(label(online ? "Workspace durumu yükleniyor…" : "Bağlandığında aktif ajanlar ve onay istekleri burada görünür.", 12, MUTED));
+            if (online) fetchWorkspaceSummary();
 
             LinearLayout intro = card(content, history.length() == 0 ? "Lunax Aktif." : "Komut Akışı");
             intro.addView(label(history.length() == 0
@@ -384,17 +410,27 @@ public class ReiActivity extends Activity {
 
             focusBox = card(content, "Canlı Durum");
             focusBox.addView(label("Telemetri okunuyor…", 14, MUTED));
-            card(content, "Hızlı Uzaktan Kontroller").addView(label("Bilgisayar sesi, anlık ekran görüntüsü ve acil motor durdurma.", 13, MUTED));
-            button(content, "Sesi Aç", false, v -> remote("volume_up"));
-            button(content, "Sesi Kıs", false, v -> remote("volume_down"));
+            card(content, "Hızlı Uzaktan Kontroller").addView(
+                label("Bilgisayar sesi (%" + remoteVolume + "), anlık ekran görüntüsü ve acil durdurma.", 13, MUTED)
+            );
+            button(content, "Sesi Aç (+10%)", false, v -> remote("volume_up"));
+            button(content, "Sesi Kıs (-10%)", false, v -> remote("volume_down"));
             button(content, "Ekran Görüntüsü Al", false, v -> remote("screenshot"));
             buttonTone(content, "ACİL DURDUR (E-STOP)", Color.argb(46, 255, 59, 78), Color.rgb(255, 194, 200), CRIT, v -> remote("estop"));
             main.post(focusTick);
         } else if (id.equals("tasks")) {
+            workspaceBox = card(content, "Lunax Workspace · Aktif Ajanlar & Bekleyen Onaylar");
+            workspaceBox.addView(label("Workspace oturumları ve onaylar yükleniyor…", 13, MUTED));
+            button(content, "Yeni Ajan Oturumu Başlat", true, v -> openCreateSessionDialog());
+
             card(content, "Görev Geçmişi").addView(label("Telefondan başlattığın görevler ve adım kayıtları.", 13, MUTED));
             feed = column();
             content.addView(feed);
-            button(content, "Görevleri Yenile", true, v -> fetchTasks());
+            button(content, "Görevleri & Ajanları Yenile", false, v -> {
+                fetchWorkspaceSummary();
+                fetchTasks();
+            });
+            fetchWorkspaceSummary();
             fetchTasks();
         } else {
             connectionBox = connectionCard(content);
@@ -428,6 +464,187 @@ public class ReiActivity extends Activity {
                     }).show()
             );
         }
+    }
+
+    void fetchWorkspaceSummary() {
+        if (workspaceBox == null || !online) return;
+        worker.execute(() -> {
+            JSONArray sessions = new JSONArray();
+            JSONArray approvals = new JSONArray();
+            boolean workspaceAvailable = true;
+            try {
+                JSONObject sResp = Api.getWorkspaceSessions(this);
+                JSONArray sArr = sResp.optJSONArray("sessions");
+                if (sArr == null) sArr = sResp.optJSONArray("items");
+                if (sArr != null) sessions = sArr;
+            } catch (Api.ApiError err) {
+                if (err.status == 404 || err.status == 405) workspaceAvailable = false;
+            } catch (Exception ignored) { }
+
+            try {
+                JSONObject aResp = Api.getPendingApprovals(this);
+                JSONArray aArr = aResp.optJSONArray("approvals");
+                if (aArr == null) aArr = aResp.optJSONArray("items");
+                if (aArr != null) approvals = aArr;
+            } catch (Exception ignored) { }
+
+            final JSONArray finalSessions = sessions;
+            final JSONArray finalApprovals = approvals;
+            final boolean available = workspaceAvailable;
+            main.post(() -> renderWorkspaceCard(finalSessions, finalApprovals, available));
+        });
+    }
+
+    void renderWorkspaceCard(JSONArray sessions, JSONArray approvals, boolean available) {
+        if (workspaceBox == null || destroyed) return;
+        // Keep header title at index 0, clear dynamic items below it
+        while (workspaceBox.getChildCount() > 1) {
+            workspaceBox.removeViewAt(1);
+        }
+        if (!available && approvals.length() == 0) {
+            workspaceBox.addView(label("Workspace API bu sunucuda henüz etkin değil (uyumluluk modu).", 12, MUTED));
+            return;
+        }
+        if (approvals.length() > 0) {
+            TextView apTitle = label("BEKLEYEN ONAYLAR (" + approvals.length() + ")", 11, WARN);
+            apTitle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            workspaceBox.addView(apTitle);
+            int limit = Math.min(approvals.length(), 4);
+            for (int i = 0; i < limit; i++) {
+                JSONObject ap = approvals.optJSONObject(i);
+                if (ap == null) continue;
+                final String apId = ap.optString("id", ap.optString("approval_id", ""));
+                String desc = ap.optString("summary", ap.optString("description", ap.optString("tool", "Onay isteği")));
+                LinearLayout rowBox = column();
+                rowBox.setPadding(dp(10), dp(8), dp(10), dp(8));
+                rowBox.setBackground(shapeStroke(RAISED, 12, WARN));
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+                rlp.topMargin = dp(6);
+                workspaceBox.addView(rowBox, rlp);
+                rowBox.addView(label(desc, 13, INK));
+                LinearLayout acts = new LinearLayout(this);
+                rowBox.addView(acts);
+                smallButton(acts, "Onayla", v -> decideWorkspaceApproval(apId, "approve"));
+                smallButton(acts, "Reddet", v -> decideWorkspaceApproval(apId, "reject"));
+            }
+        }
+        if (sessions.length() > 0) {
+            TextView agTitle = label("AJAN OTURUMLARI (" + sessions.length() + ")", 11, ACCENT);
+            agTitle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            workspaceBox.addView(agTitle);
+            int limit = Math.min(sessions.length(), screen.equals("tasks") ? 8 : 3);
+            for (int i = 0; i < limit; i++) {
+                JSONObject s = sessions.optJSONObject(i);
+                if (s == null) continue;
+                final String sid = s.optString("id", s.optString("session_id", ""));
+                String title = s.optString("title", sid);
+                String provider = s.optString("provider", "auto");
+                String st = s.optString("status", s.optString("state", "idle"));
+                boolean active = st.equalsIgnoreCase("running")
+                    || st.equalsIgnoreCase("active")
+                    || st.equalsIgnoreCase("queued")
+                    || st.equalsIgnoreCase("waiting_approval");
+                LinearLayout item = column();
+                item.setPadding(dp(10), dp(7), dp(10), dp(7));
+                item.setBackground(shapeStroke(RAISED, 10, active ? GOOD : BORDER));
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, -2);
+                ilp.topMargin = dp(5);
+                workspaceBox.addView(item, ilp);
+                item.addView(label(title + " · " + provider + " (" + st + ")", 12, active ? GOOD : INK));
+                if (active && !sid.isEmpty()) {
+                    LinearLayout row = new LinearLayout(this);
+                    item.addView(row);
+                    smallButton(row, "Durdur", v -> cancelAgentSession(sid));
+                }
+            }
+        }
+        if (approvals.length() == 0 && sessions.length() == 0) {
+            workspaceBox.addView(label("Aktif ajan oturumu veya bekleyen onay yok.", 12, MUTED));
+        }
+    }
+
+    void decideWorkspaceApproval(String approvalId, String decision) {
+        if (approvalId == null || approvalId.isEmpty()) return;
+        worker.execute(() -> {
+            try {
+                Api.decideApproval(this, approvalId, decision);
+                main.post(() -> {
+                    toast("approve".equals(decision) ? "İşlem onaylandı." : "İşlem reddedildi.");
+                    fetchWorkspaceSummary();
+                });
+            } catch (Exception e) {
+                main.post(() -> toast("Onay kararı iletilemedi: " + e.getMessage()));
+            }
+        });
+    }
+
+    void cancelAgentSession(String sessionId) {
+        worker.execute(() -> {
+            try {
+                Api.cancelWorkspaceSession(this, sessionId);
+                main.post(() -> {
+                    toast("Ajan oturumu durduruldu.");
+                    fetchWorkspaceSummary();
+                });
+            } catch (Exception e) {
+                main.post(() -> toast("Oturum durdurulamadı: " + e.getMessage()));
+            }
+        });
+    }
+
+    void openCreateSessionDialog() {
+        if (!online) { toast("Önce bilgisayardaki Lunax’a bağlan."); return; }
+        LinearLayout form = column();
+        form.setPadding(dp(16), dp(8), dp(16), dp(8));
+        EditText projectInput = input(form, "Proje ID (boş = varsayılan proje)");
+        EditText providerInput = input(form, "Sağlayıcı (claude / codex / ollama / auto)");
+        providerInput.setText("auto");
+        EditText titleInput = input(form, "Oturum başlığı");
+        EditText promptInput = input(form, "Ajan görevi / talimatı");
+
+        // Pre-fill first available project ID in background if present
+        worker.execute(() -> {
+            try {
+                JSONObject resp = Api.getWorkspaceProjects(this);
+                JSONArray projects = resp.optJSONArray("projects");
+                if (projects == null) projects = resp.optJSONArray("items");
+                if (projects != null && projects.length() > 0) {
+                    JSONObject first = projects.optJSONObject(0);
+                    if (first != null) {
+                        String pid = first.optString("id", first.optString("project_id", ""));
+                        if (!pid.isEmpty()) main.post(() -> {
+                            if (projectInput.getText().toString().trim().isEmpty()) projectInput.setText(pid);
+                        });
+                    }
+                }
+            } catch (Exception ignored) { }
+        });
+
+        new AlertDialog.Builder(this)
+            .setTitle("Yeni Lunax Workspace Oturumu")
+            .setView(form)
+            .setNegativeButton("Vazgeç", null)
+            .setPositiveButton("Başlat", (d, w) -> {
+                String pid = projectInput.getText().toString().trim();
+                String prov = providerInput.getText().toString().trim();
+                String title = titleInput.getText().toString().trim();
+                String prompt = promptInput.getText().toString().trim();
+                if (prompt.isEmpty()) {
+                    toast("Lütfen bir görev talimatı gir.");
+                    return;
+                }
+                worker.execute(() -> {
+                    try {
+                        Api.createWorkspaceSession(this, pid, prov.isEmpty() ? "auto" : prov, title, prompt);
+                        main.post(() -> {
+                            toast("Ajan oturumu başlatıldı.");
+                            fetchWorkspaceSummary();
+                        });
+                    } catch (Exception e) {
+                        main.post(() -> toast("Oturum başlatılamadı: " + e.getMessage()));
+                    }
+                });
+            }).show();
     }
 
     TextView roundButton(String glyph, boolean primary, boolean danger, View.OnClickListener action) {
@@ -465,7 +682,7 @@ public class ReiActivity extends Activity {
         LinearLayout box = card(parent, online ? "Bilgisayar Bağlantısı Aktif" : "Bilgisayara Bağlan (QR / PIN / USB)");
         connectionHint = label(online
             ? "Bağlantı hazır (" + Api.base(this) + ")."
-            : "QR okut veya 6 haneli PIN kodu gir; sistem tüm Wi-Fi IP adreslerini ve USB hattını otomatik test eder.", 13, MUTED);
+            : "QR okut veya 6 haneli PIN kodu gir; Lunax tüm Wi-Fi IP adreslerini ve USB hattını otomatik test eder.", 13, MUTED);
         box.addView(connectionHint);
 
         button(box, "QR Kodu Kamera ile Tara (Önerilen)", true, v -> startActivityForResult(new Intent(this, QrScanActivity.class), 404));
@@ -493,7 +710,7 @@ public class ReiActivity extends Activity {
         tokenBox.setHintTextColor(MUTED);
         tokenBox.setBackground(shape(RAISED, 12));
         tokenBox.setPadding(dp(12), dp(10), dp(12), dp(10));
-        tokenBox.setHint("Pano jetonu veya rei://pair linki (isteğe bağlı)");
+        tokenBox.setHint("Pano jetonu veya lunax://pair linki (isteğe bağlı)");
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
         tp.topMargin = dp(6);
         box.addView(tokenBox, tp);
@@ -502,8 +719,8 @@ public class ReiActivity extends Activity {
             try {
                 String srv = server.getText().toString().trim();
                 String tok = tokenBox.getText().toString().trim();
-                if (tok.startsWith("rei://")) Api.applyLink(this, tok, null);
-                else if (srv.startsWith("rei://")) Api.applyLink(this, srv, tok.isEmpty() ? null : tok);
+                if (Api.isPairingUri(tok)) Api.applyLink(this, tok, null);
+                else if (Api.isPairingUri(srv)) Api.applyLink(this, srv, tok.isEmpty() ? null : tok);
                 else Api.applyLink(this, srv, tok);
                 server.setText(Api.base(this));
                 online = false;
@@ -580,6 +797,16 @@ public class ReiActivity extends Activity {
         return (c + " · " + m).trim();
     }
 
+    static String cameraSummaryFromState(JSONObject stateObj) {
+        if (stateObj == null) return "Kapalı";
+        JSONObject priv = stateObj.optJSONObject("privacy");
+        boolean hardMute = priv != null && priv.optBoolean("hard_mute", false);
+        if (hardMute) return "Sessiz (Kapalı)";
+        boolean camOn = (priv != null && priv.optBoolean("camera", false))
+            || stateObj.optBoolean("camera_active", false);
+        return camOn ? "Aktif" : "Kapalı";
+    }
+
     void updateDeckVisuals() {
         String st = online ? liveState : "offline";
         if (coreOrb != null) coreOrb.setState(st);
@@ -618,6 +845,9 @@ public class ReiActivity extends Activity {
             }
         }
         if (connected && !activeJob.isEmpty()) pollJob();
+        if (connected && (changed || screen.equals("chat") || screen.equals("tasks"))) {
+            fetchWorkspaceSummary();
+        }
         if (changed && connected && screen.equals("tasks")) fetchTasks();
     }
 
@@ -626,21 +856,19 @@ public class ReiActivity extends Activity {
         checking = true;
         worker.execute(() -> {
             try {
-                // First auto-discover any reachable PC host (Wi-Fi LAN or USB 127.0.0.1) if current fails
                 String current = Api.base(this);
                 if (!Api.probeHealth(current, 1100)) {
                     String found = Api.resolveReachableBase(this, current);
-                    if (found == null) throw new java.io.IOException("Tum adresler zaman asimina ugradi.");
+                    if (found == null) throw new java.io.IOException("Tüm adresler zaman aşımına uğradı.");
                 }
-                JSONObject health = Api.request(this, "/rei/health", null, true);
-                // Verify companion token on authenticated endpoint!
-                JSONObject stateObj = Api.request(this, "/rei/state", null, false);
+                JSONObject health = Api.requestWithFallback(this, "/lunax/health", "/rei/health", null, true);
+                JSONObject stateObj = Api.requestWithFallback(this, "/lunax/state", "/rei/state", null, false);
                 String session = health.optString("version", VERSION);
                 boolean ready = health.optBoolean("ok");
                 String st = stateObj.optString("state", "idle");
                 JSONObject reactor = stateObj.optJSONObject("reactor");
                 String rSum = reactor != null ? reactorSummaryTr(reactor.optString("color", "cyan"), reactor.optString("mode", st)) : "Aktif";
-                String cSum = stateObj.optBoolean("camera_active", false) ? "Aktif" : "Kapalı";
+                String cSum = cameraSummaryFromState(stateObj);
 
                 main.post(() -> {
                     checking = false;
@@ -687,7 +915,6 @@ public class ReiActivity extends Activity {
                 if (targetServer != null && !targetServer.trim().isEmpty()) {
                     Api.applyLink(this, targetServer.trim(), null);
                 }
-                // Try every candidate host (LAN + 127.0.0.1 USB reverse) before failing
                 String reachable = Api.resolveReachableBase(this, targetServer);
                 if (reachable != null) {
                     Api.setBase(this, reachable);
@@ -782,7 +1009,7 @@ public class ReiActivity extends Activity {
                 JSONObject body = new JSONObject();
                 body.put("text", value);
                 body.put("kind", kind);
-                JSONObject heard = Api.request(this, "/rei/assistant/hear", body, false);
+                JSONObject heard = Api.requestWithFallback(this, "/lunax/assistant/hear", "/rei/assistant/hear", body, false);
                 String answer = heard.optString("briefing");
                 if (answer.isEmpty() && heard.optJSONObject("dev") != null) {
                     answer = heard.optJSONObject("dev").optString("text", heard.optJSONObject("dev").toString());
@@ -877,9 +1104,7 @@ public class ReiActivity extends Activity {
     void answerApproval(String id, boolean yes) {
         worker.execute(() -> {
             try {
-                JSONObject body = new JSONObject();
-                body.put("approved", yes);
-                Api.request(this, "/approvals/" + id, body, false);
+                Api.decideApproval(this, id, yes ? "approve" : "reject");
                 main.post(() -> toast(yes ? "Onaylandı." : "Reddedildi."));
             } catch (Exception e) {
                 main.post(() -> {
@@ -933,8 +1158,8 @@ public class ReiActivity extends Activity {
     void fetchPresence() {
         worker.execute(() -> {
             try {
-                JSONObject state = Api.request(this, "/rei/state", null, false);
-                JSONObject devices = Api.request(this, "/rei/devices", null, false);
+                JSONObject state = Api.requestWithFallback(this, "/lunax/state", "/rei/state", null, false);
+                JSONObject devices = Api.requestWithFallback(this, "/lunax/devices", "/rei/devices", null, false);
                 state.put("devices", devices.opt("devices"));
                 main.post(() -> showDevices(state));
             } catch (Exception e) {
@@ -953,10 +1178,12 @@ public class ReiActivity extends Activity {
         focusBox.removeAllViews();
         String mode = state.optString("state", "idle");
         liveState = mode;
+        cameraSummary = cameraSummaryFromState(state);
         if (focusOrb != null) focusOrb.setState(mode);
         TextView big = label("MOD // " + stateLabelTr(mode), 20, mode.equals("alert") || mode.equals("estop") ? CRIT : ACCENT);
         big.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         focusBox.addView(big);
+        focusBox.addView(label("Kamera / Optik: " + cameraSummary, 13, INK));
         JSONObject reactor = state.optJSONObject("reactor");
         if (reactor != null) {
             focusBox.addView(label("Arc Reaktörü: " + reactorSummaryTr(reactor.optString("color", "cyan"), reactor.optString("mode", mode)), 14, INK));
@@ -978,9 +1205,26 @@ public class ReiActivity extends Activity {
         worker.execute(() -> {
             try {
                 JSONObject body = new JSONObject();
-                if (op.equals("estop")) Api.request(this, "/rei/estop", body, false);
-                else { body.put("op", op); Api.request(this, "/rei/pc", body, false); }
-                main.post(() -> toast(op.equals("estop") ? "ACİL DURDURMA (E-STOP) GÖNDERİLDİ." : "Komut iletildi: " + op));
+                String feedback;
+                if (op.equals("estop")) {
+                    Api.requestWithFallback(this, "/lunax/estop", "/rei/estop", body, false);
+                    feedback = "ACİL DURDURMA (E-STOP) GÖNDERİLDİ.";
+                } else if (op.equals("volume_up") || op.equals("volume_down")) {
+                    int delta = op.equals("volume_up") ? 10 : -10;
+                    int nextLevel = Math.max(0, Math.min(100, remoteVolume + delta));
+                    body.put("op", "volume");
+                    body.put("level", nextLevel);
+                    Api.requestWithFallback(this, "/lunax/pc", "/rei/pc", body, false);
+                    remoteVolume = nextLevel;
+                    getSharedPreferences("rei", 0).edit().putInt("remote_volume", remoteVolume).apply();
+                    feedback = "Bilgisayar sesi: %" + remoteVolume;
+                } else {
+                    body.put("op", op);
+                    Api.requestWithFallback(this, "/lunax/pc", "/rei/pc", body, false);
+                    feedback = "Komut iletildi: " + op;
+                }
+                final String msg = feedback;
+                main.post(() -> toast(msg));
             } catch (Exception e) {
                 main.post(() -> toast("Komut iletilemedi: " + e.getMessage()));
             }
