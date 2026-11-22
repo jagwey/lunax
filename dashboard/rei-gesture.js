@@ -1,10 +1,30 @@
 /* Camera and hand gestures. Frames stay in this browser. Model is the local lite file.
    Camera starts on. Ctrl+Shift+H toggles it. Ctrl+Shift+M hard-mutes camera and mic.
-   Open palm OR the wake word "Lunax" (legacy "Rei") starts listening. Other gestures do not wait for both. */
+   Open palm OR the wake word "Lunax" starts listening. Other gestures do not wait for both. */
 (function () {
   "use strict";
   var L = window.ReiGestureLogic;
   if (!L) return;
+
+  function readMigrated(newKey, legacyKey) {
+    try {
+      var val = localStorage.getItem(newKey);
+      if (val !== null) return val;
+      var oldVal = localStorage.getItem(legacyKey);
+      if (oldVal !== null) {
+        localStorage.setItem(newKey, oldVal);
+        return oldVal;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function writeMigrated(newKey, legacyKey, val) {
+    try {
+      localStorage.setItem(newKey, val);
+      localStorage.setItem(legacyKey, val);
+    } catch (e) {}
+  }
 
   var cfg = {
     enabled: true, fps: 60, holdMs: 220, clickHoldMs: 260, confidence: 0.72,
@@ -14,8 +34,7 @@
   var video = null;
   var streamImg = null;
   var zoomBtn = null;
-  var largeMode = false;
-  try { largeMode = localStorage.getItem("rei.cam.large") === "1"; } catch (e) {}
+  var largeMode = readMigrated("lunax.cam.large", "rei.cam.large") === "1";
   var framePollTimer = null;
   var streamFallback = false;
   var streamErrCount = 0;
@@ -93,7 +112,9 @@
 
   function loadLocalCfg() {
     try {
-      var raw = localStorage.getItem("rei.gesture.cfg");
+      var raw = readMigrated("lunax.gesture.cfg", "rei.gesture.cfg");
+      var savedHand = readMigrated("lunax.hand", "rei.hand");
+      if (savedHand === "left" || savedHand === "right") dominant = savedHand;
       if (!raw) {
         dominant = "right";
         saveLocalCfg();
@@ -124,7 +145,7 @@
 
   function saveLocalCfg() {
     try {
-      localStorage.setItem("rei.gesture.cfg", JSON.stringify({
+      var payload = JSON.stringify({
         cfgVer: CFG_VERSION,
         enabled: cfg.enabled,
         fps: cfg.fps,
@@ -139,8 +160,9 @@
         osControl: cfg.osControl,
         osShortcuts: cfg.osShortcuts,
         dominant: dominant
-      }));
-      localStorage.setItem("rei.hand", dominant);
+      });
+      writeMigrated("lunax.gesture.cfg", "rei.gesture.cfg", payload);
+      writeMigrated("lunax.hand", "rei.hand", dominant);
     } catch (e) {}
   }
 
@@ -380,7 +402,7 @@
 
   function setLargeMode(on) {
     largeMode = !!on;
-    try { localStorage.setItem("rei.cam.large", largeMode ? "1" : "0"); } catch (e) {}
+    writeMigrated("lunax.cam.large", "rei.cam.large", largeMode ? "1" : "0");
     syncZoomUi();
     return largeMode;
   }
@@ -638,7 +660,7 @@
 
   function onHeard(text) {
     var raw = String(text || "");
-    var wake = /\b(?:lunax|lunaks|luneks|lüneks|lunex|luniks|lunaz|luna\s*x|luna\s*ks|rei)\b/i.test(raw);
+    var wake = /\b(?:lunax|lunaks|luneks|lüneks|lunex|luniks|lunaz|luna\s*x|luna\s*ks)\b/i.test(raw);
     if (wake) lastWake = Date.now();
     if (L.estop(raw, lastGesture)) {
       post("/rei/estop", {});

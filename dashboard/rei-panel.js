@@ -10,20 +10,52 @@
     return (document.documentElement.lang || "").toLowerCase().indexOf("tr") === 0 ? tr : en;
   }
 
+  function readMigratedStorage(newKey, legacyKey, fallback) {
+    try {
+      var val = localStorage.getItem(newKey);
+      if (val !== null && val !== "") return val;
+      var oldVal = localStorage.getItem(legacyKey);
+      if (oldVal !== null && oldVal !== "") {
+        localStorage.setItem(newKey, oldVal);
+        return oldVal;
+      }
+    } catch (e) {}
+    return fallback;
+  }
+
+  function writeMigratedStorage(newKey, legacyKey, val) {
+    try {
+      localStorage.setItem(newKey, val);
+      localStorage.setItem(legacyKey, val);
+    } catch (e) {}
+  }
+
   function token(forceRefresh) {
     try {
       if (forceRefresh) {
+        sessionStorage.removeItem("lunax_token");
         sessionStorage.removeItem("rei_token");
       } else {
-        var saved = sessionStorage.getItem("rei_token");
-        if (saved) return Promise.resolve(saved);
+        var saved = sessionStorage.getItem("lunax_token") || sessionStorage.getItem("rei_token");
+        if (saved) {
+          sessionStorage.setItem("lunax_token", saved);
+          return Promise.resolve(saved);
+        }
       }
-      var q = new URLSearchParams(location.search).get("rei_token");
-      if (q && !forceRefresh) { sessionStorage.setItem("rei_token", q); return Promise.resolve(q); }
+      var params = new URLSearchParams(location.search);
+      var q = params.get("lunax_token") || params.get("rei_token");
+      if (q && !forceRefresh) {
+        sessionStorage.setItem("lunax_token", q);
+        sessionStorage.setItem("rei_token", q);
+        return Promise.resolve(q);
+      }
     } catch (e) {}
     return fetch("/rei/token").then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
       if (j && j.token) {
-        try { sessionStorage.setItem("rei_token", j.token); } catch (e2) {}
+        try {
+          sessionStorage.setItem("lunax_token", j.token);
+          sessionStorage.setItem("rei_token", j.token);
+        } catch (e2) {}
         return j.token;
       }
       return "";
@@ -165,10 +197,10 @@
     var host = document.createElement("input");
     host.placeholder = label("rei.phone_ip", "Phone 192.168.1.20", "Telefon IP (örn. 192.168.1.20)");
     host.className = "rei-input";
-    try { host.value = localStorage.getItem("rei.phone_ip") || "192.168.0.20"; } catch (e) { host.value = "192.168.0.20"; }
+    host.value = readMigratedStorage("lunax.phone_ip", "rei.phone_ip", "192.168.0.20");
     body.appendChild(host);
     row(body, label("rei.adb_connect", "adb connect", "Kablosuz bağlan (ADB)"), function () {
-      try { if (host.value.trim()) localStorage.setItem("rei.phone_ip", host.value.trim()); } catch (e) {}
+      if (host.value.trim()) writeMigratedStorage("lunax.phone_ip", "rei.phone_ip", host.value.trim());
       run("connect", { host: host.value });
     });
     var pairInfo = document.createElement("div");
@@ -204,7 +236,7 @@
       var copyUrlLabel = "LAN Adresini Kopyala (" + primaryUrl + ")";
       var copyUrlBtn = row(body, copyUrlLabel, function () { copyText(copyUrlBtn, copyUrlLabel, primaryUrl); });
       body.insertBefore(copyUrlBtn, qr);
-      var copyLinkLabel = "Eşleştirme Bağlantısını Kopyala (rei://pair)";
+      var copyLinkLabel = "Eşleştirme Bağlantısını Kopyala (lunax://pair)";
       var copyBtn = row(body, copyLinkLabel, function () { copyText(copyBtn, copyLinkLabel, res.payload); });
       body.insertBefore(copyBtn, qr);
       if (res.network && (!res.network.firewall_ok || res.network.wifi_public)) {
@@ -306,7 +338,7 @@
     function paintStats() {
       var m = (G && G.getMetrics) ? G.getMetrics() : { targetFps: c.fps, actualFps: 0, lastLatencyMs: 0, extrapolated: 0, running: false, muted: false, handCount: 0, rawPose: "none", rightPose: "none", leftPose: "none", clutchActive: false, leftDragging: false, rawConfidence: 0, lastAction: "", native: false, cameraBackend: "", captureFps: 0, osControl: false, inReiWindow: true, largeMode: false };
       var st = m.modelError || (m.muted ? "Acil sessiz" : (m.running ? (m.native ? "Aktif (Arka Plan · " + (m.cameraBackend || "Yerel") + ")" : "Aktif (Tarayıcı)") : "Kapalı"));
-      stats.textContent = "Durum: " + st + " | Kamera: " + (m.captureFps || m.actualFps) + " FPS | İşlem: " + m.actualFps + " FPS | Gecikme: " + m.lastLatencyMs + " ms | Mod: " + (m.twoHandMode === false ? "Tek El" : "İki El") + " (" + (m.osControl ? (m.inReiWindow ? "Masaüstü + Lunax" : "Dış Uygulama") : "Rei") + ")";
+      stats.textContent = "Durum: " + st + " | Kamera: " + (m.captureFps || m.actualFps) + " FPS | İşlem: " + m.actualFps + " FPS | Gecikme: " + m.lastLatencyMs + " ms | Mod: " + (m.twoHandMode === false ? "Tek El" : "İki El") + " (" + (m.osControl ? (m.inReiWindow ? "Masaüstü + Lunax" : "Dış Uygulama") : "Lunax") + ")";
       var rPose = m.rightPose && m.rightPose !== "none" ? m.rightPose : "";
       var lPose = m.leftPose && m.leftPose !== "none" && m.leftPose !== "other" ? m.leftPose : "";
       var activePose = (m.clutchActive ? "clutch" : "") || lPose || rPose || (m.rawPose && m.rawPose !== "none" ? m.rawPose : "");

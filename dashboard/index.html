@@ -29,12 +29,12 @@
        pads with env(safe-area-inset-*), which is 0 at the top now and still covers the notch in landscape. -->
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Lunax">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0b0d12">
   <!-- manifest.json khai icon PNG vuông 192/512 có sizes rõ ràng: đó là điều kiện để
        Chrome/Edge DESKTOP coi trang là cài được (icon "any" trên PNG bị coi là không hợp lệ
        nên trước đây chỉ mobile chạy dạng app, desktop không bao giờ có nút cài). Nút
        "Mở như app" trên thanh trạng thái + icon cài trong thanh địa chỉ ăn theo file này. -->
-  <link rel="manifest" href="/static/manifest.json?v=5">
+  <link rel="manifest" href="/static/manifest.json?v=6">
   <!-- Font tự chứa (0.416.0, dashboard/fonts/): không còn gọi fonts.googleapis.com / fonts.gstatic.com lúc mở trang. -->
   <link rel="stylesheet" href="/static/fonts/fonts.css?v=1">
   <!-- Biến --ic-* cho icon dùng trong content: của CSS. Phải đứng TRƯỚC style.css
@@ -43,12 +43,13 @@
   <link rel="stylesheet" href="/static/style.css?v=180">
   <link rel="stylesheet" href="/static/rei.css?v=9">
   <link rel="stylesheet" href="/static/console.css?v=142">
+  <link rel="stylesheet" href="/static/lunax-workspace.css?v=1">
   <!-- Áp tông đã lưu TRƯỚC khi vẽ để không nháy tối rồi mới đổi sang sáng.
        Giá trị cũ "dim" (tông tối-nhạt, gỡ ở 0.9.250) quy về tối; theme.js sẽ ghi đè lại.
        Chưa chọn gì thì SÁNG (2026-11-05; trước đó là "auto"). Chế độ "auto" (0.74.0) tính theo khung giờ "HH:MM-HH:MM", cùng quy tắc với lightAt() trong
        theme.js (vắt qua nửa đêm được, hai mốc trùng là tối): sửa một bên thì sửa cả bên kia. -->
-  <script>(function(){try{var m=localStorage.getItem('rei.theme'),L=m!=='dark'&&m!=='dim';if(m==='auto'){var p=/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(localStorage.getItem('rei.theme.schedule')||'')||[0,6,0,18,0],a=p[1]*60+ +p[2],b=p[3]*60+ +p[4],d=new Date(),n=d.getHours()*60+d.getMinutes();L=a!==b&&(a<b?n>=a&&n<b:n>=a||n<b);}if(L)document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
-  <script>(function(){try{if(localStorage.getItem('rei.hud')!=='classic')document.documentElement.setAttribute('data-hud','jarvis');}catch(e){}})();</script>
+  <script>(function(){try{var m=localStorage.getItem('rei.theme')||localStorage.getItem('lunax.theme'),L=m!=='dark'&&m!=='dim';if(m==='auto'){var p=/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(localStorage.getItem('rei.theme.schedule')||localStorage.getItem('lunax.theme.schedule')||'')||[0,6,0,18,0],a=p[1]*60+ +p[2],b=p[3]*60+ +p[4],d=new Date(),n=d.getHours()*60+d.getMinutes();L=a!==b&&(a<b?n>=a&&n<b:n>=a||n<b);}if(L)document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+  <script>(function(){try{var h=localStorage.getItem('lunax.hud')||localStorage.getItem('rei.hud');if(h!=='classic')document.documentElement.setAttribute('data-hud','jarvis');}catch(e){}})();</script>
 </head>
 <body>
   <!-- Start-up screen (2026-11-09, boot-splash.js): on screen from the first paint, gone once the first page has its
@@ -568,7 +569,7 @@
               <div class="popover-label" data-i18n="qs.domain">ALAN ADI VE SSL</div>
               <div class="opt-sub dom-intro" data-i18n="qs.domain_intro">Bir alan adı girin; Lunax DNS'i kontrol eder ve ortamınız için HTTPS'i etkinleştirmenizde size yol gösterir.</div>
               <div class="dom-field">
-                <input id="setDomain" placeholder="örn. rei.alanadiniz.com" data-i18n-ph="qs.domain_ph" autocomplete="off" spellcheck="false">
+                <input id="setDomain" placeholder="örn. lunax.alanadiniz.com" data-i18n-ph="qs.domain_ph" autocomplete="off" spellcheck="false">
                 <button class="gcard-btn" id="saveDomain" data-i18n="qs.domain_save">Kaydet ve kontrol et</button>
               </div>
               <div class="dom-status" id="domStatusRow" style="display:none">
@@ -930,8 +931,8 @@
         <div class="auth-help"><span id="authForgot" data-i18n="auth.forgot">Şifrenizi mi unuttunuz?</span></div>
         <div class="auth-reset" id="authResetInfo" style="display:none">
           <span data-i18n="auth.reset1">Dosyayı açın</span> <code>server/settings.json</code><span data-i18n="auth.reset2">, şu bloğu silin</span> <code>"auth"</code> <span data-i18n="auth.reset3">(veya boş bırakın), ardından şunu çalıştırın</span>
-          <code>stop-rei.bat</code> → <code>start-rei.vbs</code>. <span data-i18n="auth.reset4">Yeniden açtığınızda kurulum sihirbazı yeni bir hesap oluşturmanıza olanak tanır.</span>
-          <div class="auth-reset-srv" data-i18n="auth.reset_server">Bir sunucuda çalışıyorsa (Docker, Hostinger): Ortam değişkenlerinde REI_ADMIN_PASSWORD değerini değiştirin ve yeniden dağıtın. Lunax şifreyi yeni değere sıfırlar, 2FA açık kalır.</div>
+          <code>stop-lunax.bat</code> → <code>start-lunax.vbs</code>. <span data-i18n="auth.reset4">Yeniden açtığınızda kurulum sihirbazı yeni bir hesap oluşturmanıza olanak tanır.</span>
+          <div class="auth-reset-srv" data-i18n="auth.reset_server">Bir sunucuda çalışıyorsa (Docker, Hostinger): Ortam değişkenlerinde LUNAX_ADMIN_PASSWORD değerini değiştirin ve yeniden dağıtın. Lunax şifreyi yeni değere sıfırlar, 2FA açık kalır.</div>
         </div>
       </div>
     </div>
@@ -1010,6 +1011,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Lunax Workspace 3-pane multi-agent shell root (mounted beside classic dashboard without altering legacy DOM IDs) -->
+  <div id="lunax-workspace-root"></div>
 
   <!-- Holder ẩn giữ #quickSet khi KHÔNG ở trang Cài đặt (node vẫn trong DOM → handler còn sống) -->
   <div id="quickSetHolder" hidden></div>
@@ -1259,8 +1263,9 @@
   <!-- Alpine self-host (dashboard/vendor): bản unpkg đo được 2.1s lúc first load + chết khi offline -->
   <script defer src="/static/vendor/alpinejs-3.14.1.min.js?v=1"></script>
   <script src="/static/rei-gesture-logic.js?v=2"></script>
-  <script src="/static/rei-gesture.js?v=9"></script>
+  <script src="/static/rei-gesture.js?v=10"></script>
   <script src="/static/rei-face.js?v=6"></script>
-  <script src="/static/rei-panel.js?v=9"></script>
+  <script src="/static/rei-panel.js?v=10"></script>
+  <script src="/static/lunax-workspace.js?v=1"></script>
 </body>
 </html>
