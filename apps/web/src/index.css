@@ -703,7 +703,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     background-color: color-mix(in oklab, var(--primary) 45%, transparent);
   }
   :root {
-    /* Keep the original T3 Code artwork palettes as the defaults. Built-in
+    /* Keep the original Lunax artwork palettes as the defaults. Built-in
        themes override them with their own pigments in the components layer. */
     --stage-art-top: oklch(0.782169 0.123386 240.226);
     --stage-art-mid: oklch(0.616111 0.195824 259.735);
@@ -908,7 +908,87 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     }
   }
 
-  :is(html[data-theme-id="t3-chat"], html[data-theme-id="ocean"], html[data-theme-id="iris"]) {
+  html[data-theme-id="lunax-emerald"] {
+    --stage-art-top: oklch(0.75 0.12 158);
+    --stage-art-mid: oklch(0.56 0.12 158);
+    --stage-art-bottom: oklch(0.36 0.075 160);
+    --stage-art-highlight: oklch(0.975 0.035 160);
+    --stage-art-secondary: oklch(0.8 0.125 158);
+    --stage-art-tertiary: oklch(0.78 0.115 140);
+    --stage-art-line: oklch(0.98 0.028 158);
+    --stage-night-top: oklch(0.45 0.085 158);
+    --stage-night-mid: oklch(0.36 0.07 160);
+    --stage-night-bottom: oklch(0.25 0.048 164);
+    --stage-night-highlight: oklch(0.91 0.06 158);
+    --stage-night-secondary: oklch(0.67 0.115 158);
+    --stage-night-tertiary: oklch(0.7 0.11 140);
+    --stage-night-line: oklch(0.945 0.045 158);
+
+    @variant dark {
+      --stage-art-top: oklch(0.58 0.105 158);
+      --stage-art-mid: oklch(0.44 0.085 159);
+      --stage-art-bottom: oklch(0.28 0.052 160);
+      --stage-art-highlight: oklch(0.95 0.055 158);
+      --stage-art-secondary: oklch(0.74 0.125 156);
+      --stage-art-tertiary: oklch(0.72 0.12 135);
+      --stage-art-line: oklch(0.96 0.038 157);
+      --stage-night-top: oklch(0.39 0.07 158);
+      --stage-night-mid: oklch(0.28 0.052 160);
+      --stage-night-bottom: oklch(0.2 0.034 166);
+      --stage-night-highlight: oklch(0.87 0.06 157);
+      --stage-night-secondary: oklch(0.59 0.1 158);
+      --stage-night-tertiary: oklch(0.64 0.105 138);
+      --stage-night-line: oklch(0.915 0.04 157);
+    }
+  }
+
+  html[data-theme-id="lunax-obsidian"] {
+    --stage-art-top: oklch(0.68 0.11 268);
+    --stage-art-mid: oklch(0.48 0.12 266);
+    --stage-art-bottom: oklch(0.3 0.08 264);
+    --stage-art-highlight: oklch(0.96 0.03 266);
+    --stage-art-secondary: oklch(0.75 0.11 268);
+    --stage-art-tertiary: oklch(0.73 0.12 250);
+    --stage-art-line: oklch(0.96 0.025 266);
+
+    @variant dark {
+      --stage-art-top: oklch(0.52 0.11 268);
+      --stage-art-mid: oklch(0.37 0.09 266);
+      --stage-art-bottom: oklch(0.22 0.05 264);
+      --stage-art-highlight: oklch(0.93 0.04 268);
+      --stage-art-secondary: oklch(0.67 0.12 268);
+      --stage-art-tertiary: oklch(0.66 0.11 250);
+      --stage-art-line: oklch(0.94 0.03 268);
+    }
+  }
+
+  html[data-theme-id="lunax-jarvis"] {
+    --stage-art-top: oklch(0.76 0.11 206);
+    --stage-art-mid: oklch(0.56 0.12 212);
+    --stage-art-bottom: oklch(0.36 0.09 218);
+    --stage-art-highlight: oklch(0.97 0.03 200);
+    --stage-art-secondary: oklch(0.8 0.12 204);
+    --stage-art-tertiary: oklch(0.76 0.11 188);
+    --stage-art-line: oklch(0.97 0.025 202);
+
+    @variant dark {
+      --stage-art-top: oklch(0.58 0.12 206);
+      --stage-art-mid: oklch(0.42 0.1 212);
+      --stage-art-bottom: oklch(0.24 0.06 218);
+      --stage-art-highlight: oklch(0.94 0.045 202);
+      --stage-art-secondary: oklch(0.73 0.13 204);
+      --stage-art-tertiary: oklch(0.71 0.11 188);
+      --stage-art-line: oklch(0.95 0.03 202);
+    }
+  }
+
+  :is(
+    html[data-theme-id="t3-chat"],
+    html[data-theme-id="ocean"],
+    html[data-theme-id="iris"],
+    html[data-theme-id="lunax-obsidian"],
+    html[data-theme-id="lunax-jarvis"]
+  ) {
     --stage-night-top: color-mix(in oklch, var(--stage-art-top) 38%, var(--stage-night-base-top));
     --stage-night-mid: color-mix(in oklch, var(--stage-art-mid) 38%, var(--stage-night-base-mid));
     --stage-night-bottom: color-mix(
@@ -931,6 +1011,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 
   :is(
+    html[data-theme-id="lunax-emerald"],
+    html[data-theme-id="lunax-obsidian"],
+    html[data-theme-id="lunax-jarvis"],
     html[data-theme-id="t3-chat"],
     html[data-theme-id="grove"],
     html[data-theme-id="ocean"],

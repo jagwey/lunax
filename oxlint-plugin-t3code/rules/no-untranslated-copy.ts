@@ -109,6 +109,11 @@ const WHOLE_TEXT_NAMES = new Set([
 
 // Names shown as-is in every language. Removed from the text before looking for words.
 const PROPER_NOUNS = [
+  "Lunax",
+  "Lunax Rose",
+  "Lunax Emerald",
+  "Lunax Obsidian",
+  "Lunax Jarvis",
   "T3 Code",
   "T3 Connect",
   "T3 Chat",

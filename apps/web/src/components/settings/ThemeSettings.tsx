@@ -22,6 +22,9 @@ import {
   type ThemeAppearance,
   type ThemeDefinition,
   type ThemeHalves,
+  LUNAX_EMERALD_THEME,
+  LUNAX_OBSIDIAN_THEME,
+  LUNAX_JARVIS_THEME,
   T3_CHAT_THEME,
   EMBER_THEME,
   GROVE_THEME,
@@ -56,6 +59,9 @@ import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
+  LUNAX_EMERALD_THEME,
+  LUNAX_OBSIDIAN_THEME,
+  LUNAX_JARVIS_THEME,
   T3_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,

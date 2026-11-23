@@ -10,5 +10,5 @@ Imported upstream baseline commit:
 
 Previous Lunax 3.3.0 implementation (Kazuha desktop mascot, face store,
 hand gesture vision service, legacy FastAPI dashboard & companion) is
-archived in this repository on branch rchive/lunax-3.3.0 and tag
-3.3.0-archive (commit eb86e06).
+archived in this repository on branch `archive/lunax-3.3.0` and tag
+`v3.3.0-archive` (commit eb86e06).

@@ -14,6 +14,9 @@ import {
   EMBER_THEME,
   GROVE_THEME,
   IRIS_THEME,
+  LUNAX_EMERALD_THEME,
+  LUNAX_JARVIS_THEME,
+  LUNAX_OBSIDIAN_THEME,
   OCEAN_THEME,
   THEME_APPEARANCE_MODE_STORAGE_KEY,
   THEME_FOLLOW_SYSTEM_STORAGE_KEY,
@@ -112,7 +115,7 @@ function runtimeResolvedAppearance(
   invalidateCustomThemes();
   try {
     const raw = storage[THEME_STORAGE_KEY] ?? null;
-    const theme = raw !== null && isKnownThemePreference(raw) ? raw : "system";
+    const theme = raw !== null && isKnownThemePreference(raw) ? raw : "lunax-emerald";
     const followRaw = storage[THEME_FOLLOW_SYSTEM_STORAGE_KEY] ?? null;
     const appearanceRaw = storage[THEME_APPEARANCE_MODE_STORAGE_KEY] ?? null;
     const appearanceMode =
@@ -225,9 +228,9 @@ describe("index.html boot script", () => {
       prefersDark: true,
     },
     {
-      name: "a removed custom theme falls back to system",
+      name: "a removed custom theme falls back to Lunax Emerald dark",
       storage: { [THEME_STORAGE_KEY]: "gone-theme" },
-      prefersDark: true,
+      prefersDark: false,
     },
     {
       name: "a corrupted follow-system value falls back to inference",
@@ -309,7 +312,39 @@ describe("index.html boot script", () => {
     expect(boot.backgroundColor).toBe(published.colors.chrome);
   });
 
+  it("defaults unset storage to Lunax Emerald dark", () => {
+    for (const prefersDark of [false, true]) {
+      const boot = runBootScript({ storage: {}, prefersDark });
+      expect(boot.themeId).toBe(LUNAX_EMERALD_THEME.id);
+      expect(boot.isDark).toBe(true);
+      expect(boot.bootVariables["--boot-background"]).toBe(
+        getThemeColorsForMode(LUNAX_EMERALD_THEME, "dark")!.canvas,
+      );
+    }
+  });
+
   it("keeps every built-in boot splash in sync with the real palettes", () => {
+    for (const theme of [LUNAX_EMERALD_THEME, LUNAX_OBSIDIAN_THEME, LUNAX_JARVIS_THEME]) {
+      expect(theme.appearance).toBe("dark");
+      for (const mode of ["light", "dark"] as const) {
+        const colors = getThemeColorsForMode(theme, mode);
+        expect(colors).not.toBeNull();
+        const boot = runBootScript({
+          storage: {
+            [THEME_STORAGE_KEY]: theme.id,
+            [THEME_APPEARANCE_MODE_STORAGE_KEY]: mode,
+          },
+          prefersDark: mode === "dark",
+        });
+        expect(boot.themeId).toBe(theme.id);
+        expect(boot.isDark).toBe(mode === "dark");
+        expect(boot.bootVariables["--boot-background"]).toBe(colors!.canvas);
+        expect(boot.bootVariables["--boot-foreground"]).toBe(colors!.text);
+        expect(boot.bootVariables["--boot-accent"]).toBe(colors!.accent);
+        expect(boot.backgroundColor).toBe(colors!.chrome);
+        expect(boot.metaContent).toBe(colors!.chrome);
+      }
+    }
     for (const theme of [T3_CHAT_THEME, GROVE_THEME, OCEAN_THEME, EMBER_THEME, IRIS_THEME]) {
       expect(theme.appearance).toBe("light");
       for (const mode of ["light", "dark"] as const) {

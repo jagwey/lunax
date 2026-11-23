@@ -51,7 +51,60 @@
         };
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
+        const DEFAULT_THEME_ID = "lunax-emerald";
+        const BUILT_IN_THEME_APPEARANCES = {
+          "lunax-emerald": "dark",
+          "lunax-obsidian": "dark",
+          "lunax-jarvis": "dark",
+          "t3-chat": "light",
+          grove: "light",
+          ocean: "light",
+          ember: "light",
+          iris: "light",
+        };
         const BUILT_IN_THEME_PALETTES = {
+          "lunax-emerald": {
+            light: {
+              background: "oklch(0.972 0.006 158)",
+              foreground: "oklch(0.21 0.035 158)",
+              accent: "oklch(0.45 0.135 158)",
+              chrome: "oklch(0.972 0.006 158)",
+            },
+            dark: {
+              background: "oklch(0.215 0.022 158)",
+              foreground: "oklch(0.985 0.008 156)",
+              accent: "oklch(0.795 0.145 158)",
+              chrome: "oklch(0.215 0.022 158)",
+            },
+          },
+          "lunax-obsidian": {
+            light: {
+              background: "oklch(0.975 0.003 262)",
+              foreground: "oklch(0.205 0.02 262)",
+              accent: "oklch(0.44 0.155 268)",
+              chrome: "oklch(0.975 0.003 262)",
+            },
+            dark: {
+              background: "oklch(0.185 0.012 262)",
+              foreground: "oklch(0.985 0.004 262)",
+              accent: "oklch(0.76 0.145 268)",
+              chrome: "oklch(0.185 0.012 262)",
+            },
+          },
+          "lunax-jarvis": {
+            light: {
+              background: "oklch(0.974 0.005 215)",
+              foreground: "oklch(0.205 0.032 220)",
+              accent: "oklch(0.45 0.13 212)",
+              chrome: "oklch(0.974 0.005 215)",
+            },
+            dark: {
+              background: "oklch(0.205 0.028 220)",
+              foreground: "oklch(0.985 0.008 212)",
+              accent: "oklch(0.81 0.14 202)",
+              chrome: "oklch(0.205 0.028 220)",
+            },
+          },
           "t3-chat": {
             light: {
               background: "oklch(0.982446 0.010114 325.653)",
@@ -133,6 +186,9 @@
           "system",
           "light",
           "dark",
+          "lunax-emerald",
+          "lunax-obsidian",
+          "lunax-jarvis",
           "t3-chat",
           "grove",
           "ocean",
@@ -246,9 +302,16 @@
             storedTheme === "dark" ||
             storedTheme === "system" ||
             themeModes !== null;
-          const theme = isKnownTheme && storedTheme ? storedTheme : "system";
-          const isThemed = isKnownTheme && themeModes !== null;
-          const baseAppearance = customTheme ? customTheme.appearance : "light";
+          const useDefaultTheme = storedTheme === null || !isKnownTheme;
+          const resolvedStoredId = useDefaultTheme ? DEFAULT_THEME_ID : themeId;
+          const resolvedStoredModes = useDefaultTheme
+            ? BUILT_IN_THEME_MODES[DEFAULT_THEME_ID]
+            : themeModes;
+          const theme = useDefaultTheme ? DEFAULT_THEME_ID : storedTheme;
+          const isThemed = resolvedStoredModes !== null;
+          const baseAppearance = customTheme
+            ? customTheme.appearance
+            : (BUILT_IN_THEME_APPEARANCES[resolvedStoredId] ?? "light");
           const systemMode = prefersDark ? "dark" : "light";
           const storedAppearanceMode = window.localStorage.getItem(
             THEME_APPEARANCE_MODE_STORAGE_KEY,
@@ -296,10 +359,10 @@
           const themeMode = !isThemed
             ? null
             : appearanceMode === "system"
-              ? themeModes.includes(systemMode)
+              ? resolvedStoredModes.includes(systemMode)
                 ? systemMode
                 : baseAppearance
-              : themeModes.includes(appearanceMode)
+              : resolvedStoredModes.includes(appearanceMode)
                 ? appearanceMode
                 : baseAppearance;
           const isDark =
@@ -311,7 +374,7 @@
                   ? prefersDark
                   : appearanceMode === "dark";
           const effectiveIsThemed = halfThemeId !== null || isThemed;
-          const effectiveThemeId = halfThemeId ?? themeId;
+          const effectiveThemeId = halfThemeId ?? resolvedStoredId;
           const effectiveCustomTheme = halfThemeId !== null ? halfCustomTheme : customTheme;
           const effectiveThemeMode = halfThemeId !== null ? wantedMode : themeMode;
           const customColors =
@@ -354,7 +417,8 @@
           }
           // A resolved half is a selection even when the base theme is gone
           // (deleting the base leaves the mix pointing at a real theme).
-          const hasSelection = halfThemeId !== null || (isKnownTheme && storedTheme !== null);
+          const hasSelection =
+            halfThemeId !== null || useDefaultTheme || (isKnownTheme && storedTheme !== null);
           if (hasSelection) {
             document.documentElement.dataset.themeSelected = "true";
           } else {
@@ -681,13 +745,13 @@
       if (desktopDisplayName) document.title = desktopDisplayName;
     </script>
     <!-- vite.config.ts stamps the web build's channel into this title. -->
-    <title>T3 Code</title>
+    <title>Lunax</title>
   </head>
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="T3 Code splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
+        <div id="boot-shell-card" aria-label="Lunax splash screen">
+          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Lunax" />
         </div>
       </div>
     </div>
