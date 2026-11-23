@@ -1,92 +1,108 @@
-<div align="center">
+<p align="center">
+  <a href="https://t3.codes">
+    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
+  </a>
+</p>
 
-# Lunax
+<h1 align="center">T3 Code</h1>
 
-### Yerel Çoklu-Ajan Çalışma Alanı ve Kişisel Yapay Zekâ Asistanı (`v3.3.0-dev` · Lunax Next)
+<p align="center">The open-source control plane for coding agents.</p>
 
-Lunax; **Claude Code, Codex CLI, Ollama, Antigravity CLI** ve API modellerini tek bir yerel çalışma alanında birleştiren, kendi makinenizde çalışan, **PySide6 Masaüstü + FastAPI + İkinci Beyin + Android Companion** platformudur.
+<p align="center">
+  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
+  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
+  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
+  <a href="https://app.t3.codes">Web</a> ·
+  <a href="./docs/README.md">Docs</a> ·
+  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
-[![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?logo=python&logoColor=white)](requirements.txt)
-[![MCP](https://img.shields.io/badge/tools-Model%20Context%20Protocol-8b5cf6)](https://modelcontextprotocol.io)
+<p align="center">
+  <a href="https://t3.codes">
+    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
+  </a>
+</p>
 
-[Hızlı Başlangıç](QUICKSTART.md) · [Denetim Raporu](docs/LUNAX_NEXT_AUDIT.md) · [Mimari](docs/LUNAX_NEXT_ARCHITECTURE.md) · [Yol Haritası](docs/LUNAX_NEXT_ROADMAP.md) · [Güvenlik](SECURITY.md) · [Gizlilik](PRIVACY.md)
+T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
 
-</div>
+It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
 
----
+## What you get
 
-## Lunax Next (`v3.3.0-dev`) Neler Getiriyor?
+- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
+- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
+- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
+- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
+- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
+- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
+- **Open.** MIT licensed. If you don't like something, fork it.
 
-Temel sürüm `3.2.1` üzerine inşa edilen **Lunax Next**, eski `REI` adlandırmasını geriye dönük tam uyumlulukla **Lunax** markasına taşır ve yerel çoklu-ajan kodlama / asistan platformunu birleştirir:
+## Install
 
-- **Native Masaüstü Kabuğu (`lunax_desktop.py` / `Lunax.exe`)**: `PySide6 + QWebEngineView + QSystemTrayIcon`, otomatik yerel sunucu yönetimi (`127.0.0.1:7777`), `Ctrl+Alt+Space` global kısayolu, 5 sn sağlık watchdog'u, `LunaxTopHudOverlay` üst komuta çubuğu ve **Kaedehara Kazuha** / **Hologram Çekirdek** masaüstü maskotu.
-- **Sıfır Veri Kaybı ile Geçiş**: Masaüstü ayarları `%LOCALAPPDATA%\Lunax\data` altında tutulur ve ilk açılışta eski `%LOCALAPPDATA%\Rei\data` (`desktop_mascot.json` ve `webprofile/`) otomatik kopyalanır. Mevcut `.venv`, `%USERPROFILE%\Lunax\.venv` ve eski `%USERPROFILE%\Rei\.venv` ortamları otomatik bulunur.
-- **Çoklu-Ajan Çalışma Alanı (Lunax Workspace)**: Proje klasörü, Git worktree izolasyonu, SQLite WAL olay kaydı, onay kapılı diff/merge akışı ve sağlayıcı adaptörleri (Claude Code, Codex CLI, Ollama, Antigravity CLI/ACP).
-- **Sertleştirilmiş Güvenlik & Gizlilik**: Localhost/LAN sınırı, kısa ömürlü eşleştirme PIN'i, daraltılmış `QWebEnginePage` izin listesi (yalnızca localhost mikrofon/kamera/bildirim), yerel API anahtarı saklama (telefonlara asla API anahtarı gönderilmez), `DUR` (E-STOP) ve yüz/el gizlilik koruması.
-- **Android Companion (`android/`)**: `lunax://pair` (ve geriye dönük `rei://pair`) QR tarama, 6 haneli PIN, USB `adb reverse`, canlı telemetri, uzaktan ses/ekran/E-STOP kontrolü ve **Lunax Workspace** aktif ajan / onay yönetimi.
+### Desktop app
 
----
+[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
 
-## Hızlı Başlangıç (Windows)
+| Platform       | Command                                                              |
+| -------------- | -------------------------------------------------------------------- |
+| macOS          | `brew install --cask t3-code`                                        |
+| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
+| Arch Linux     | `yay -S t3code-bin`                                                  |
+| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
+| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
 
-```powershell
-git clone https://github.com/jagwey/lunax.git Lunax
-cd Lunax
-powershell -ExecutionPolicy Bypass -File install.ps1
+### Command line
+
+This installs the `t3` command. Run `t3` to start the server and open the web app.
+
+```bash
+curl -fsSL https://t3.codes/install.sh | sh
 ```
 
-Kurulumdan sonra başlatma ve yönetim komutları:
-
-| İşlem | Komut | Not |
-|---|---|---|
-| **Masaüstü Uygulamasını Aç** | `Lunax.bat` veya `python lunax_desktop.py` | `Lunax.exe` varsa doğrudan onu, yoksa PySide6 kabuğunu başlatır (eski `REI.bat` geriye dönük sarmalayıcıdır) |
-| **Arka Planda Başlat** | `wscript //nologo start-lunax.vbs` | Günlük dosyası: `server\lunax.log` |
-| **Pencereyi Aç (Sunucuyu Yeniden Başlatmadan)** | `wscript //nologo open-lunax.vbs` | Masaüstü / Başlat menüsü kısayol hedefi |
-| **Durdur** | `stop-lunax.bat` | Masaüstü kabuğu + yerel sunucuyu güvenli kapatır |
-| **Windows Açılışında Başlat** | `lunax-autostart.bat install` | Kapatmak için `lunax-autostart.bat uninstall` (eski `rei-autostart.bat` yerine geçer) |
-
-Tek satırlık Windows yükleyici (PowerShell):
+On Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/jagwey/lunax/main/packaging/windows/get-lunax.ps1 | iex
+irm https://t3.codes/install.ps1 | iex
 ```
 
-Ayrıntılı kurulum (Windows, macOS, Linux, Docker, Android): [QUICKSTART.md](QUICKSTART.md).
+To try it once without an install, run `npx t3@latest`.
 
----
+### Phone
 
-## Yapılandırma (`.env` ve Değişken Geçişi)
+Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
 
-`env.example` dosyasını `.env` olarak kopyalayıp ihtiyacınız olan değerleri düzenleyebilirsiniz. Tüm değişkenlerin ayrıntılı referansı [docs/en/16-env-configuration.md](docs/en/16-env-configuration.md) dosyasındadır.
+### Sign in to an agent
 
-Lunax Next birincil olarak `LUNAX_*` değişkenlerini kullanır ve mevcut kurulumların bozulmaması için eski `REI_*` değişkenlerini geriye dönük yedek olarak destekler:
+T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
 
-| Birincil (`LUNAX_*`) | Geriye Dönük Yedek (`REI_*`) | Açıklama | Varsayılan |
-|---|---|---|---|
-| `LUNAX_HOST` | `REI_HOST` | Dinleme adresi (`127.0.0.1` yerel, `0.0.0.0` LAN) | `127.0.0.1` |
-| `LUNAX_PORT` | `REI_PORT` | HTTP / WebSocket portu | `7777` |
-| `LUNAX_TOKEN` | `REI_TOKEN` | Yerel / Companion API jetonu (`~/.lunax/token` veya `~/.rei/token`) | *(otomatik)* |
-| `LUNAX_DATA_DIR` | — | Masaüstü profil/maskot veri dizini | `%LOCALAPPDATA%\Lunax\data` |
-| `LUNAX_STATE_DIR` | `REI_STATE_DIR` | Sunucu ayarları, oturumlar ve şifreleme anahtarı | `server/` |
-| `LUNAX_REQUIRE_LOGIN` | `REI_REQUIRE_LOGIN` | Oturum kapısını zorla (`1`/`0`) | *(otomatik)* |
-| `LUNAX_ENABLE_USER_PLUGINS` | `REI_ENABLE_USER_PLUGINS` | Kullanıcı Python eklentileri (`false` kapatır) | *(açık)* |
-| `WORKSPACE_NAME` / `LUNAX_WORKSPACE_NAME` | — | Çalışma alanı görünen adı | `Lunax` |
-| `TTS_VOICE` / `TTS_RATE` | — | Edge TTS sesi ve hızı | `tr-TR-EmelNeural` / `+5%` |
+[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
 
----
+## "Wait, what are you selling me?"
 
-## Teknik Belgeler (Lunax Next)
+Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
 
-- **[Faz 0 Denetim Raporu](docs/LUNAX_NEXT_AUDIT.md)**: Mevcut kod tabanı envanteri, özellik olgunluk matrisi, doğrulanmış CLI/lisans tablosu, güvenlik bulguları ve REI -> Lunax geçiş matrisi.
-- **[Lunax Next Mimarisi](docs/LUNAX_NEXT_ARCHITECTURE.md)**: 9 katmanlı modüler Python/PySide6/FastAPI mimarisi, ProviderAdapter + ACP stratejisi, SQLite WAL olay kalıcılığı, Git worktree izolasyonu ve güvenlik modeli.
-- **[Yol Haritası](docs/LUNAX_NEXT_ROADMAP.md)**: Faz 0'dan Faz 5'e aşamalı teslimatlar ve kabul kriterleri.
-- **[Genel Kod Mimarisi](ARCHITECTURE.md)**: Sunucu modül haritası ve mevcut bileşenlerin özeti.
+We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork and build the tool that you want.
 
----
+## Documentation
 
-## Güvenlik, Gizlilik ve Lisans
+- [Install and first run](./docs/user/install.md)
+- [Remote access from a phone or another machine](./docs/user/remote-access.md)
+- [Permission modes](./docs/user/permission-modes.md)
+- [Source control](./docs/user/source-control.md)
+- [Connect outside agents over MCP](./docs/user/outside-agents.md)
+- [FAQ](./docs/user/faq.md)
 
-- **Güvenlik açıkları**: Lütfen herkese açık Issue açmak yerine [SECURITY.md](SECURITY.md) adımlarını izleyin.
-- **Politikalar**: [Code signing policy](docs/code-signing-policy.md) · [Privacy policy](PRIVACY.md)
-- **Lisans & Atıf**: **MIT Lisansı** altında açık kaynaklıdır ([LICENSE](LICENSE)). Üst akış MIT atfı [NOTICE](NOTICE) dosyasında korunmaktadır.
+[All docs](./docs/README.md) has the full list.
+
+## Contributing
+
+We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
+
+- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
+- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
+- Build from source with the [development runbook](./docs/operations/development.md#first-checkout). The [architecture overview](./docs/internals/overview.md) explains how it works.
+- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
+
+## License
+
+[MIT](./LICENSE)

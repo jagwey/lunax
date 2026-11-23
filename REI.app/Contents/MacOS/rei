@@ -1,6 +1,0 @@
-#!/bin/bash
-# App bundle entrypoint -> delegates to bin/rei-start.sh.
-# Resolves the repo root relative to this bundle, so keep "REI.app"
-# inside the repo folder (repo/REI.app/Contents/MacOS/rei).
-DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
-exec "${DIR}/bin/rei-start.sh"
