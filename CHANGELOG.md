@@ -6,6 +6,34 @@ Lịch sử phiên bản Rei. Bản mới nhất ở trên cùng. Xem ngay trong
 
 Định dạng: mỗi phiên bản là một khối `## [x.y.z] - ngày`, bên dưới nhóm thay đổi theo `### Thêm mới / Sửa lỗi / Cải thiện / Bảo mật`.
 
+## [3.4.0] - 2026-11-24
+### Thêm mới
+- **Màn hình chính dạng HUD sống.** Hiện các agent đang chạy, mọi nút đều mở tính năng thật (chat, code, camera, tác vụ...).
+- **Chọn kiểu màn hình chính trong Cài đặt:** Bảng, Quỹ đạo, Mạng, Tắt.
+- **Mã QR ghép điện thoại ngay trên màn hình đăng nhập.** Chỉ hiện khi mở từ chính máy chủ.
+- **Ô chọn model có mục "Khác..."** để gõ tên model bất kỳ, thêm chế độ "Toàn quyền".
+- **Workspace: đổi tên và xóa phiên** ngay trên thẻ phiên, có hỏi xác nhận trước khi xóa.
+- **Workspace: lệnh riêng cho từng dự án,** bấm một lần là chạy, kết quả hiện ở thẻ terminal.
+- **Workspace: chọn nhánh đích khi gộp,** mặc định là nhánh hiện tại.
+- **Workspace: chọn mức suy nghĩ** (thấp, vừa, cao, tối đa) cho model hỗ trợ.
+- **Workspace: đính kèm ảnh** bằng dán, kéo thả hoặc chọn tệp, có ảnh xem trước và nút bỏ.
+- **Workspace: nút Commit, Push và Mở PR** cho phiên chạy trong worktree. Push luôn hỏi trước, Mở PR chỉ hiện khi máy có GitHub CLI.
+- **Workspace: hoàn tác một lượt.** Trước mỗi lượt của tác tử, worktree được chụp lại; mỗi lượt có nút "Quay về trước lượt này" (hỏi lại kèm danh sách tệp ngắn) và "Thay đổi của lượt này". Không bao giờ đụng tới tệp bị bỏ qua như node_modules hay .env, và không hoàn tác được khi phiên đang chạy.
+- **Workspace: terminal tương tác thật cho từng phiên,** mở ngay trong thư mục worktree (PowerShell trên Windows, shell mặc định trên Linux/macOS). Mở nhiều terminal, đổi kích thước, mất mạng thì tự nối lại và giữ nguyên màn hình, có nút Khởi động lại và Tắt. Chỉ chủ máy mới mở được; thiết bị ghép đôi không có quyền này. Trên Windows cần cài pywinpty.
+- **Workspace: duyệt từng công cụ ở chế độ An toàn.** Với Claude Code, mỗi lệnh, sửa file hay truy cập web rủi ro hiện thẻ duyệt có tên công cụ, lệnh hoặc đường dẫn và bản xem trước ngắn; lượt chạy chờ bạn chọn Duyệt, Từ chối hoặc "Luôn cho phép trong phiên này" (chỉ cho loại đó, chỉ trong phiên đó). Không ai trả lời trong 10 phút thì tự từ chối, máy chủ khởi động lại thì các yêu cầu đang chờ bị từ chối. Danh sách phiên có huy hiệu đếm số yêu cầu chờ. Chỉ chủ máy được quyết định.
+- **Codex ở chế độ An toàn chạy chỉ đọc,** vì Codex chưa có kênh duyệt từng công cụ ổn định; chú thích trên ô chọn quyền nói rõ điều này.
+### Sửa lỗi
+- **Nút "Về màn hình đăng nhập" mở đúng màn hình đăng nhập.**
+- **Thiết bị, điện thoại và camera mở đúng bảng,** không còn báo "chưa tải xong".
+### Cải thiện
+- Bỏ tên cũ trên giao diện, chỉ còn Lunax.
+- Chế độ "Giám sát" đổi tên thành "An toàn", kèm chú thích rõ việc gì bị từ chối.
+- **README viết lại từ đầu, có ảnh chụp màn hình thật** của màn hình chính, workspace và màn hình đăng nhập.
+- **Các tệp phát hành giờ mang tên Lunax:** `Lunax-Setup.exe`, `Lunax-macOS.dmg` và APK Android `Lunax-*-android.apk`. Liên kết tải trong tài liệu và lệnh cài một dòng đã đổi theo.
+### Bảo mật
+- **Mã QR đăng nhập chỉ trả về cho yêu cầu loopback trực tiếp.** Yêu cầu qua proxy, tunnel, LAN hoặc khác site không nhận được token.
+- **Token truy cập chỉ trả về khi trình duyệt mở bằng localhost hoặc 127.0.0.1.** Chặn trang lạ trỏ tên miền về máy này để lấy token.
+
 ## [3.3.0] - 2026-11-23
 ### Thêm mới
 - **Giao diện T3 Code kết hợp J.A.R.V.I.S. và Mạng lưới Tâm trí Trực tiếp (Canlı Zihin Ağı).** Cột dự án gom nhóm trực tiếp phiên tác nhân và các tác nhân con Swarm bên dưới, bảng lệnh nhanh Ctrl+K, đồng hồ đo CPU/RAM dạng vòng cung, cùng bản đồ nơ-ron 60fps hiển thị trực tiếp trạng thái hoạt động, kết nối phụ thuộc và luồng SSE `/mind-stream`.

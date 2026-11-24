@@ -8,6 +8,34 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [3.4.0] - 2026-11-24
+### Added
+- **Live HUD home screen.** Shows the agents running now, and every button opens a real feature (chat, code, camera, tasks...).
+- **Pick the home style in Settings:** Panel, Orbit, Net, Off.
+- **Phone pairing QR on the login screen.** Shown only when opened on the server machine itself.
+- **The model picker has an "Other..." entry** for typing any model name, plus a "Full access" mode.
+- **Workspace: rename and delete sessions** from the session card, with a confirm before deleting.
+- **Workspace: per-project scripts** that run with one click, output in the terminal tab.
+- **Workspace: pick the merge target branch,** defaulting to the current branch.
+- **Workspace: reasoning effort picker** (low, medium, high, max) for models that support it.
+- **Workspace: image attachments** by paste, drag and drop or file picker, with removable previews.
+- **Workspace: Commit, Push and Open PR buttons** for worktree sessions. Push always asks first; Open PR shows only when GitHub CLI is installed.
+- **Workspace: revert a turn.** Before each agent turn the worktree is snapshotted; every turn gets "Revert to before this turn" (with a short file list to confirm) and "Changes in this turn". Ignored files like node_modules and .env are never touched, and a running session cannot be reverted.
+- **Workspace: a real interactive terminal per session,** opened in the worktree folder (PowerShell on Windows, the default shell on Linux and macOS). Several terminals at once, resize, auto reconnect that keeps the screen, plus Restart and Kill buttons. Only the owner can open one; paired devices cannot. Windows needs pywinpty.
+- **Workspace: per-tool approval in Safe mode.** With Claude Code, each risky command, file edit or web call shows an approval card with the tool name, the command or path and a short preview; the turn waits for Approve, Deny or "Always allow in this session" (that kind only, that session only). No answer in 10 minutes means deny, and a server restart denies pending requests. The session list shows a count badge. Only the owner can decide.
+- **Codex runs read-only in Safe mode,** because Codex has no stable per-tool approval channel yet; the permission picker tooltip says so.
+### Fixed
+- **The "Go to login screen" button opens the real login screen.**
+- **Devices, phone and camera open the right panel** instead of saying "not loaded yet".
+### Improved
+- Old names removed from the interface; it says Lunax everywhere.
+- The "Supervised" mode is now called "Safe", with a tooltip saying what gets refused.
+- **README rewritten from scratch, with real screenshots** of the home screen, the workspace and the login screen.
+- **Release files are now named Lunax:** `Lunax-Setup.exe`, `Lunax-macOS.dmg` and the Android APK `Lunax-*-android.apk`. Download links in the docs and the one-line installers follow the new names.
+### Security
+- **The login QR is returned only to direct loopback requests.** Requests through a proxy, tunnel, LAN or another site get no token.
+- **The access token is handed out only when the browser opens the app as localhost or 127.0.0.1.** This blocks a foreign site pointing its domain at this machine to grab the token.
+
 ## [3.3.0] - 2026-11-23
 ### Added
 - **T3 Code x J.A.R.V.I.S. UI overhaul and Live Sub-Agent Mind Network.** Grouped project-thread-subagent sidebar, Ctrl+K command palette, circular arc telemetry gauges, and a 60fps interactive neural topology canvas fed by real-time `/mind-graph` and `/mind-stream` SSE events.
