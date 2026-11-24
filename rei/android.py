@@ -2,9 +2,29 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
+
+_PACKAGE_RE = re.compile(r"^[A-Za-z0-9_.]+$")
+_SHELL_META_RE = re.compile(r"[;&|$`()<>\\\"'\r\n]")
+
+
+def validate_package(package: str) -> str:
+    """Strictly validate an Android package identifier before passing to adb shell."""
+    pkg = str(package or "").strip()
+    if not pkg or not _PACKAGE_RE.fullmatch(pkg):
+        raise ValueError(f"invalid android package name: {package!r}")
+    return pkg
+
+
+def sanitize_adb_text(text: str) -> str:
+    """Validate and encode text for `adb shell input text`, rejecting shell metacharacters."""
+    raw = str(text or "")
+    if _SHELL_META_RE.search(raw):
+        raise ValueError("unsafe shell metacharacters in text input")
+    return raw.replace(" ", "%s")
 
 
 def adb_argv(serial: str | None, args: list[str]) -> list[str]:
@@ -25,7 +45,8 @@ def install_argv(serial: str | None, apk: str) -> list[str]:
 
 
 def uninstall_argv(serial: str | None, package: str) -> list[str]:
-    return adb_argv(serial, ["uninstall", package])
+    pkg = validate_package(package)
+    return adb_argv(serial, ["uninstall", pkg])
 
 
 def tap_argv(serial: str | None, x: int, y: int) -> list[str]:
@@ -37,12 +58,13 @@ def swipe_argv(serial: str | None, x1: int, y1: int, x2: int, y2: int, ms: int =
 
 
 def text_argv(serial: str | None, text: str) -> list[str]:
-    safe = str(text).replace(" ", "%s")
+    safe = sanitize_adb_text(text)
     return adb_argv(serial, ["shell", "input", "text", safe])
 
 
 def launch_argv(serial: str | None, package: str) -> list[str]:
-    return adb_argv(serial, ["shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"])
+    pkg = validate_package(package)
+    return adb_argv(serial, ["shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
 
 
 def notifications_argv(serial: str | None) -> list[str]:
@@ -123,13 +145,20 @@ def dispatch(args: dict | None, runner=None) -> dict:
                          int(args.get("x2") or 0), int(args.get("y2") or 0), int(args.get("ms") or 300))
         return _done(run(cmd, capture_output=True, text=True, timeout=20, shell=False), "swipe")
     if op == "text":
-        return _done(run(text_argv(serial, str(args.get("text") or "")),
-                         capture_output=True, text=True, timeout=20, shell=False), "text")
+        try:
+            argv = text_argv(serial, str(args.get("text") or ""))
+        except ValueError as exc:
+            return {"ok": False, "op": "text", "error": str(exc)}
+        return _done(run(argv, capture_output=True, text=True, timeout=20, shell=False), "text")
     if op == "launch":
         package = str(args.get("package") or "")
         if not package:
             return {"ok": False, "op": "launch", "error": "missing package"}
-        return _done(run(launch_argv(serial, package), capture_output=True, text=True, timeout=20, shell=False), "launch")
+        try:
+            argv = launch_argv(serial, package)
+        except ValueError as exc:
+            return {"ok": False, "op": "launch", "error": str(exc)}
+        return _done(run(argv, capture_output=True, text=True, timeout=20, shell=False), "launch")
     if op == "notifications":
         return _done(run(notifications_argv(serial), capture_output=True, text=True, timeout=30, shell=False), "notifications")
     if op == "push":
@@ -147,9 +176,13 @@ def dispatch(args: dict | None, runner=None) -> dict:
         package = str(args.get("package") or "")
         if not package:
             return {"ok": False, "op": "uninstall", "error": "missing package"}
-        return _done(run(uninstall_argv(serial, package), capture_output=True, text=True, timeout=60, shell=False), "uninstall")
+        try:
+            argv = uninstall_argv(serial, package)
+        except ValueError as exc:
+            return {"ok": False, "op": "uninstall", "error": str(exc)}
+        return _done(run(argv, capture_output=True, text=True, timeout=60, shell=False), "uninstall")
     if op == "screenshot":
-        dest = str(args.get("path") or (Path.home() / ".rei" / "shots" / "phone.png"))
+        dest = str(args.get("path") or (Path.home() / ".lunax" / "shots" / "phone.png"))
         Path(dest).parent.mkdir(parents=True, exist_ok=True)
         if runner is not None and runner is not _default_runner:
             proc = run(screenshot_argv(serial), capture_output=True, text=False, timeout=30, shell=False)
@@ -188,6 +221,7 @@ def which_adb() -> str:
         str(Path(localappdata) / "Android" / "Sdk"),
         r"C:\Program Files (x86)\Android\android-sdk",
         r"C:\Program Files\Android\android-sdk",
+        str(Path(appdata) / "lunax" / "connections") if appdata else "",
         str(Path(appdata) / "rei" / "connections") if appdata else "",
     ]
     exe = "adb.exe" if os.name == "nt" else "adb"

@@ -5303,6 +5303,49 @@ document.getElementById("authSubmit").addEventListener("click", async () => {
   if (el) el.addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("authSubmit").click(); });
 });
 
+// Phone pairing QR on the login screen. The QR carries the access token, so the SERVER decides who
+// gets it: /lunax/login-pair answers only a browser on this machine (no proxy or tunnel header).
+// A LAN or public browser gets 401/403 and this block stays hidden.
+(() => {
+  if (!authOverlay) return;
+  let loaded = false;
+  const load = async () => {
+    if (loaded || !authOverlay.classList.contains("open")) return;
+    loaded = true;
+    let d = null;
+    try {
+      const r = await fetch("/lunax/login-pair", { cache: "no-store" });
+      if (r.ok) d = await r.json();
+    } catch (e) { d = null; }
+    if (!d || !d.available || !d.payload) return;
+    const body = authOverlay.querySelector(".auth-body");
+    if (!body) return;
+    const box = document.createElement("div");
+    box.className = "auth-pair";
+    box.id = "authPairQr";
+    // Inline style: the stylesheets are being edited elsewhere; this block is small and self-contained.
+    box.style.cssText = "margin-top:14px;padding-top:12px;border-top:1px solid var(--border);text-align:center";
+    const title = document.createElement("div");
+    title.className = "auth-hint";
+    title.textContent = window.t("auth.pair_title");
+    box.appendChild(title);
+    if (d.svg) {
+      const holder = document.createElement("div");
+      holder.className = "auth-pair-qr";
+      holder.style.cssText = "display:inline-block;background:#fff;padding:6px;border-radius:8px;margin:8px 0;max-width:220px";
+      holder.innerHTML = d.svg;
+      box.appendChild(holder);
+    }
+    const info = document.createElement("div");
+    info.className = "auth-hint";
+    info.textContent = window.t("auth.pair_code") + " " + (d.code || "------") + " | " + d.host + ":" + d.port;
+    box.appendChild(info);
+    body.appendChild(box);
+  };
+  new MutationObserver(load).observe(authOverlay, { attributes: true, attributeFilter: ["class"] });
+  load();
+})();
+
 // ---- Settings ----
 // Ô "Model Claude (khi dùng CLI)" nạp danh sách từ server thay vì ba lựa chọn ghi cứng trong
 // index.html. Ghi cứng là một cái bẫy im lặng: dòng model mới (Fable) không có trong ô, mà

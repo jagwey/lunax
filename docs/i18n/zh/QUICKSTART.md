@@ -11,8 +11,8 @@
 
 像安装普通应用一样安装 Lunax：下载一个文件，打开它，之后每天点 Lunax 图标即可。安装程序会检查电脑缺少什么（Git、Python、Node、AI 大脑），只安装缺少的部分。
 
-- **Windows 10/11：** 下载 [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe)，双击并一路点 Next。黑色窗口会显示安装进度（几分钟）。完成后桌面和开始菜单会出现 Lunax 图标。
-- **macOS 11 及以上：** 下载 [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg)，打开后把 **Lunax** 拖进 **Applications**，再从启动台打开。第一次会打开终端进行安装（可能会让你设置 Lunax 管理员账号，并输入一次 Mac 密码）。
+- **Windows 10/11：** 下载 [Lunax-Setup.exe](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe)，双击并一路点 Next。黑色窗口会显示安装进度（几分钟）。完成后桌面和开始菜单会出现 Lunax 图标。
+- **macOS 11 及以上：** 下载 [Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg)，打开后把 **Lunax** 拖进 **Applications**，再从启动台打开。第一次会打开终端进行安装（可能会让你设置 Lunax 管理员账号，并输入一次 Mac 密码）。
 
 点击图标后 Lunax 会以独立窗口打开（没有地址栏），Lunax 随电脑启动，应用内的 **Update** 按钮照常可用。数据保存在用户文件夹下的 `Rei` 文件夹中；卸载应用不会删除该文件夹。
 
@@ -27,7 +27,7 @@
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**。
 2. 粘贴这个 URL：
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. （可选，用于 HTTPS + 域名）在 **Environment** 框中设置：
    ```

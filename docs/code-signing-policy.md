@@ -2,11 +2,11 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-> **Status (2026-11-13):** the application to SignPath Foundation is being prepared. Until it is accepted, `Rei-Setup.exe` is published **unsigned**, and Windows shows a warning when you download or open it. [QUICKSTART](../QUICKSTART.en.md) explains how to install anyway. This page describes how signing works once it is on.
+> **Status (2026-11-13):** the application to SignPath Foundation is being prepared. Until it is accepted, `Lunax-Setup.exe` is published **unsigned**, and Windows shows a warning when you download or open it. [QUICKSTART](../QUICKSTART.en.md) explains how to install anyway. This page describes how signing works once it is on.
 
 ## What is signed
 
-Only one file: **`Rei-Setup.exe`**, the Windows installer of Lunax, published on the [`desktop` release](https://github.com/blogminhquy/rei-os/releases/tag/desktop).
+Only one file: **`Lunax-Setup.exe`**, the Windows installer of Lunax, published on the [`desktop` release](https://github.com/jagwey/lunax/releases/tag/desktop).
 
 - It is built from this repository by the public workflow [`.github/workflows/desktop-installers.yml`](../.github/workflows/desktop-installers.yml), on GitHub-hosted runners, from [`packaging/windows/rei-setup.iss`](../packaging/windows/rei-setup.iss). Nobody builds or signs a release on a personal computer.
 - It contains the installer script `bootstrap.ps1`, two short text pages, an icon and the wizard pictures. No third-party binary is packed inside it.
@@ -44,10 +44,10 @@ The details, including the public files Lunax downloads on its own to check for 
 
 ## Checking a download
 
-Right-click `Rei-Setup.exe`, **Properties**, **Digital Signatures**: a signed file lists **SignPath Foundation**. In PowerShell:
+Right-click `Lunax-Setup.exe`, **Properties**, **Digital Signatures**: a signed file lists **SignPath Foundation**. In PowerShell:
 
 ```
-Get-AuthenticodeSignature .\Rei-Setup.exe | Format-List Status, SignerCertificate
+Get-AuthenticodeSignature .\Lunax-Setup.exe | Format-List Status, SignerCertificate
 ```
 
 `Status` must be `Valid`. A file that claims to be the Lunax installer and is signed by someone else, or a signed file that misbehaves, is a security problem: please report it as described in [SECURITY.md](../SECURITY.md).
@@ -70,7 +70,7 @@ The artifact the workflow submits is the zip GitHub makes of one file, so the ar
 <?xml version="1.0" encoding="utf-8"?>
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>
-    <pe-file path="Rei-Setup.exe">
+    <pe-file path="Lunax-Setup.exe">
       <authenticode-sign/>
     </pe-file>
   </zip-file>

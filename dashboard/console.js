@@ -1193,7 +1193,7 @@
     if (maLyDo === "watchtower_off") {
       // Short reason stays visible; the how-to folds into the (i) block (0.214.0).
       return window.t("cs.upd_wt_a") + " <b>" + window.t("cs.upd_wt_b") + "</b>" + infoBtn() + infoBody(window.t("cs.upd_wt_c")
-        + "<br><code>curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml</code>"
+        + "<br><code>curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml</code>"
         + "<br><code>docker compose up -d --pull always</code><br>"
         + window.t("cs.upd_wt_d")
         + "<br><code>docker compose --profile update up -d</code><br>"
@@ -2415,7 +2415,7 @@
 
       <div class="si-log" id="lnBackupBox">
         <h3 style="font-size:15px;color:var(--text)">⇅ ${esc(window.t("cs.bk_head"))}${infoBtn()}</h3>
-        ${infoBody(`<p style="margin:0 0 8px">${esc(window.t("cs.bk_p_a"))} <b>${esc(window.t("cs.bk_p_b"))}</b> ${esc(window.t("cs.bk_p_c"))} <b>${esc(window.t("cs.bk_p_d"))}</b>${esc(window.t("cs.bk_p_e"))} <code>.conflict-*</code> ${esc(window.t("cs.bk_p_f"))} <a href="https://github.com/blogminhquy/rei-os/blob/main/docs/18-sao-luu-github.md" target="_blank" style="color:var(--link-ink)">docs/18-sao-luu-github.md</a>.</p>
+        ${infoBody(`<p style="margin:0 0 8px">${esc(window.t("cs.bk_p_a"))} <b>${esc(window.t("cs.bk_p_b"))}</b> ${esc(window.t("cs.bk_p_c"))} <b>${esc(window.t("cs.bk_p_d"))}</b>${esc(window.t("cs.bk_p_e"))} <code>.conflict-*</code> ${esc(window.t("cs.bk_p_f"))} <a href="https://github.com/jagwey/lunax/blob/main/docs/18-sao-luu-github.md" target="_blank" style="color:var(--link-ink)">docs/18-sao-luu-github.md</a>.</p>
         <ol style="line-height:1.7;margin:0;padding-left:20px">
           <li>${esc(window.t("cs.bk_li1_a"))} <b>Private</b> ${esc(window.t("cs.bk_li1_b"))} <code>rei-brain-backup</code>.</li>
           <li>${esc(window.t("cs.bk_li2_a"))} <b>Fine-grained tokens</b> ${esc(window.t("cs.bk_li2_b"))} <b>Contents: Read and write</b> ${esc(window.t("cs.bk_li2_c"))} <code>github_pat_...</code>).</li>
@@ -6821,7 +6821,7 @@
   // Hướng dẫn mở đúng bản theo ngôn ngữ giao diện: tiếng Việt ở docs/, mọi thứ tiếng khác ở docs/en/.
   const DOC_GUIDE = { slack: "29-slack-whatsapp.md", whatsapp: "29-slack-whatsapp.md",
                       discord: "30-discord-lark.md", lark: "30-discord-lark.md" };
-  const docGuideUrl = (k) => "https://github.com/blogminhquy/rei-os/blob/main/docs/"
+  const docGuideUrl = (k) => "https://github.com/jagwey/lunax/blob/main/docs/"
     + ((window.ReiI18n && window.ReiI18n.lang() === "vi") ? "" : "en/") + DOC_GUIDE[k];
   const ACH_TAB_KEY = "rei.adminChannelTab";
   // Khoá viết rõ từng cái (không ghép chuỗi) để bộ soát i18n thấy được khoá nào đang dùng.
@@ -7579,8 +7579,8 @@
           <div id="tkNew"></div>
           <div id="tkList" class="tk-list"></div>
           <div class="tk-docs">
-            <a href="https://github.com/blogminhquy/rei-os/blob/main/docs/24-cli-terminal.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_doc_cli"))} ↗</a>
-            <a href="https://github.com/blogminhquy/rei-os/blob/main/docs/14-bao-mat-tai-khoan.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_doc_sec"))} ↗</a>
+            <a href="https://github.com/jagwey/lunax/blob/main/docs/24-cli-terminal.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_doc_cli"))} ↗</a>
+            <a href="https://github.com/jagwey/lunax/blob/main/docs/14-bao-mat-tai-khoan.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_doc_sec"))} ↗</a>
           </div>
         </div>
       </div>
@@ -7609,7 +7609,7 @@
             <button class="gcard-btn ghost" id="tkHide">${esc(window.t("cs.ac_tk_hide"))}</button>
           </div>
           <div class="gcard-meta">${esc(window.t("cs.ac_tk_paste"))} <code>rei login ${esc(location.origin)} --token &lt;token&gt;</code></div>
-          <div class="gcard-meta">${esc(window.t("cs.ac_tk_nocli"))} <code>pip install rei-cli</code> · <a class="tk-doclink" href="https://github.com/blogminhquy/rei-os/blob/main/docs/24-cli-terminal.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_tk_seedoc"))} ↗</a></div>
+          <div class="gcard-meta">${esc(window.t("cs.ac_tk_nocli"))} <code>pip install rei-cli</code> · <a class="tk-doclink" href="https://github.com/jagwey/lunax/blob/main/docs/24-cli-terminal.md" target="_blank" rel="noopener">${esc(window.t("cs.ac_tk_seedoc"))} ↗</a></div>
         </div>`;
       document.getElementById("tkCopy").onclick = () => {
         const c = document.getElementById("tkCopy");
@@ -8506,7 +8506,9 @@
     if (!box || !T || !T.mode) return;
     const mode = T.mode();
     const H = window.reiHud;
-    const hudMode = H && H.mode ? H.mode() : "jarvis";
+    const hudMode = H && H.mode ? H.mode() : "lunax";
+    const LH = window.LunaxHud;
+    const homeStyle = LH && LH.getStyle ? LH.getStyle() : "panel";
     const sch = T.schedule();
     // Khoá viết rõ từng cái (không ghép chuỗi) để test_i18n soát được chúng có trong từ điển.
     const segBtn = (v, lb, d) => `<button type="button" class="seg-btn ${mode === v ? "sel" : ""}" data-theme-mode="${v}"
@@ -8514,6 +8516,9 @@
       <span class="seg-d">${esc(d)}</span></button>`;
     const hudBtn = (v, lb, d) => `<button type="button" class="seg-btn ${hudMode === v ? "sel" : ""}" data-hud-mode="${v}"
       aria-pressed="${hudMode === v}"><span class="seg-lb">${esc(lb)}</span>
+      <span class="seg-d">${esc(d)}</span></button>`;
+    const homeBtn = (v, lb, d) => `<button type="button" class="seg-btn ${homeStyle === v ? "sel" : ""}" data-home-style="${v}"
+      aria-pressed="${homeStyle === v}"><span class="seg-lb">${esc(lb)}</span>
       <span class="seg-d">${esc(d)}</span></button>`;
     const now = mode === "auto" ? themeNowText(T) : "";
     // (i) helpers as local copies: a test runs this body on its own (0.214.0).
@@ -8525,8 +8530,15 @@
     box.innerHTML = `
       <div class="popover-label">${esc(t("settings.theme.hud_title"))}</div>
       <div class="seg" role="group" aria-label="${esc(t("settings.theme.hud_title"))}" style="margin-bottom:12px">
-        ${hudBtn("jarvis", t("settings.theme.hud_jarvis"), t("settings.theme.hud_jarvis_d"))}
+        ${hudBtn("lunax", t("settings.theme.hud_lunax"), t("settings.theme.hud_lunax_d"))}
         ${hudBtn("classic", t("settings.theme.hud_classic"), t("settings.theme.hud_classic_d"))}
+      </div>
+      <div class="popover-label">${esc(t("settings.theme.home_title"))}</div>
+      <div class="seg" role="group" aria-label="${esc(t("settings.theme.home_title"))}" style="margin-bottom:12px">
+        ${homeBtn("panel", t("settings.theme.home_panel"), t("settings.theme.home_panel_d"))}
+        ${homeBtn("orbit", t("settings.theme.home_orbit"), t("settings.theme.home_orbit_d"))}
+        ${homeBtn("net", t("settings.theme.home_net"), t("settings.theme.home_net_d"))}
+        ${homeBtn("off", t("settings.theme.home_off"), t("settings.theme.home_off_d"))}
       </div>
       <div class="popover-label">${esc(t("settings.theme.title"))}${infoBtn()}</div>
       ${infoBody(esc(t("settings.theme.hint")))}
@@ -8548,9 +8560,16 @@
     box.querySelectorAll("[data-hud-mode]").forEach(b => {
       b.onclick = () => { if (H && H.setMode) H.setMode(b.dataset.hudMode); };
     });
+    box.querySelectorAll("[data-home-style]").forEach(b => {
+      b.onclick = () => {
+        const L = window.LunaxHud;
+        if (L && L.setStyle) L.setStyle(b.dataset.homeStyle);
+        renderThemeBox(box);
+      };
+    });
     box.querySelectorAll("[data-theme-mode]").forEach(b => {
       b.onclick = () => {
-        if (b.dataset.themeMode === "light" && H && H.isJarvis && H.isJarvis()) H.setMode("classic");
+        if (b.dataset.themeMode === "light" && H && H.isLunax && H.isLunax()) H.setMode("classic");
         T.setMode(b.dataset.themeMode);
       };
     });
@@ -8571,6 +8590,10 @@
     const box = document.getElementById("vpThemeBox");
     if (!box || box.contains(document.activeElement) && document.activeElement.type === "time") return;
     renderThemeBox(box);
+  });
+  window.addEventListener("lunax-home-style-change", () => {
+    const box = document.getElementById("vpThemeBox");
+    if (box) renderThemeBox(box);
   });
 
   async function renderCameraSettingsPage(el) {
@@ -8630,7 +8653,7 @@
             <label class="rei-cam-field"><span id="setCamSensLbl">İmleç Hassasiyeti</span><input id="setCamSens" type="range" min="0.8" max="2.0" step="0.05"></label>
             <label class="rei-cam-field"><span id="setCamHoldLbl">Komut Bekleme Süresi</span><input id="setCamHold" type="range" min="140" max="400" step="10"></label>
             <label class="rei-cam-field"><span id="setCamConfLbl">Hareket Güven Eşiği</span><input id="setCamConf" type="range" min="0.55" max="0.90" step="0.01"></label>
-            <label class="rei-cam-check"><input type="checkbox" id="setCamTwoHand"> <span>İki el modu (Sol el YALNIZCA tık — OK sol, V sağ, Yumruk çift tık)</span></label>
+            <label class="rei-cam-check"><input type="checkbox" id="setCamTwoHand"> <span>İki el modu (Sol el YALNIZCA tık - OK sol, V sağ, Yumruk çift tık)</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamOs"> <span>Uygulama dışında da masaüstü imleç ve tıklamaları yönet</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamShortcuts"> <span>Klavye kısayollarına izin ver (Ctrl+Tab sekme / Enter)</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamExt"> <span>Hızlı savurmada 1-2 kare kayıp tahmini kullan</span></label>

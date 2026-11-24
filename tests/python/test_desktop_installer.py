@@ -1,4 +1,4 @@
-"""Desktop installers: Rei-Setup.exe (Windows) and Rei-macOS.dmg (macOS).
+"""Desktop installers: Lunax-Setup.exe (Windows) and Lunax-macOS.dmg (macOS).
 
     python tests/run.py desktop_installer
 
@@ -178,10 +178,10 @@ check("winget installs skip the Microsoft Store source and run quietly under a c
       and "--source winget" in boot and "-Quiet" in boot)
 check("vendor installers answer in plain text, not CLIXML", "-OutputFormat Text -EncodedCommand $enc" in install_ps1)
 check("CI runs the real Setup.exe and checks the lines the wizard captured",
-      "dist\\Rei-Setup.exe -ArgumentList \"/VERYSILENT" in wf and "the wizard wrote no install.log" in wf
+      "dist\\Lunax-Setup.exe -ArgumentList \"/VERYSILENT" in wf and "the wizard wrote no install.log" in wf
       and 'Join-Path $env:USERPROFILE "Rei"' in wf)
 check("get-rei.ps1 says the rest happens in the Setup window",
-      "REI Setup" in (PK / "windows" / "get-rei.ps1").read_text(encoding="utf-8"))
+      "Lunax Setup" in (PK / "windows" / "get-rei.ps1").read_text(encoding="utf-8"))
 
 # ---- Rei logo in the installers, optional signing (0.439.1) ----
 import struct  # noqa: E402
@@ -218,7 +218,7 @@ check(".dmg mounts with the Rei icon (.VolumeIcon.icns + custom-icon flag)",
       ".VolumeIcon.icns" in build_dmg and "-a C" in build_dmg and "UDRW" in build_dmg)
 
 # ---- one-line installs, no SmartScreen / Gatekeeper block (0.439.1) ----
-REL = "https://github.com/blogminhquy/rei-os/releases/download/desktop/"
+REL = "https://github.com/jagwey/lunax/releases/download/desktop/"
 GET_PS1 = PK / "windows" / "get-rei.ps1"
 GET_SH = PK / "macos" / "get-rei.sh"
 gps = GET_PS1.read_text(encoding="utf-8")
@@ -227,14 +227,14 @@ check("get-rei.ps1 is pure ASCII (piped into Windows PowerShell 5.1)", GET_PS1.r
 check("get-rei.ps1 runs inside & { } so `irm | iex` leaves no settings in the person's session",
       gps.split("# ===", 2)[-1].lstrip().split("\n", 1)[-1].lstrip().startswith("& {"))
 check("get-rei.ps1 downloads the published setup and opens it",
-      REL + "Rei-Setup.exe" in gps and "Start-Process -FilePath $out" in gps)
-check("get-rei.sh downloads the published .dmg", REL + "Rei-macOS.dmg" in gsh)
+      REL + "Lunax-Setup.exe" in gps and "Start-Process -FilePath $out" in gps)
+check("get-rei.sh downloads the published .dmg", REL + "Lunax-macOS.dmg" in gsh)
 check("get-rei.sh gives the installer the keyboard back (stdin is the curl pipe)", "< /dev/tty" in gsh)
 check("get-rei.sh only replaces the app bundle, never ~/Rei (the brain)",
       'rm -rf "${DEST}/REI.app"' in gsh and not any("rm -rf" in ln and "Rei" in ln and ".app" not in ln
                                                          for ln in gsh.splitlines()))
 check("get-rei.sh is executable", os.access(GET_SH, os.X_OK))
-raw = "https://raw.githubusercontent.com/blogminhquy/rei-os/main/"
+raw = "https://raw.githubusercontent.com/jagwey/lunax/main/"
 for doc in ("QUICKSTART.md", "QUICKSTART.en.md"):
     d = (ROOT / doc).read_text(encoding="utf-8")
     check(f"{doc} gives the Windows one-liner", f"irm {raw}packaging/windows/get-rei.ps1 | iex" in d)
@@ -262,7 +262,7 @@ check("in-repo REI.app now has the icon its Info.plist names",
       (ROOT / "REI.app" / "Contents" / "Resources" / "rei.icns").exists())
 
 # ---- publishing and docs agree on the download links ----
-base = "https://github.com/blogminhquy/rei-os/releases/download/desktop/"
+base = "https://github.com/jagwey/lunax/releases/download/desktop/"
 PUBLISH = PK / "publish-desktop.sh"
 publish = PUBLISH.read_text(encoding="utf-8")
 check("workflow publishes through packaging/publish-desktop.sh on the fixed 'desktop' release",
@@ -295,7 +295,7 @@ if shutil.which("bash") and os.name != "nt" and in_git:
         bindir = os.path.join(tmp, "bin")
         for d in (state, outdir, bindir):
             os.mkdir(d)
-        for name in ("Rei-Setup.exe", "Rei-macOS.dmg"):
+        for name in ("Lunax-Setup.exe", "Lunax-macOS.dmg"):
             with open(os.path.join(outdir, name), "w") as fh:
                 fh.write("build 1 " + name)
         # A stand-in for gh: the release is a folder, an upload copies the file into it.
@@ -307,7 +307,7 @@ case "$1 $2" in
   "release view")
     [ -e "$GH_STATE/exists" ] || exit 1
     case "$*" in *"--json assets"*) ls "$GH_STATE" | grep -v -e '^exists$' -e '^calls.log$' || true ;; esac ;;
-  "release download") cat "$GH_STATE/Rei-Setup.inputs" 2>/dev/null || exit 1 ;;
+  "release download") cat "$GH_STATE/Lunax-Setup.inputs" 2>/dev/null || exit 1 ;;
   "release create") touch "$GH_STATE/exists" ;;
   "release edit") ;;
   "release upload") cp "$4" "$GH_STATE/" ;;
@@ -330,45 +330,45 @@ esac
             return r, ups, calls
 
         def published_exe():
-            return open(os.path.join(state, "Rei-Setup.exe")).read()
+            return open(os.path.join(state, "Lunax-Setup.exe")).read()
 
         r, ups, calls = publish_run()
         check("first publish creates the release and uploads the .dmg, the .exe, then the fingerprint",
-              r.returncode == 0 and ups == ["Rei-macOS.dmg", "Rei-Setup.exe", "Rei-Setup.inputs"]
+              r.returncode == 0 and ups == ["Lunax-macOS.dmg", "Lunax-Setup.exe", "Lunax-Setup.inputs"]
               and re.search(r"^release create desktop .*--latest=false$", "\n".join(calls), re.M | re.S) is not None,
               (r.stderr[-300:], ups))
         ver = (ROOT / "VERSION").read_text().strip()
-        fp_file = os.path.join(state, "Rei-Setup.inputs")
+        fp_file = os.path.join(state, "Lunax-Setup.inputs")
         fp = open(fp_file).read().split() if os.path.exists(fp_file) else []
         check("the fingerprint file holds <fingerprint> <version>", len(fp) == 2 and fp[1] == ver, fp)
 
-        with open(os.path.join(outdir, "Rei-Setup.exe"), "w") as fh:
+        with open(os.path.join(outdir, "Lunax-Setup.exe"), "w") as fh:
             fh.write("build 2, same inputs")
         r, ups, _ = publish_run()
         check("CANARY: a rebuild with nothing changed inside the .exe keeps the published file (same hash)",
-              r.returncode == 0 and ups == ["Rei-macOS.dmg"] and published_exe().startswith("build 1"),
+              r.returncode == 0 and ups == ["Lunax-macOS.dmg"] and published_exe().startswith("build 1"),
               (r.stderr[-300:], ups))
         check("the release notes then name the version the kept .exe was built from",
               "keeping the published file" in r.stdout)
 
         r, ups, _ = publish_run(FORCE="true")
         check("'Run workflow' by hand replaces the .exe anyway",
-              r.returncode == 0 and "Rei-Setup.exe" in ups and published_exe().startswith("build 2"), ups)
+              r.returncode == 0 and "Lunax-Setup.exe" in ups and published_exe().startswith("build 2"), ups)
 
-        with open(os.path.join(outdir, "Rei-Setup.exe"), "w") as fh:
+        with open(os.path.join(outdir, "Lunax-Setup.exe"), "w") as fh:
             fh.write("build 3, signed")
         r, ups, _ = publish_run(SIGNED="true")
         check("the first signed build replaces the unsigned .exe",
-              r.returncode == 0 and "Rei-Setup.exe" in ups and published_exe().startswith("build 3"), ups)
+              r.returncode == 0 and "Lunax-Setup.exe" in ups and published_exe().startswith("build 3"), ups)
         r, ups, _ = publish_run(SIGNED="true")
-        check("and the signed .exe is then kept as well", r.returncode == 0 and ups == ["Rei-macOS.dmg"], ups)
+        check("and the signed .exe is then kept as well", r.returncode == 0 and ups == ["Lunax-macOS.dmg"], ups)
 
-        os.remove(os.path.join(state, "Rei-Setup.exe"))
+        os.remove(os.path.join(state, "Lunax-Setup.exe"))
         r, ups, _ = publish_run(SIGNED="true")
         check("a release that lost its .exe gets it back even when the fingerprint matches",
-              r.returncode == 0 and "Rei-Setup.exe" in ups, ups)
+              r.returncode == 0 and "Lunax-Setup.exe" in ups, ups)
 
-        os.remove(os.path.join(outdir, "Rei-macOS.dmg"))
+        os.remove(os.path.join(outdir, "Lunax-macOS.dmg"))
         r, ups, _ = publish_run()
         check("a missing installer stops the publish before anything is uploaded", r.returncode != 0 and not ups, ups)
 r = subprocess.run(["bash", "-n", str(PUBLISH)], capture_output=True, text=True)
@@ -397,8 +397,8 @@ check("the signed file is checked before it is handed on",
       "Get-AuthenticodeSignature" in sign_job and 'if ($sig.Status -ne "Valid")' in sign_job)
 check("CANARY: publish picks artifacts by name (signed and unsigned .exe share one file name)",
       "merge-multiple" not in publish_job and publish_job.count("actions/download-artifact@v4") == 3
-      and "name: Rei-Setup-signed" in publish_job
-      and "cp -f out-signed/Rei-Setup.exe out/Rei-Setup.exe" in publish_job)
+      and "name: Lunax-Setup-signed" in publish_job
+      and "cp -f out-signed/Lunax-Setup.exe out/Lunax-Setup.exe" in publish_job)
 check("CANARY: a failed signing stops the publish, a skipped one does not",
       "always()" in publish_job and "needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped'"
       in publish_job and "needs.windows.result == 'success' && needs.macos.result == 'success'" in publish_job)
@@ -459,8 +459,8 @@ for f in (ROOT / "docs" / "code-signing-policy.md", ROOT / "PRIVACY.md"):
     check(f"{f.name} has no em/en dash", "\u2014" not in t and "\u2013" not in t)
 for doc in ("QUICKSTART.md", "QUICKSTART.en.md"):
     s = (ROOT / doc).read_text(encoding="utf-8")
-    check(f"{doc} links the Windows installer", base + "Rei-Setup.exe" in s)
-    check(f"{doc} links the macOS installer", base + "Rei-macOS.dmg" in s)
+    check(f"{doc} links the Windows installer", base + "Lunax-Setup.exe" in s)
+    check(f"{doc} links the macOS installer", base + "Lunax-macOS.dmg" in s)
 
 # ---- repo rule: no long dashes ----
 for f in (ISS, BOOT_PS1, OPEN_VBS, LAUNCHER, BOOT_SH, BUILD_DMG, WF, PUBLISH, PK / "make_icons.py", PK / "check_brains.py"):

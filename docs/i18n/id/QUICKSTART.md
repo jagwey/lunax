@@ -11,8 +11,8 @@ Jalankan Lunax dalam beberapa menit. Panduan lengkap: [docs/en/](../../../docs/e
 
 Pasang Lunax seperti aplikasi biasa: unduh satu file, buka, lalu Anda punya ikon Lunax untuk diklik setiap hari. Penginstal memeriksa apa yang belum ada di komputer (Git, Python, Node, otak AI) dan hanya memasang itu.
 
-- **Windows 10/11:** unduh [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe), klik dua kali, lalu tekan Next sampai selesai. Jendela hitam menampilkan kemajuan pemasangan (beberapa menit). Setelah selesai ada ikon Lunax di Desktop dan menu Start.
-- **macOS 11 atau lebih baru:** unduh [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg), buka, seret **Lunax** ke **Applications**, lalu buka dari Launchpad. Pertama kali, Terminal terbuka untuk memasang (mungkin meminta Anda membuat akun admin Lunax dan kata sandi Mac sekali).
+- **Windows 10/11:** unduh [Lunax-Setup.exe](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe), klik dua kali, lalu tekan Next sampai selesai. Jendela hitam menampilkan kemajuan pemasangan (beberapa menit). Setelah selesai ada ikon Lunax di Desktop dan menu Start.
+- **macOS 11 atau lebih baru:** unduh [Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg), buka, seret **Lunax** ke **Applications**, lalu buka dari Launchpad. Pertama kali, Terminal terbuka untuk memasang (mungkin meminta Anda membuat akun admin Lunax dan kata sandi Mac sekali).
 
 Mengklik ikon membuka Lunax di jendelanya sendiri (tanpa bilah alamat), Lunax berjalan bersama komputer, dan tombol **Update** di aplikasi berfungsi seperti biasa. Data Anda ada di folder `Rei` dalam folder pengguna; mencopot aplikasi tetap menyimpan folder itu.
 
@@ -27,7 +27,7 @@ Kedua penginstal belum ditandatangani kode, jadi komputer akan bertanya sekali:
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 2. Tempel URL ini:
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. (Opsional, untuk HTTPS + domain) isi ini di kotak **Environment**:
    ```

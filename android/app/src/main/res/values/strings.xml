@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lunax</string>
+    <string name="brand_header">LUNAX // MOBİL</string>
+    <string name="brand_subtitle">Lunax Komuta Hattı</string>
+    <string name="tab_command">Komuta</string>
+    <string name="tab_telemetry">Telemetri</string>
+    <string name="tab_tasks">Görevler</string>
+    <string name="tab_connection">Bağlantı</string>
+    <string name="qr_title">LUNAX // OPTİK QR EŞLEŞTİRME</string>
+    <string name="qr_hint">Bilgisayardaki Lunax QR kodunu çerçeveye hizala</string>
+    <string name="pair_hint">QR okut veya 6 haneli PIN kodu gir; Lunax tüm Wi-Fi IP adreslerini ve USB hattını otomatik dener.</string>
+    <string name="workspace_title">Lunax Workspace · Ajanlar &amp; Onaylar</string>
+    <string name="workspace_empty">Aktif ajan oturumu veya bekleyen onay yok.</string>
+    <string name="btn_approve">Onayla</string>
+    <string name="btn_reject">Reddet</string>
+    <string name="btn_cancel_agent">Durdur</string>
+    <string name="btn_new_session">Yeni Ajan Oturumu</string>
+    <string name="security_note">API anahtarları yalnızca bilgisayarında kalır. Telefon bağlantısı Android Keystore ile şifrelenir.</string>
+</resources>

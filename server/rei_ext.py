@@ -1,8 +1,10 @@
-"""Mount Rei onto the Rei FastAPI app. Public IPs are refused.
+"""Mount Lunax (and legacy Rei) device/companion routes onto the FastAPI app.
 
-REI_REQUIRE_TOKEN=1 (set by REI.bat) also asks for the token on the rest of
-the dashboard. /health stays open for the launcher probe from this machine
-and the LAN. REI_EXPOSE_PUBLIC=1 is the documented way to drop the LAN gate.
+Public IPs are refused unless LUNAX_EXPOSE_PUBLIC=1 / REI_EXPOSE_PUBLIC=1.
+Non-loopback LAN clients are strictly confined to companion routes (HTTP) and
+/rei/devices/ws or /lunax/devices/ws (WebSocket), regardless of dashboard gate_on,
+and any request carrying reverse-proxy forwarding headers is disqualified from
+LAN-only companion/pair routes.
 """
 from __future__ import annotations
 
@@ -16,12 +18,33 @@ if str(_ROOT) not in sys.path:
 
 from rei import guard  # noqa: E402
 
+_PAIR_OR_TOKEN_PATHS = frozenset({
+    "/pair",
+    "/lunax/pair",
+    "/rei/pair",
+    "/rei/token",
+    "/lunax/token",
+    "/lunax/login-pair",
+    "/rei/firewall",
+    "/lunax/firewall",
+})
+_HEALTH_PATHS = frozenset({"/health", "/rei/health", "/lunax/health"})
+
 
 def _client_ip(scope) -> str:
     client = scope.get("client")
     if not client:
         return "testclient"
     return client[0] or "testclient"
+
+
+async def _send_response(send, status: int, content_type: bytes, body: bytes) -> None:
+    await send({
+        "type": "http.response.start",
+        "status": status,
+        "headers": [(b"content-type", content_type)],
+    })
+    await send({"type": "http.response.body", "body": body})
 
 
 class LanOnly:
@@ -33,80 +56,129 @@ class LanOnly:
             await self.app(scope, receive, send)
             return
         client_ip = _client_ip(scope)
-        if not guard.client_allowed(client_ip):
+        expose_public = (
+            os.environ.get("LUNAX_EXPOSE_PUBLIC") == "1"
+            or os.environ.get("REI_EXPOSE_PUBLIC") == "1"
+        )
+        if not guard.client_allowed(client_ip, expose_public=expose_public):
             if scope["type"] == "websocket":
                 await send({"type": "websocket.close", "code": 1008})
                 return
-            body = b"Lunax listens on localhost and the LAN only. Set REI_EXPOSE_PUBLIC=1 to change that.\n"
-            await send({
-                "type": "http.response.start",
-                "status": 403,
-                "headers": [(b"content-type", b"text/plain; charset=utf-8")],
-            })
-            await send({"type": "http.response.body", "body": body})
+            await _send_response(
+                send,
+                403,
+                b"text/plain; charset=utf-8",
+                b"Lunax listens on localhost and the LAN only. Set LUNAX_EXPOSE_PUBLIC=1 to change that.\n",
+            )
             return
+
         path = scope.get("path") or ""
         method = str(scope.get("method") or "GET").upper()
-        headers = {k.decode("latin1"): v.decode("latin1") for k, v in scope.get("headers") or []}
+        headers = {k.decode("latin1").lower(): v.decode("latin1") for k, v in scope.get("headers") or []}
         query = (scope.get("query_string") or b"").decode("latin1")
-        is_pair_or_health = scope["type"] == "http" and (
-            path in ("/health", "/rei/health")
-            or (path == "/pair" and method == "POST")
-        )
-        # Non-loopback LAN clients: even when REI_REQUIRE_LOGIN=0 keeps the local PC passwordless,
-        # never expose desktop dashboard / vault / arbitrary routes to untrusted LAN peers without
-        # either companion pairing authentication or an explicit login gate.
-        if not guard.is_loopback(client_ip) and not is_pair_or_health:
-            companion_ok = (
-                scope["type"] == "http"
-                and guard.companion_request_allowed(path, headers, client_ip)
-            )
-            ws_ok = scope["type"] == "websocket" and guard.token_ok(headers, query)
-            if not companion_ok and not ws_ok:
-                try:
-                    import config as _cfgmod
-                    gate_on = bool(_cfgmod.gate_active())
-                except Exception:
-                    gate_on = False
-                if not gate_on and not guard.token_ok(headers, query):
-                    if scope["type"] == "websocket":
+
+        is_health = scope["type"] == "http" and path in _HEALTH_PATHS
+        is_pair = scope["type"] == "http" and path in ("/pair", "/lunax/pair") and method == "POST"
+        is_pair_or_health = is_health or is_pair
+        is_loopback = guard.is_loopback(client_ip)
+        has_fwd = guard.has_forwarding_headers(headers)
+
+        # Reject requests carrying proxy forwarding headers on LAN-only / companion / pair routes.
+        if has_fwd:
+            if not is_loopback:
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 1008})
+                    return
+                await _send_response(
+                    send,
+                    403,
+                    b"application/json; charset=utf-8",
+                    b'{"ok":false,"error":"proxied requests are not allowed on LAN-only routes"}',
+                )
+                return
+            if is_pair or path in _PAIR_OR_TOKEN_PATHS:
+                await _send_response(
+                    send,
+                    403,
+                    b"application/json; charset=utf-8",
+                    b'{"ok":false,"error":"proxied pairing or local token requests are forbidden"}',
+                )
+                return
+
+        # Non-loopback clients: ALWAYS enforce companion allowlist on HTTP and device-only WS
+        # regardless of gate_on. A companion token MUST NEVER unlock full dashboard routes
+        # (/settings, /files/*, /auth/setup, /rei/face/reset) or /ws / /ws/terminal.
+        if not is_loopback and not is_pair_or_health:
+            presented = bool(guard.presented_token(headers, query))
+            if scope["type"] == "websocket":
+                if not guard.companion_ws_allowed(path, headers, client_ip, query):
+                    if presented or not expose_public:
                         await send({"type": "websocket.close", "code": 1008})
                         return
-                    await send({
-                        "type": "http.response.start",
-                        "status": 401,
-                        "headers": [(b"content-type", b"application/json; charset=utf-8")],
-                    })
-                    await send({
-                        "type": "http.response.body",
-                        "body": b'{"ok":false,"error":"companion token required"}',
-                    })
-                    return
-        if os.environ.get("REI_REQUIRE_TOKEN") == "1" and scope["type"] == "http":
-            if not is_pair_or_health:
-                if not guard.token_ok(headers, query):
-                    body = b"Lunax token required. Open the URL from REI.bat, or send X-Rei-Token.\n"
-                    await send({
-                        "type": "http.response.start",
-                        "status": 401,
-                        "headers": [(b"content-type", b"text/plain; charset=utf-8")],
-                    })
-                    await send({"type": "http.response.body", "body": body})
-                    return
-                if "rei_token=" in query:
-                    token = guard.token()
-                    cookie = ("rei_token=%s; Path=/; SameSite=Lax" % token).encode("latin1")
+                    try:
+                        import config as _cfgmod
+                        gate_on = bool(_cfgmod.gate_active())
+                    except Exception:
+                        gate_on = False
+                    if not gate_on:
+                        await send({"type": "websocket.close", "code": 1008})
+                        return
+            else:
+                if not guard.companion_request_allowed(path, headers, client_ip):
+                    if presented or not expose_public:
+                        has_session = "rei_session=" in headers.get("cookie", "")
+                        status = 403 if (presented or has_session) else 401
+                        body = (
+                            b'{"ok":false,"error":"companion token is not permitted on this route"}'
+                            if status == 403
+                            else b'{"ok":false,"error":"companion token required"}'
+                        )
+                        await _send_response(send, status, b"application/json; charset=utf-8", body)
+                        return
+                    try:
+                        import config as _cfgmod
+                        gate_on = bool(_cfgmod.gate_active())
+                    except Exception:
+                        gate_on = False
+                    if not gate_on:
+                        await _send_response(
+                            send,
+                            401,
+                            b"application/json; charset=utf-8",
+                            b'{"ok":false,"error":"companion token required"}',
+                        )
+                        return
 
-                    async def send_cookie(message):
-                        if message.get("type") == "http.response.start":
-                            headers_out = list(message.get("headers") or [])
-                            headers_out.append((b"set-cookie", cookie))
-                            message = dict(message)
-                            message["headers"] = headers_out
-                        await send(message)
+        require_token = (
+            os.environ.get("LUNAX_REQUIRE_TOKEN") == "1"
+            or os.environ.get("REI_REQUIRE_TOKEN") == "1"
+        )
+        if require_token and scope["type"] == "http" and not is_pair_or_health:
+            if not guard.token_ok(headers, query):
+                await _send_response(
+                    send,
+                    401,
+                    b"text/plain; charset=utf-8",
+                    b"Lunax token required. Open the URL from Lunax, or send X-Lunax-Token / X-Rei-Token.\n",
+                )
+                return
+            if "rei_token=" in query or "lunax_token=" in query:
+                tok = guard.token()
+                cookie_lunax = ("lunax_token=%s; Path=/; HttpOnly; SameSite=Strict" % tok).encode("latin1")
+                cookie_rei = ("rei_token=%s; Path=/; HttpOnly; SameSite=Strict" % tok).encode("latin1")
 
-                    await self.app(scope, receive, send_cookie)
-                    return
+                async def send_cookie(message):
+                    if message.get("type") == "http.response.start":
+                        headers_out = list(message.get("headers") or [])
+                        headers_out.append((b"set-cookie", cookie_lunax))
+                        headers_out.append((b"set-cookie", cookie_rei))
+                        message = dict(message)
+                        message["headers"] = headers_out
+                    await send(message)
+
+                await self.app(scope, receive, send_cookie)
+                return
+
         await self.app(scope, receive, send)
 
 
@@ -114,7 +186,28 @@ def mount(app) -> None:
     from devices.api import mount_extras, router, shutdown_vision, startup_vision
 
     app.include_router(router)
+    try:
+        from lunax_workspace.routes import create_router as create_workspace_router
+    except ImportError:
+        from server.lunax_workspace.routes import create_router as create_workspace_router
+
+    app.include_router(create_workspace_router(prefix="/api/lunax/workspace"))
+    app.include_router(create_workspace_router(prefix="/lunax/workspace"))
+
+    async def _shutdown_workspace() -> None:
+        try:
+            try:
+                import lunax_workspace.orchestrator as _ws_orch
+            except ImportError:
+                import server.lunax_workspace.orchestrator as _ws_orch
+            inst = getattr(_ws_orch, "_ORCHESTRATOR_SINGLETON", None)
+            if inst is not None:
+                await inst.shutdown()
+        except Exception:
+            pass
+
     app.add_middleware(LanOnly)
     app.router.on_startup.append(startup_vision)
     app.router.on_shutdown.append(shutdown_vision)
+    app.router.on_shutdown.append(_shutdown_workspace)
     mount_extras()

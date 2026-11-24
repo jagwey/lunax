@@ -119,6 +119,9 @@ server/workflow_runs.sqlite3*
 # Server chạy từ worktree mà không đặt REI_STATE_DIR sẽ ghi vào server/.
 server/resonance.sqlite3*
 server/team.sqlite3*
+server/lunax_workspace.sqlite3*
+server/lunax_worktrees/
+server/lunax_attachments/
 server/tg_brain.json
 server/update_state.json
 server/logs/
@@ -221,3 +224,13 @@ server/client_errors.tmp
 # Desktop installers built by packaging/ (CI publishes them on the "desktop" release)
 /dist/
 packaging/windows/Vietnamese.isl
+
+# Local build output and runtime state (never commit)
+/output/mascot-fixed-dist/
+/output/Kazuha-Maskot-Animasyon-Paketi-v1/
+/build/
+android/app/build/
+android/.gradle/
+server/scorecard.sqlite3*
+server/sdk-update.json
+server/plan_limits.json

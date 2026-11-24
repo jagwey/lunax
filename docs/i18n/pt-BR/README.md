@@ -11,9 +11,9 @@ O Lunax transforma **Claude, ChatGPT, Gemini, Grok** e os modelos que você esco
 
 **🌐 Site: [rei.local](https://rei.local)** · Código aberto · Self-hosted · 14 provedores de IA
 
-[![GitHub stars](https://img.shields.io/github/stars/blogminhquy/rei-os?style=flat&logo=github&label=stars)](https://github.com/blogminhquy/rei-os/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/jagwey/lunax?style=flat&logo=github&label=stars)](https://github.com/jagwey/lunax/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](../../../LICENSE)
-[![Last commit](https://img.shields.io/github/last-commit/blogminhquy/rei-os?color=f97316)](https://github.com/blogminhquy/rei-os/commits/main)
+[![Last commit](https://img.shields.io/github/last-commit/jagwey/lunax?color=f97316)](https://github.com/jagwey/lunax/commits/main)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?logo=python&logoColor=white)](../../../requirements.txt)
 [![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ed?logo=docker&logoColor=white)](https://github.com/blogminhquy/rei-os/pkgs/container/rei-os)
 [![MCP](https://img.shields.io/badge/tools-Model%20Context%20Protocol-8b5cf6)](https://modelcontextprotocol.io)
@@ -56,9 +56,9 @@ O Lunax transforma **Claude, ChatGPT, Gemini, Grok** e os modelos que você esco
 
 | Máquina | Um comando instala tudo |
 |---|---|
-| **Linux / macOS** | `git clone https://github.com/blogminhquy/rei-os.git rei && cd rei && chmod +x install.sh && ./install.sh` |
-| **Windows** | `git clone https://github.com/blogminhquy/rei-os.git rei; cd rei; powershell -ExecutionPolicy Bypass -File install.ps1` |
-| **Docker** | `curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml && docker compose up -d` |
+| **Linux / macOS** | `git clone https://github.com/jagwey/lunax.git rei && cd rei && chmod +x install.sh && ./install.sh` |
+| **Windows** | `git clone https://github.com/jagwey/lunax.git rei; cd rei; powershell -ExecutionPolicy Bypass -File install.ps1` |
+| **Docker** | `curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml && docker compose up -d` |
 
 Depois abra **http://localhost:7777**. O instalador configura o Python, os quatro cérebros CLI por assinatura (`claude`, `codex`, `agy`, `grok`) e um `.env`, e então inicia o servidor. Você faz login em cada cérebro **na página Models (Modelos) do dashboard**, sem precisar digitar mais nenhum comando.
 
@@ -151,7 +151,7 @@ Escolha o cérebro na página **Models** e troque quando quiser. Hoje o Lunax su
 Todo cérebro pode chamar os seus servidores MCP conectados, ler e escrever no Brain, executar skills, colocar trabalho no Kanban e criar agents, workflows, loops e lembretes. Os motores CLI, além disso, rodam **comandos de shell**, **buscam e pesquisam na web** e **disparam subagentes em paralelo**.
 
 > [!WARNING]
-> **Uma observação antes de deixar uma assinatura rodar trabalho em segundo plano.** A Anthropic limita o Claude Pro/Max ao **uso pessoal comum** do Claude Code. Execução contínua em segundo plano (loops, lembretes, jobs do Kanban, chatbots), rodar em uma VPS ou várias pessoas compartilhando uma mesma conta ficam fora desse escopo, então existe o risco de a conta **ser bloqueada**, embora o Lunax ainda não tenha nenhum caso registrado. Se acontecer com você, avise o desenvolvedor pelas [Issues](https://github.com/blogminhquy/rei-os/issues/new/choose). O Lunax nunca lê o seu token de login: ele roda o binário real do `claude`, mas isso não torna legítimo o uso em segundo plano 24 horas por dia. Por segurança, configure o Claude Code para rodar com uma **API key** na página Models, ou aponte o **modelo de trabalho em segundo plano** para outro provedor. A mesma cautela vale para o plano da xAI. Veja `server/claude_auth.py`.
+> **Uma observação antes de deixar uma assinatura rodar trabalho em segundo plano.** A Anthropic limita o Claude Pro/Max ao **uso pessoal comum** do Claude Code. Execução contínua em segundo plano (loops, lembretes, jobs do Kanban, chatbots), rodar em uma VPS ou várias pessoas compartilhando uma mesma conta ficam fora desse escopo, então existe o risco de a conta **ser bloqueada**, embora o Lunax ainda não tenha nenhum caso registrado. Se acontecer com você, avise o desenvolvedor pelas [Issues](https://github.com/jagwey/lunax/issues/new/choose). O Lunax nunca lê o seu token de login: ele roda o binário real do `claude`, mas isso não torna legítimo o uso em segundo plano 24 horas por dia. Por segurança, configure o Claude Code para rodar com uma **API key** na página Models, ou aponte o **modelo de trabalho em segundo plano** para outro provedor. A mesma cautela vale para o plano da xAI. Veja `server/claude_auth.py`.
 
 ---
 
@@ -254,7 +254,7 @@ flowchart LR
 VPS da Hostinger → **Docker Manager → Compose → URL** → cole o arquivo da Hostinger e clique em **Deploy**:
 
 ```
-https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
 ```
 
 A caixa **Environment** só precisa de três campos: `DOMAIN_NAME`, `REI_ADMIN_USER`, `REI_ADMIN_PASSWORD`, mais um `REI_AUTO_UPDATE` opcional (defina como `true` e o Lunax se atualiza sozinho todo dia).
@@ -282,7 +282,7 @@ Detalhes e solução de problemas: [DEPLOY.en.md](../../../DEPLOY.en.md).
 ```bash
 # Docker required (don't have it?  curl -fsSL https://get.docker.com | sh)
 mkdir rei && cd rei
-curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml
 
 docker compose run --rm rei claude auth login --claudeai   # sign in to Claude once (optional)
 docker compose up -d                                          # pull the image and run
@@ -298,7 +298,7 @@ Acesso remoto sem domínio: `docker compose --profile tunnel up -d`, e então `d
 <summary><b>Opção 3: Linux ou macOS, sem Docker</b></summary>
 
 ```bash
-git clone https://github.com/blogminhquy/rei-os.git rei && cd rei
+git clone https://github.com/jagwey/lunax.git rei && cd rei
 chmod +x install.sh && ./install.sh
 ```
 
@@ -312,7 +312,7 @@ O script instala Python, Node e os cérebros CLI, cria um venv, registra um serv
 <summary><b>Opção 4: Windows (máquina pessoal)</b></summary>
 
 ```powershell
-git clone https://github.com/blogminhquy/rei-os.git rei; cd rei
+git clone https://github.com/jagwey/lunax.git rei; cd rei
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
@@ -475,13 +475,13 @@ Relatos de bugs, ideias, traduções e pull requests são todos bem-vindos, em i
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | Como as peças se encaixam, e um mapa dos módulos do servidor |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | O código foi escrito em vietnamita: este glossário decifra nomes como `nhac_hen` (lembrete) |
 | [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Como traduzir o Lunax para o seu idioma, passo a passo |
-| [Templates de issue](https://github.com/blogminhquy/rei-os/issues/new/choose) | Relato de bug, pedido de recurso, oferta de tradução |
+| [Templates de issue](https://github.com/jagwey/lunax/issues/new/choose) | Relato de bug, pedido de recurso, oferta de tradução |
 
 Siga o [Código de Conduta](../../../CODE_OF_CONDUCT.md) e reporte problemas de segurança de forma privada, como descrito no [SECURITY.md](../../../SECURITY.md).
 
 Se o Lunax for útil para você, uma ⭐ no repositório ajuda outras pessoas a encontrá-lo.
 
-[![Star History Chart](https://api.star-history.com/svg?repos=blogminhquy/rei-os&type=Date)](https://star-history.com/#blogminhquy/rei-os&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=jagwey/lunax&type=Date)](https://star-history.com/#jagwey/lunax&Date)
 
 ---
 

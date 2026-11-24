@@ -62,7 +62,7 @@
   function guideUrl(which) {
     var vi = typeof window !== "undefined" && window.ReiI18n && window.ReiI18n.lang() === "vi";
     var g = GUIDE[which];
-    return "https://github.com/blogminhquy/rei-os/blob/main/docs/" + (vi ? g[0] : "en/" + g[1]);
+    return "https://github.com/jagwey/lunax/blob/main/docs/" + (vi ? g[0] : "en/" + g[1]);
   }
   function guideLink(which, key) {
     return '<a class="msc-guide" href="' + esc(guideUrl(which)) + '" target="_blank" rel="noopener">' + esc(tw(key)) + " ↗</a>";

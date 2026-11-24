@@ -11,9 +11,9 @@ Lunax mengubah **Claude, ChatGPT, Gemini, Grok** dan model pilihan Anda menjadi 
 
 **🌐 Situs web: [rei.local](https://rei.local)** · Open source · Self-hosted · 14 penyedia AI
 
-[![GitHub stars](https://img.shields.io/github/stars/blogminhquy/rei-os?style=flat&logo=github&label=stars)](https://github.com/blogminhquy/rei-os/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/jagwey/lunax?style=flat&logo=github&label=stars)](https://github.com/jagwey/lunax/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](../../../LICENSE)
-[![Last commit](https://img.shields.io/github/last-commit/blogminhquy/rei-os?color=f97316)](https://github.com/blogminhquy/rei-os/commits/main)
+[![Last commit](https://img.shields.io/github/last-commit/jagwey/lunax?color=f97316)](https://github.com/jagwey/lunax/commits/main)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?logo=python&logoColor=white)](../../../requirements.txt)
 [![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ed?logo=docker&logoColor=white)](https://github.com/blogminhquy/rei-os/pkgs/container/rei-os)
 [![MCP](https://img.shields.io/badge/tools-Model%20Context%20Protocol-8b5cf6)](https://modelcontextprotocol.io)
@@ -56,9 +56,9 @@ Lunax mengubah **Claude, ChatGPT, Gemini, Grok** dan model pilihan Anda menjadi 
 
 | Mesin | Satu perintah menginstal semuanya |
 |---|---|
-| **Linux / macOS** | `git clone https://github.com/blogminhquy/rei-os.git rei && cd rei && chmod +x install.sh && ./install.sh` |
-| **Windows** | `git clone https://github.com/blogminhquy/rei-os.git rei; cd rei; powershell -ExecutionPolicy Bypass -File install.ps1` |
-| **Docker** | `curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml && docker compose up -d` |
+| **Linux / macOS** | `git clone https://github.com/jagwey/lunax.git rei && cd rei && chmod +x install.sh && ./install.sh` |
+| **Windows** | `git clone https://github.com/jagwey/lunax.git rei; cd rei; powershell -ExecutionPolicy Bypass -File install.ps1` |
+| **Docker** | `curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml && docker compose up -d` |
 
 Lalu buka **http://localhost:7777**. Installer akan menyiapkan Python, empat otak CLI berlangganan (`claude`, `codex`, `agy`, `grok`) dan sebuah `.env`, lalu menjalankan server. Anda login ke setiap otak **di halaman Models pada dashboard**, tanpa perlu mengetik perintah lagi.
 
@@ -151,7 +151,7 @@ Pilih otak di halaman **Models** dan ganti kapan pun Anda mau. Saat ini Lunax me
 Setiap otak bisa memanggil server MCP yang Anda hubungkan, membaca dan menulis Brain, menjalankan skill, mengantrekan pekerjaan Kanban, serta membuat agent, workflow, loop dan pengingat. Engine CLI juga bisa menjalankan **perintah shell**, **mengambil dan mencari di web**, serta **menjalankan sub-agent secara paralel**.
 
 > [!WARNING]
-> **Catatan sebelum membiarkan langganan menjalankan pekerjaan background.** Anthropic membatasi Claude Pro/Max untuk **penggunaan pribadi biasa** Claude Code. Eksekusi background terus-menerus (loop, pengingat, job Kanban, chatbot), menjalankannya di VPS, atau beberapa orang berbagi satu akun, berada di luar cakupan itu, jadi ada risiko akun **diblokir**, meski sejauh ini Lunax belum mencatat satu kasus pun. Jika Anda mengalaminya, mohon kabari pengembang lewat [Issues](https://github.com/blogminhquy/rei-os/issues/new/choose). Lunax tidak pernah membaca token login Anda: ia menjalankan binary `claude` yang asli, tetapi itu tidak membuat penggunaan background nonstop menjadi sah. Agar aman, atur Claude Code agar berjalan dengan **API key** di halaman Models, atau arahkan **model untuk pekerjaan background** ke provider lain. Kehati-hatian yang sama berlaku untuk paket xAI. Lihat `server/claude_auth.py`.
+> **Catatan sebelum membiarkan langganan menjalankan pekerjaan background.** Anthropic membatasi Claude Pro/Max untuk **penggunaan pribadi biasa** Claude Code. Eksekusi background terus-menerus (loop, pengingat, job Kanban, chatbot), menjalankannya di VPS, atau beberapa orang berbagi satu akun, berada di luar cakupan itu, jadi ada risiko akun **diblokir**, meski sejauh ini Lunax belum mencatat satu kasus pun. Jika Anda mengalaminya, mohon kabari pengembang lewat [Issues](https://github.com/jagwey/lunax/issues/new/choose). Lunax tidak pernah membaca token login Anda: ia menjalankan binary `claude` yang asli, tetapi itu tidak membuat penggunaan background nonstop menjadi sah. Agar aman, atur Claude Code agar berjalan dengan **API key** di halaman Models, atau arahkan **model untuk pekerjaan background** ke provider lain. Kehati-hatian yang sama berlaku untuk paket xAI. Lihat `server/claude_auth.py`.
 
 ---
 
@@ -254,7 +254,7 @@ flowchart LR
 VPS Hostinger → **Docker Manager → Compose → URL** → tempel file Hostinger lalu tekan **Deploy**:
 
 ```
-https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
 ```
 
 Kotak **Environment** hanya butuh tiga field: `DOMAIN_NAME`, `REI_ADMIN_USER`, `REI_ADMIN_PASSWORD`, ditambah `REI_AUTO_UPDATE` yang opsional (isi `true` dan Lunax akan memperbarui dirinya setiap hari).
@@ -282,7 +282,7 @@ Detail dan pemecahan masalah: [DEPLOY.en.md](../../../DEPLOY.en.md).
 ```bash
 # Docker required (don't have it?  curl -fsSL https://get.docker.com | sh)
 mkdir rei && cd rei
-curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml
 
 docker compose run --rm rei claude auth login --claudeai   # sign in to Claude once (optional)
 docker compose up -d                                          # pull the image and run
@@ -298,7 +298,7 @@ Akses jarak jauh tanpa domain: `docker compose --profile tunnel up -d`, lalu `do
 <summary><b>Opsi 3: Linux atau macOS, tanpa Docker</b></summary>
 
 ```bash
-git clone https://github.com/blogminhquy/rei-os.git rei && cd rei
+git clone https://github.com/jagwey/lunax.git rei && cd rei
 chmod +x install.sh && ./install.sh
 ```
 
@@ -312,7 +312,7 @@ Script ini menginstal Python, Node, dan otak CLI, membuat venv, mendaftarkan ser
 <summary><b>Opsi 4: Windows (komputer pribadi)</b></summary>
 
 ```powershell
-git clone https://github.com/blogminhquy/rei-os.git rei; cd rei
+git clone https://github.com/jagwey/lunax.git rei; cd rei
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
@@ -475,13 +475,13 @@ Laporan bug, ide, terjemahan, dan pull request semuanya disambut, dalam bahasa I
 | [ARCHITECTURE.md](../../../ARCHITECTURE.md) | Bagaimana bagian-bagiannya saling terhubung, dan peta modul server |
 | [docs/dev/GLOSSARY.md](../../../docs/dev/GLOSSARY.md) | Codebase-nya ditulis dalam bahasa Vietnam: file ini menerjemahkan nama seperti `nhac_hen` (pengingat) |
 | [docs/dev/adding-a-language.md](../../../docs/dev/adding-a-language.md) | Menerjemahkan Lunax ke bahasa Anda, langkah demi langkah |
-| [Template issue](https://github.com/blogminhquy/rei-os/issues/new/choose) | Laporan bug, permintaan fitur, tawaran terjemahan |
+| [Template issue](https://github.com/jagwey/lunax/issues/new/choose) | Laporan bug, permintaan fitur, tawaran terjemahan |
 
 Mohon ikuti [Code of Conduct](../../../CODE_OF_CONDUCT.md), dan laporkan masalah keamanan secara privat seperti dijelaskan di [SECURITY.md](../../../SECURITY.md).
 
 Jika Lunax bermanfaat bagi Anda, satu ⭐ di repo ini membantu orang lain menemukannya.
 
-[![Star History Chart](https://api.star-history.com/svg?repos=blogminhquy/rei-os&type=Date)](https://star-history.com/#blogminhquy/rei-os&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=jagwey/lunax&type=Date)](https://star-history.com/#jagwey/lunax&Date)
 
 ---
 

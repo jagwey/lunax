@@ -1,5 +1,5 @@
 ﻿; ============================================================
-; Lunax - Windows installer (Inno Setup 6), builds dist\Rei-Setup.exe
+; Lunax - Windows installer (Inno Setup 6), builds dist\Lunax-Setup.exe
 ;
 ;   iscc /DAppVersion=0.439.0 packaging\windows\rei-setup.iss
 ;
@@ -35,14 +35,14 @@ AppName=Lunax
 AppVersion={#AppVersion}
 AppVerName=Lunax
 AppPublisher=Jagwey
-AppPublisherURL=https://github.com/jagwey/rei
-AppSupportURL=https://github.com/jagwey/rei/issues
+AppPublisherURL=https://github.com/jagwey/lunax
+AppSupportURL=https://github.com/jagwey/lunax/issues
 DefaultDirName={localappdata}\Programs\REI
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\..\dist
-OutputBaseFilename=Rei-Setup
+OutputBaseFilename=Lunax-Setup
 SetupIconFile=..\assets\rei.ico
 UninstallDisplayIcon={app}\rei.ico
 UninstallDisplayName=Lunax
@@ -93,10 +93,10 @@ tr.StepPython=Adım 3/5: Python denetleniyor
 tr.StepLibs=Adım 4/5: Python kütüphaneleri kuruluyor (en uzun adım)
 tr.StepBrains=Adım 5/5: Yapay zekâ motorları kuruluyor (Claude Code, Codex, Antigravity, Grok)
 tr.StepFinish=Neredeyse bitti: kurulum tamamlanıyor
-tr.BootstrapFailed=Kurulum tamamlanamadı:%n%n%1%n%nSorunu giderip Rei-Setup.exe dosyasını yeniden çalıştırın; tamamlanan adımlar atlanır.%n%nTam günlük: %2
+tr.BootstrapFailed=Kurulum tamamlanamadı:%n%n%1%n%nSorunu giderip Lunax-Setup.exe dosyasını yeniden çalıştırın; tamamlanan adımlar atlanır.%n%nTam günlük: %2
 tr.BootstrapNoDetail=Kurulum adımlarından biri hata bildirdi.
 tr.NotFinishedTitle=Lunax henüz tam kurulmadı
-tr.NotFinishedText=Bir kurulum adımı tamamlanamadı. Rei-Setup.exe dosyasını yeniden çalıştırın; tamamlanan adımlar atlanır.%n%nGünlük: %1
+tr.NotFinishedText=Bir kurulum adımı tamamlanamadı. Lunax-Setup.exe dosyasını yeniden çalıştırın; tamamlanan adımlar atlanır.%n%nGünlük: %1
 tr.DataKept=Lunax bu bilgisayardan kaldırıldı.%n%nBeyniniz (notlar, hafıza, ayarlar) şu klasörde korundu:%n%1%n%nHer şeyi kalıcı olarak silmek isterseniz bu klasörü elle silebilirsiniz.
 en.DesktopIconTask=Put a Lunax icon on the Desktop
 en.AutostartTask=Start Lunax when I sign in to Windows
@@ -110,10 +110,10 @@ en.StepPython=Step 3 of 5: checking Python
 en.StepLibs=Step 4 of 5: installing Python libraries (the longest step)
 en.StepBrains=Step 5 of 5: installing the AI brains (Claude Code, Codex, Antigravity, Grok)
 en.StepFinish=Almost done: finishing up
-en.BootstrapFailed=Setup did not finish:%n%n%1%n%nFix it, then run Rei-Setup.exe again: steps already done are skipped.%n%nFull log: %2
+en.BootstrapFailed=Setup did not finish:%n%n%1%n%nFix it, then run Lunax-Setup.exe again: steps already done are skipped.%n%nFull log: %2
 en.BootstrapNoDetail=One of the install steps reported an error.
 en.NotFinishedTitle=Lunax is not installed yet
-en.NotFinishedText=One install step did not finish. Run Rei-Setup.exe again: steps already done are skipped.%n%nLog: %1
+en.NotFinishedText=One install step did not finish. Run Lunax-Setup.exe again: steps already done are skipped.%n%nLog: %1
 en.DataKept=Lunax was removed from this computer.%n%nYour brain (notes, memory, settings) is kept in:%n%1%n%nDelete that folder by hand if you want everything gone.
 #if FileExists(AddBackslash(SourcePath) + "Vietnamese.isl")
 vi.DesktopIconTask=Đặt biểu tượng Lunax ra Desktop
@@ -128,10 +128,10 @@ vi.StepPython=Bước 3/5: kiểm tra Python
 vi.StepLibs=Bước 4/5: cài thư viện Python (bước lâu nhất)
 vi.StepBrains=Bước 5/5: cài các bộ não AI (Claude Code, Codex, Antigravity, Grok)
 vi.StepFinish=Sắp xong: hoàn tất cài đặt
-vi.BootstrapFailed=Cài đặt chưa xong:%n%n%1%n%nSửa xong thì chạy lại Rei-Setup.exe, các bước đã xong sẽ được bỏ qua.%n%nNhật ký đầy đủ: %2
+vi.BootstrapFailed=Cài đặt chưa xong:%n%n%1%n%nSửa xong thì chạy lại Lunax-Setup.exe, các bước đã xong sẽ được bỏ qua.%n%nNhật ký đầy đủ: %2
 vi.BootstrapNoDetail=Một bước cài đặt báo lỗi.
 vi.NotFinishedTitle=Lunax chưa cài xong
-vi.NotFinishedText=Có một bước cài chưa xong. Chạy lại Rei-Setup.exe, các bước đã xong sẽ được bỏ qua.%n%nNhật ký: %1
+vi.NotFinishedText=Có một bước cài chưa xong. Chạy lại Lunax-Setup.exe, các bước đã xong sẽ được bỏ qua.%n%nNhật ký: %1
 vi.DataKept=Đã gỡ Lunax khỏi máy.%n%nBộ não của bạn (ghi chú, trí nhớ, cài đặt) vẫn được giữ ở:%n%1%n%nMuốn xoá sạch thì tự xoá thư mục đó.
 #endif
 

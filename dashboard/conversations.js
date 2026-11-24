@@ -2626,7 +2626,7 @@
       var vi = window.ReiI18n && window.ReiI18n.lang() === "vi";
       var f = vi ? (h.vi || h.en) : (h.en || h.vi);
       if (!f) return "";
-      return "https://github.com/blogminhquy/rei-os/blob/main/docs/" + (vi && h.vi ? "" : "en/") + f;
+      return "https://github.com/jagwey/lunax/blob/main/docs/" + (vi && h.vi ? "" : "en/") + f;
     }
     function apKenh(id) {
       chon = id; uname = ""; meta = {};

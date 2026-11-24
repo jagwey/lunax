@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# Build dist/Rei-macOS.dmg: "REI.app" plus a shortcut to Applications, so the
+# Build dist/Lunax-macOS.dmg: "REI.app" plus a shortcut to Applications, so the
 # person drags the app across like any other Mac app.
 #
 #   bash packaging/macos/build-dmg.sh          # needs macOS (hdiutil)
@@ -62,7 +62,7 @@ ln -s /Applications "${STAGE}/Applications"
 # generic drive. Needs the volume's "custom icon" flag, which can only be set on a writable
 # image: build read-write, flag it, then compress. Missing SetFile only loses the icon.
 cp "${ROOT}/packaging/assets/rei.icns" "${STAGE}/.VolumeIcon.icns"
-rm -f "${DIST}/Rei-macOS.dmg" "${DIST}/rw.dmg"
+rm -f "${DIST}/Lunax-macOS.dmg" "${DIST}/rw.dmg"
 hdiutil create -volname "Lunax" -srcfolder "${STAGE}" -ov -format UDRW "${DIST}/rw.dmg"
 MNT="$(hdiutil attach -nobrowse -readwrite "${DIST}/rw.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')"
 if SETFILE="$(xcrun --find SetFile 2>/dev/null)" && [ -n "${MNT}" ]; then
@@ -71,7 +71,7 @@ else
   echo "SetFile not found: disk image keeps the generic icon"
 fi
 [ -n "${MNT}" ] && hdiutil detach "${MNT}"
-hdiutil convert "${DIST}/rw.dmg" -format UDZO -o "${DIST}/Rei-macOS.dmg"
+hdiutil convert "${DIST}/rw.dmg" -format UDZO -o "${DIST}/Lunax-macOS.dmg"
 rm -f "${DIST}/rw.dmg"
 rm -rf "${STAGE}"
-echo "Built ${DIST}/Rei-macOS.dmg"
+echo "Built ${DIST}/Lunax-macOS.dmg"

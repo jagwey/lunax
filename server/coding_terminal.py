@@ -108,14 +108,21 @@ def env_sach() -> Dict[str, str]:
 # Rào cứng
 # ---------------------------------------------------------------------------------------
 _RAO_CUNG_PROG = {"sudo", "su", "doas", "shutdown", "reboot", "halt", "poweroff"}
+_RAO_CUNG_WIN_PROG = {"format-volume", "clear-disk", "stop-computer", "restart-computer"}
 _VO_BOC = {"env", "exec", "nohup", "time", "command", "builtin", "nice", "ionice", "timeout",
            "xargs", "setsid", "stdbuf", "watch", "strace"}
 _SHELL = {"sh", "bash", "zsh", "dash", "ksh", "fish"}
+_WIN_SHELL = {"powershell", "pwsh", "cmd"}
 _THU_MUC_HE_THONG = {"/", "/*", "~", "~/", "~/*", "$HOME", "${HOME}", "$HOME/*", "${HOME}/*",
                      "/bin", "/boot", "/dev", "/etc", "/home", "/lib", "/lib64", "/opt", "/proc",
                      "/root", "/sbin", "/srv", "/sys", "/usr", "/var", "/usr/local", "/usr/bin",
                      "/usr/lib", "/var/lib", "/mnt", "/media", "/System", "/Users", "/Library",
-                     "/Applications", "C:\\", "C:/", "C:\\Windows", "C:/Windows"}
+                     "/Applications", "C:\\", "C:/", "C:\\Windows", "C:/Windows", "C:\\Users", "C:/Users"}
+_WIN_ENV_ROOTS = frozenset({
+    "$env:userprofile", "$env:systemroot", "$env:windir", "$env:systemdrive",
+    "%userprofile%", "%systemroot%", "%windir%", "%systemdrive%",
+    "$home", "${home}", "~", "\\", "/",
+})
 _FORK_BOMB = re.compile(r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;?\s*:")
 _O_DIA_THO = r"/dev/(sd[a-z]|hd[a-z]|nvme\d|vd[a-z]|xvd[a-z]|mmcblk\d|disk\d|rdisk\d)"
 _DD_O_DIA = re.compile(r"\bdd\b[^\n]*\bof=" + _O_DIA_THO)
@@ -213,6 +220,121 @@ def _secret_hit(cmd: str) -> str:
     return ""
 
 
+def _tach_tu_win(doan: str) -> List[str]:
+    """Tách token giữ nguyên dấu gạch chéo ngược Windows (C:\\Windows, rd /s /q C:\\)."""
+    try:
+        return [t.strip("\"'") for t in shlex.split(doan, posix=False)]
+    except ValueError:
+        return [t.strip("\"'") for t in doan.split()]
+
+
+def _la_thu_muc_he_thong_win(path_str: str) -> bool:
+    """True nếu đường dẫn là ổ gốc, thư mục Windows/Users/Program Files hoặc gốc user."""
+    p = str(path_str or "").strip().strip("'\"").replace("/", "\\").lower()
+    if not p:
+        return False
+    if p in _WIN_ENV_ROOTS:
+        return True
+    p_clean = p.rstrip("*")
+    if p_clean in ("\\", "/"):
+        return True
+    if re.fullmatch(r"[a-z]:\\?", p_clean):
+        return True
+    p_ns = p_clean.rstrip("\\")
+    if p_ns in _WIN_ENV_ROOTS:
+        return True
+    if re.fullmatch(r"[a-z]:\\windows(\\.*)?", p_ns):
+        return True
+    if re.fullmatch(r"[a-z]:\\users(\\[^\\]+)?", p_ns):
+        return True
+    if re.fullmatch(r"[a-z]:\\program files( \(x86\))?", p_ns):
+        return True
+    if re.fullmatch(r"[a-z]:\\programdata", p_ns):
+        return True
+    return False
+
+
+def _kiem_win_doan(doan: str, sau: int) -> str:
+    """Rào cứng lệnh phá máy trên Windows PowerShell / CMD."""
+    wtoks = _bo_vo(_tach_tu_win(doan))
+    if not wtoks:
+        return ""
+    raw_prog = wtoks[0].replace("/", "\\").rsplit("\\", 1)[-1].lower()
+    prog = raw_prog[:-4] if raw_prog.endswith(".exe") else raw_prog
+    if prog in _RAO_CUNG_WIN_PROG:
+        return f"lệnh Windows nguy hiểm '{wtoks[0]}'"
+    low_args = [a.lower() for a in wtoks[1:]]
+
+    # PowerShell Remove-Item / aliases (ri, rm) with recursive/force on system dirs or HKLM.
+    if prog in ("remove-item", "ri", "rm"):
+        has_recurse = any(
+            a in ("-recurse", "-r", "-rec")
+            or (a.startswith("-") and not a.startswith("--") and ("r" in a[1:]) and a not in ("-path", "-literalpath", "-force", "-fo", "-filter", "-erroraction"))
+            for a in low_args
+        )
+        targets = []
+        i = 0
+        while i < len(wtoks[1:]):
+            a = wtoks[1 + i]
+            al = a.lower()
+            if al in ("-path", "-literalpath") and i + 1 < len(wtoks[1:]):
+                targets.append(wtoks[2 + i])
+                i += 2
+                continue
+            if not a.startswith("-"):
+                targets.append(a)
+            i += 1
+        if any(t.lower().startswith(("hklm:", "registry::hkey_local_machine")) for t in targets):
+            return "xoá nhánh registry hệ thống (HKLM)"
+        if has_recurse and any(_la_thu_muc_he_thong_win(t) for t in targets):
+            return "xoá đệ quy thư mục gốc hoặc thư mục hệ thống Windows (Remove-Item)"
+
+    # CMD rd / rmdir /s [/q] C:\... or del / erase /f /s /q C:\...
+    if prog in ("rd", "rmdir", "del", "erase"):
+        has_s = any(
+            a in ("/s", "-recurse", "-r") or (a.startswith("/") and "s" in a[1:] and set(a[1:]) <= {"s", "q", "f"})
+            for a in low_args
+        )
+        targets = [a for a in wtoks[1:] if not a.startswith(("/", "-"))]
+        if has_s and any(_la_thu_muc_he_thong_win(t) for t in targets):
+            return f"xoá đệ quy thư mục gốc hoặc hệ thống Windows ({prog})"
+
+    # Registry deletion on HKLM / HKEY_LOCAL_MACHINE.
+    if prog == "reg" and len(low_args) >= 2 and low_args[0] == "delete":
+        if any(a.startswith(("hklm", "hkey_local_machine")) for a in low_args[1:]):
+            return "xoá nhánh registry hệ thống (reg delete HKLM)"
+
+    # icacls <system_dir> /grant Everyone:F
+    if prog == "icacls" and len(wtoks) >= 3:
+        has_grant = any(a.startswith("/grant") for a in low_args)
+        has_everyone_full = any(
+            ("everyone" in a or "*s-1-1-0" in a) and (":f" in a or ":(oi)(ci)f" in a or ")f" in a)
+            for a in low_args
+        )
+        targets = [a for a in wtoks[1:] if not a.startswith("/")]
+        if has_grant and has_everyone_full and any(_la_thu_muc_he_thong_win(t) for t in targets):
+            return "mở toàn quyền icacls Everyone:F trên thư mục hệ thống"
+
+    # Nested Windows shells: powershell -Command ... / cmd /c ...
+    if prog in ("powershell", "pwsh"):
+        for idx, al in enumerate(low_args):
+            if al in ("-command", "-c") and idx + 1 < len(wtoks[1:]):
+                sub = " ".join(wtoks[2 + idx:])
+                ly_do = kiem_rao_cung(sub, sau + 1)
+                if ly_do:
+                    return ly_do
+                break
+    if prog == "cmd":
+        for idx, al in enumerate(low_args):
+            if al in ("/c", "/k") and idx + 1 < len(wtoks[1:]):
+                sub = " ".join(wtoks[2 + idx:])
+                ly_do = kiem_rao_cung(sub, sau + 1)
+                if ly_do:
+                    return ly_do
+                break
+    return ""
+
+
 def kiem_rao_cung(cmd: str, sau: int = 0) -> str:
     """Lý do chặn nếu lệnh thuộc nhóm phá CẢ MÁY, hoặc "" nếu không. Chặn ở MỌI mức quyền."""
     if sau > 4:
@@ -223,6 +345,9 @@ def kiem_rao_cung(cmd: str, sau: int = 0) -> str:
     if _DD_O_DIA.search(s) or _GHI_O_DIA.search(s):
         return "ghi thẳng vào ổ đĩa thô"
     for doan in _doan_lenh(s):
+        win_hit = _kiem_win_doan(doan, sau)
+        if win_hit:
+            return win_hit
         toks = _bo_vo(_tach_tu(doan))
         if not toks:
             continue

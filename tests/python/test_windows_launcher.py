@@ -61,9 +61,9 @@ check("wrapper .bat gọi ps1 với ExecutionPolicy Bypass (máy user mặc đ�
 
 # ---- README hai thứ tiếng đều chỉ tới launcher ----
 vi = (ROOT / "docs" / "i18n" / "vi" / "README.md").read_text(encoding="utf-8")
-en = (ROOT / "README.md").read_text(encoding="utf-8")
+en = (ROOT / "README.en.md").read_text(encoding="utf-8")
 check("README (vi) nhắc REI.bat", "REI.bat" in vi and "rei-autostart.bat" in vi)
-check("README (en) nhắc REI.bat", "REI.bat" in en and "rei-autostart.bat" in en)
+check("README (en) nhắc Lunax.bat", "Lunax.bat" in en and "lunax-autostart.bat" in en)
 
 # ---- không em dash (luật repo, TTS khựng) ----
 for ten, s in (("REI.bat", bat), ("rei-autostart.ps1", ps1), ("rei-autostart.bat", as_bat)):

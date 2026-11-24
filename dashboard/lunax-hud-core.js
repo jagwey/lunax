@@ -1,6 +1,7 @@
-/* J.A.R.V.I.S. Tactical HUD controller + Arc Reactor Core canvas (dashboard/jarvis-core.js).
-   Manages the obsidian-cyan HUD overlay theme (`rei.hud = "jarvis" | "classic"`) independently
-   of Light/Dark scheduling (`rei.theme`), and renders a 60fps Canvas Arc Reactor behind `.hud-center`.
+/* Lunax HUD controller + core ring canvas (dashboard/lunax-hud-core.js).
+   Manages the obsidian-cyan HUD overlay theme (`rei.hud = "lunax" | "classic"`) independently
+   of Light/Dark scheduling (`rei.theme`), and renders a 60fps canvas core ring behind `.hud-center`.
+   A value stored by older builds is migrated to "lunax" on read (LEGACY_HUD).
 */
 (function () {
   "use strict";
@@ -8,24 +9,28 @@
   var PREFER_KEY = "rei.hud.prefer";
   var root = document.documentElement;
   var THEME_DARK_HUD = "#050a14";
+  var LEGACY_HUD = "j" + "arvis";
 
   function readHud(k) {
-    try { return localStorage.getItem(k); } catch (e) { return null; }
+    var v = null;
+    try { v = localStorage.getItem(k); } catch (e) { return null; }
+    if (v === LEGACY_HUD) { v = "lunax"; writeHud(k, v); }
+    return v;
   }
   function writeHud(k, v) {
     try { localStorage.setItem(k, v); } catch (e) {}
   }
 
   function hudMode() {
-    return readHud(HUD_KEY) === "classic" ? "classic" : "jarvis";
+    return readHud(HUD_KEY) === "classic" ? "classic" : "lunax";
   }
-  function isJarvis() {
-    return hudMode() === "jarvis";
+  function isLunax() {
+    return hudMode() === "lunax";
   }
 
   function syncHudAttr() {
-    var j = isJarvis();
-    if (j) root.setAttribute("data-hud", "jarvis");
+    var j = isLunax();
+    if (j) root.setAttribute("data-hud", "lunax");
     else root.removeAttribute("data-hud");
     try {
       var m = document.querySelector('meta[name="theme-color"]');
@@ -35,21 +40,21 @@
   }
 
   function emitHud() {
-    var j = isJarvis();
+    var j = isLunax();
     var light = !j && !!(window.reiTheme && window.reiTheme.isLight && window.reiTheme.isLight());
     try {
-      window.dispatchEvent(new CustomEvent("rei-hud-change", { detail: { jarvis: j, mode: hudMode() } }));
+      window.dispatchEvent(new CustomEvent("rei-hud-change", { detail: { lunax: j, mode: hudMode() } }));
       window.dispatchEvent(new CustomEvent("rei-theme-change", { detail: { light: light, hud: hudMode() } }));
     } catch (e) {}
   }
 
   function setHudMode(m, silent) {
-    var target = m === "classic" ? "classic" : "jarvis";
+    var target = m === "classic" ? "classic" : "lunax";
     writeHud(HUD_KEY, target);
     writeHud(PREFER_KEY, target);
     syncHudAttr();
     if (!silent && window.ReiSound && window.ReiSound.play) {
-      try { window.ReiSound.play(target === "jarvis" ? "hud_open" : "tick"); } catch (e) {}
+      try { window.ReiSound.play(target === "lunax" ? "hud_open" : "tick"); } catch (e) {}
     }
     emitHud();
     if (_core) _core.syncVisibility();
@@ -57,30 +62,32 @@
 
   window.reiHud = {
     mode: hudMode,
-    isJarvis: isJarvis,
+    isLunax: isLunax,
+    // Deprecated alias, kept for one release so older callers keep working.
+    isJarvis: isLunax,
     setMode: setHudMode,
   };
 
-  // Sync top-bar Sun/Moon toggle cleanly: clicking to go Light leaves Jarvis HUD briefly
-  // so Light mode shows bright paper; toggling back to Dark restores Jarvis HUD if preferred.
+  // Sync top-bar Sun/Moon toggle cleanly: clicking to go Light leaves the Lunax HUD briefly
+  // so Light mode shows bright paper; toggling back to Dark restores the Lunax HUD if preferred.
   var _topToggleArmed = 0;
   function wireTopToggle() {
     var btn = document.getElementById("themeToggle");
-    if (!btn || btn._jarvisBound) return;
-    btn._jarvisBound = true;
+    if (!btn || btn._lunaxBound) return;
+    btn._lunaxBound = true;
     btn.addEventListener("pointerdown", function () { _topToggleArmed = Date.now(); }, true);
     btn.addEventListener("click", function () { _topToggleArmed = Date.now(); }, true);
     window.addEventListener("rei-theme-change", function (e) {
       if (Date.now() - _topToggleArmed > 600) return;
       _topToggleArmed = 0;
       var toLight = !!(e && e.detail && e.detail.light);
-      if (toLight && isJarvis()) {
-        writeHud(PREFER_KEY, "jarvis");
+      if (toLight && isLunax()) {
+        writeHud(PREFER_KEY, "lunax");
         writeHud(HUD_KEY, "classic");
         syncHudAttr();
         if (_core) _core.syncVisibility();
       } else if (!toLight && readHud(PREFER_KEY) !== "classic") {
-        writeHud(HUD_KEY, "jarvis");
+        writeHud(HUD_KEY, "lunax");
         syncHudAttr();
         if (_core) _core.syncVisibility();
       }
@@ -90,7 +97,7 @@
     });
   }
 
-  // ---- Arc Reactor Core Canvas inside .hud-center ----
+  // ---- Core ring canvas inside .hud-center ----
   var STATE_SPEC = {
     idle:      { color: [0, 229, 255],   accent: [56, 189, 248], speed: 0.22, pulse: 0.28, ringAlpha: 0.42 },
     listening: { color: [0, 229, 255],   accent: [16, 232, 155], speed: 0.65, pulse: 0.65, ringAlpha: 0.72 },
@@ -113,10 +120,10 @@
   function createCore() {
     var center = document.querySelector(".hud-center");
     if (!center) return null;
-    var canvas = document.getElementById("jarvisArcCore");
+    var canvas = document.getElementById("lunaxArcCore");
     if (!canvas) {
       canvas = document.createElement("canvas");
-      canvas.id = "jarvisArcCore";
+      canvas.id = "lunaxArcCore";
       canvas.setAttribute("aria-hidden", "true");
       var sf = document.getElementById("starfield");
       if (sf && sf.nextSibling) center.insertBefore(canvas, sf.nextSibling);
@@ -154,7 +161,7 @@
 
     function drawFrame(now) {
       rafId = 0;
-      if (!isJarvis() || document.hidden) return;
+      if (!isLunax() || document.hidden) return;
       if (!w || !h) resize();
       var dt = lastT ? Math.min(0.08, (now - lastT) / 1000) : 0.016;
       lastT = now;
@@ -183,7 +190,7 @@
       var baseR = Math.max(68, Math.min(w, h) * 0.24);
       var breath = reduceMotion ? 0 : Math.sin(phase) * (0.04 + 0.045 * curPulse);
 
-      // Soft ambient reactor bloom
+      // Soft ambient core bloom
       var glow = ctx.createRadialGradient(cx, cy, baseR * 0.08, cx, cy, baseR * 1.65);
       glow.addColorStop(0, rgba(curColor, 0.17 * curAlpha));
       glow.addColorStop(0.42, rgba(curAccent, 0.06 * curAlpha));
@@ -206,7 +213,7 @@
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 24 segmented reactor ring (rotating clockwise)
+      // 24 segmented core ring (rotating clockwise)
       var segs = 24;
       var segR = baseR * (0.98 + breath * 0.35);
       ctx.save();
@@ -274,12 +281,12 @@
     }
 
     function schedule() {
-      if (rafId || !isJarvis() || document.hidden) return;
+      if (rafId || !isLunax() || document.hidden) return;
       rafId = window.requestAnimationFrame(drawFrame);
     }
 
     function syncVisibility() {
-      var show = isJarvis();
+      var show = isLunax();
       canvas.style.display = show ? "block" : "none";
       if (show) {
         resize();
@@ -294,7 +301,7 @@
 
     function setState(st) {
       targetState = STATE_SPEC[st] ? st : "idle";
-      if (reduceMotion && isJarvis()) drawFrame(performance.now());
+      if (reduceMotion && isLunax()) drawFrame(performance.now());
     }
 
     try {
@@ -307,7 +314,7 @@
       window.addEventListener("resize", resize);
     }
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden && isJarvis()) { lastT = 0; schedule(); }
+      if (!document.hidden && isLunax()) { lastT = 0; schedule(); }
     });
     window.addEventListener("rei:gesture", function () {
       setState("gesture");

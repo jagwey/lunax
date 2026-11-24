@@ -20,19 +20,31 @@ import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Talks to the Rei 3 server on this PC: USB (adb reverse) or multi-host LAN, with the dashboard token. */
+/**
+ * Talks to the Lunax server on this PC over USB (adb reverse) or multi-host LAN.
+ * Provider API keys never leave the PC; the phone only holds a scoped pairing token
+ * encrypted inside Android KeyStore.
+ */
 final class Api {
     static final String BASE = "http://127.0.0.1:7777";
+    private static final String PREF_NAME = "rei"; // Preserved for seamless upgrades
 
     static String base(Context context) {
-        return context.getSharedPreferences("rei", 0).getString("server_url", BASE);
+        return context.getSharedPreferences(PREF_NAME, 0).getString("server_url", BASE);
     }
 
     static void setBase(Context context, String normalizedUrl) {
         if (normalizedUrl == null || normalizedUrl.trim().isEmpty()) return;
-        context.getSharedPreferences("rei", 0).edit().putString("server_url", normalizedUrl.trim()).apply();
+        context.getSharedPreferences(PREF_NAME, 0).edit().putString("server_url", normalizedUrl.trim()).apply();
+    }
+
+    static boolean isPairingUri(String value) {
+        if (value == null) return false;
+        String lower = value.trim().toLowerCase();
+        return lower.startsWith("lunax://") || lower.startsWith("rei://");
     }
 
     static String normalizeBaseUrl(String raw) throws Exception {
@@ -41,7 +53,9 @@ final class Api {
         if (!address.contains("://")) address = "http://" + address;
         URL url = new URL(address);
         String protocol = url.getProtocol();
-        if (!protocol.equals("http") && !protocol.equals("https")) throw new Exception("Sadece http veya https desteklenir.");
+        if (!protocol.equals("http") && !protocol.equals("https")) {
+            throw new Exception("Sadece http veya https desteklenir.");
+        }
         if (url.getUserInfo() != null) throw new Exception("Adres içinde kullanıcı bilgisi olamaz.");
         String hostPart = url.getHost();
         if (hostPart == null || hostPart.isEmpty()) throw new Exception("Sunucu adresi geçersiz.");
@@ -60,14 +74,16 @@ final class Api {
         token = token == null ? "" : token.trim();
         if (address.isEmpty()) address = BASE;
         LinkedHashSet<String> candidates = new LinkedHashSet<>();
-        if (address.startsWith("rei://")) {
+        if (isPairingUri(address)) {
             Uri uri = Uri.parse(address);
             String host = uri.getQueryParameter("host");
             String port = uri.getQueryParameter("port");
             String hostsCsv = uri.getQueryParameter("hosts");
             if (token.isEmpty()) token = uri.getQueryParameter("token");
             if (token != null) token = token.trim();
-            if (host == null || host.trim().isEmpty()) throw new Exception("QR içinde bilgisayar IP adresi yok.");
+            if (host == null || host.trim().isEmpty()) {
+                throw new Exception("QR içinde bilgisayar IP adresi yok.");
+            }
             String cleanPort = (port == null || port.trim().isEmpty()) ? "7777" : port.trim();
             String primary = normalizeBaseUrl("http://" + host.trim() + ":" + cleanPort);
             candidates.add(primary);
@@ -87,7 +103,7 @@ final class Api {
             address = normalizeBaseUrl(address);
             candidates.add(address);
         }
-        SharedPreferences pref = context.getSharedPreferences("rei", 0);
+        SharedPreferences pref = context.getSharedPreferences(PREF_NAME, 0);
         String existingCsv = pref.getString("candidate_urls", "");
         if (!existingCsv.isEmpty()) {
             for (String prev : existingCsv.split(",")) {
@@ -122,7 +138,7 @@ final class Api {
                 list.add(normalizeBaseUrl(preferred));
             } catch (Exception ignored) { }
         }
-        SharedPreferences pref = context.getSharedPreferences("rei", 0);
+        SharedPreferences pref = context.getSharedPreferences(PREF_NAME, 0);
         String cur = pref.getString("server_url", "");
         if (!cur.trim().isEmpty()) list.add(cur.trim());
         String csv = pref.getString("candidate_urls", "");
@@ -135,22 +151,31 @@ final class Api {
         return new ArrayList<>(list);
     }
 
-    static boolean probeHealth(String baseUrl, int timeoutMs) {
+    private static int probePathStatus(String fullUrl, int timeoutMs) {
         HttpURLConnection conn = null;
         try {
-            String clean = baseUrl.trim().replaceAll("/+$", "");
-            conn = (HttpURLConnection) new URL(clean + "/rei/health").openConnection();
+            conn = (HttpURLConnection) new URL(fullUrl).openConnection();
             conn.setConnectTimeout(timeoutMs);
             conn.setReadTimeout(timeoutMs);
             conn.setInstanceFollowRedirects(false);
             conn.setRequestProperty("Accept", "application/json");
-            int code = conn.getResponseCode();
-            return code >= 200 && code < 300;
+            return conn.getResponseCode();
         } catch (Exception ignored) {
-            return false;
+            return -1;
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    static boolean probeHealth(String baseUrl, int timeoutMs) {
+        String clean = baseUrl.trim().replaceAll("/+$", "");
+        int code = probePathStatus(clean + "/lunax/health", timeoutMs);
+        if (code >= 200 && code < 300) return true;
+        if (code == 404 || code == 405) {
+            int legacy = probePathStatus(clean + "/rei/health", timeoutMs);
+            return legacy >= 200 && legacy < 300;
+        }
+        return false;
     }
 
     static String resolveReachableBase(Context context, String preferred) {
@@ -184,13 +209,13 @@ final class Api {
     static void saveToken(Context context, String token) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, key());
-        context.getSharedPreferences("rei", 0).edit()
+        context.getSharedPreferences(PREF_NAME, 0).edit()
             .putString("token", Base64.encodeToString(cipher.doFinal(token.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP))
             .putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP)).apply();
     }
 
     static String token(Context context) throws Exception {
-        SharedPreferences pref = context.getSharedPreferences("rei", 0);
+        SharedPreferences pref = context.getSharedPreferences(PREF_NAME, 0);
         String encrypted = pref.getString("token", "");
         if (encrypted.isEmpty()) return "";
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -201,13 +226,13 @@ final class Api {
     static void saveEncrypted(Context context, String name, String value) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, key());
-        context.getSharedPreferences("rei", 0).edit()
+        context.getSharedPreferences(PREF_NAME, 0).edit()
             .putString(name, Base64.encodeToString(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP))
             .putString(name + "_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP)).apply();
     }
 
     static String readEncrypted(Context context, String name) throws Exception {
-        SharedPreferences pref = context.getSharedPreferences("rei", 0);
+        SharedPreferences pref = context.getSharedPreferences(PREF_NAME, 0);
         String encrypted = pref.getString(name, "");
         if (encrypted.isEmpty()) return "";
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -215,19 +240,38 @@ final class Api {
         return new String(cipher.doFinal(Base64.decode(encrypted, Base64.NO_WRAP)), StandardCharsets.UTF_8);
     }
 
+    static JSONObject requestWithFallback(
+        Context context,
+        String primaryPath,
+        String fallbackPath,
+        JSONObject body,
+        boolean pairing
+    ) throws Exception {
+        try {
+            return request(context, primaryPath, body, pairing);
+        } catch (ApiError err) {
+            if ((err.status == 404 || err.status == 405) && fallbackPath != null && !fallbackPath.isEmpty()) {
+                return request(context, fallbackPath, body, pairing);
+            }
+            throw err;
+        }
+    }
+
     static JSONObject request(Context context, String path, JSONObject body, boolean pairing) throws Exception {
         String endpoint = base(context).trim().replaceAll("/+$", "");
-        if (!endpoint.startsWith("http://") && !endpoint.startsWith("https://")) throw new Exception("Unsafe server address.");
+        if (!endpoint.startsWith("http://") && !endpoint.startsWith("https://")) {
+            throw new Exception("Güvensiz sunucu adresi.");
+        }
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint + path).openConnection();
         connection.setConnectTimeout(4500);
         connection.setReadTimeout(12000);
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Accept", "application/json");
         if (!pairing) {
-            String token = token(context);
-            if (token.isEmpty()) throw new ApiError(401, "Panodaki QR ile veya 6 haneli PIN ile eslestir.");
-            connection.setRequestProperty("Authorization", "Bearer " + token);
-            connection.setRequestProperty("X-Rei-Token", token);
+            String tok = token(context);
+            if (tok.isEmpty()) throw new ApiError(401, "Panodaki QR ile veya 6 haneli PIN ile eşleştir.");
+            connection.setRequestProperty("Authorization", "Bearer " + tok);
+            connection.setRequestProperty("X-Lunax-Token", tok);
         }
         try {
             if (body != null) {
@@ -236,28 +280,99 @@ final class Api {
                 connection.setRequestProperty("Content-Type", "application/json");
                 byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
                 connection.setFixedLengthStreamingMode(bytes.length);
-                try (java.io.OutputStream output = connection.getOutputStream()) { output.write(bytes); }
+                try (java.io.OutputStream output = connection.getOutputStream()) {
+                    output.write(bytes);
+                }
             }
             int status = connection.getResponseCode();
             InputStream input = status < 400 ? connection.getInputStream() : connection.getErrorStream();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            if (input != null) try (InputStream stream = input) {
-                byte[] buffer = new byte[4096];
-                int count;
-                while ((count = stream.read(buffer)) != -1) {
-                    output.write(buffer, 0, count);
-                    if (output.size() > 262144) throw new Exception("Response too large.");
+            if (input != null) {
+                try (InputStream stream = input) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = stream.read(buffer)) != -1) {
+                        output.write(buffer, 0, count);
+                        if (output.size() > 262144) throw new Exception("Response too large.");
+                    }
                 }
             }
-            String text = output.toString("UTF-8");
+            String text = output.toString("UTF-8").trim();
             if (text.isEmpty()) text = "{}";
-            JSONObject value = new JSONObject(text);
-            if (status >= 400) throw new ApiError(status, value.optString("error", "Istek basarisiz."));
+            JSONObject value;
+            if (text.startsWith("[")) {
+                value = new JSONObject();
+                value.put("items", new JSONArray(text));
+            } else {
+                value = new JSONObject(text);
+            }
+            if (status >= 400) {
+                String errMsg = value.optString("error", value.optString("detail", "İstek başarısız."));
+                throw new ApiError(status, errMsg);
+            }
             return value;
         } catch (IOException io) {
-            throw new IOException("Baglanti hatasi (" + endpoint + "): " + io.getMessage(), io);
+            throw new IOException("Bağlantı hatası (" + endpoint + "): " + io.getMessage(), io);
         } finally {
             connection.disconnect();
         }
+    }
+
+    // ---- Lunax Workspace remote management hooks (never transmits provider API keys) ----
+
+    static JSONObject getWorkspaceProjects(Context context) throws Exception {
+        return request(context, "/lunax/workspace/projects", null, false);
+    }
+
+    static JSONObject getWorkspaceSessions(Context context) throws Exception {
+        return request(context, "/lunax/workspace/sessions", null, false);
+    }
+
+    static JSONObject createWorkspaceSession(
+        Context context,
+        String projectId,
+        String provider,
+        String title,
+        String prompt
+    ) throws Exception {
+        JSONObject body = new JSONObject();
+        if (projectId != null && !projectId.trim().isEmpty()) body.put("project_id", projectId.trim());
+        if (provider != null && !provider.trim().isEmpty()) body.put("provider", provider.trim());
+        if (title != null && !title.trim().isEmpty()) body.put("title", title.trim());
+        if (prompt != null && !prompt.trim().isEmpty()) body.put("prompt", prompt.trim());
+        return request(context, "/lunax/workspace/sessions", body, false);
+    }
+
+    static JSONObject cancelWorkspaceSession(Context context, String sessionId) throws Exception {
+        String safeId = Uri.encode(sessionId == null ? "" : sessionId.trim());
+        return request(context, "/lunax/workspace/sessions/" + safeId + "/cancel", new JSONObject(), false);
+    }
+
+    static JSONObject getPendingApprovals(Context context) throws Exception {
+        return requestWithFallback(
+            context,
+            "/lunax/workspace/approvals?status=pending",
+            "/lunax/approvals",
+            null,
+            false
+        );
+    }
+
+    static JSONObject decideApproval(Context context, String approvalId, String decision) throws Exception {
+        String safeId = Uri.encode(approvalId == null ? "" : approvalId.trim());
+        String cleanDecision = decision == null ? "reject" : decision.trim().toLowerCase();
+        boolean approved = cleanDecision.equals("approve")
+            || cleanDecision.equals("approved")
+            || cleanDecision.equals("allow");
+        JSONObject body = new JSONObject();
+        body.put("decision", approved ? "approve" : "reject");
+        body.put("approved", approved);
+        return requestWithFallback(
+            context,
+            "/lunax/workspace/approvals/" + safeId + "/decide",
+            "/approvals/" + safeId,
+            body,
+            false
+        );
     }
 }

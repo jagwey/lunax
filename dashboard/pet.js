@@ -1446,15 +1446,15 @@
       h += '<div class="pet-kazuha-hero">' +
         '<img class="pet-kazuha-portrait" src="/static/mascot/portrait.png" alt="Kaedehara Kazuha">' +
         '<div class="pet-kazuha-meta">' +
-          '<b>' + (isHolo ? "J.A.R.V.I.S. Hologram" : "Kaedehara Kazuha") + '</b>' +
-          '<span>' + (isHolo ? "Arc Reactor çekirdek halkası · canlı tepki" : "56 karelik animasyon · ekran kenarında canlı tepki") + '</span>' +
+          '<b>' + (isHolo ? esc(t("pet.holo.title", "Lunax Hologram")) : "Kaedehara Kazuha") + '</b>' +
+          '<span>' + (isHolo ? esc(t("pet.holo.desc", "Core ring · live reactions")) : "56 karelik animasyon · ekran kenarında canlı tepki") + '</span>' +
         '</div>' +
       '</div>';
       h += '<div class="settings-card-head pet-ed-head"><b>Görünüm Modu</b>' +
         '<span class="gcard-tag" data-pet-tag="visual">' + (isHolo ? "Hologram" : "Kazuha") + '</span></div>' +
         '<div class="pet-visual-row" role="group">' +
           '<button type="button" class="gcard-btn ' + (!isHolo ? "" : "ghost") + '" data-pet-visual="kazuha" aria-pressed="' + (!isHolo) + '">Kaedehara Kazuha</button>' +
-          '<button type="button" class="gcard-btn ' + (isHolo ? "" : "ghost") + '" data-pet-visual="hologram" aria-pressed="' + isHolo + '">Arc Hologram</button>' +
+          '<button type="button" class="gcard-btn ' + (isHolo ? "" : "ghost") + '" data-pet-visual="hologram" aria-pressed="' + isHolo + '">' + esc(t("pet.holo.btn", "Lunax Hologram")) + '</button>' +
         '</div>';
       h += anhHtml(v);
       h += dau(t("settings.pet_size", "Size"), "size", nhanCo(v.size)) +

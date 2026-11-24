@@ -1,0 +1,141 @@
+/* Lunax HUD "panel" style (mockup v4). The 1270 x 698 stage is scaled by
+   lunax-hud-panel.js; every rule is scoped under #lunax-hud-root. */
+
+#lunax-hud-root .lxh-p-fit {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #010a16;
+}
+
+#lunax-hud-root .lxh-p-st {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1270px;
+  height: 698px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 48%, #06244a 0%, #03142b 45%, #010812 100%);
+  color: #bfe6ff;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  cursor: crosshair;
+  user-select: none;
+}
+
+/* scanlines */
+#lunax-hud-root .lxh-p-st::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  background: repeating-linear-gradient(0deg, rgba(120, 200, 255, 0.03) 0 1px, transparent 1px 3px);
+}
+
+/* Overrides the shared ".lx-hud-stage canvas { 100% }" rule: the canvas is stage-sized. */
+#lunax-hud-root .lx-hud-stage .lxh-p-st canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1270px;
+  height: 698px;
+}
+
+/* ---- panels: idle at .38, full when the pointer is near (class "on") ---- */
+#lunax-hud-root .lxh-p-pn {
+  position: absolute;
+  z-index: 3;
+  padding: 10px 12px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+#lunax-hud-root .lxh-p-pn i.k {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #38b6ff;
+  opacity: 0.6;
+  transition: all 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+#lunax-hud-root .lxh-p-pn i.k:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+#lunax-hud-root .lxh-p-pn i.k:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+#lunax-hud-root .lxh-p-pn i.k:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+#lunax-hud-root .lxh-p-pn i.k:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+#lunax-hud-root .lxh-p-pn .bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(56, 182, 255, 0.14), rgba(3, 20, 43, 0.75));
+  border: 1px solid rgba(56, 182, 255, 0.45);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+#lunax-hud-root .lxh-p-pn .t {
+  position: relative;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  color: #38b6ff;
+  margin-bottom: 6px;
+  opacity: 0.55;
+  transition: opacity 0.3s;
+}
+#lunax-hud-root .lxh-p-pn .b { position: relative; }
+#lunax-hud-root .lxh-p-pn .it {
+  position: relative;
+  opacity: 0.38;
+  transform: translateX(-6px);
+  transition: all 0.35s;
+}
+#lunax-hud-root .lxh-p-pn.on .bg { clip-path: inset(0); }
+#lunax-hud-root .lxh-p-pn.on i.k { opacity: 1; width: 18px; height: 18px; filter: drop-shadow(0 0 4px #38b6ff); }
+#lunax-hud-root .lxh-p-pn.on .t { opacity: 1; }
+#lunax-hud-root .lxh-p-pn.on .it { opacity: 1; transform: none; }
+#lunax-hud-root .lxh-p-pn.on .it:nth-of-type(2) { transition-delay: 0.06s; }
+#lunax-hud-root .lxh-p-pn.on .it:nth-of-type(3) { transition-delay: 0.12s; }
+#lunax-hud-root .lxh-p-pn.on .it:nth-of-type(4) { transition-delay: 0.18s; }
+#lunax-hud-root .lxh-p-pn.on .it:nth-of-type(5) { transition-delay: 0.24s; }
+#lunax-hud-root .lxh-p-pn.on .it:nth-of-type(6) { transition-delay: 0.3s; }
+
+#lunax-hud-root .lxh-p-pn .row { display: flex; justify-content: space-between; gap: 8px; }
+#lunax-hud-root .lxh-p-pn .bar { height: 3px; background: #0a2f52; margin: 2px 0 5px; }
+#lunax-hud-root .lxh-p-pn .bar > b { display: block; height: 100%; background: #38b6ff; box-shadow: 0 0 6px #38b6ff; transition: width 0.6s; }
+#lunax-hud-root .lxh-p-pn .ok { color: #3dffb5; }
+#lunax-hud-root .lxh-p-pn .wa { color: #ffb347; }
+#lunax-hud-root .lxh-p-pn .mu { color: #4f84ad; }
+#lunax-hud-root .lxh-p-pn .hi { color: #e6f6ff; }
+
+#lunax-hud-root .lxh-p-pn[data-hud-act],
+#lunax-hud-root .lxh-p-pn [data-hud-act] { cursor: pointer; }
+#lunax-hud-root .lxh-p-pn .it[data-hud-act]:hover { color: #e6f6ff; background: rgba(56, 182, 255, 0.15); }
+#lunax-hud-root .lxh-p-pn .lxh-p-deny {
+  padding: 0 6px;
+  color: #ff8a95;
+  border: 1px solid rgba(255, 93, 108, 0.45);
+}
+#lunax-hud-root .lxh-p-pn .lxh-p-deny:hover { background: rgba(255, 93, 108, 0.2); }
+
+/* ---- "+ NEW AGENT" ---- */
+#lunax-hud-root .lxh-p-new {
+  position: absolute;
+  left: 1088px;
+  top: 552px;
+  z-index: 6;
+  font: 600 10px ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  color: #38b6ff;
+  background: rgba(3, 25, 52, 0.85);
+  border: 1px solid rgba(56, 182, 255, 0.55);
+  padding: 5px 9px;
+  cursor: pointer;
+}
+#lunax-hud-root .lxh-p-new:hover { color: #e6f6ff; border-color: #38b6ff; box-shadow: 0 0 12px rgba(56, 182, 255, 0.45); }
+#lunax-hud-root .lxh-p-new:focus-visible,
+#lunax-hud-root .lxh-p-pn [data-hud-act]:focus-visible { outline: 1px solid #9fe2ff; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #lunax-hud-root .lxh-p-pn i.k,
+  #lunax-hud-root .lxh-p-pn .bg,
+  #lunax-hud-root .lxh-p-pn .t,
+  #lunax-hud-root .lxh-p-pn .it,
+  #lunax-hud-root .lxh-p-pn .bar > b { transition: none; }
+}

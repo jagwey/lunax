@@ -1,5 +1,5 @@
 # ============================================================
-# REI - what Rei-Setup.exe runs after it copies its own few files.
+# REI - what Lunax-Setup.exe runs after it copies its own few files.
 #
 #   powershell -ExecutionPolicy Bypass -File bootstrap.ps1 [-Dir <folder>] [-LogFile <path>]
 #
@@ -102,7 +102,7 @@ function Finish($code) {
     Line ""
     Err "Cai dat chua xong. Doc cac dong mau do o tren de biet thieu gi."
     if ($LogFile) { Line "    Nhat ky: $LogFile" }
-    Line "    Sua xong thi chay lai Rei-Setup.exe, cac buoc da xong se duoc bo qua."
+    Line "    Sua xong thi chay lai Lunax-Setup.exe, cac buoc da xong se duoc bo qua."
     if (-not $NoPause) { Read-Host "Nhan Enter de dong cua so nay" | Out-Null }
   } else {
     Line ""
@@ -149,7 +149,7 @@ if (-not (Have "git")) {
   }
 }
 if (-not (Have "git")) {
-  Err "Chua co Git. Cai Git o https://git-scm.com/download/win roi chay lai Rei-Setup.exe."
+  Err "Chua co Git. Cai Git o https://git-scm.com/download/win roi chay lai Lunax-Setup.exe."
   Finish 1
 }
 Ok ((git --version) 2>&1)
@@ -162,14 +162,19 @@ if (Test-Path (Join-Path $Dir ".git")) {
   # Re-running the setup (repair, or after a failed step) must not touch an existing clone:
   # it holds the user's brain, and updates go through the Update button.
   Ok "Mevcut Lunax kurulumu ($Dir) giu nguyen (veriler ve beyin korundu)"
-  if (Test-Path (Join-Path $bundled "REI.exe")) {
-    Copy-Item -Path (Join-Path $bundled "REI.exe") -Destination $Dir -Force
+  if ((Test-Path (Join-Path $bundled "Lunax.exe")) -or (Test-Path (Join-Path $bundled "REI.exe"))) {
+    foreach ($exeName in @("Lunax.exe", "REI.exe")) {
+      $srcExe = Join-Path $bundled $exeName
+      if (Test-Path $srcExe) {
+        Copy-Item -Path $srcExe -Destination $Dir -Force
+      }
+    }
     if (Test-Path (Join-Path $bundled "_internal")) {
       # Copy the CONTENTS: copying a folder onto an existing one nests it (_internal\_internal).
       New-Item -ItemType Directory -Force -Path (Join-Path $Dir "_internal") | Out-Null
       Copy-Item -Path (Join-Path $bundled "_internal\*") -Destination (Join-Path $Dir "_internal") -Recurse -Force
     }
-    Ok "Masaustu uygulamasi REI.exe guncellendi"
+    Ok "Masaustu uygulamasi Lunax.exe guncellendi"
   }
 } elseif (Test-Path (Join-Path $Dir "server\main.py")) {
   if ($haveBundle) {
@@ -185,14 +190,14 @@ if (Test-Path (Join-Path $Dir ".git")) {
         Copy-Item -Path $_.FullName -Destination $dest -Force
       }
     }
-    Ok "Mevcut Lunax surumu ve REI.exe guncellendi: $Dir"
+    Ok "Mevcut Lunax surumu ve Lunax.exe guncellendi: $Dir"
   } else {
     Ok "Lunax dosyalari hazir: $Dir"
   }
 } else {
   if ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1) -and -not $haveBundle) {
     Err "$Dir klasoru bos degil ama khong phai ban Lunax tai bang git."
-    Line "    Klasor adini degistirip Rei-Setup.exe dosyasini tekrar calistirin."
+    Line "    Klasor adini degistirip Lunax-Setup.exe dosyasini tekrar calistirin."
     Finish 1
   }
   if ($haveBundle -and -not ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1))) {
@@ -202,7 +207,7 @@ if (Test-Path (Join-Path $Dir ".git")) {
     if (Get-Command uv -ErrorAction SilentlyContinue) {
       Line "    uv ile sanal ortam ve kutuphaneler kuruluyor..."
       Push-Location $Dir
-      & uv venv .venv
+      & uv venv --seed .venv
       & uv pip install -r requirements.txt
       Pop-Location
       Ok "uv bootstrap bitti"

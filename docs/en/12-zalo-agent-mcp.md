@@ -47,7 +47,7 @@ follows its official npm releases. Since 0.83.0 Lunax runs this build instead of
 
 The **Guide on GitHub** button in the Zalo card always opens this documentation page:
 
-<https://github.com/blogminhquy/rei-os/blob/main/docs/en/12-zalo-agent-mcp.md>
+<https://github.com/jagwey/lunax/blob/main/docs/en/12-zalo-agent-mcp.md>
 
 ## Importing old messages into the Inbox (since 0.174.0)
 

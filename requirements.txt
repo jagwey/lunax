@@ -100,3 +100,7 @@ pypdf==6.21.4
 # install is the GPU wheel; the default wheel is CPU and still runs the same file.
 onnxruntime>=1.17
 Pillow>=10.0
+
+# Interactive workspace terminal (lunax_workspace/pty_manager.py). Windows needs a ConPTY binding;
+# POSIX uses the stdlib pty module, so the line is skipped there. Without it the terminal tab says so.
+pywinpty>=2.0,<4; sys_platform == "win32"
