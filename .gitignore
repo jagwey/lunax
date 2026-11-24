@@ -224,3 +224,13 @@ server/client_errors.tmp
 # Desktop installers built by packaging/ (CI publishes them on the "desktop" release)
 /dist/
 packaging/windows/Vietnamese.isl
+
+# Local build output and runtime state (never commit)
+/output/mascot-fixed-dist/
+/output/Kazuha-Maskot-Animasyon-Paketi-v1/
+/build/
+android/app/build/
+android/.gradle/
+server/scorecard.sqlite3*
+server/sdk-update.json
+server/plan_limits.json
