@@ -24,6 +24,7 @@ _PAIR_OR_TOKEN_PATHS = frozenset({
     "/rei/pair",
     "/rei/token",
     "/lunax/token",
+    "/lunax/login-pair",
     "/rei/firewall",
     "/lunax/firewall",
 })

@@ -21,7 +21,31 @@ Kişisel asistan. Ayrıntılı sürüm notu [CHANGELOG.md](CHANGELOG.md) içinde
 
 Sürüm numarası 3.0.1. Desteklenen açılış Windows'ta `REI.bat`, geliştirmede `server` içinde `python main.py`. Telefon uygulaması `com.jagwey.rei.companion`, eşleştirme panodaki QR ile yapılır.
 
+## Ajan defteri
+
+Kural: ajan başlarken satır eklenir, bitince/düşünce güncellenir. Devirde yeni ajan önce burayı ve `git status`'u okur.
+
+- HUD Görev 1-2 (köprü + çekirdek) · claudeAgent/opus · lunax-workspace.js, lunax-hud-home.{js,css} · bitti
+- HUD Görev 3 panel · claudeAgent/opus · lunax-hud-panel{,-draw}.js/.css · bitti
+- HUD Görev 4-5 orbit+net · claudeAgent/opus · lunax-hud-{orbit,net}.{js,css} · bitti
+- HUD Görev 6 rename · claudeAgent/opus · lunax-hud-core.js, console.js, graph.js, css · bitti
+- Tuşlar + giriş QR · claudeAgent/opus · lunax-workspace.js, rei-panel.js, app.js, devices/api.py, server/{main,rei_ext}.py · limitte düştü, sıfırlanınca devam ettirildi, bitti
+- Görev 7 changelog + JS taraması · ana thread · changelog.d/lunax-hud-home.md · bitti (11 JS kırmızısı HEAD'de de kırık)
+- Son kontrol (tüm dal) · claudeAgent/opus · tüm diff · bitti (QR DNS-rebinding + PIN rotate kapatıldı, i18n birleştirme düzeldi; açık: /lunax/token aynı rebinding riski, HEADden kalma)
+- T3 eksikleri parça 1 · claudeAgent/opus · lunax-workspace.js, lunax-ws-t3.js (yeni), lunax-workspace.css, index.html, server/lunax_workspace/* (+extras.py, routes_extras.py, turn_options.py, errors.py), devices/api.py, i18n, route_table.json, changelog.d, tests · bitti · 7/7: oturum adlandır/sil, proje betikleri, merge hedef dalı, effort seçici, görsel ek, worktree commit/push/PR (gh yoksa gizli), token Host kontrolü. Testler yeşil; test_route_table önceden FastAPI sürümü yüzünden kırmızı, info_tip kırmızısı chat-resonance/star-nudge'dan (dokunulmadı) · kalan: tarayıcıda elle deneme, statik ?v=1 önbellek
+
+- T3 parça 1 inceleme · codex/sol · bitti
+- parça 2a checkpoint · claudeAgent/opus · bitti · her tur öncesi worktree snapshot (refs/lunax/checkpoints, temp index), tur başına geri dön + tur diff, 50 sınır, silmede ref temizliği; server/lunax_workspace/checkpoints.py, routes_extras.py, models.py, store.py, orchestrator.py, extras.py, dashboard/lunax-ws-checkpoints.js, lunax-workspace.js/.css, i18n x3, index.html, route_table.json, testler yeşil · kalan: sağlayıcı sohbet geçmişi geri alınmıyor (yalnız dosyalar)
+- parça 2b terminal · claudeAgent/opus · server/lunax_workspace/pty_manager.py, pty_backends.py, routes_terminal.py, extras.py, orchestrator.py, routes.py, dashboard/lunax-ws-terminal.js, lunax-workspace.js/.css, i18n, index.html, requirements.txt, route_table.json, tests · bitti · oturum başına PTY terminal (WS + tek kullanımlık ticket, owner-only, origin kontrolü, 200KB scrollback, 30dk idle reap, 8 cap) · kalan: pywinpty kurulumu kullanıcı onayı bekliyor
+- parça 2c onay akışı · claudeAgent/opus · bitti · Claude Güvenli: stream-json control protocol (--permission-prompt-tool stdio), onay kartı (araç, komut/yol, kaçışlı diff), Onayla/Reddet/Bu oturumda hep onayla, 10 dk timeout=red, restart=red, sayaç rozeti, karar yalnız sahip (oturum/loopback veya master token başlıkta); Codex Güvenli = salt okunur + tooltip. Dosyalar: tool_approvals.py (yeni), orchestrator/routes/models/store/extras/turn_options, providers claude_code+codex, lunax-ws-approvals.js (yeni), lunax-workspace.js/css, index.html, i18n tr/en/vi, changelog, testler test_lunax_ws_approvals.py + .mjs · kalan: gerçek claude CLI ile elle uçtan uca deneme; Codex app-server onayı ileride
+
+- son inceleme parça 2 · codex/sol · bitti · checkpoint koruması, PTY yaşam döngüsü ve onay kapsamı düzeltildi · i18n, 11 JS paketi, 76 Python testi, release check, import ve 100 workspace rotası geçti · Windows PTY testi pywinpty eksik olduğu için atlandı, WSL gerçek PTY ve Windows 10.000 dosyalı checkpoint deneyi geçti · canlı tarayıcı ve Claude araç onayı denenmedi · paylaşılan master token onay yetkisi korundu, cihaz bazında iptal edilememesi erişim riski
+
 ## Sıradaki iş
+
+- (2026-11-23, dal `feat/lunax-hud-home`) Canlı HUD ana ekran, 3 stil (panel/orbit/net/off, `lunax.home.style`) + Jarvis/T3 -> Lunax. Spec `docs/superpowers/specs/2026-11-23-lunax-hud-home-design.md`, plan `docs/superpowers/plans/2026-11-23-lunax-hud-home.md`. Durum: Görev 1 bitti (`lunax-workspace.js`: `normalizeCenterView`, `createGraphBus`, `app.getGraph/onGraph/openPage/selectSession/decide/newSession`, `"hud"` merkez görünümü + `lunax-hud-view` olayı + "Ana ekran" pill, Jarvis/T3 görünür metinleri silindi; test `tests/js/test_lunax_hud_home.mjs`). Görev 2 bitti: `dashboard/lunax-hud-home.js` (`window.LunaxHud`: model adaptörü, `dispatch`, `hitTest`, `register`, `DOCK`/`QUICK`, yedek basit renderer), `lunax-hud-home.css` (ortak katman), stub `lunax-hud-{panel,orbit,net}.{js,css}`, `index.html` script/link, 52 `hud.*` i18n anahtarı (tr/en/vi). Testler yeşil (hud_home, workspace_ui, i18n). Görev 6 bitti: `jarvis-core.js` -> `dashboard/lunax-hud-core.js` (git mv; `isLunax` + `isJarvis` alias, `lunaxArcCore`, `LEGACY_HUD` göçü), `data-hud="lunax"` (index.html/graph.js/console.css/style.css), Ayarlar "Ana ekran stili" segmenti (`data-home-style`, `LunaxHud.setStyle`), `hud_lunax*` + `home_*` + `pet.holo.*` anahtarları (tr/en/vi), pet.js hologram metni t() ile; test `tests/js/test_lunax_hud_rename.mjs` yeşil. Görev 3 bitti: `panel` renderer `dashboard/lunax-hud-panel.js` (layout/hitItem/renderer, DOM paneller) + `lunax-hud-panel-draw.js` (canvas, index.html script) + `lunax-hud-panel.css`; test `tests/js/test_lunax_hud_panel.mjs` yeşil (tarayıcıda görsel kontrol yapılmadı). Görev 4-5 bitti: `orbit` renderer `dashboard/lunax-hud-orbit.{js,css}` (16 ajan, köşe paneller yaklaşınca açılır, onay ✓/✕) ve `net` renderer `dashboard/lunax-hud-net.{js,css}` (sağlayıcı başına hub `go:models`, 24 ajan botu, sayaç pilleri, kompakt dock); testler `tests/js/test_lunax_hud_{orbit,net}.mjs` yeşil (tarayıcıda görsel kontrol yapılmadı). `test_i18n` 2 kırmızı `app.js` kaynaklı (`auth.pair_*` anahtarları + VI satır tavanı), HUD dosyalarından değil. Sıradaki: Görev 7. Commit yok.
+
+- (2026-11-23, aynı dal) Çalışmayan butonlar: "Giriş Ekranına Geç" artık gerçek `#authOverlay` açıyor (`openLoginScreen`), Cihazlar/Telefon/Kamera `window.LunaxPanels` (rei-panel.js) ile açılıyor, ölü `mode === "devices"` dalı silindi, model seçicide "Diğer..." + elle model adı, izin modu "Güvenli (izin isteyen araçlar reddedilir)" + "Tam erişim" seçeneği. Giriş ekranına telefon QR'ı: yeni `GET /lunax/login-pair` yalnız doğrudan loopback'e (proxy/tünel başlığı yok, cross-site değil) QR+token verir. Testler: `tests/test_login_pair_qr.py` (8), `tests/js/test_lunax_ws_fixes.mjs`; `route_table.json`'a yeni route eklendi (yerel FastAPI sürümü farkı yüzünden route_table testi zaten kırmızı). segno kurulu değilse QR resmi çıkmaz, yalnız kod görünür. HUD i18n: `hud.no_approvals` + `hud.lbl.{running_commands,today_tasks,status,engine,deny}` tr/en/vi'ye eklendi; panel (durum/motor tooltip, reddet aria-label, boş onay), orbit (motor tooltip, boş onay), net (onay pili tooltip) bağlandı. CRLF bozulması (app.js 141>12 VN satır alarmı) LF'e çevrilerek düzeldi; test_i18n + hud_* + ws_fixes + login_pair yeşil. Commit yok.
 
 - v3.1 arc reactor: ESP32-S3, WS2812B 24-35 LED, 5V 2-3A, 330 ohm, 1000 uF, seviye kaydırıcı, dağıtıcı kutu. Çizim `firmware/arc_reactor`.
 - v3.2 masa robotu: ESP32-S3, 2x MG90S, PCA9685, GC9A01, ayrı servo beslemesi. Çizim `firmware/desk_robot`.
@@ -38,7 +62,7 @@ Sürüm numarası 3.0.1. Desteklenen açılış Windows'ta `REI.bat`, geliştirm
 - `owner_only_mode` açık ve kayıt varsa, sahip görünmeden kabuk, telefon ve donanım kapalıdır. Kayıt yokken kilit yok.
 - 3.0.1 kurulum EXE ve tasinabilir zip sunucu, pano, baslaticilar ve requirements tasir. EXE ayrica uv varsa onu calistirir. Android APK `com.jagwey.rei.companion` 3.0.1, imzasiz yayinlanir.
 
-## 2026-11-14 — El algılama, hareketli Kazuha ve telefon bağlantısı
+## 2026-11-14 - El algılama, hareketli Kazuha ve telefon bağlantısı
 
 ### Tamamlanan ve kurulan
 - El modeli yüklenmiyordu: canlı sunucu `.mjs` dosyasını `text/plain` gönderiyordu. JavaScript ve WASM MIME türleri düzeltildi. Canlı `.mjs` cevabı artık `text/javascript`.
@@ -65,7 +89,7 @@ Sürüm numarası 3.0.1. Desteklenen açılış Windows'ta `REI.bat`, geliştirm
 Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, build/, output/, Android Gradle önbelleği commit'e alınmamalı. Yeni release/APK üretilmedi.
 
 
-## 2026-11-14 (v3.0.2+fix) — El/Yüz Modeli, Arayüz Çakışması ve Telefon Eşleştirme Düzeltmeleri
+## 2026-11-14 (v3.0.2+fix) - El/Yüz Modeli, Arayüz Çakışması ve Telefon Eşleştirme Düzeltmeleri
 
 - **MediaPipe El & Yüz Modeli (`.mjs` / WASM / `ModuleFactory` yarışı / QWebEngine donması)**:
   - `server/tinh_gon.py`: `nen_duoc(rel)` fonksiyonunda `vendor/` yolları küçültmeden hariç tutuldu; `dashboard/vendor/mediapipe/wasm/vision_wasm_internal.js` artık `203,819` bayt orijinal haliyle sunuluyor.
@@ -86,7 +110,7 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
 
 ---
 
-## 2026-11-14 (Akşam Güncellemesi — Beyaz Ekran + USB ADB Reverse)
+## 2026-11-14 (Akşam Güncellemesi - Beyaz Ekran + USB ADB Reverse)
 - **Kök Neden**: `rei_desktop.py` başlangıcında `QWebEngineProfile.clearHttpCache()` çağrısının `persistentStoragePath` ile aynı klasörde (`data/webprofile`) ve `view.load(...)` hemen öncesinde çalıştırılması `Qt6WebEngine` yüklemesini `%0` aşamasında kilitleyerek sunucuya istek gitmeden beyaz ekrana neden oluyordu.
 - **Düzeltmeler**:
   - `rei_desktop.py`: Başlangıçtaki senkron `clearHttpCache()` kaldırıldı, HTTP önbellek dizini `data/webcache` olarak `data/webprofile`'dan ayrıldı, `ReiWebPage` arka plan rengi `#111318` yapıldı, `loadFinished(False)` / `renderProcessTerminated` otomatik yeniden yükleme koruması eklendi ve açılışta arka planda USB `adb reverse` tetiklemesi eklendi.
@@ -98,7 +122,7 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
 
 ---
 
-## 2026-11-14 (Gece Güncellemesi — Türkçe Sesli Yanıt, Yüz Algılama ve Kurulum/Kayıt Yüz Taraması)
+## 2026-11-14 (Gece Güncellemesi - Türkçe Sesli Yanıt, Yüz Algılama ve Kurulum/Kayıt Yüz Taraması)
 - **Türkçe Ses & Dil Hattı**:
   - **Kök Neden**: `server/lang_registry.py` içinde `"tr"` kayıtlı değildi, `server/voice_brain.py` içindeki `SYSTEM_PROMPT` Vietnamca zorluyordu ("Dạ em nghe chưa rõ, anh nói lại bằng tiếng Việt giúp em nhé"), `dashboard/voice-lang.js` Türkçe Edge TTS (`tr-TR-EmelNeural`) içermiyordu ve `C:\Users\Osman\Rei\server\settings.json` `ui_lang: "en"` / `currency: "VND"` tutuyordu.
   - **Düzeltmeler**: `server/lang_registry.py` (`"tr"` kaydı + `tr-TR-EmelNeural` / `TRY`), `server/lang.py` (`ğĞşŞıİ` ve Türkçe sözcük algılama), `server/voice_brain.py` (`system_prompt_for`, `tat_loc_note_for`, `cau_nghe_note_for`, `stop_reply_for`, dil duyarlı `seed_text` ve `config_from_settings` üzerinden `SYSTEM_PROMPT_TR` / `SYSTEM_PROMPT_EN`), `server/main.py` (`_voice_brain_conf` ve `run_voice_turn` içinde algılanan/seçili dile göre sesli beyin komutu), `dashboard/voice-lang.js` + `dashboard/voice.js` (`tr-TR-EmelNeural` ve `tr-TR` varsayılanı) güncellendi. `C:\Users\Osman\Rei\server\settings.json` içinde `locale.ui_lang = "tr"` ve `locale.currency = "TRY"` ayarlandı.
@@ -112,7 +136,7 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
 
 ---
 
-## 2026-11-15 — Yerel Vision Altyapısı, Kırık Kamera Önizleme / 401 Düzeltmesi ve Kazuha Maskot Ayarları
+## 2026-11-15 - Yerel Vision Altyapısı, Kırık Kamera Önizleme / 401 Düzeltmesi ve Kazuha Maskot Ayarları
 - **Yüksek Hızlı Native Vision (`rei/vision_service.py`, `devices/api.py`, `rei/guard.py`)**:
   - `WinRT` / `DirectShow` / `OpenCV` + yerel MediaPipe Tasks (`hand_landmarker.task` GPU/CPU delegate + `face_landmarker.task`) ve `OneEuroFilter` + kayıp kare öngörüsü (`motion_predict`), dış uygulamalarda gerçek zamanlı Windows imleci ve el/yüz HUD telemetrisi (`/rei/vision/status`, `/rei/vision/stream`, `/rei/vision/frame`).
   - `rei/guard.py`: `presented_token()` içine `urllib.parse.unquote` eklenerek `%2B` gibi URL-kodlu `rei_token` parametrelerinin `401 Unauthorized` üretmesi giderildi.
@@ -129,7 +153,7 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
 
 ---
 
-## 2026-11-15 (Akşam Güncellemesi — İki Elli Komutlar, Debriyaj, İskelet Çizimi, Büyük Kamera ve Ayarlar > Kamera)
+## 2026-11-15 (Akşam Güncellemesi - İki Elli Komutlar, Debriyaj, İskelet Çizimi, Büyük Kamera ve Ayarlar > Kamera)
 - **İki Elli Masaüstü Denetimi (`rei/vision_service.py`, `rei/os_input.py`, `dashboard/rei-gesture.js`, `dashboard/rei-panel.js`)**:
   - `rei/os_input.py`: Çift sol tık desteği (`OsInputController.double_click`) eklendi.
   - `rei/vision_service.py`: MediaPipe `HandLandmarker` `num_hands=2` ve `handedness` çıkarımı (aynalı bilek x yedek ayrımı ile `_assign_hands`) etkinleştirildi.
@@ -155,7 +179,7 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
 
 ---
 
-## 2026-11-22 / 2026-11-23 — Lunax Next (Faz 0 + Faz 1 Tamamlandı ve `feat/lunax-next` Dalında Birleştirildi)
+## 2026-11-22 / 2026-11-23 - Lunax Next (Faz 0 + Faz 1 Tamamlandı ve `feat/lunax-next` Dalında Birleştirildi)
 
 - **Oturum Devri Notu:** `antigravity_2` kota sınırına ulaştığında kullanıcı `antigravity` (#1) örneğine geçti. Yarım kalan `t3/lunax-workspace-backend` çalışma ağacındaki (`t3-0626c811-78722433e9b66d18`) takılan `unittest` süreci sonlandırıldı, kalan 4 hata (`TestClient` context yöneticisi eksikliği, SSE `once=true` parametresi, salt-okunur koordinatör adım koruması ve Windows `_spawn_terminal_task` tırnak kaçış hatası -> `create_subprocess_shell`) düzeltildi, **9/9** backend testi geçirildi ve commit edildi (`40d1b40`).
 - **Birleştirilen 4 Paralel Faz 1 Dalı (`feat/lunax-next` üzerinde, sıfır çakışma, `--no-ff`):**
@@ -170,7 +194,7 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
   - `server/main.py` `_auth_guard` (`/lunax/*`, `/api/lunax/workspace/*`) güncellendi ve `POST /auth/setup` loopback-dışı veya forwarding başlıklı isteklerde HTTP `403` ile kapatıldı.
   - `dashboard/lunax-workspace.js` `X-Lunax-Token` başlığı + SSE terminal olay yenilemesi eklendi; `.gitignore` ve `.dockerignore` içine `server/lunax_workspace.sqlite3*` ve `server/lunax_worktrees/` eklendi; `tests/python/route_table.json` **986** rotaya güncellendi.
 - **Doğrulanan Test Özeti (son düzenlemeler sonrası):**
-  - Üst düzey Python `unittest` (6 dosya): **47/47 PASS** (`65.1s` — `test_lunax_workspace.py`, `test_lunax_security_regressions.py` 24/24, `test_companion_auth.py`, `test_companion_pair_api.py`, `test_adb_discovery.py`, `test_kazuha_motion.py`).
+  - Üst düzey Python `unittest` (6 dosya): **47/47 PASS** (`65.1s` - `test_lunax_workspace.py`, `test_lunax_security_regressions.py` 24/24, `test_companion_auth.py`, `test_companion_pair_api.py`, `test_adb_discovery.py`, `test_kazuha_motion.py`).
   - `tests/run.py` hedefli paketler: `route_table`, `vision_service`, `voice_privacy`, `trang_coding` (**4/4 PASS**) + `coding`, `secret`, `ma_thiet_lap`, `doi_mat_khau`, `login_forgiving`, `auth_disable`, `env_example`, `rei_devices` (**14/14 PASS**); izlenen dosyalar `git grep` ile eski 5 harfli ad için temiz (`test_rei_no_legacy_name.py` çalışma kopyasındaki izlenmeyen `data/`/`build/`/`android/.gradle/` taraması yüzünden >100 sn sürünce durduruldu).
   - JS doğrulamaları (`lunax-workspace.js` syntax + `test_lunax_workspace_ui.mjs` 25/25 + `test_i18n.mjs` + `test_tinh_gon.mjs` + `test_rei_gesture.js` + `test_rei_core_ui.js` + `test_theme_schedule.js`): **tümü PASS**.
   - Masaüstü & Canlı FastAPI Dumanı: `lunax_desktop.py --smoke-test` ve `rei_desktop.py --smoke-test` (`SMOKE_TEST_OK app=Lunax`); izole `TestClient(main.app, base_url="http://127.0.0.1:7777")` (`LIVE_SMOKE_OK`: `/`, workspace health, 6 sağlayıcı keşfi: `claude-code` & `codex` `authenticated`, `antigravity-acp` `ready`, `ollama` `offline`, `gemini-cli`/`opencode` `not_installed`).
@@ -183,7 +207,7 @@ Kaynak repo private `jagwey/rei`, dal `main`. Hesaplar, `.env`, token, data/, bu
 
 ---
 
-## 2026-11-23 — Lunax 3.3.0 (T3 Code × J.A.R.V.I.S. Arayüzü, Canlı Zihin Ağı, Kurulum & Android APK)
+## 2026-11-23 - Lunax 3.3.0 (T3 Code × J.A.R.V.I.S. Arayüzü, Canlı Zihin Ağı, Kurulum & Android APK)
 
 - **Sürüm & Birleştirme (`main`):**
   - `ed50696` (`merge: Lunax Next 3.3.0 (multi-agent workspace, security hardening, full rebrand)`) ile `VERSION=3.3.0`, `~/.lunax/faces` göçü (`rei/face_store.py`) ve `Lunax.exe` paketleme akışı `main` dalına alındı (push yok).

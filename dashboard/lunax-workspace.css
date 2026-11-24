@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Lunax Workspace — T3 Code Clarity x J.A.R.V.I.S. Holographic Obsidian UI
+   Lunax Workspace - T3 Code Clarity x J.A.R.V.I.S. Holographic Obsidian UI
    Strictly scoped to #lunax-workspace-root, #lunax-ws-return-btn, .lx-toast-wrap
    so Classic Second Brain / Mascot views stay completely isolated and intact.
    ========================================================================== */
@@ -482,7 +482,7 @@ body.lunax-ws-active #lunax-ws-return-btn {
 .lx-shell.left-collapsed.right-collapsed { grid-template-columns: 0px minmax(0, 1fr) 0px; }
 
 /* ==========================================================================
-   Left Sidebar — T3 Code Project -> Threads & Sub-Agents Tree
+   Left Sidebar - T3 Code Project -> Threads & Sub-Agents Tree
    ========================================================================== */
 .lx-left {
   min-width: 0;
@@ -847,7 +847,7 @@ body.lunax-ws-active #lunax-ws-return-btn {
 .lx-foot-btn:hover { background: var(--lx-bg-3); color: #ecfeff; border-color: var(--lx-border); }
 
 /* ==========================================================================
-   Center Panel — T3 Chat Stage & J.A.R.V.I.S. Live Mind Network Stage
+   Center Panel - T3 Chat Stage & J.A.R.V.I.S. Live Mind Network Stage
    ========================================================================== */
 .lx-center {
   min-width: 0;
@@ -1116,6 +1116,58 @@ body.lunax-ws-active #lunax-ws-return-btn {
 }
 .lx-approval-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lx-approval-actions .lx-input { flex: 1; min-width: 160px; }
+.lx-appr-tool-name {
+  font-family: var(--lx-mono);
+  font-size: 11.6px;
+  color: #fde68a;
+  background: var(--lx-amber-bg);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.lx-appr-target code {
+  display: block;
+  font-family: var(--lx-mono);
+  font-size: 11.8px;
+  color: #bae6fd;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.lx-appr-preview {
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  font-family: var(--lx-mono);
+  font-size: 11.4px;
+  line-height: 1.45;
+  color: var(--lx-text-2);
+  background: rgba(2, 6, 16, 0.7);
+  border: 1px solid var(--lx-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lx-appr-ln.add { color: var(--lx-emerald); }
+.lx-appr-ln.del { color: var(--lx-crimson); }
+.lx-appr-ln.hunk { color: #7dd3fc; }
+.lx-appr-ln.file { color: var(--lx-text-2); font-weight: 700; }
+.lx-appr-more, .lx-appr-timeout { font-size: 11px; color: var(--lx-text-2); }
+.lx-appr-always { border-style: dashed; }
+.lx-appr-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1a1200;
+  background: var(--lx-amber);
+  flex: none;
+}
 
 .lx-usage-bar {
   max-width: 860px;
@@ -1633,3 +1685,65 @@ body.lunax-ws-active #lunax-ws-return-btn {
   .lx-conn-pill, .lx-cmdk-btn { display: none; }
   .lx-mind-ticker, .lx-mind-legend { display: none; }
 }
+
+/* T3 gaps: session actions, scripts bar, merge target, attachments, worktree git */
+.lx-mini-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; padding: 0;
+  border-radius: 5px; border: 1px solid transparent;
+  background: transparent; color: var(--lx-text-3, var(--lx-text-2));
+  font-size: 12px; line-height: 1; cursor: pointer;
+}
+.lx-mini-btn:hover { border-color: var(--lx-border); color: var(--lx-text-1); background: var(--lx-bg-3); }
+.lx-mini-btn.danger:hover { color: #fecaca; border-color: rgba(248, 113, 113, 0.5); }
+.lx-sess-acts { display: inline-flex; gap: 2px; margin-left: auto; opacity: 0; transition: opacity 120ms ease; }
+.lx-session-item:hover .lx-sess-acts, .lx-session-item.active .lx-sess-acts, .lx-sess-acts:focus-within { opacity: 1; }
+.lx-scripts-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 6px 14px; border-bottom: 1px solid var(--lx-border);
+}
+.lx-scripts-label { font-size: 11px; color: var(--lx-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.lx-script-chip { display: inline-flex; align-items: center; gap: 1px; }
+.lx-merge-target { display: inline-flex; align-items: center; gap: 6px; font-size: 11.3px; color: var(--lx-text-2); }
+.lx-merge-target .lx-select { max-width: 180px; }
+.lx-attach-strip { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 2px; }
+.lx-attach-thumb {
+  position: relative; width: 56px; height: 56px; border-radius: 7px; overflow: hidden;
+  border: 1px solid var(--lx-border); background: rgba(5, 8, 17, 0.55);
+}
+.lx-attach-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lx-attach-ph { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--lx-text-2); }
+.lx-attach-thumb button {
+  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(2, 6, 23, 0.8); color: #fff; font-size: 12px; line-height: 18px; cursor: pointer;
+}
+.lx-git-acts { display: flex; flex-direction: column; gap: 7px; }
+.lx-git-note { font-size: 11px; color: var(--lx-text-2); }
+@media (hover: none) { .lx-sess-acts { opacity: 1; } }
+
+/* Turn checkpoints (lunax-ws-checkpoints.js) */
+.lx-cp-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.lx-cp-acts .lx-mini-btn { width: auto; height: 22px; padding: 0 8px; font-size: 11px; border-color: var(--lx-border); }
+.lx-cp-acts .lx-mini-btn:disabled { opacity: 0.5; cursor: progress; }
+.lx-cp-badge { font-size: 11px; color: var(--lx-text-3); border: 1px dashed var(--lx-border); border-radius: 999px; padding: 1px 8px; }
+.lx-cp-diff { margin-top: 8px; max-height: 360px; overflow: auto; border-radius: 8px; }
+.lx-cp-diff-head { font-size: 11px; color: var(--lx-text-3); margin-bottom: 4px; }
+
+/* Interactive PTY terminal (lunax-ws-terminal.js) */
+.lx-pty-card { padding-bottom: 8px; }
+.lx-pty-slot { min-height: 0; }
+.lx-pty { display: flex; flex-direction: column; gap: 6px; }
+.lx-pty-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.lx-pty-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.lx-pty-tab { font: 11px var(--lx-mono); color: var(--lx-text-2); background: transparent; border: 1px solid var(--lx-border); border-radius: var(--lx-radius-sm); padding: 2px 8px; cursor: pointer; }
+.lx-pty-tab:hover { background: var(--lx-bg-hover); }
+.lx-pty-tab.active { color: var(--lx-text-1); border-color: var(--lx-border-strong); background: var(--lx-bg-active); }
+.lx-pty-tab.live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--lx-cyan); vertical-align: middle; }
+.lx-pty-tab.exited { opacity: 0.6; text-decoration: line-through; }
+.lx-pty-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.lx-pty-note { font-size: 11px; color: var(--lx-text-3); }
+.lx-pty-msg { font-size: 12px; color: var(--lx-text-2); padding: 6px 2px; }
+.lx-pty-warn { color: var(--lx-amber); background: var(--lx-amber-bg); border-radius: var(--lx-radius-sm); padding: 8px 10px; }
+.lx-pty-screens { position: relative; height: 320px; min-height: 160px; resize: vertical; overflow: hidden; border: 1px solid var(--lx-border); border-radius: var(--lx-radius-sm); background: #0b0d12; }
+.lx-pty-screens:empty { display: none; }
+.lx-pty-screen { position: absolute; inset: 4px; }

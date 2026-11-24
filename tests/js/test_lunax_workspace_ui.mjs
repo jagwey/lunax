@@ -35,7 +35,7 @@ check("statusLabelTr maps all 7 session statuses to Turkish",
   && LX.statusLabelTr("cancelled") === "İptal Edildi");
 
 check("permissionModeLabelTr maps supervised/plan/auto_edit",
-  LX.permissionModeLabelTr("supervised") === "Gözetimli"
+  LX.permissionModeLabelTr("supervised") === "Güvenli"
   && LX.permissionModeLabelTr("plan") === "Plan / Salt Okunur"
   && LX.permissionModeLabelTr("auto_edit") === "Otomatik Düzenleme");
 
@@ -148,9 +148,9 @@ check("formatUnifiedDiff returns honest empty state for blank diff",
 
   const html = read("dashboard/index.html");
   check("index.html mounts lunax-workspace.css, lunax-mind-network.js, lunax-workspace.js, and #lunax-workspace-root",
-    html.includes('/static/lunax-workspace.css?v=1')
+    /\/static\/lunax-workspace\.css\?v=\d+"/.test(html)
     && html.includes('/static/lunax-mind-network.js?v=1')
-    && html.includes('/static/lunax-workspace.js?v=1')
+    && /\/static\/lunax-workspace\.js\?v=\d+"/.test(html)
     && html.includes('<div id="lunax-workspace-root"></div>'));
   check("index.html preserves required legacy scripts and updates user-facing Rei strings",
     html.includes("<title>Lunax</title>")

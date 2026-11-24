@@ -1,4 +1,4 @@
-"""Lunax Workspace — OpenAI Codex CLI sağlayıcı adaptörü."""
+"""Lunax Workspace - OpenAI Codex CLI sağlayıcı adaptörü."""
 from __future__ import annotations
 
 import asyncio
@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from ..turn_options import codex_turn_args
 from .base import (
     ApprovalCallback,
     EmitFn,
@@ -32,6 +33,8 @@ class CodexAdapter(ProviderAdapter):
     name = "Codex CLI"
     supports_acp = False
     supports_resume = True
+    supports_effort = True
+    supports_images = True
     install_hint = "npm install -g @openai/codex"
 
     def find_binary(self) -> str | None:
@@ -42,8 +45,8 @@ class CodexAdapter(ProviderAdapter):
         candidates: list[str | Path | None] = [
             (os.environ.get("LUNAX_CODEX_BIN") or "").strip() or None,
             (os.environ.get("REI_CODEX_BIN") or "").strip() or None,
-            Path(appdata) / "npm" / "codex.cmd" if appdata else None,
             Path(appdata) / "npm" / "codex.ps1" if appdata else None,
+            Path(appdata) / "npm" / "codex.cmd" if appdata else None,
             which_hit,
             Path(localappdata) / "Programs" / "codex" / "codex.exe" if localappdata else None,
             home / ".npm-global" / "bin" / "codex",
@@ -51,7 +54,7 @@ class CodexAdapter(ProviderAdapter):
         # Eğer shutil.which doğrudan .exe bulduysa en başa koy
         if which_hit and which_hit.lower().endswith(".exe"):
             candidates.insert(2, which_hit)
-        return first_existing_path(candidates)
+        return first_existing_path(candidates, allow_batch=False)
 
     @staticmethod
     def _read_configured_model() -> str | None:
@@ -137,8 +140,10 @@ class CodexAdapter(ProviderAdapter):
 
     @staticmethod
     def _map_sandbox(permission_mode: str | None) -> str:
+        # `codex exec` has no host approval channel (only the experimental app-server does), so
+        # Güvenli cannot ask per tool call. It runs read-only instead of writing unasked.
         mode = (permission_mode or "supervised").strip().lower()
-        if mode == "read_only":
+        if mode in ("read_only", "supervised"):
             return "read-only"
         if mode == "autonomous":
             return "danger-full-access"
@@ -164,10 +169,13 @@ class CodexAdapter(ProviderAdapter):
 
         model = (session.get("model") or "").strip()
         if resume_id:
-            args = ["exec", "resume", "--json"]
+            # `exec resume` has no --sandbox flag; the config override carries the same level.
+            sandbox = self._map_sandbox(session.get("permission_mode"))
+            args = ["exec", "resume", "--json", "-c", f"sandbox_mode={sandbox}"]
             if model:
                 args.extend(["--model", model])
-            args.extend([resume_id, "-"])
+            args.extend(codex_turn_args(session, cwd))
+            args.extend(["--", resume_id])
         else:
             sandbox = self._map_sandbox(session.get("permission_mode"))
             args = [
@@ -181,8 +189,9 @@ class CodexAdapter(ProviderAdapter):
             ]
             if model:
                 args.extend(["--model", model])
-            args.append("-")
+            args.extend(codex_turn_args(session, cwd))
 
+        # Codex reads stdin when PROMPT is omitted. PowerShell -File rejects a bare "-".
         argv = build_command_argv(binary, args)
         proc = await asyncio.create_subprocess_exec(
             *argv,

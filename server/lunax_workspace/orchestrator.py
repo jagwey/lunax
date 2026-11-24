@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, AsyncIterator
@@ -32,7 +33,11 @@ from .providers import (
     subprocess_kwargs,
 )
 from .providers.base import clean_subprocess_env
+from .errors import ConflictError, NotFoundError, ValidationError, WorkspaceError
+from .checkpoints import WorkspaceCheckpointsMixin
+from .extras import WorkspaceExtrasMixin, normalize_scripts
 from .store import WorkspaceStore
+from .tool_approvals import APPROVAL_TIMEOUT_S, INTERACTIVE_KINDS, SessionAllowList
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _MAX_FILE_READ_BYTES = 262_144
@@ -51,22 +56,6 @@ _DANGEROUS_COMMAND_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bgit\s+clean\s+-[^\n]*[fd]", re.IGNORECASE), "İzlenmeyen dosyaları kalıcı silme (git clean)"),
     (re.compile(r"\bdrop\s+(database|table|schema)\b", re.IGNORECASE), "Veritabanı nesnesi silme (DROP)"),
 ]
-
-
-class WorkspaceError(Exception):
-    """Lunax Workspace temel hata sınıfı."""
-
-
-class NotFoundError(WorkspaceError):
-    """Kayıt bulunamadığında fırlatılır (HTTP 404)."""
-
-
-class ConflictError(WorkspaceError):
-    """Durum çakışması yaşandığında fırlatılır (HTTP 409)."""
-
-
-class ValidationError(WorkspaceError):
-    """Geçersiz girdi veya güvenlik kısıtı ihlali (HTTP 400)."""
 
 
 def check_dangerous_command(command: str) -> tuple[bool, str]:
@@ -158,7 +147,7 @@ def _read_win32_memory() -> tuple[float | None, float | None, float | None]:
         return None, None, None
 
 
-class WorkspaceOrchestrator:
+class WorkspaceOrchestrator(WorkspaceCheckpointsMixin, WorkspaceExtrasMixin):
     """Lunax çoklu ajan çalışma alanı orkestratörü."""
 
     def __init__(
@@ -182,6 +171,8 @@ class WorkspaceOrchestrator:
         self._provider_cache_ttl: float = 60.0
 
         self._session_tasks: dict[str, asyncio.Task[Any]] = {}
+        self._session_operations: set[str] = set()
+        self._merge_lock = asyncio.Lock()
         self._session_cancels: dict[str, asyncio.Event] = {}
         self._session_handles: dict[str, TurnHandle] = {}
         self._subscribers: dict[str, set[asyncio.Queue[dict[str, Any]]]] = {}
@@ -191,6 +182,8 @@ class WorkspaceOrchestrator:
 
         self._plan_tasks: dict[str, asyncio.Task[Any]] = {}
         self._approval_waiters: dict[str, asyncio.Future[bool]] = {}
+        self._approval_allow = SessionAllowList()
+        self.approval_timeout_s: float = APPROVAL_TIMEOUT_S
 
         self._last_win_cpu_times: tuple[int, int, int] | None = _read_win32_system_times()
         self._gpu_cache: tuple[float, dict[str, Any] | None] = (0.0, None)
@@ -201,6 +194,7 @@ class WorkspaceOrchestrator:
 
     async def shutdown(self) -> None:
         await self.emergency_stop()
+        await self.close_all_terminals()
         for waiter in list(self._approval_waiters.values()):
             if not waiter.done():
                 waiter.set_result(False)
@@ -898,7 +892,7 @@ class WorkspaceOrchestrator:
             name=name,
             default_provider=default_provider,
             default_model=default_model,
-            settings=settings,
+            settings=self.normalize_project_settings(settings),
         )
         return await self._enrich_project(proj)
 
@@ -916,7 +910,7 @@ class WorkspaceOrchestrator:
             name=name,
             default_provider=default_provider,
             default_model=default_model,
-            settings=settings,
+            settings=self.normalize_project_settings(settings),
         )
         if not updated:
             raise NotFoundError(f"Proje bulunamadı: {project_id}")
@@ -987,7 +981,7 @@ class WorkspaceOrchestrator:
         with target.open("rb") as fh:
             raw = fh.read(_MAX_FILE_READ_BYTES)
         if b"\x00" in raw[:4096]:
-            content = f"[İkili dosya önizlenemiyor — boyut: {size} bayt]"
+            content = f"[İkili dosya önizlenemiyor - boyut: {size} bayt]"
         else:
             content = raw.decode("utf-8", errors="replace")
         return {
@@ -1031,7 +1025,12 @@ class WorkspaceOrchestrator:
                     "note": str(exc),
                 }
 
-        results = list(await asyncio.gather(*(_safe_discover(a) for a in self.providers.values())))
+        adapters = list(self.providers.values())
+        results = list(await asyncio.gather(*(_safe_discover(a) for a in adapters)))
+        for adapter, info in zip(adapters, results):
+            if isinstance(info, dict):
+                info.setdefault("supports_effort", bool(getattr(adapter, "supports_effort", False)))
+                info.setdefault("supports_images", bool(getattr(adapter, "supports_images", False)))
         self._provider_cache = results
         self._provider_cache_ts = now
         return list(results)
@@ -1116,7 +1115,10 @@ class WorkspaceOrchestrator:
         prompt: str | None = None,
         use_worktree: bool = True,
         permission_mode: str = "supervised",
+        effort: str | None = None,
+        attachments: list[str] | None = None,
     ) -> dict[str, Any]:
+        turn_opts = self.build_turn_options(effort=effort, attachments=attachments)
         pid = (project_id or "").strip()
         if not pid:
             recent = self.store.list_projects()
@@ -1190,7 +1192,7 @@ class WorkspaceOrchestrator:
         )
 
         if (prompt or "").strip():
-            session = await self._start_turn_task(session, prompt.strip())
+            session = await self._start_turn_task(session, prompt.strip(), turn_opts)
         return session
 
     async def send_message(
@@ -1200,12 +1202,15 @@ class WorkspaceOrchestrator:
         prompt: str,
         model: str | None = None,
         permission_mode: str | None = None,
+        effort: str | None = None,
+        attachments: list[str] | None = None,
     ) -> dict[str, Any]:
         session = self.store.get_session(session_id)
         if not session:
             raise NotFoundError(f"Oturum bulunamadı: {session_id}")
+        turn_opts = self.build_turn_options(effort=effort, attachments=attachments)
         existing_task = self._session_tasks.get(session_id)
-        if existing_task is not None and not existing_task.done():
+        if session_id in self._session_operations or (existing_task is not None and not existing_task.done()):
             raise ConflictError("Bu oturumda zaten aktif çalışan bir tur var.")
 
         updates: dict[str, Any] = {"last_error": None}
@@ -1214,9 +1219,14 @@ class WorkspaceOrchestrator:
         if permission_mode is not None:
             updates["permission_mode"] = permission_mode
         session = self.store.update_session(session_id, **updates) or session
-        return await self._start_turn_task(session, prompt.strip())
+        return await self._start_turn_task(session, prompt.strip(), turn_opts)
 
-    async def _start_turn_task(self, session: dict[str, Any], prompt: str) -> dict[str, Any]:
+    async def _start_turn_task(
+        self,
+        session: dict[str, Any],
+        prompt: str,
+        turn_opts: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         sid = session["id"]
         adapter = self.providers.get(session["provider_id"])
         if not adapter:
@@ -1225,7 +1235,15 @@ class WorkspaceOrchestrator:
         cancel_event = asyncio.Event()
         self._session_cancels[sid] = cancel_event
         updated = self.store.update_session(sid, status="running", last_error=None) or session
-        await self._emit_event(sid, "user_message", prompt, {"model": updated.get("model")})
+        opts = dict(turn_opts or {})
+        turn_index = self.next_turn_index(sid)
+        msg_data: dict[str, Any] = {"model": updated.get("model"), "turn": turn_index}
+        if opts.get("turn_effort"):
+            msg_data["effort"] = opts["turn_effort"]
+        if opts.get("turn_images"):
+            msg_data["attachments"] = len(opts["turn_images"])
+        await self._emit_event(sid, "user_message", prompt, msg_data)
+        turn_session = {**updated, **opts}
 
         async def _runner() -> None:
             started = time.monotonic()
@@ -1253,8 +1271,9 @@ class WorkspaceOrchestrator:
                 )
 
             try:
+                await self.checkpoint_before_turn(updated, turn_index)
                 result: TurnResult = await adapter.run_turn(
-                    session=updated,
+                    session=turn_session,
                     prompt=prompt,
                     cwd=updated["cwd"],
                     emit=_emit,
@@ -1403,12 +1422,22 @@ class WorkspaceOrchestrator:
     # Diff, Merge İsteği ve Worktree Temizliği
     # ------------------------------------------------------------------
 
-    async def get_session_diff(self, session_id: str) -> dict[str, Any]:
+    async def get_session_diff(self, session_id: str, *, target_branch: str | None = None) -> dict[str, Any]:
         session = self.store.get_session(session_id)
         if not session:
             raise NotFoundError(f"Oturum bulunamadı: {session_id}")
         wt_path = session.get("worktree_path") or session["cwd"]
-        return await git_service.get_diff(wt_path, base_branch=session.get("base_branch"))
+        base_ref = session.get("base_branch")
+        if target_branch:
+            project = self._require_project(session["project_id"])
+            try:
+                base_ref = await git_service.local_branch_ref(project["path"], target_branch)
+            except git_service.GitError as exc:
+                raise ValidationError(str(exc)) from exc
+        diff = await git_service.get_diff(wt_path, base_branch=base_ref)
+        if target_branch:
+            diff["base_branch"] = target_branch
+        return diff
 
     async def create_merge_request(
         self,
@@ -1422,14 +1451,23 @@ class WorkspaceOrchestrator:
         if not session.get("worktree_path") or not session.get("worktree_branch"):
             raise ValidationError("Bu oturum izole bir Git worktree üzerinde çalışmıyor.")
         proj = self._require_project(session["project_id"])
+        dest = target_branch or session.get("base_branch")
+        if not dest or dest == "HEAD":
+            rc, current, _ = await git_service._run_git(proj["path"], "symbolic-ref", "--quiet", "HEAD")
+            dest = current.strip().removeprefix("refs/heads/") if rc == 0 else ""
+        if dest == session["worktree_branch"]:
+            raise ValidationError("Select a different target branch.")
+        try:
+            dest_ref = await git_service.local_branch_ref(proj["path"], dest)
+        except git_service.GitError as exc:
+            raise ValidationError(str(exc)) from exc
         diff_info = await git_service.get_diff(
             session["worktree_path"],
-            base_branch=target_branch or session.get("base_branch"),
+            base_branch=dest_ref,
         )
         if not diff_info["has_changes"]:
             raise ValidationError("Birleştirilecek yeni bir değişiklik bulunamadı.")
 
-        dest = target_branch or session.get("base_branch") or diff_info.get("base_branch")
         conflict_check = diff_info["conflict_check"]
         risk = "high" if not conflict_check["can_merge_cleanly"] else "medium"
         file_count = len(diff_info["files"])
@@ -1487,6 +1525,7 @@ class WorkspaceOrchestrator:
         if not session.get("worktree_path") and not session.get("worktree_branch"):
             return {"ok": True}
         proj = self._require_project(session["project_id"])
+        await self.close_session_terminals(session_id)
         try:
             await git_service.cleanup_worktree(
                 repo_path=proj["path"],
@@ -1496,6 +1535,7 @@ class WorkspaceOrchestrator:
             )
         except git_service.GitError as exc:
             raise ConflictError(str(exc)) from exc
+        await self.drop_session_checkpoints(session)
         self.store.update_session(
             session_id,
             worktree_path=None,
@@ -1519,32 +1559,101 @@ class WorkspaceOrchestrator:
         risk_level: str,
         metadata: dict[str, Any],
     ) -> bool:
+        """Park the turn until the owner decides. Timeout, cancel or restart all mean deny."""
+        meta = dict(metadata or {})
+        scope = str(meta.get("scope") or "")
+        if scope and self._approval_allow.allowed(session_id, scope):
+            await self._emit_event(
+                session_id,
+                "approval_auto_allowed",
+                summary,
+                {"kind": kind, "target": target, "scope": scope},
+            )
+            return True
+        preview = str(meta.pop("preview", "") or "")
         approval = self.store.create_approval(
             session_id=session_id,
             kind=kind,
             target=target,
             summary=summary,
+            diff_preview=preview,
             risk_level=risk_level,
-            metadata=metadata,
+            metadata=meta,
         )
-        self.store.update_session(session_id, status="awaiting_approval")
-        await self._emit_event(
-            session_id,
-            "approval_requested",
-            summary,
-            {"approval_id": approval["id"], "kind": kind, "target": target},
-        )
+        aid = approval["id"]
         loop = asyncio.get_running_loop()
         fut: asyncio.Future[bool] = loop.create_future()
-        self._approval_waiters[approval["id"]] = fut
+        self._approval_waiters[aid] = fut
+        approved = False
+        reason = "cancelled"
         try:
-            approved = await fut
+            self.store.update_session(session_id, status="awaiting_approval")
+            await self._emit_event(
+                session_id,
+                "approval_requested",
+                summary,
+                {"approval_id": aid, "kind": kind, "target": target, "scope": scope},
+            )
+            approved = bool(await asyncio.wait_for(fut, timeout=self.approval_timeout_s))
+            reason = ""
+        except asyncio.TimeoutError:
+            reason = "timeout"
         finally:
-            self._approval_waiters.pop(approval["id"], None)
+            self._approval_waiters.pop(aid, None)
+            cur_apr = self.store.get_approval(aid)
+            if cur_apr and cur_apr.get("status") == "pending":
+                # Nobody decided (timeout, cancel, shutdown): record it as a deny.
+                self.store.update_approval_decision(
+                    aid,
+                    status="denied",
+                    decided_by=reason or "system",
+                    decision_note="auto-deny: " + (reason or "no decision"),
+                )
+                try:
+                    await self._emit_event(
+                        session_id,
+                        "approval_decided",
+                        "Onay zaman aşımı, reddedildi." if reason == "timeout" else "Onay iptal edildi.",
+                        {"approval_id": aid, "decision": "deny", "reason": reason or "system"},
+                    )
+                except Exception:  # noqa: BLE001 - never mask the turn's own outcome
+                    pass
             cur = self.store.get_session(session_id)
-            if cur and cur["status"] == "awaiting_approval":
+            if cur and cur["status"] == "awaiting_approval" and not self._session_has_waiter(session_id):
                 self.store.update_session(session_id, status="running")
-        return bool(approved)
+        return approved
+
+    def _session_has_waiter(self, session_id: str) -> bool:
+        for aid in list(self._approval_waiters):
+            apr = self.store.get_approval(aid)
+            if apr and apr.get("session_id") == session_id:
+                return True
+        return False
+
+    def approval_scopes(self, session_id: str) -> list[str]:
+        return self._approval_allow.scopes(session_id)
+
+    def forget_approval_scopes(self, session_id: str) -> None:
+        self._approval_allow.clear(session_id)
+
+    def _resolve_same_scope(self, session_id: str, scope: str, decided_by: str) -> list[str]:
+        """After "always allow", approve the other parked requests of that scope in the session."""
+        done: list[str] = []
+        for apr in self.store.list_approvals(status="pending", session_id=session_id):
+            if apr.get("kind") not in INTERACTIVE_KINDS:
+                continue
+            full = self.store.get_approval(apr["id"], include_meta=True) or {}
+            if str((full.get("metadata") or {}).get("scope") or "") != scope:
+                continue
+            waiter = self._approval_waiters.get(apr["id"])
+            if not waiter or waiter.done():
+                continue
+            self.store.update_approval_decision(
+                apr["id"], status="approved", decided_by=decided_by, decision_note="always: " + scope
+            )
+            waiter.set_result(True)
+            done.append(apr["id"])
+        return done
 
     def list_approvals(
         self,
@@ -1561,6 +1670,7 @@ class WorkspaceOrchestrator:
         decision: str,
         note: str = "",
         decided_by: str = "user",
+        remember: bool = False,
     ) -> dict[str, Any]:
         if decision not in ("approve", "deny"):
             raise ValidationError("Karar yalnızca 'approve' veya 'deny' olabilir.")
@@ -1588,7 +1698,8 @@ class WorkspaceOrchestrator:
                 waiter.set_result(False)
             if session_id:
                 cur = self.store.get_session(session_id)
-                if cur and cur["status"] == "awaiting_approval":
+                # An interactive deny only refuses one tool call; the turn keeps running.
+                if cur and cur["status"] == "awaiting_approval" and kind not in INTERACTIVE_KINDS:
                     self.store.update_session(session_id, status="completed")
                 await self._emit_event(
                     session_id,
@@ -1600,12 +1711,14 @@ class WorkspaceOrchestrator:
 
         # decision == "approve"
         if kind == "git_merge":
-            merge_res = await git_service.merge_worktree(
-                repo_path=meta["repo_path"],
-                worktree_path=meta["worktree_path"],
-                worktree_branch=meta["worktree_branch"],
-                target_branch=meta.get("target_branch"),
-            )
+            with self.session_operation(session_id):
+                async with self._merge_lock:
+                    merge_res = await git_service.merge_worktree(
+                        repo_path=meta["repo_path"],
+                        worktree_path=meta["worktree_path"],
+                        worktree_branch=meta["worktree_branch"],
+                        target_branch=meta.get("target_branch"),
+                    )
             if merge_res.get("ok"):
                 updated_apr = self.store.update_approval_decision(
                     approval_id,
@@ -1642,17 +1755,24 @@ class WorkspaceOrchestrator:
             return {"approval": updated_apr, "result": merge_res}
 
         if kind == "terminal_command":
+            run_id = meta.get("run_id")
+            run = await self._launch_existing_terminal_run(run_id, saved_script=bool(meta.get("saved_script"))) if run_id else None
             updated_apr = self.store.update_approval_decision(
                 approval_id,
                 status="approved",
                 decided_by=decided_by,
                 decision_note=note,
             )
-            run_id = meta.get("run_id")
-            if run_id:
-                run = await self._launch_existing_terminal_run(run_id)
+            if run is not None:
                 return {"approval": updated_apr, "result": {"ok": True, "run": run}}
             return {"approval": updated_apr, "result": {"ok": True}}
+
+        waiter = self._approval_waiters.get(approval_id)
+        if kind in INTERACTIVE_KINDS and (waiter is None or waiter.done()):
+            self.store.update_approval_decision(
+                approval_id, status="denied", decided_by="system", decision_note="auto-deny: no active request",
+            )
+            raise ConflictError("Bu onay isteği artık etkin değil.")
 
         # acp_permission veya genel onay türü
         updated_apr = self.store.update_approval_decision(
@@ -1661,17 +1781,33 @@ class WorkspaceOrchestrator:
             decided_by=decided_by,
             decision_note=note,
         )
-        waiter = self._approval_waiters.get(approval_id)
         if waiter and not waiter.done():
             waiter.set_result(True)
+        scope = str(meta.get("scope") or "")
+        remembered = bool(remember and session_id and scope and kind in INTERACTIVE_KINDS)
+        also: list[str] = []
+        if remembered:
+            # Session only, never global: the list is keyed by this session id and lives in memory.
+            self._approval_allow.allow(session_id, scope)
+            also = self._resolve_same_scope(session_id, scope, decided_by)
         if session_id:
             await self._emit_event(
                 session_id,
                 "approval_decided",
                 f"Onay verildi: {apr['target']}",
-                {"approval_id": approval_id, "decision": "approve", "note": note},
+                {
+                    "approval_id": approval_id,
+                    "decision": "approve",
+                    "note": note,
+                    "remember": remembered,
+                    "scope": scope if remembered else "",
+                    "also_approved": also,
+                },
             )
-        return {"approval": updated_apr, "result": {"ok": True, "approved": True}}
+        return {
+            "approval": updated_apr,
+            "result": {"ok": True, "approved": True, "remembered": remembered, "also_approved": also},
+        }
 
     # ------------------------------------------------------------------
     # Çoklu Ajan Koordinatörü (Plan + Paralel DAG Yürütme)
@@ -1928,9 +2064,9 @@ class WorkspaceOrchestrator:
             for s in steps:
                 excerpt = (step_outputs.get(s["id"]) or "").strip().replace("\n", " ")[:240]
                 lines.append(
-                    f"- **{s['id']} — {s['title']}** (`{s['provider_id']}` / {s['role']}): "
+                    f"- **{s['id']} - {s['title']}** (`{s['provider_id']}` / {s['role']}): "
                     f"durum=`{s['status']}`" + (f", oturum=`{s['session_id']}`" if s.get("session_id") else "")
-                    + (f" — {excerpt}" if excerpt else "")
+                    + (f" - {excerpt}" if excerpt else "")
                 )
             if merge_approvals:
                 lines.append("")
@@ -1963,12 +2099,19 @@ class WorkspaceOrchestrator:
         self,
         *,
         project_id: str,
-        command: str,
+        command: str | None = None,
+        script_name: str | None = None,
         cwd: str | None = None,
         session_id: str | None = None,
         is_test: bool = False,
     ) -> dict[str, Any]:
         proj = self._require_project(project_id)
+        if script_name is not None:
+            script = next((item for item in normalize_scripts((proj.get("settings") or {}).get("scripts"))
+                           if item["name"] == script_name), None)
+            if script is None:
+                raise NotFoundError("Project script not found.")
+            command = script["command"]
         cmd = (command or "").strip()
         if not cmd:
             raise ValidationError("Çalıştırılacak komut boş olamaz.")
@@ -1978,6 +2121,10 @@ class WorkspaceOrchestrator:
             sess = self.store.get_session(session_id)
             if not sess:
                 raise NotFoundError(f"Oturum bulunamadı: {session_id}")
+            if sess["project_id"] != project_id:
+                raise ValidationError("The session belongs to a different project.")
+            if session_id in self._session_operations:
+                raise ConflictError("A session operation is already in progress.")
             if sess.get("worktree_path"):
                 base_root = Path(sess["worktree_path"]).resolve()
 
@@ -2001,7 +2148,8 @@ class WorkspaceOrchestrator:
                 target=cmd[:160],
                 summary=f"Yüksek riskli komut onayı gerekli ({reason}): {cmd[:200]}",
                 risk_level="high",
-                metadata={"run_id": run["id"], "command": cmd, "cwd": str(resolved_cwd), "reason": reason},
+                metadata={"run_id": run["id"], "command": cmd, "cwd": str(resolved_cwd), "reason": reason,
+                          "saved_script": script_name is not None},
             )
             run = self.store.update_terminal_run(run["id"], approval_id=approval["id"]) or run
             return run
@@ -2014,16 +2162,18 @@ class WorkspaceOrchestrator:
             is_test=is_test,
             status="running",
         )
-        return await self._spawn_terminal_task(run)
+        return await self._spawn_terminal_task(run, script=cmd if script_name is not None else None)
 
-    async def _launch_existing_terminal_run(self, run_id: str) -> dict[str, Any]:
+    async def _launch_existing_terminal_run(self, run_id: str, *, saved_script: bool = False) -> dict[str, Any]:
         run = self.store.get_terminal_run(run_id)
         if not run:
             raise NotFoundError(f"Terminal kaydı bulunamadı: {run_id}")
+        if run.get("session_id") in self._session_operations:
+            raise ConflictError("A session operation is already in progress.")
         run = self.store.update_terminal_run(run_id, status="running") or run
-        return await self._spawn_terminal_task(run)
+        return await self._spawn_terminal_task(run, script=run["command"] if saved_script else None)
 
-    async def _spawn_terminal_task(self, run: dict[str, Any]) -> dict[str, Any]:
+    async def _spawn_terminal_task(self, run: dict[str, Any], *, script: str | None = None) -> dict[str, Any]:
         rid = run["id"]
         cmd = run["command"]
         cwd = run["cwd"]
@@ -2032,11 +2182,9 @@ class WorkspaceOrchestrator:
             started = time.monotonic()
             stdout_chunks: list[str] = []
             stderr_chunks: list[str] = []
+            script_dir = None
             try:
-                # Shell komutu doğrudan alt kabuğa (Windows'ta COMSPEC /c) gider;
-                # create_subprocess_exec + list2cmdline iç tırnakları \" şeklinde bozmaz.
-                proc = await asyncio.create_subprocess_shell(
-                    cmd,
+                options = dict(
                     cwd=cwd,
                     stdin=asyncio.subprocess.DEVNULL,
                     stdout=asyncio.subprocess.PIPE,
@@ -2045,6 +2193,19 @@ class WorkspaceOrchestrator:
                     limit=4 * 1024 * 1024,
                     **subprocess_kwargs(new_group=True),
                 )
+                if script is not None:
+                    script_dir = tempfile.TemporaryDirectory(prefix="lunax-script-")
+                    script_path = Path(script_dir.name) / ("run.cmd" if os.name == "nt" else "run.sh")
+                    if os.name == "nt":
+                        script_path.write_text("@echo off\nchcp 65001 >nul\n" + script + "\n", encoding="utf-8", newline="\r\n")
+                        options["env"]["LUNAX_TERMINAL_SCRIPT"] = f'"{script_path}"'
+                        argv = [os.environ.get("COMSPEC") or "cmd.exe", "/d", "/v:off", "/c", "%LUNAX_TERMINAL_SCRIPT%"]
+                    else:
+                        script_path.write_text(script + "\n", encoding="utf-8")
+                        argv = ["/bin/sh", str(script_path)]
+                    proc = await asyncio.create_subprocess_exec(*argv, **options)
+                else:
+                    proc = await asyncio.create_subprocess_shell(cmd, **options)
                 self._terminal_procs[rid] = proc
 
                 async def _pump(stream: asyncio.StreamReader | None, bucket: list[str], is_err: bool) -> None:
@@ -2112,6 +2273,8 @@ class WorkspaceOrchestrator:
                 self._terminal_procs.pop(rid, None)
                 if self._terminal_tasks.get(rid) is asyncio.current_task():
                     self._terminal_tasks.pop(rid, None)
+                if script_dir is not None:
+                    script_dir.cleanup()
 
         task = asyncio.create_task(_runner(), name=f"lunax-term-{rid}")
         self._terminal_tasks[rid] = task

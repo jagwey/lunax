@@ -144,13 +144,15 @@ async def run_probe_command(
     )
 
 
-def first_existing_path(candidates: list[str | Path | None]) -> str | None:
+def first_existing_path(candidates: list[str | Path | None], *, allow_batch: bool = True) -> str | None:
     """Aday dosya yollarından diskte var olan ilkini döndürür."""
     for item in candidates:
         if not item:
             continue
         try:
             p = Path(item)
+            if not allow_batch and os.name == "nt" and p.suffix.lower() in {".cmd", ".bat"}:
+                p = p.with_suffix(".ps1")
             if p.is_file():
                 return str(p)
         except Exception:
@@ -187,6 +189,9 @@ class ProviderAdapter(abc.ABC):
     name: str = ""
     supports_acp: bool = False
     supports_resume: bool = False
+    # Per-turn reasoning effort / image attachments (see turn_options.py).
+    supports_effort: bool = False
+    supports_images: bool = False
     install_hint: str = ""
 
     @abc.abstractmethod

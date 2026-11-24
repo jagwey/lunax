@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -19,8 +20,16 @@ class GitError(RuntimeError):
     """Kullanıcıya gösterilebilir Git işlem hatası."""
 
 
+class WorktreeDirtyError(GitError):
+    """Worktree temizliği ayrıca yıkıcı işlem onayı gerektiriyor."""
+
+
 def _git_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env = os.environ.copy()
+    # Workspace commands choose their repository and index from cwd, or a caller's temporary index.
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_NAMESPACE",
+                 "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX"):
+        env.pop(name, None)
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["PYTHONUTF8"] = "1"
     env["NO_COLOR"] = "1"
@@ -32,6 +41,20 @@ def _git_env(extra: dict[str, str] | None = None) -> dict[str, str]:
 
 def _no_window_kwargs() -> dict[str, Any]:
     return {"creationflags": CREATE_NO_WINDOW} if os.name == "nt" else {}
+
+
+async def _communicate_git(
+    proc: asyncio.subprocess.Process, timeout: float, data: bytes | None = None,
+) -> tuple[bytes, bytes]:
+    pending = asyncio.create_task(proc.communicate(data))
+    try:
+        return await asyncio.wait_for(asyncio.shield(pending), timeout=timeout)
+    except (asyncio.CancelledError, asyncio.TimeoutError):
+        with suppress(ProcessLookupError):
+            proc.kill()
+        # The readers must drain the pipes before the transport can close, including on Windows.
+        await pending
+        raise
 
 
 async def _run_git(
@@ -53,12 +76,8 @@ async def _run_git(
         **_no_window_kwargs(),
     )
     try:
-        out_b, err_b = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        out_b, err_b = await _communicate_git(proc, timeout)
     except asyncio.TimeoutError:
-        try:
-            proc.kill()
-        except Exception:
-            pass
         raise GitError(f"Git komutu zaman aşımına uğradı: git {' '.join(args[:3])}")
     return (
         int(proc.returncode or 0),
@@ -91,9 +110,9 @@ async def inspect_repo(path: str | Path) -> dict[str, Any]:
     if rc != 0 or out.strip().lower() != "true":
         return empty
 
-    rc_br, out_br, _ = await _run_git(p, "symbolic-ref", "--short", "HEAD")
+    rc_br, out_br, _ = await _run_git(p, "symbolic-ref", "--quiet", "HEAD")
     if rc_br == 0 and out_br.strip():
-        branch = out_br.strip()
+        branch = out_br.strip().removeprefix("refs/heads/")
     else:
         rc_head, out_head, _ = await _run_git(p, "rev-parse", "--short", "HEAD")
         branch = out_head.strip() if rc_head == 0 and out_head.strip() else "HEAD"
@@ -156,6 +175,43 @@ async def has_commits(repo_path: str | Path) -> bool:
     return rc == 0
 
 
+async def local_branch_ref(repo: str | Path, branch: str) -> str:
+    ref = f"refs/heads/{branch}"
+    if not branch or branch.startswith("-") or "\0" in branch:
+        raise GitError("Invalid local branch name.")
+    rc, _, _ = await _run_git(repo, "check-ref-format", ref)
+    if rc == 0:
+        rc, _, _ = await _run_git(repo, "show-ref", "--verify", "--quiet", ref)
+    if rc != 0:
+        raise GitError(f"Local branch does not exist: {branch}")
+    return ref
+
+
+@asynccontextmanager
+async def _merge_checkout(repo: Path, branch: str, ref: str):
+    rc, output, error = await _run_git(repo, "worktree", "list", "--porcelain", "-z")
+    if rc != 0:
+        raise GitError(error.strip())
+    for entry in output.split("\0\0"):
+        fields = entry.split("\0")
+        if fields[0].startswith("worktree ") and f"branch {ref}" in fields:
+            yield Path(fields[0][len("worktree "):])
+            return
+    tmp = Path(tempfile.mkdtemp(prefix="lunax-merge-"))
+    checkout = tmp / "checkout"
+    try:
+        rc, _, error = await _run_git(repo, "worktree", "add", "--", str(checkout), branch)
+        if rc != 0:
+            raise GitError(error.strip())
+        try:
+            yield checkout
+        finally:
+            await _run_git(repo, "worktree", "remove", str(checkout))
+    finally:
+        if not checkout.exists():
+            tmp.rmdir()
+
+
 async def create_worktree(
     repo_path: str | Path,
     base_dir: str | Path,
@@ -171,7 +227,8 @@ async def create_worktree(
     if not await has_commits(repo):
         raise GitError("Git deposunda henüz hiç commit yok; worktree oluşturmak için en az bir commit gerekli.")
 
-    base_branch = info["branch"] or "HEAD"
+    rc, base, _ = await _run_git(repo, "symbolic-ref", "--quiet", "HEAD")
+    base_branch = base.strip().removeprefix("refs/heads/") if rc == 0 else "HEAD"
     prov_part = _slugify(provider_id, 18) or "agent"
     slug_part = _slugify(slug, 20)
     short_id = re.sub(r"[^a-zA-Z0-9]", "", session_id)[-8:] or "work"
@@ -339,7 +396,7 @@ async def check_merge_conflicts(
                 conflicts.append(path_str)
     if not conflicts:
         # Çakışma oldu ama yol çıkarılamadıysa en az bir açıklama satırı ver
-        conflicts = ["(çakışan dosya yolu tespit edildi — birleştirme öncesi inceleyin)"]
+        conflicts = ["(çakışan dosya yolu tespit edildi - birleştirme öncesi inceleyin)"]
     return {"can_merge_cleanly": False, "conflicts": conflicts}
 
 
@@ -469,19 +526,34 @@ async def merge_worktree(
             "error": "Hedef klasör geçerli bir Git deposu değil.",
         }
 
-    if repo_info["dirty"]:
-        return {
-            "ok": False,
-            "merged": False,
-            "conflicts": [],
-            "error": (
-                "Ana depoda kaydedilmemiş değişiklikler var. Kullanıcı verisini korumak için "
-                "birleştirme iptal edildi; önce ana depodaki değişiklikleri commit edin veya stash'e alın."
-            ),
-        }
+    dest_branch = target_branch or repo_info["branch"] or ""
+    try:
+        dest_ref = await local_branch_ref(repo, dest_branch)
+        source_ref = await local_branch_ref(repo, worktree_branch)
+        if dest_ref == source_ref:
+            raise GitError("Select a different target branch.")
+        async with _merge_checkout(repo, dest_branch, dest_ref) as dest:
+            return await _merge_into_checkout(dest, dest_branch, dest_ref, wt, worktree_branch, source_ref)
+    except GitError as exc:
+        return {"ok": False, "merged": False, "conflicts": [], "error": str(exc)}
+
+
+async def _merge_into_checkout(
+    repo: Path, dest_branch: str, dest_ref: str, wt: Path, worktree_branch: str, source_ref: str,
+) -> dict[str, Any]:
+    info = await inspect_repo(repo)
+    rc, checked_out, _ = await _run_git(repo, "symbolic-ref", "HEAD")
+    if not info["is_git_repo"] or rc != 0 or checked_out.strip() != dest_ref:
+        raise GitError("The target checkout no longer has the selected branch.")
+    rc, _, _ = await _run_git(repo, "rev-parse", "--verify", "MERGE_HEAD")
+    if info["dirty"] or rc == 0:
+        raise GitError("Hedef worktree'de kaydedilmemiş değişiklikler veya devam eden bir birleştirme var.")
 
     if wt.is_dir():
         wt_info = await inspect_repo(wt)
+        rc, checked_out, _ = await _run_git(wt, "symbolic-ref", "HEAD")
+        if rc != 0 or checked_out.strip() != source_ref:
+            raise GitError("The agent checkout no longer has the session branch.")
         if wt_info["dirty"]:
             rc_add, _, err_add = await _run_git(wt, "add", "-A")
             if rc_add != 0:
@@ -509,26 +581,7 @@ async def merge_worktree(
                     "error": f"Worktree commit oluşturulamadı: {err_cm.strip()}",
                 }
 
-    dest_branch = target_branch or repo_info["branch"]
-    if not dest_branch:
-        return {
-            "ok": False,
-            "merged": False,
-            "conflicts": [],
-            "error": "Hedef Git dalı belirlenemedi.",
-        }
-
-    if repo_info["branch"] != dest_branch:
-        rc_co, _, err_co = await _run_git(repo, "checkout", dest_branch)
-        if rc_co != 0:
-            return {
-                "ok": False,
-                "merged": False,
-                "conflicts": [],
-                "error": f"Hedef dala ({dest_branch}) geçilemedi: {err_co.strip()}",
-            }
-
-    rc_cnt, cnt_out, _ = await _run_git(repo, "rev-list", "--count", f"{dest_branch}..{worktree_branch}")
+    rc_cnt, cnt_out, _ = await _run_git(repo, "rev-list", "--count", f"{dest_ref}..{source_ref}")
     if rc_cnt == 0 and cnt_out.strip() == "0":
         return {
             "ok": True,
@@ -550,7 +603,8 @@ async def merge_worktree(
         "--no-ff",
         "-m",
         f"Lunax: {worktree_branch} dalı birleştirildi",
-        worktree_branch,
+        "--",
+        source_ref,
     )
     if rc_m != 0:
         _, conf_out, _ = await _run_git(repo, "diff", "--name-only", "--diff-filter=U")
@@ -560,17 +614,21 @@ async def merge_worktree(
                 m = re.search(r"CONFLICT\s*\([^)]+\):.*?in\s+(.+)$", line)
                 if m and m.group(1).strip() not in conflicts:
                     conflicts.append(m.group(1).strip())
-        await _run_git(repo, "merge", "--abort")
+        rc, _, _ = await _run_git(repo, "rev-parse", "--verify", "MERGE_HEAD")
+        error = (err_m or out_m).strip()
+        if rc == 0:
+            rc_abort, _, err_abort = await _run_git(repo, "merge", "--abort")
+            if rc_abort != 0:
+                error = f"Birleştirme geri alınamadı: {err_abort.strip()}"
+            elif conflicts:
+                error = "Birleştirme çakışması tespit edildi ve işlem geri alındı."
         return {
             "ok": False,
             "merged": False,
             "conflicts": conflicts,
             "target_branch": dest_branch,
             "worktree_branch": worktree_branch,
-            "error": (
-                "Birleştirme çakışması tespit edildi ve işlem geri alındı. "
-                "Ana depo temiz kaldı, ajan worktree'si korundu."
-            ),
+            "error": error,
         }
 
     _, head_sha, _ = await _run_git(repo, "rev-parse", "HEAD")
@@ -593,24 +651,32 @@ async def cleanup_worktree(
     """Worktree ve dalını temizler; birleştirilmemiş değişiklik varsa force=False iken reddeder."""
     repo = Path(repo_path).resolve()
     wt = Path(worktree_path).resolve() if worktree_path else None
+    if wt == repo or (wt and (wt / ".git").is_dir()):
+        raise GitError("The main checkout cannot be removed.")
+    branch_ref = None
+    if branch:
+        if branch.startswith("-") or "\0" in branch:
+            raise GitError("Invalid local branch name.")
+        rc, _, _ = await _run_git(repo, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}")
+        if rc == 0:
+            branch_ref = await local_branch_ref(repo, branch)
 
     if not force:
         if wt and wt.is_dir():
             wt_info = await inspect_repo(wt)
             if wt_info["dirty"]:
-                raise GitError(
+                raise WorktreeDirtyError(
                     "Worktree içinde kaydedilmemiş değişiklikler var. "
                     "Önce birleştirin veya force=true ile zorla temizleyin."
                 )
-        if branch:
-            rc_ver, _, _ = await _run_git(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
-            if rc_ver == 0:
-                rc_unmerged, cnt_out, _ = await _run_git(repo, "rev-list", "--count", f"HEAD..{branch}")
-                if rc_unmerged == 0 and cnt_out.strip().isdigit() and int(cnt_out.strip()) > 0:
-                    raise GitError(
-                        f"'{branch}' dalında ana dala birleştirilmemiş commit'ler var. "
-                        "Önce birleştirin veya force=true ile zorla temizleyin."
-                    )
+        if branch_ref:
+            rc, refs, _ = await _run_git(repo, "for-each-ref", f"--contains={branch_ref}", "--format=%(refname)", "refs/heads")
+            if rc != 0 or not any(ref != branch_ref and not ref.startswith("refs/heads/lunax/agent-")
+                                  for ref in refs.splitlines()):
+                raise WorktreeDirtyError(
+                    f"'{branch}' dalında birleştirilmemiş commit'ler var. "
+                    "Önce birleştirin veya force=true ile zorla temizleyin."
+                )
 
     if wt and wt.exists():
         args = ["worktree", "remove"]
@@ -619,20 +685,13 @@ async def cleanup_worktree(
         args.append(str(wt))
         rc_rm, _, err_rm = await _run_git(repo, *args)
         if rc_rm != 0:
-            if force:
-                shutil.rmtree(wt, ignore_errors=True)
-                await _run_git(repo, "worktree", "prune")
-            else:
-                raise GitError(f"Worktree kaldırılamadı: {err_rm.strip()}")
+            raise GitError(f"Worktree kaldırılamadı: {err_rm.strip()}")
 
     await _run_git(repo, "worktree", "prune")
 
-    if branch:
-        rc_ver, _, _ = await _run_git(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
-        if rc_ver == 0:
-            del_flag = "-D" if force else "-d"
-            rc_br, _, err_br = await _run_git(repo, "branch", del_flag, branch)
-            if rc_br != 0 and not force:
-                raise GitError(f"Worktree dalı silinemedi: {err_br.strip()}")
+    if branch_ref:
+        rc_br, _, err_br = await _run_git(repo, "branch", "-D", "--", branch)
+        if rc_br != 0:
+            raise GitError(f"Worktree dalı silinemedi: {err_br.strip()}")
 
     return {"ok": True}

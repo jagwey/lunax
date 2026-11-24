@@ -20,6 +20,9 @@ from .models import (
     TerminalRunRequest,
     WorktreeCleanupRequest,
 )
+from .routes_extras import register_extra_routes
+from .routes_terminal import default_owner_check, register_terminal_routes
+from .tool_approvals import INTERACTIVE_KINDS
 from .orchestrator import (
     ConflictError,
     NotFoundError,
@@ -28,6 +31,22 @@ from .orchestrator import (
     WorkspaceOrchestrator,
     get_orchestrator,
 )
+
+
+def _approval_owner_check(request: Request) -> bool:
+    """Owner session or loopback (like the terminal), or the master token in a header.
+
+    The master token is the owner's credential: only a device the owner paired holds it, so the
+    phone app can answer a tool approval. Query-string tokens and other device tokens are refused.
+    """
+    if default_owner_check(request):
+        return True
+    try:
+        from rei import guard as rei_guard
+
+        return bool(rei_guard.token_ok(request.headers, ""))
+    except Exception:
+        return False
 
 
 def _raise_http(exc: WorkspaceError) -> None:
@@ -154,6 +173,8 @@ def create_router(
                 prompt=body.prompt,
                 use_worktree=body.use_worktree,
                 permission_mode=body.permission_mode,
+                effort=body.effort,
+                attachments=body.attachments,
             )
             return {"session": sess}
         except WorkspaceError as exc:
@@ -174,6 +195,8 @@ def create_router(
                 prompt=body.prompt,
                 model=body.model,
                 permission_mode=body.permission_mode,
+                effort=body.effort,
+                attachments=body.attachments,
             )
             return {"ok": True, "session": sess}
         except WorkspaceError as exc:
@@ -261,9 +284,9 @@ def create_router(
         )
 
     @api.get("/sessions/{session_id}/diff")
-    async def session_diff(session_id: str) -> dict[str, Any]:
+    async def session_diff(session_id: str, target_branch: str | None = None) -> dict[str, Any]:
         try:
-            return await _orch().get_session_diff(session_id)
+            return await _orch().get_session_diff(session_id, target_branch=target_branch)
         except WorkspaceError as exc:
             _raise_http(exc)
 
@@ -286,10 +309,9 @@ def create_router(
         body: WorktreeCleanupRequest | None = None,
     ) -> dict[str, Any]:
         try:
-            return await _orch().cleanup_worktree(
-                session_id,
-                force=bool(body.force) if body else False,
-            )
+            workspace = _orch()
+            with workspace.session_operation(session_id):
+                return await workspace.cleanup_worktree(session_id, force=bool(body.force) if body else False)
         except WorkspaceError as exc:
             _raise_http(exc)
 
@@ -305,13 +327,23 @@ def create_router(
         return {"approvals": _orch().list_approvals(status=status, session_id=session_id)}
 
     @api.post("/approvals/{approval_id}/decide")
-    async def decide_approval(approval_id: str, body: ApprovalDecideRequest) -> dict[str, Any]:
+    async def decide_approval(approval_id: str, body: ApprovalDecideRequest, request: Request) -> dict[str, Any]:
         try:
-            return await _orch().decide_approval(
+            workspace = _orch()
+            apr = workspace.store.get_approval(approval_id)
+            if apr and apr.get("kind") in INTERACTIVE_KINDS:
+                check = getattr(api, "lunax_owner_check", None) or _approval_owner_check
+                if not check(request):
+                    raise HTTPException(status_code=403, detail={
+                        "code": "approval_owner_only",
+                        "message": "Only the owner can decide a tool approval.",
+                    })
+            return await workspace.decide_approval(
                 approval_id,
                 decision=body.decision,
                 note=body.note,
                 decided_by=body.decided_by,
+                remember=bool(body.remember),
             )
         except WorkspaceError as exc:
             _raise_http(exc)
@@ -351,10 +383,13 @@ def create_router(
 
     @api.post("/terminal/run")
     async def run_terminal(body: TerminalRunRequest) -> dict[str, Any]:
+        if body.command is None and body.script_name is None:
+            raise HTTPException(status_code=422, detail="Provide a command or project script.")
         try:
             run = await _orch().run_terminal_command(
                 project_id=body.project_id,
                 command=body.command,
+                script_name=body.script_name,
                 cwd=body.cwd,
                 session_id=body.session_id,
                 is_test=body.is_test,
@@ -447,6 +482,9 @@ def create_router(
                 "X-Accel-Buffering": "no",
             },
         )
+
+    register_extra_routes(api, _orch, _raise_http)
+    register_terminal_routes(api, _orch)
 
     @api.post("/estop")
     async def emergency_stop() -> dict[str, Any]:

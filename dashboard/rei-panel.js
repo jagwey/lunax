@@ -133,7 +133,7 @@
     var out = note(body);
     get("/rei/devices").then(function (j) {
       var list = (j && j.devices) || [];
-      if (!list.length) out.textContent = "—";
+      if (!list.length) out.textContent = "-";
       list.forEach(function (d) {
         var line = document.createElement("div");
         line.className = "rei-dev";
@@ -351,7 +351,7 @@
         liveBox.textContent = parts.join(" | ");
       } else {
         liveBox.classList.add("idle");
-        liveBox.textContent = "El bekleniyor — elinizi kamera kadrajına getirin." + (m.lastAction ? " Son: " + ((G && G.poseLabel && G.poseLabel(m.lastAction)) || m.lastAction) : "");
+        liveBox.textContent = "El bekleniyor - elinizi kamera kadrajına getirin." + (m.lastAction ? " Son: " + ((G && G.poseLabel && G.poseLabel(m.lastAction)) || m.lastAction) : "");
       }
       Object.keys(cmdRows).forEach(function (k) {
         var hit = (k === activePose) || (k === rPose) || (k === lPose) || (k === "pinch" && lPose === "left_drag") || (k === "open_palm" && lPose === "left_ready");
@@ -455,7 +455,7 @@
 
     var twoRow = document.createElement("label");
     twoRow.className = "rei-cam-check";
-    twoRow.innerHTML = "<input type='checkbox'> <span>İki el modu (Sol el YALNIZCA tık — OK sol, V sağ, Yumruk çift tık)</span>";
+    twoRow.innerHTML = "<input type='checkbox'> <span>İki el modu (Sol el YALNIZCA tık - OK sol, V sağ, Yumruk çift tık)</span>";
     var twoCb = twoRow.querySelector("input");
     twoCb.checked = c.twoHandMode !== false;
     twoCb.onchange = function () {
@@ -517,6 +517,18 @@
     devices = panel("reiDevices", label("rei.devices", "Devices", "Cihazlar"));
     phone = panel("reiPhone", label("rei.phone", "Phone", "Telefon"));
     cameraPanel = panel("reiCameraPanel", label("rei.camera_panel", "Camera & Hand", "Kamera ve El"));
+    // The workspace footer opens these panels too. Expose them before the nav-bar check below,
+    // so the buttons still work on layouts that have no .hud-top-right to host the nav buttons.
+    window.LunaxPanels = {
+      open: function (kind) {
+        var map = { devices: [devices, showDevices], phone: [phone, showPhone], camera: [cameraPanel, showCameraPanel] };
+        var hit = map[kind];
+        if (!hit) return false;
+        closeOtherPanels(hit[0]);
+        if (hit[0].hidden) hit[1](); else hit[0].hidden = true;
+        return true;
+      },
+    };
     var bar = document.querySelector(".hud-top-right");
     if (!bar) return;
     var wrap = document.createElement("div");

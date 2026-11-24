@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Lunax Workspace — T3 Code Clarity x J.A.R.V.I.S. Holographic Web UI
+   Lunax Workspace - code clarity x holographic web UI
    Binds exclusively to /api/lunax/workspace/* with ZERO fake data.
    Includes live Canli Zihin Agi (/mind-graph & /mind-stream SSE) + Classic mode.
    ========================================================================== */
@@ -56,7 +56,7 @@
   };
 
   var PERMISSION_LABELS = {
-    supervised: "Gözetimli",
+    supervised: "Güvenli",
     plan: "Plan / Salt Okunur",
     read_only: "Plan / Salt Okunur",
     auto_edit: "Otomatik Düzenleme",
@@ -122,6 +122,23 @@
     if (key === "auto_edit") return "accept_edits";
     if (key === "read_only" || key === "accept_edits" || key === "autonomous" || key === "supervised") return key;
     return "supervised";
+  }
+
+  var CUSTOM_MODEL_VALUE = "__custom__";
+
+  // <option> list for the composer model picker. Always ends with "Other..." so a model the
+  // provider did not list can still be typed; a custom current value stays selected.
+  function buildModelOptions(models, current, labels) {
+    var list = Array.isArray(models) ? models.slice() : [];
+    var cur = String(current || "");
+    var lb = labels || {};
+    var html = list.length ? "" : '<option value=""' + (cur ? "" : " selected") + ">" + escHtml(lb.def || "Default model") + "</option>";
+    if (cur && list.indexOf(cur) < 0) list.push(cur);
+    html += list.map(function (m) {
+      return '<option value="' + escHtml(m) + '"' + (cur === m ? " selected" : "") + ">" + escHtml(m) + "</option>";
+    }).join("");
+    html += '<option value="' + CUSTOM_MODEL_VALUE + '"' + (lb.customOn && !cur ? " selected" : "") + ">" + escHtml(lb.other || "Other...") + "</option>";
+    return html;
   }
 
   function migrateLegacyStorage(storage) {
@@ -435,12 +452,82 @@
   };
 
   /* ------------------------------------------------------------------------
+     HUD bridge helpers (pure, exported for tests and lunax-hud-home.js)
+     ------------------------------------------------------------------------ */
+  function normalizeCenterView(v) {
+    return v === "hud" || v === "mind" ? v : "chat";
+  }
+
+  // Tiny pub/sub that remembers the last graph so late subscribers render at once.
+  function createGraphBus() {
+    var subs = [];
+    var lastGraph = null;
+    return {
+      emit: function (graph) {
+        lastGraph = graph || null;
+        subs.slice().forEach(function (fn) {
+          try { fn(lastGraph); } catch (e) {}
+        });
+      },
+      subscribe: function (fn) {
+        if (typeof fn !== "function") return function () {};
+        subs.push(fn);
+        return function () {
+          var i = subs.indexOf(fn);
+          if (i >= 0) subs.splice(i, 1);
+        };
+      },
+      last: function () { return lastGraph; },
+    };
+  }
+
+  function hudStyleIsOff() {
+    try { return localStorage.getItem("lunax.home.style") === "off"; } catch (e) { return false; }
+  }
+
+  function wsT3() {
+    if (typeof globalThis !== "undefined" && globalThis.LunaxWsT3) return globalThis.LunaxWsT3;
+    if (typeof require === "function") { try { return require("./lunax-ws-t3.js"); } catch (e) {} }
+    return null;
+  }
+
+  function wsCp() {
+    if (typeof globalThis !== "undefined" && globalThis.LunaxWsCheckpoints) return globalThis.LunaxWsCheckpoints;
+    if (typeof require === "function") { try { return require("./lunax-ws-checkpoints.js"); } catch (e) {} }
+    return null;
+  }
+
+  function wsAppr() {
+    if (typeof globalThis !== "undefined" && globalThis.LunaxWsApprovals) return globalThis.LunaxWsApprovals;
+    if (typeof require === "function") { try { return require("./lunax-ws-approvals.js"); } catch (e) {} }
+    return null;
+  }
+
+  function wsTerm() {
+    if (typeof globalThis !== "undefined" && globalThis.LunaxWsTerminal) return globalThis.LunaxWsTerminal;
+    if (typeof require === "function") { try { return require("./lunax-ws-terminal.js"); } catch (e) {} }
+    return null;
+  }
+
+  function hudText(key, fallback) {
+    try {
+      if (typeof window !== "undefined" && typeof window.t === "function") {
+        var got = window.t(key);
+        if (got && got !== key) return got;
+      }
+    } catch (e) {}
+    return fallback;
+  }
+
+  /* ------------------------------------------------------------------------
      Interactive Controller
      ------------------------------------------------------------------------ */
   function createWorkspaceApp() {
+    var graphBus = createGraphBus();
+    var hudViewOn = false;
     var S = {
       mode: "workspace",       // "workspace" | "classic"
-      centerView: "chat",      // "chat" | "mind"
+      centerView: "chat",      // "chat" | "mind" | "hud"
       leftCollapsed: false,
       rightCollapsed: false,
       rightTab: "git",         // git | files | terminal | tests | system | info
@@ -455,6 +542,7 @@
       providers: [],
       sessions: [],
       selectedSessionId: "",
+      ptyCtl: null,
       sessionDetail: null,
       events: [],
       lastSeq: 0,
@@ -488,11 +576,25 @@
       // Composer
       composerProvider: "",
       composerModel: "",
+      composerModelCustom: false,
       useWorktree: true,
       swarmComposer: false,
       permissionMode: "supervised",
       composerText: "",
       sending: false,
+      composerEffort: "",
+      composerAttachments: [],
+      pendingAttachmentFiles: [],
+      attachBusy: false,
+      branchInfo: null,
+      mergeTarget: "",
+      sessionGit: null,
+      sessionPr: null,
+      gitCommitMsg: "",
+      gitBusy: false,
+      checkpoints: null,
+      cpBusy: false,
+      cpDiff: null,
 
       // Popups & Modals
       showAddProject: false,
@@ -643,7 +745,7 @@
       if (!res.ok) {
         if (res.status === 401) S.authRequired = true;
         var detail = (data && (data.detail || data.error || data.message)) || ("HTTP " + res.status);
-        var err = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+        var err = new Error(typeof detail === "string" ? detail : detail.message || JSON.stringify(detail));
         err.status = res.status;
         err.data = data;
         throw err;
@@ -722,10 +824,11 @@
     /* ---------------- Mode Switching ---------------- */
 
     function setCenterView(view) {
-      var target = view === "mind" ? "mind" : "chat";
+      var target = normalizeCenterView(view);
+      if (target === "hud" && hudStyleIsOff()) target = "chat";
       S.centerView = target;
       lsSet("lunax.workspace.center", target);
-      if (target === "mind") {
+      if (target === "mind" || target === "hud") {
         loadMindGraph();
         openMindStream();
       }
@@ -750,9 +853,12 @@
           if (camBtn) camBtn.click();
         } else if (target === "settings") {
           try { if (window.Alpine && Alpine.store("nav")) Alpine.store("nav").go("settings"); } catch (e) {}
+        } else if (target === "camera") {
+          try { if (window.Alpine && Alpine.store("nav")) Alpine.store("nav").go("camera"); } catch (e) {}
         }
       } else {
         if (target === "mind" || target === "chat") S.centerView = target;
+        else if (target === "hud") S.centerView = hudStyleIsOff() ? "chat" : "hud";
         refreshCore();
         openMindStream();
       }
@@ -766,7 +872,27 @@
         btn.click();
         return;
       }
-      toast("İlgili modül paneli henüz yüklenmedi.", "warn");
+      // rei-panel.js skips its nav buttons when the layout has no .hud-top-right, but it still
+      // builds the panels and exposes them here.
+      if (window.LunaxPanels && typeof window.LunaxPanels.open === "function" && window.LunaxPanels.open(kind)) return;
+      // Last resort: the real page that hosts the feature.
+      setMode("classic", kind === "camera" ? "camera" : "settings");
+    }
+
+    // The workspace got a 401: the dashboard session is gone. Show the real login screen
+    // (#authOverlay from app.js) when the server says nobody is signed in; otherwise the
+    // session is fine and only the local token is stale, so fetch a fresh one and retry.
+    async function openLoginScreen() {
+      var overlay = typeof document !== "undefined" ? document.getElementById("authOverlay") : null;
+      var st = null;
+      try { st = await (await fetch("/auth/status", { cache: "no-store" })).json(); } catch (e) { st = null; }
+      if (overlay && (!st || !st.authed)) {
+        overlay.classList.add("open");
+        return;
+      }
+      await bootstrapLoopbackToken(true);
+      refreshCore();
+      toast(hudText("lxws.login_already", "Oturum zaten açık, bağlantı yenilendi."), "ok");
     }
 
     /* ---------------- Data Loading ---------------- */
@@ -825,6 +951,7 @@
       if (!p) { S.composerModel = ""; return; }
       var models = Array.isArray(p.models) ? p.models : [];
       if (S.composerModel && models.indexOf(S.composerModel) >= 0) return;
+      if (S.composerModelCustom) return;
       S.composerModel = p.default_model || models[0] || "";
     }
 
@@ -858,6 +985,7 @@
     async function loadMindGraph() {
       try {
         S.mindGraph = await apiFetch(API_ENDPOINTS.mindGraph);
+        graphBus.emit(S.mindGraph);
         if (S.centerView === "mind") updateMindStageInPlace();
         else updateGlobalLiveBadges();
       } catch (e) {}
@@ -919,12 +1047,45 @@
     }
 
     async function loadSessionDiff() {
-      if (!S.selectedSessionId) { S.diffInfo = null; return; }
+      var sid = S.selectedSessionId;
+      if (!sid) { S.diffInfo = null; S.sessionGit = null; return; }
+      await Promise.all([loadSessionGit(), loadProjectBranches()]);
+      if (sid !== S.selectedSessionId) return;
+      var target = S.mergeTarget;
+      var url = sessionUrl(sid) + "/diff" + (target ? "?target_branch=" + encodeURIComponent(target) : "");
       try {
-        S.diffInfo = await apiFetch(API_ENDPOINTS.sessions + "/" + encodeURIComponent(S.selectedSessionId) + "/diff");
+        var diff = await apiFetch(url);
+        if (sid === S.selectedSessionId && target === S.mergeTarget) S.diffInfo = diff;
       } catch (e) {
-        S.diffInfo = null;
+        if (sid === S.selectedSessionId && target === S.mergeTarget) S.diffInfo = null;
       }
+    }
+
+    async function loadSessionGit() {
+      var sess = getSelectedSession();
+      if (!sess || !sess.worktree_path) { S.sessionGit = null; return; }
+      try {
+        var git = await apiFetch(sessionUrl(sess.id) + "/git");
+        if (S.selectedSessionId === sess.id) S.sessionGit = git;
+      } catch (e) {
+        if (S.selectedSessionId === sess.id) S.sessionGit = null;
+      }
+    }
+
+    async function loadProjectBranches() {
+      var pid = S.selectedProjectId;
+      if (!pid) { S.branchInfo = null; return; }
+      try {
+        var info = await apiFetch(API_ENDPOINTS.projects + "/" + encodeURIComponent(pid) + "/branches");
+        if (pid !== S.selectedProjectId) return;
+        S.branchInfo = Object.assign({ projectId: pid }, info || {});
+      } catch (e) {
+        if (pid !== S.selectedProjectId) return;
+        S.branchInfo = null;
+      }
+      var T3 = wsT3();
+      var sess = getSelectedSession();
+      S.mergeTarget = T3 ? T3.pickMergeTarget(S.branchInfo, S.mergeTarget, sess && sess.base_branch) : "";
     }
 
     async function loadTerminalRuns() {
@@ -972,6 +1133,8 @@
     async function selectProject(projectId) {
       if (!projectId) return;
       S.selectedProjectId = projectId;
+      S.branchInfo = null;
+      S.mergeTarget = "";
       S.expandedProjects[projectId] = true;
       lsSet("lunax.workspace.project", projectId);
       closeStream();
@@ -1006,6 +1169,8 @@
         S.lastSeq = 0;
         S.sessionApprovals = [];
         S.diffInfo = null;
+        S.checkpoints = null;
+        S.cpDiff = null;
         if (forceChatView) S.centerView = "chat";
         render();
         return;
@@ -1017,6 +1182,8 @@
       S.lastSeq = 0;
       S.sessionApprovals = [];
       S.diffInfo = null;
+      S.checkpoints = null;
+      S.cpDiff = null;
       render();
       try {
         var res = await apiFetch(API_ENDPOINTS.sessions + "/" + encodeURIComponent(sessionId));
@@ -1034,6 +1201,7 @@
           if (S.sessionDetail.permission_mode) S.permissionMode = S.sessionDetail.permission_mode;
         }
         openStream(sessionId);
+        loadCheckpoints().then(renderTimelineOnly);
         if (S.rightTab === "git") loadSessionDiff().then(render);
       } catch (e) {
         toast("Oturum yüklenemedi: " + e.message, "error");
@@ -1079,6 +1247,7 @@
           try {
             var next = JSON.parse(e.data);
             S.mindGraph = next;
+            graphBus.emit(S.mindGraph);
             if (S.centerView === "mind") updateMindStageInPlace();
             else updateGlobalLiveBadges();
           } catch (err) {}
@@ -1150,6 +1319,7 @@
           git_merged: 1,
           git_merge_failed: 1,
           worktree_cleaned: 1,
+          checkpoint_restored: 1,
         };
         if (metaEvents[ev.type]) {
           refreshActiveSessionMeta();
@@ -1168,7 +1338,7 @@
         if (S.selectedSessionId !== sid) return;
         if (res.session) S.sessionDetail = res.session;
         if (Array.isArray(res.approvals)) S.sessionApprovals = res.approvals;
-        await Promise.all([loadSessions(), loadApprovals(), loadMindGraph()]);
+        await Promise.all([loadSessions(), loadApprovals(), loadMindGraph(), loadCheckpoints()]);
         if (S.rightTab === "git") await loadSessionDiff();
         if (S.centerView !== "mind") render();
         scrollTimelineToBottom();
@@ -1313,7 +1483,7 @@
 
     async function handleSendPrompt() {
       var prompt = S.composerText.trim();
-      if (!prompt || S.sending) return;
+      if (!prompt || S.sending || S.attachBusy) return;
       if (!S.selectedProjectId) {
         toast("Önce sol panelden bir proje seçin veya ekleyin.", "warn");
         return;
@@ -1332,6 +1502,11 @@
       render();
       try {
         var apiPerm = toApiPermissionMode(S.permissionMode);
+        var T3s = wsT3();
+        var curSess = getSelectedSession();
+        var turnProv = getProviderById((curSess && curSess.provider_id) || S.composerProvider || (S.providers[0] && S.providers[0].id));
+        var turnEffort = T3s ? T3s.effortFor(turnProv, S.composerEffort) : undefined;
+        var turnAtt = T3s ? T3s.attachmentIdsFor(turnProv, S.composerAttachments) : [];
         if (!S.selectedSessionId) {
           var provId = S.composerProvider || (S.providers[0] && S.providers[0].id) || "claude-code";
           var res = await apiFetch(API_ENDPOINTS.sessions, {
@@ -1344,9 +1519,12 @@
               prompt: prompt,
               use_worktree: !!S.useWorktree,
               permission_mode: apiPerm,
+              effort: turnEffort,
+              attachments: turnAtt,
             },
           });
           S.composerText = "";
+          clearComposerAttachments();
           await loadSessions();
           if (res.session && res.session.id) {
             await selectSession(res.session.id);
@@ -1359,9 +1537,12 @@
               prompt: prompt,
               model: S.composerModel || undefined,
               permission_mode: apiPerm,
+              effort: turnEffort,
+              attachments: turnAtt,
             },
           });
           S.composerText = "";
+          clearComposerAttachments();
           await refreshActiveSessionMeta();
         }
       } catch (e) {
@@ -1385,19 +1566,19 @@
     }
 
     async function handleMergeRequest() {
-      if (!S.selectedSessionId) return;
+      if (!S.selectedSessionId || !S.diffInfo || (S.mergeTarget && S.diffInfo.base_branch !== S.mergeTarget)) return;
       try {
         var res = await apiFetch(
           API_ENDPOINTS.sessions + "/" + encodeURIComponent(S.selectedSessionId) + "/merge-request",
-          { method: "POST", body: {} }
+          { method: "POST", body: S.mergeTarget ? { target_branch: S.mergeTarget } : {} }
         );
-        toast("Birleştirme onayı oluşturuldu.", "ok");
+        toast(t3t("lxws.t3.merge_requested", "Birleştirme onayı oluşturuldu."), "ok");
         await refreshActiveSessionMeta();
         if (res.conflict_check && res.conflict_check.can_merge_cleanly === false) {
-          toast("Dikkat: Birleştirmede dosya çakışmaları tespit edildi.", "warn");
+          toast(t3t("lxws.t3.merge_conflict", "Birleştirmede dosya çakışmaları tespit edildi."), "warn");
         }
       } catch (e) {
-        toast("Birleştirme isteği oluşturulamadı: " + e.message, "error");
+        toast(t3t("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
       }
     }
 
@@ -1416,20 +1597,311 @@
       }
     }
 
+    /* ---------------- T3 gap handlers: session menu, scripts, attachments, git ---------------- */
+    function t3t(key, fallback) { return hudText(key, fallback); }
+
+    function sessionUrl(sid) { return API_ENDPOINTS.sessions + "/" + encodeURIComponent(sid); }
+
+    /* ---------------- Turn checkpoints (lunax-ws-checkpoints.js) ---------------- */
+    async function loadCheckpoints() {
+      var sid = S.selectedSessionId;
+      if (!sid) { S.checkpoints = null; return; }
+      try {
+        var res = await apiFetch(sessionUrl(sid) + "/checkpoints");
+        if (S.selectedSessionId === sid) S.checkpoints = res || null;
+      } catch (e) {
+        if (S.selectedSessionId === sid) S.checkpoints = null;
+      }
+    }
+
+    function checkpointUrl(sid, turn) {
+      return sessionUrl(sid) + "/checkpoints/" + encodeURIComponent(String(turn));
+    }
+
+    async function handleCheckpointRestore(turn) {
+      var Cp = wsCp();
+      var sid = S.selectedSessionId;
+      if (!Cp || !turn || S.cpBusy || !sid) return;
+      var url = checkpointUrl(sid, turn);
+      S.cpBusy = true;
+      renderTimelineOnly();
+      try {
+        var preview = await apiFetch(url + "/preview");
+        if (S.selectedSessionId !== sid) return;
+        if (!window.confirm(Cp.formatConfirm(turn, preview, t3t))) return;
+        var res = await apiFetch(url + "/restore", { method: "POST", body: { confirmed: true } });
+        if (S.selectedSessionId === sid) S.cpDiff = null;
+        toast(t3t("lxws.cp.restored", "Dosyalar bu turdan önceki hâline döndü.") + " (" + ((res && res.file_count) || 0) + ")", "ok");
+      } catch (e) {
+        toast(t3t("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
+      } finally {
+        S.cpBusy = false;
+        if (S.selectedSessionId === sid) await refreshActiveSessionMeta();
+        renderTimelineOnly();
+      }
+    }
+
+    async function handleCheckpointDiff(turn) {
+      if (!turn || !S.selectedSessionId) return;
+      if (S.cpDiff && S.cpDiff.turn === turn) { S.cpDiff = null; renderTimelineOnly(); return; }
+      var sid = S.selectedSessionId;
+      var pending = { turn: turn, loading: true };
+      S.cpDiff = pending;
+      renderTimelineOnly();
+      try {
+        var res = await apiFetch(checkpointUrl(sid, turn) + "/diff");
+        if (S.selectedSessionId !== sid || S.cpDiff !== pending) return;
+        S.cpDiff = Object.assign({ turn: turn }, res || {});
+      } catch (e) {
+        if (S.selectedSessionId !== sid || S.cpDiff !== pending) return;
+        S.cpDiff = { turn: turn, error: e.message };
+      }
+      renderTimelineOnly();
+    }
+
+    function renderCheckpointActions(ev, session, reverted, available) {
+      var Cp = wsCp();
+      if (!Cp) return "";
+      var turn = Cp.turnOf(ev);
+      if (!turn) return "";
+      var open = !!(S.cpDiff && S.cpDiff.turn === turn);
+      var html = Cp.renderTurnActions(turn, {
+        available: !!available[turn],
+        reverted: !!reverted[turn],
+        running: !!(S.checkpoints && S.checkpoints.running) || statusMeta(session.status).active,
+        busy: S.cpBusy,
+        diffOpen: open,
+      }, t3t);
+      if (open && !reverted[turn]) {
+        html += Cp.renderDiffPanel(S.cpDiff, function (d) { return formatUnifiedDiff(d).html; }, t3t);
+      }
+      return html;
+    }
+
+    async function handleRenameSession(sid) {
+      var sess = S.sessions.find(function (x) { return x.id === sid; });
+      if (!sess) return;
+      var next = window.prompt(t3t("lxws.t3.rename_prompt", "Oturumun yeni adı:"), sess.title || "");
+      if (next == null) return;
+      next = next.trim();
+      if (!next || next === sess.title) return;
+      try {
+        await apiFetch(sessionUrl(sid), { method: "PATCH", body: { title: next } });
+        toast(t3t("lxws.t3.renamed", "Oturum adı güncellendi."), "ok");
+        await loadSessions();
+        if (S.selectedSessionId === sid) await refreshActiveSessionMeta();
+        render();
+      } catch (e) {
+        toast(t3t("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
+      }
+    }
+
+    async function handleDeleteSession(sid) {
+      if (!sid || !window.confirm(t3t("lxws.t3.delete_confirm", "Bu oturum ve geçmişi silinsin mi?"))) return;
+      try {
+        try {
+          await apiFetch(sessionUrl(sid), { method: "DELETE" });
+        } catch (e) {
+          if (e.data?.detail?.code !== "worktree_dirty") throw e;
+          var force = t3t("lxws.t3.delete_force", "Worktree'de kaydedilmemiş ya da birleştirilmemiş iş var. Yine de silinsin mi?");
+          if (!window.confirm(force + "\n\n" + e.message)) return;
+          await apiFetch(sessionUrl(sid) + "?force=true", { method: "DELETE" });
+        }
+        toast(t3t("lxws.t3.deleted", "Oturum silindi."), "ok");
+        var wasSelected = S.selectedSessionId === sid;
+        await loadSessions();
+        if (wasSelected) await selectSession("", false);
+        loadMindGraph();
+        render();
+      } catch (e) {
+        toast(t3t("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
+      }
+    }
+
+    async function saveProjectScripts(nextSettings) {
+      var proj = getSelectedProject();
+      if (!proj || !nextSettings) return;
+      try {
+        await apiFetch(API_ENDPOINTS.projects + "/" + encodeURIComponent(proj.id), { method: "PATCH", body: { settings: nextSettings } });
+        await loadProjects();
+        toast(t3t("lxws.t3.script_saved", "Betikler kaydedildi."), "ok");
+        render();
+      } catch (e) {
+        toast(t3t("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
+      }
+    }
+
+    function handleAddScript() {
+      var T3 = wsT3();
+      var proj = getSelectedProject();
+      if (!T3 || !proj) return;
+      var name = window.prompt(t3t("lxws.t3.script_name_prompt", "Betik adı (örn. test):"), "");
+      if (!name || !name.trim()) return;
+      var cmd = window.prompt(t3t("lxws.t3.script_cmd_prompt", "Çalıştırılacak komut:"), "");
+      if (!cmd || !cmd.trim()) return;
+      saveProjectScripts(T3.addScript(proj.settings, name, cmd));
+    }
+
+    function handleRemoveScript(index) {
+      var T3 = wsT3();
+      var proj = getSelectedProject();
+      var script = T3 && proj ? T3.projectScripts(proj)[index] : null;
+      if (!script) return;
+      if (!window.confirm(t3t("lxws.t3.script_remove_confirm", "Bu betik kaldırılsın mı?") + "\n" + script.name)) return;
+      saveProjectScripts(T3.removeScript(proj.settings, script.name));
+    }
+
+    async function handleRunScript(index) {
+      var T3 = wsT3();
+      var proj = getSelectedProject();
+      var script = T3 && proj ? T3.projectScripts(proj)[index] : null;
+      if (!script) return;
+      try {
+        var sess = getSelectedSession();
+        var res = await apiFetch(API_ENDPOINTS.terminalRun, {
+          method: "POST",
+          body: { project_id: proj.id, script_name: script.name, session_id: sess && sess.project_id === proj.id ? sess.id : undefined },
+        });
+        if (S.selectedProjectId !== proj.id) return;
+        S.rightCollapsed = false;
+        S.rightTab = "terminal";
+        if (res.run && res.run.status === "awaiting_approval") {
+          toast(t3t("lxws.t3.script_pending", "Betik çalıştırmak için onay bekliyor."), "warn");
+        } else {
+          toast(t3t("lxws.t3.script_started", "Betik başlatıldı, çıktı terminal sekmesinde."), "ok");
+        }
+        await Promise.all([loadTerminalRuns(), loadApprovals(), loadMindGraph()]);
+        render();
+      } catch (e) {
+        toast(t3t("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
+      }
+    }
+
+    function revokeAttachmentUrl(att) {
+      if (att && att.url && typeof URL !== "undefined" && URL.revokeObjectURL) {
+        try { URL.revokeObjectURL(att.url); } catch (e) {}
+      }
+    }
+
+    function clearComposerAttachments() {
+      S.composerAttachments.forEach(revokeAttachmentUrl);
+      S.composerAttachments = [];
+    }
+
+    async function handleAttachFiles(files) {
+      var T3 = wsT3();
+      if (!T3 || !files || !files.length || S.sending || (S.swarmComposer && !S.selectedSessionId)) return;
+      var capacity = Math.max(0, T3.MAX_IMAGES - S.composerAttachments.length - S.pendingAttachmentFiles.length - (S.attachBusy ? 1 : 0));
+      if (files.length > capacity) toast(t3t("lxws.t3.attach_max", "Bir mesajda en fazla 6 görsel."), "warn");
+      S.pendingAttachmentFiles.push.apply(S.pendingAttachmentFiles, files.slice(0, capacity));
+      if (S.attachBusy || !S.pendingAttachmentFiles.length) return;
+      S.attachBusy = true;
+      render();
+      while (S.pendingAttachmentFiles.length) {
+        var file = S.pendingAttachmentFiles.shift();
+        if (S.composerAttachments.length >= T3.MAX_IMAGES) {
+          toast(t3t("lxws.t3.attach_max", "Bir mesajda en fazla 6 görsel."), "warn");
+          break;
+        }
+        if (T3.checkImageFile(file)) {
+          toast(t3t("lxws.t3.attach_bad", "Yalnız PNG, JPEG, GIF veya WEBP, en fazla 8 MB."), "warn");
+          continue;
+        }
+        try {
+          var b64 = await T3.readFileBase64(file);
+          var res = await apiFetch(API_BASE + "/attachments", {
+            method: "POST",
+            body: { name: file.name || "", mime: file.type, data_base64: b64 },
+          });
+          var att = res.attachment || {};
+          if (att.id) {
+            var url = (typeof URL !== "undefined" && URL.createObjectURL) ? URL.createObjectURL(file) : "";
+            S.composerAttachments.push({ id: att.id, name: att.name || file.name || att.id, url: url });
+          }
+        } catch (e) {
+          toast(t3t("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
+        }
+      }
+      S.attachBusy = false;
+      render();
+    }
+
+    async function handleRemoveAttachment(attId) {
+      if (S.sending) return;
+      var idx = S.composerAttachments.findIndex(function (a) { return a.id === attId; });
+      if (idx < 0) return;
+      revokeAttachmentUrl(S.composerAttachments.splice(idx, 1)[0]);
+      render();
+      try { await apiFetch(API_BASE + "/attachments/" + encodeURIComponent(attId), { method: "DELETE" }); } catch (e) {}
+    }
+
+    async function runSessionGit(path, body, okText) {
+      if (!S.selectedSessionId || S.gitBusy) return null;
+      S.gitBusy = true;
+      render();
+      try {
+        var res = await apiFetch(sessionUrl(S.selectedSessionId) + "/git/" + path, { method: "POST", body: body || {} });
+        if (okText) toast(okText + (res && res.sha ? res.sha.slice(0, 7) : ""), "ok");
+        return res;
+      } catch (e) {
+        toast(t3t("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
+        return null;
+      } finally {
+        S.gitBusy = false;
+        await Promise.all([loadSessionDiff(), loadProjectGit()]);
+        render();
+      }
+    }
+
+    async function handleGitCommit() {
+      var msg = (S.gitCommitMsg || "").trim() || ((getSelectedSession() || {}).title || "").trim();
+      if (!msg) { toast(t3t("lxws.t3.commit_ph", "Commit mesajı"), "warn"); return; }
+      var res = await runSessionGit("commit", { message: msg }, t3t("lxws.t3.committed", "Commit alındı: "));
+      if (res) {
+        S.gitCommitMsg = "";
+        render();
+      }
+    }
+
+    async function handleGitPush() {
+      var git = S.sessionGit;
+      if (!git) return;
+      if (!window.confirm(t3t("lxws.t3.push_confirm", "Bu dal origin'e gönderilsin mi?") + "\n" + git.branch)) return;
+      await runSessionGit("push", { confirmed: true }, t3t("lxws.t3.pushed", "Dal origin'e gönderildi."));
+    }
+
+    async function handleGitPr() {
+      var git = S.sessionGit;
+      if (!git || !git.gh_available) return;
+      var title = window.prompt(t3t("lxws.t3.pr_title_prompt", "PR başlığı:"), ((getSelectedSession() || {}).title || "").trim());
+      if (!title || !title.trim()) return;
+      var sid = S.selectedSessionId;
+      var res = await runSessionGit("pr", { title: title.trim(), body: "" }, "");
+      if (res && res.url) {
+        S.sessionPr = { id: sid, url: res.url };
+        toast(t3t("lxws.t3.pr_opened", "PR açıldı: ") + res.url, "ok");
+        render();
+      }
+    }
+
     async function handleDecideApproval(approvalId, decision, note) {
+      var Ap = wsAppr();
       try {
         var res = await apiFetch(API_ENDPOINTS.approvals + "/" + encodeURIComponent(approvalId) + "/decide", {
           method: "POST",
-          body: { decision: decision, note: note || "" },
+          body: Ap ? Ap.decidePayload(decision, note) : { decision: decision === "approve" ? "approve" : "deny", note: note || "" },
         });
-        toast(decision === "approve" ? "İşlem onaylandı." : "İşlem reddedildi.", decision === "approve" ? "ok" : "warn");
+        var dt = Ap ? Ap.decisionToast(decision, hudText) : (decision === "approve"
+          ? { text: hudText("lxws.appr.toast_approve", "İşlem onaylandı."), tone: "ok" }
+          : { text: hudText("lxws.appr.toast_deny", "İşlem reddedildi."), tone: "warn" });
+        toast(dt.text, dt.tone);
         await Promise.all([loadApprovals(), refreshActiveSessionMeta(), loadProjectGit()]);
         if (res.result && res.result.error) {
-          toast("Uygulama hatası: " + res.result.error, "error");
+          toast(hudText("lxws.t3.err", "İşlem başarısız: ") + res.result.error, "error");
         }
         render();
       } catch (e) {
-        toast("Onay kararı işlenemedi: " + e.message, "error");
+        toast(hudText("lxws.t3.err", "İşlem başarısız: ") + e.message, "error");
       }
     }
 
@@ -1525,7 +1997,7 @@
         S.coordinatorPlan = res.plan || S.coordinatorPlan;
         S.modal = null;
         S.centerView = "mind";
-        toast("Çoklu ajan Swarm başlatıldı — Zihin Ağında canlı izleyebilirsiniz.", "ok");
+        toast("Çoklu ajan Swarm başlatıldı - Zihin Ağında canlı izleyebilirsiniz.", "ok");
         await Promise.all([loadCoordinatorPlans(), loadSessions(), loadMindGraph()]);
         openMindStream();
       } catch (e) {
@@ -1674,6 +2146,10 @@
               ICONS.mind + "<span>Zihin Ağı</span>" +
               '<span class="lx-nav-badge" id="lxMindActiveBadge"' + (activeAgents > 0 ? "" : " hidden") + ">" + activeAgents + "</span>" +
             "</button>" +
+            (hudStyleIsOff() ? "" :
+              '<button type="button" class="lx-mode-pill lx-hud-home-pill' + (S.mode === "workspace" && S.centerView === "hud" ? " active" : "") + '" data-lx-center="hud">' +
+                ICONS.reactor + "<span>" + escHtml(hudText("hud.home_btn", "Ana ekran")) + "</span>" +
+              "</button>") +
             '<button type="button" class="lx-mode-pill" data-lx-mode="brain">Beyin &amp; Notlar</button>' +
             '<button type="button" class="lx-mode-pill" data-lx-mode="mascot">Cihazlar &amp; Maskot</button>' +
           "</nav>" +
@@ -1701,14 +2177,18 @@
       var sm = statusMeta(s.status);
       var active = s.id === S.selectedSessionId;
       var actText = activityMap[s.id] || "";
+      var ApB = wsAppr();
+      var apprBadge = ApB ? ApB.renderBadge(ApB.pendingBySession(S.pendingApprovals)[s.id] || 0, hudText) : "";
       return (
         '<div class="lx-session-item' + (active ? " active" : "") + '" data-lx-session="' + escHtml(s.id) + '">' +
           '<div class="lx-session-top">' +
             '<span class="lx-session-title">' + (indented ? "↳ " : "") + escHtml(s.title || "İsimsiz görev") + "</span>" +
+            apprBadge +
             '<span class="lx-pill ' + sm.tone + '">' +
               (sm.active && s.status !== "waiting" ? '<span class="lx-dot ' + sm.tone + ' pulse"></span>' : "") +
               escHtml(sm.label) +
             "</span>" +
+            (wsT3() ? wsT3().renderSessionActions(s.id, hudText) : "") +
           "</div>" +
           '<div class="lx-session-meta">' +
             "<span>" + escHtml(s.provider_id || "") + (s.model ? " · " + escHtml(s.model) : "") + "</span>" +
@@ -1982,7 +2462,7 @@
         return (
           '<div class="lx-welcome">' +
             '<div class="lx-welcome-logo">' + ICONS.reactor + "</div>" +
-            "<h2>Lunax T3 × J.A.R.V.I.S. Çalışma Alanı</h2>" +
+            "<h2>Lunax Çalışma Alanı</h2>" +
             "<p>" + (proj
               ? ("Aktif proje: <strong>" + escHtml(proj.name || proj.path) + "</strong>. Tekil ajan başlatın, Swarm ile paralel alt-ajan planlayın veya Zihin Ağı sekmesinden tüm ajanları canlı izleyin.")
               : "1) Sol panelden bir proje ekleyin → 2) Tekli ajan veya Swarm görevi başlatın → 3) Zihin Ağı'nda tüm alt-ajanları canlı izleyin.") +
@@ -2009,6 +2489,8 @@
       var sessionPending = S.sessionApprovals.filter(function (a) { return String(a.status || "").toLowerCase() === "pending"; });
       for (var i = 0; i < sessionPending.length; i++) {
         var ap = sessionPending[i];
+        var ApS = wsAppr();
+        if (ApS && ApS.isToolApproval(ap)) { parts.push(ApS.renderCard(ap, hudText)); continue; }
         var sum = renderApprovalSummary(ap);
         parts.push(
           '<div class="lx-approval-card" data-lx-approval-card="' + escHtml(ap.id) + '">' +
@@ -2035,6 +2517,9 @@
         parts.push('<div class="lx-empty">Oturum akışı bekleniyor... Aşağıdaki komut alanından mesaj gönderebilirsiniz.</div>');
       }
 
+      var CpMod = wsCp();
+      var cpReverted = CpMod ? CpMod.revertedTurns(S.events) : {};
+      var cpAvailable = CpMod && S.checkpoints && S.checkpoints.supported ? CpMod.availableTurns(S.checkpoints) : {};
       for (var j = 0; j < S.events.length; j++) {
         var ev = S.events[j];
         var timeStr = formatTimeShort(ev.ts);
@@ -2043,6 +2528,7 @@
             '<div class="lx-msg user">' +
               '<div class="lx-msg-head"><span class="lx-msg-role">Siz</span><span>' + escHtml(timeStr) + "</span></div>" +
               '<div class="lx-msg-body">' + renderMarkdownSafe(ev.text) + "</div>" +
+              renderCheckpointActions(ev, session, cpReverted, cpAvailable) +
             "</div>"
           );
         } else if (ev.type === "error" || ev.type === "stderr" || ev.type === "failed" || ev.error) {
@@ -2092,7 +2578,7 @@
         parts.push(
           '<div class="lx-shimmer-card">' +
             '<span class="lx-dot cyan pulse"></span>' +
-            "<span>J.A.R.V.I.S. · " + escHtml(session.provider_id || "ajan") + " aktif görev yürütüyor...</span>" +
+            "<span>Lunax · " + escHtml(session.provider_id || "ajan") + " aktif görev yürütüyor...</span>" +
           "</div>"
         );
       }
@@ -2135,6 +2621,10 @@
       var activeProv = getProviderById(S.composerProvider);
       var provBadge = activeProv ? buildProviderBadge(activeProv) : null;
       var models = (activeProv && Array.isArray(activeProv.models)) ? activeProv.models : [];
+      var T3c = wsT3();
+      var turnProv = session ? (getProviderById(session.provider_id) || activeProv) : activeProv;
+      if (!session && S.swarmComposer) turnProv = null;
+      var scriptsBar = T3c ? T3c.renderScriptsBar(getSelectedProject(), hudText) : "";
 
       var headerHtml = session
         ? (
@@ -2176,11 +2666,11 @@
         "</option>";
       }).join("");
 
-      var modelOptions = models.length
-        ? models.map(function (m) {
-            return '<option value="' + escHtml(m) + '"' + (S.composerModel === m ? " selected" : "") + ">" + escHtml(m) + "</option>";
-          }).join("")
-        : '<option value="">Varsayılan model</option>';
+      var modelOptions = buildModelOptions(models, S.composerModel, {
+        def: hudText("lxws.model_default", "Varsayılan model"),
+        other: hudText("lxws.model_other", "Diğer..."),
+        customOn: S.composerModelCustom,
+      });
 
       var warnBanner = (provBadge && !provBadge.installed)
         ? '<div class="lx-composer-warn">Seçili sağlayıcı (' + escHtml(provBadge.name) + ') kurulu değil. Sol paneldeki Motorlar listesinden kurulum adımını görebilirsiniz.</div>'
@@ -2190,17 +2680,29 @@
         '<main class="lx-center">' +
           renderLiveRibbon() +
           headerHtml +
+          scriptsBar +
           '<div class="lx-timeline" id="lxTimeline">' + renderTimelineInner() + "</div>" +
           '<div class="lx-composer-wrap">' +
             '<div class="lx-composer">' +
               '<div class="lx-composer-bar">' +
                 '<select class="lx-select" id="lxCompProvider" aria-label="Sağlayıcı"' + (session ? " disabled" : "") + ">" + provOptions + "</select>" +
                 '<select class="lx-select" id="lxCompModel" aria-label="Model">' + modelOptions + "</select>" +
-                '<select class="lx-select" id="lxCompPerm" aria-label="İzin modu">' +
-                  '<option value="supervised"' + (S.permissionMode === "supervised" ? " selected" : "") + ">Gözetimli</option>" +
+                (S.composerModelCustom
+                  ? '<input class="lx-select" id="lxCompModelCustom" type="text" autocomplete="off" spellcheck="false" value="' + escHtml(S.composerModel) +
+                    '" placeholder="' + escHtml(hudText("lxws.model_custom_ph", "Model adı yazın")) + '" aria-label="Model">'
+                  : "") +
+                '<select class="lx-select" id="lxCompPerm" aria-label="İzin modu" title="' + escHtml((turnProv && turnProv.id) === "codex"
+                  ? hudText("lxws.perm.supervised_hint_codex", "Codex Güvenli modda salt okunur çalışır: araç başına onay kanalı yok, dosya yazamaz.")
+                  : hudText("lxws.perm.supervised_hint", "Claude Code her riskli araç için onay kartı açar ve cevabını bekler; Codex salt okunur çalışır.")) + '">' +
+                  '<option value="supervised"' + (S.permissionMode === "supervised" ? " selected" : "") + ">" + escHtml((turnProv && turnProv.id) === "codex"
+                    ? hudText("lxws.perm.supervised_codex", "Güvenli (salt okunur)")
+                    : hudText("lxws.perm.supervised", "Güvenli (araçlar onay ister)")) + "</option>" +
                   '<option value="plan"' + (S.permissionMode === "plan" || S.permissionMode === "read_only" ? " selected" : "") + ">Plan / Salt Okunur</option>" +
                   '<option value="auto_edit"' + (S.permissionMode === "auto_edit" || S.permissionMode === "accept_edits" ? " selected" : "") + ">Otomatik Düzenleme</option>" +
+                  '<option value="autonomous"' + (S.permissionMode === "autonomous" ? " selected" : "") + ">" + escHtml(hudText("lxws.perm.autonomous", "Tam erişim (onay yok)")) + "</option>" +
                 "</select>" +
+                (T3c ? T3c.renderEffortSelect(turnProv, S.composerEffort, hudText) : "") +
+                (T3c ? T3c.renderAttachButton(turnProv, hudText, S.sending) : "") +
                 (!session
                   ? (
                     '<button type="button" class="lx-toggle-chip' + (S.useWorktree ? " on" : "") + '" data-lx-act="toggle-worktree">' + ICONS.git + " Worktree: " + (S.useWorktree ? "Açık" : "Kapalı") + "</button>" +
@@ -2208,6 +2710,7 @@
                   )
                   : (session.worktree_branch ? '<span class="lx-toggle-chip on">' + ICONS.git + " " + escHtml(session.worktree_branch) + "</span>" : "")) +
               "</div>" +
+              (T3c ? T3c.renderAttachStrip(turnProv, S.composerAttachments, hudText) : "") +
               '<div class="lx-composer-input-row">' +
                 '<textarea class="lx-composer-ta" id="lxComposerTa" rows="2" placeholder="' +
                   escHtml(session
@@ -2216,8 +2719,9 @@
                       ? "Çoklu alt-ajan Swarm planı oluşturmak için görevi tarif edin... (Ctrl+Enter)"
                       : "Yeni ajan görevi yazın... (Ctrl+Enter ile başlat)")) +
                 '">' + escHtml(S.composerText) + "</textarea>" +
-                '<button type="button" class="lx-btn lx-btn-primary" data-lx-act="send-prompt"' + (S.sending ? " disabled" : "") + ">" +
-                  ICONS.send + "<span>" + (S.sending ? "Başlatılıyor" : (S.swarmComposer && !session ? "Planla" : "Gönder")) + "</span>" +
+                '<button type="button" class="lx-btn lx-btn-primary" data-lx-act="send-prompt"' + ((S.sending || S.attachBusy) ? " disabled" : "") + ">" +
+                  ICONS.send + "<span>" + (S.attachBusy ? escHtml(t3t("lxws.t3.attach_uploading", "Görseller yükleniyor")) :
+                    (S.sending ? "Başlatılıyor" : (S.swarmComposer && !session ? "Planla" : "Gönder"))) + "</span>" +
                 "</button>" +
               "</div>" +
               warnBanner +
@@ -2353,21 +2857,36 @@
                       }).join("") + "</div>"
                     : "") +
                   parsed.html +
-                  '<div style="display:flex;gap:7px;flex-wrap:wrap">' +
-                    '<button type="button" class="lx-btn lx-btn-primary lx-btn-xs" data-lx-act="merge-request"' + (!d.has_changes ? " disabled" : "") + ">Birleştirme Onayı İste</button>" +
+                  '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">' +
+                    (session.worktree_path && wsT3() ? wsT3().renderBranchSelect(S.branchInfo, S.mergeTarget, hudText) : "") +
+                    (session.worktree_path ? '<button type="button" class="lx-btn lx-btn-primary lx-btn-xs" data-lx-act="merge-request"' +
+                      (!d.has_changes || (S.mergeTarget && d.base_branch !== S.mergeTarget) ? " disabled" : "") + ">" +
+                      escHtml(t3t("lxws.t3.merge_request", "Birleştirme onayı iste")) + "</button>" : "") +
                     (session.worktree_path ? '<button type="button" class="lx-btn lx-btn-xs" data-lx-act="worktree-cleanup">Worktree Temizle</button>' : "") +
                   "</div>"
                 )
                 : '<div class="lx-empty">Diff verisi yükleniyor veya bu oturumda worktree yok.</div>') +
             "</div>";
         }
-        return gitCard + diffCard;
+        var gitActs = (session && wsT3())
+          ? wsT3().renderGitActions(session, (S.sessionGit && S.sessionGit.branch === session.worktree_branch) ? S.sessionGit : null, {
+              busy: S.gitBusy || statusMeta(session.status).active,
+              message: S.gitCommitMsg,
+              prUrl: S.sessionPr && S.sessionPr.id === session.id ? S.sessionPr.url : "",
+            }, hudText)
+          : "";
+        return gitCard + diffCard + gitActs;
       }
 
       if (S.rightTab === "terminal") {
         if (!proj) return '<div class="lx-empty">Komut çalıştırmak için bir proje seçin.</div>';
         var runs = S.terminalRuns.filter(function (r) { return !r.is_test; });
+        var ptyCard = !wsTerm() ? "" : (S.selectedSessionId
+          ? '<div class="lx-card lx-pty-card"><div class="lx-card-head"><span>' + escHtml(hudText("lxws.term.title", "Interactive terminal")) + "</span></div>" +
+            '<div id="lxPtySlot" class="lx-pty-slot"></div></div>'
+          : '<div class="lx-empty">' + escHtml(hudText("lxws.term.pick_session", "Pick a session to open an interactive terminal in its folder.")) + "</div>");
         return (
+          ptyCard +
           '<div class="lx-card">' +
             '<div class="lx-card-head"><span>Canlı Komut Çalıştır</span></div>' +
             '<input class="lx-input" id="lxTermCmd" placeholder="Örn. git status veya python --version" value="' + escHtml(S.terminalCmd) + '">' +
@@ -2437,10 +2956,10 @@
         );
       }
 
-      // Telemetry ("system") tab with J.A.R.V.I.S. circular SVG gauges
+      // Telemetry ("system") tab with Lunax circular SVG gauges
       var sys = S.systemInfo;
       if (!sys) {
-        return '<div class="lx-card"><div class="lx-card-head"><span>J.A.R.V.I.S. Telemetri</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="refresh-system">' + ICONS.refresh + " Yenile</button></div><div class=\"lx-empty\">Sistem verisi henüz alınamadı.</div></div>";
+        return '<div class="lx-card"><div class="lx-card-head"><span>Lunax Telemetri</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="refresh-system">' + ICONS.refresh + " Yenile</button></div><div class=\"lx-empty\">Sistem verisi henüz alınamadı.</div></div>";
       }
       var gpuText = !sys.gpu ? "GPU algılanmadı"
         : (typeof sys.gpu === "string" ? sys.gpu : (sys.gpu.name || JSON.stringify(sys.gpu)));
@@ -2656,6 +3175,11 @@
                 (!S.pendingApprovals.length
                   ? '<div class="lx-empty">Şu anda onay bekleyen bir işlem yok.</div>'
                   : S.pendingApprovals.map(function (ap) {
+                      var ApM = wsAppr();
+                      if (ApM && ApM.isToolApproval(ap)) {
+                        return ApM.renderCard(ap, hudText, { compact: true }) +
+                          (ap.session_id ? '<div class="lx-approval-actions"><button type="button" class="lx-btn lx-btn-xs" data-lx-jump-session="' + escHtml(ap.session_id) + '">Oturuma Git</button></div>' : "");
+                      }
                       var sum = renderApprovalSummary(ap);
                       return (
                         '<div class="lx-approval-card">' +
@@ -2759,6 +3283,35 @@
       if (box) box.innerHTML = renderTimelineInner();
     }
 
+    // Body class + `lunax-hud-view` event whenever the center view enters or leaves "hud".
+    function syncHudView(on) {
+      if (typeof document !== "undefined" && document.body) {
+        document.body.classList.toggle("lx-hud-on", !!on);
+      }
+      if (on === hudViewOn) return;
+      hudViewOn = !!on;
+      try {
+        if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+          window.dispatchEvent(new CustomEvent("lunax-hud-view", { detail: { on: hudViewOn } }));
+        }
+      } catch (e) {}
+    }
+
+    function mountPtyTerminal(refocus) {
+      var slot = S.rootEl.querySelector("#lxPtySlot");
+      if (S.mode !== "workspace" || !slot || !S.selectedSessionId) {
+        if (S.ptyCtl) S.ptyCtl.suspend();
+        return;
+      }
+      var lib = wsTerm();
+      if (!lib) return;
+      if (!S.ptyCtl) {
+        S.ptyCtl = lib.create({ apiFetch: apiFetch, t: hudText, toast: toast });
+      }
+      S.ptyCtl.attach(slot, S.selectedSessionId);
+      if (refocus) S.ptyCtl.focus();
+    }
+
     function render() {
       if (!S.rootEl) return;
       var activeId = document.activeElement && document.activeElement.id;
@@ -2769,20 +3322,33 @@
 
       var shellCls = "lx-shell" + (S.leftCollapsed ? " left-collapsed" : "") + (S.rightCollapsed ? " right-collapsed" : "");
       var bannerHtml = S.authRequired
-        ? '<div class="lx-banner"><span>Lunax Çalışma Alanı için oturum açmanız gerekiyor.</span><div style="display:flex;gap:8px"><button type="button" class="lx-btn lx-btn-primary lx-btn-xs" data-lx-act="open-login">Giriş Ekranına Geç</button><button type="button" class="lx-btn lx-btn-xs" data-lx-act="retry-connect">Yeniden Dene</button></div></div>'
+        ? '<div class="lx-banner"><span>Lunax Çalışma Alanı için oturum açmanız gerekiyor.</span><div style="display:flex;gap:8px"><button type="button" class="lx-btn lx-btn-primary lx-btn-xs" data-lx-act="open-login">' + escHtml(hudText("lxws.open_login", "Giriş Ekranına Geç")) + '</button><button type="button" class="lx-btn lx-btn-xs" data-lx-act="retry-connect">Yeniden Dene</button></div></div>'
         : (S.offlineError
           ? '<div class="lx-banner"><span>' + escHtml(S.offlineError) + '</span><button type="button" class="lx-btn lx-btn-xs" data-lx-act="retry-connect">Yeniden Bağlan</button></div>'
           : "");
 
+      // The HUD layer (#lunax-hud-root, owned by lunax-hud-home.js) survives re-renders.
+      var hudOn = S.mode === "workspace" && S.centerView === "hud";
+      var hudEl = S.rootEl.querySelector("#lunax-hud-root");
+      if (hudEl && hudEl.parentNode) hudEl.parentNode.removeChild(hudEl);
+      // The PTY terminal host (lunax-ws-terminal.js) survives re-renders the same way.
+      var ptyFocus = !!(S.ptyCtl && S.ptyCtl.hasFocus());
+      if (S.ptyCtl) S.ptyCtl.detach();
+
       S.rootEl.innerHTML =
         renderTopBar() +
         bannerHtml +
-        '<div class="' + shellCls + '">' +
-          renderLeftPanel() +
-          renderCenterPanel() +
-          renderRightPanel() +
-        "</div>" +
+        (hudOn ? "" :
+          '<div class="' + shellCls + '">' +
+            renderLeftPanel() +
+            renderCenterPanel() +
+            renderRightPanel() +
+          "</div>") +
         renderModal();
+
+      if (hudEl) S.rootEl.appendChild(hudEl);
+      syncHudView(hudOn);
+      mountPtyTerminal(ptyFocus);
 
       if (S.mode === "workspace" && S.centerView === "mind") {
         mountMindControllerIfNeeded();
@@ -2808,6 +3374,7 @@
         var t = e.target;
         if (!t) return;
         if (t.id === "lxComposerTa") S.composerText = t.value;
+        else if (t.id === "lxCompModelCustom") S.composerModel = t.value.trim();
         else if (t.id === "lxAddProjPath") S.addProjectPath = t.value;
         else if (t.id === "lxAddProjName") S.addProjectName = t.value;
         else if (t.id === "lxTreeFilter") { S.treeFilter = t.value; render(); }
@@ -2816,6 +3383,7 @@
         else if (t.id === "lxTestCmd") S.testCmd = t.value;
         else if (t.id === "lxCoordInput") S.coordinatorInstruction = t.value;
         else if (t.id === "lxCmdkInput") { S.cmdkQuery = t.value; render(); }
+        else if (t.id === "lxGitCommitMsg") S.gitCommitMsg = t.value;
       });
 
       S.rootEl.addEventListener("change", function (e) {
@@ -2823,15 +3391,62 @@
         if (!t) return;
         if (t.id === "lxCompProvider") {
           S.composerProvider = t.value;
+          S.composerModelCustom = false;
           syncComposerModelForProvider();
           render();
         } else if (t.id === "lxCompModel") {
-          S.composerModel = t.value;
+          if (t.value === CUSTOM_MODEL_VALUE) {
+            S.composerModelCustom = true;
+            render();
+            var box = document.getElementById("lxCompModelCustom");
+            if (box) box.focus();
+          } else {
+            S.composerModelCustom = false;
+            S.composerModel = t.value;
+            render();
+          }
         } else if (t.id === "lxCompPerm") {
           S.permissionMode = t.value;
         } else if (t.id === "lxAddProjProv") {
           S.addProjectProvider = t.value;
+        } else if (t.id === "lxCompEffort") {
+          S.composerEffort = t.value;
+        } else if (t.id === "lxMergeTarget") {
+          S.mergeTarget = t.value;
+          loadSessionDiff().then(render);
+          render();
+        } else if (t.id === "lxAttachInput") {
+          var picked = Array.prototype.slice.call(t.files || []);
+          t.value = "";
+          handleAttachFiles(picked);
         }
+      });
+
+      function composerTakesImages() {
+        var T3 = wsT3();
+        var sess = getSelectedSession();
+        var prov = getProviderById((sess && sess.provider_id) || S.composerProvider);
+        return !!(T3 && prov && prov.supports_images && !S.sending && (sess || !S.swarmComposer));
+      }
+
+      S.rootEl.addEventListener("paste", function (e) {
+        if (!e.target || e.target.id !== "lxComposerTa" || !composerTakesImages()) return;
+        var files = wsT3().imageFilesFrom(e.clipboardData && e.clipboardData.items);
+        if (!files.length) return;
+        e.preventDefault();
+        handleAttachFiles(files);
+      });
+
+      S.rootEl.addEventListener("dragover", function (e) {
+        if (e.target && e.target.closest && e.target.closest(".lx-composer") && composerTakesImages()) e.preventDefault();
+      });
+
+      S.rootEl.addEventListener("drop", function (e) {
+        if (!e.target || !e.target.closest || !e.target.closest(".lx-composer") || !composerTakesImages()) return;
+        var files = wsT3().imageFilesFrom(e.dataTransfer && e.dataTransfer.files);
+        if (!files.length) return;
+        e.preventDefault();
+        handleAttachFiles(files);
       });
 
       S.rootEl.addEventListener("keydown", function (e) {
@@ -2876,7 +3491,6 @@
         var mode = el.getAttribute("data-lx-mode");
         if (mode) {
           if (mode === "workspace") setMode("workspace");
-          else if (mode === "devices") openClassicOverlay("devices");
           else setMode("classic", mode);
           return;
         }
@@ -3081,12 +3695,24 @@
         else if (act === "copy-opened-file") { if (S.openedFile) copyToClipboard(S.openedFile.content || "", S.openedFile.path); }
         else if (act === "refresh-diff") { Promise.all([loadProjectGit(), loadSessionDiff()]).then(render); }
         else if (act === "merge-request") { handleMergeRequest(); }
+        else if (act === "session-rename") { e.stopPropagation(); handleRenameSession(el.getAttribute("data-lx-sid")); }
+        else if (act === "session-delete") { e.stopPropagation(); handleDeleteSession(el.getAttribute("data-lx-sid")); }
+        else if (act === "script-run") { handleRunScript(Number(el.getAttribute("data-lx-script"))); }
+        else if (act === "script-add") { handleAddScript(); }
+        else if (act === "script-remove") { handleRemoveScript(Number(el.getAttribute("data-lx-script"))); }
+        else if (act === "attach-pick") { var fi = S.rootEl.querySelector("#lxAttachInput"); if (fi) fi.click(); }
+        else if (act === "attach-remove") { handleRemoveAttachment(el.getAttribute("data-lx-att")); }
+        else if (act === "git-commit") { handleGitCommit(); }
+        else if (act === "checkpoint-restore") { handleCheckpointRestore(Number(el.getAttribute("data-lx-turn"))); }
+        else if (act === "checkpoint-diff") { handleCheckpointDiff(Number(el.getAttribute("data-lx-turn"))); }
+        else if (act === "git-push") { handleGitPush(); }
+        else if (act === "git-pr") { handleGitPr(); }
         else if (act === "worktree-cleanup") { handleWorktreeCleanup(false); }
         else if (act === "run-terminal") { handleRunTerminal(false); }
         else if (act === "run-tests") { handleRunTerminal(true); }
         else if (act === "refresh-system") { loadSystemInfo().then(render); }
         else if (act === "coord-plan") { handleCoordinatorPlan(); }
-        else if (act === "open-login") { setMode("classic", "brain"); }
+        else if (act === "open-login") { openLoginScreen(); }
         else if (act === "retry-connect") { refreshCore(); }
       });
 
@@ -3163,7 +3789,11 @@
       try { qsView = new URLSearchParams(window.location.search).get("view") || ""; } catch (e) {}
       var savedMode = qsView === "classic" ? "classic" : lsGet("lunax.workspace.mode", "workspace");
       S.mode = savedMode === "classic" ? "classic" : "workspace";
-      S.centerView = qsView === "mind" ? "mind" : lsGet("lunax.workspace.center", "chat");
+      var storedCenter = lsGet("lunax.workspace.center", null);
+      var startCenter = qsView === "mind" ? "mind"
+        : normalizeCenterView(storedCenter === null ? (hudStyleIsOff() ? "chat" : "hud") : storedCenter);
+      if (startCenter === "hud" && hudStyleIsOff()) startCenter = "chat";
+      S.centerView = startCenter;
       document.body.classList.toggle("lunax-ws-active", S.mode === "workspace");
 
       bindEvents();
@@ -3188,12 +3818,39 @@
       });
     }
 
+    function onGraph(fn) {
+      var unsub = graphBus.subscribe(fn);
+      var g = graphBus.last() || S.mindGraph || null;
+      if (g && typeof fn === "function") {
+        try { fn(g); } catch (e) {}
+      }
+      return unsub;
+    }
+
+    function openPage(navId) {
+      setMode("classic");
+      try { if (window.Alpine && Alpine.store("nav")) Alpine.store("nav").go(navId); } catch (e) {}
+    }
+
+    function newSession() {
+      selectSession("", true);
+      var ta = S.rootEl && S.rootEl.querySelector("#lxComposerTa");
+      if (ta) ta.focus();
+    }
+
     return {
       mount: mount,
       setMode: setMode,
       setCenterView: setCenterView,
       refresh: refreshCore,
       getState: function () { return S; },
+      // HUD bridge (lunax-hud-home.js)
+      getGraph: function () { return S.mindGraph || null; },
+      onGraph: onGraph,
+      openPage: openPage,
+      selectSession: function (sessionId) { return selectSession(sessionId, true); },
+      decide: function (approvalId, decision) { return handleDecideApproval(approvalId, decision, ""); },
+      newSession: newSession,
     };
   }
 
@@ -3215,6 +3872,8 @@
     statusMeta: statusMeta,
     statusLabelTr: statusLabelTr,
     permissionModeLabelTr: permissionModeLabelTr,
+    buildModelOptions: buildModelOptions,
+    CUSTOM_MODEL_VALUE: CUSTOM_MODEL_VALUE,
     migrateLegacyStorage: migrateLegacyStorage,
     buildProviderBadge: buildProviderBadge,
     formatUnifiedDiff: formatUnifiedDiff,
@@ -3223,6 +3882,8 @@
     renderMarkdownSafe: renderMarkdownSafe,
     handleServiceWorkerMessage: handleServiceWorkerMessage,
     normalizeEvent: normalizeEvent,
+    normalizeCenterView: normalizeCenterView,
+    createGraphBus: createGraphBus,
     app: appInstance,
   };
 });

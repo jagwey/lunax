@@ -26,6 +26,8 @@ ApprovalStatus = Literal["pending", "approved", "denied", "failed"]
 
 PermissionMode = Literal["supervised", "accept_edits", "read_only", "autonomous"]
 
+ReasoningEffort = Literal["low", "medium", "high", "max"]
+
 DEFAULT_PROVIDER_IDS: tuple[str, ...] = (
     "claude-code",
     "codex",
@@ -220,6 +222,8 @@ class SessionCreateRequest(BaseModel):
     prompt: str | None = None
     use_worktree: bool = True
     permission_mode: PermissionMode = "supervised"
+    effort: ReasoningEffort | None = None
+    attachments: list[str] = Field(default_factory=list, max_length=6)
 
     @model_validator(mode="before")
     @classmethod
@@ -243,6 +247,35 @@ class SessionMessageRequest(BaseModel):
     prompt: str = Field(..., min_length=1)
     model: str | None = None
     permission_mode: PermissionMode | None = None
+    effort: ReasoningEffort | None = None
+    attachments: list[str] = Field(default_factory=list, max_length=6)
+
+
+class SessionUpdateRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+
+
+class AttachmentUploadRequest(BaseModel):
+    name: str = Field(default="", max_length=200)
+    mime: str = Field(..., min_length=1, max_length=40)
+    data_base64: str = Field(..., min_length=1, max_length=12_000_000)
+
+
+class GitCommitRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4000)
+
+
+class GitPushRequest(BaseModel):
+    confirmed: Literal[True]
+
+
+class CheckpointRestoreRequest(BaseModel):
+    confirmed: Literal[True]
+
+
+class GitPullRequestRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+    body: str = Field(default="", max_length=20000)
 
 
 class MergeRequestPayload(BaseModel):
@@ -258,6 +291,7 @@ class ApprovalDecideRequest(BaseModel):
     note: str = ""
     decided_by: str = "user"
     approved: bool | None = None
+    remember: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -267,7 +301,10 @@ class ApprovalDecideRequest(BaseModel):
             raw = out.get("decision")
             if isinstance(raw, str):
                 low = raw.strip().lower()
-                if low in ("approve", "approved", "allow"):
+                if low in ("approve_always", "always"):
+                    out["decision"] = "approve"
+                    out["remember"] = True
+                elif low in ("approve", "approved", "allow"):
                     out["decision"] = "approve"
                 elif low in ("deny", "denied", "reject", "rejected"):
                     out["decision"] = "deny"
@@ -290,7 +327,8 @@ class CoordinatorExecuteRequest(BaseModel):
 
 class TerminalRunRequest(BaseModel):
     project_id: str = Field(..., min_length=1)
-    command: str = Field(..., min_length=1)
+    command: str | None = Field(default=None, min_length=1)
+    script_name: str | None = Field(default=None, min_length=1, max_length=40)
     cwd: str | None = None
     session_id: str | None = None
     is_test: bool = False

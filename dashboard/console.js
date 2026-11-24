@@ -8506,7 +8506,9 @@
     if (!box || !T || !T.mode) return;
     const mode = T.mode();
     const H = window.reiHud;
-    const hudMode = H && H.mode ? H.mode() : "jarvis";
+    const hudMode = H && H.mode ? H.mode() : "lunax";
+    const LH = window.LunaxHud;
+    const homeStyle = LH && LH.getStyle ? LH.getStyle() : "panel";
     const sch = T.schedule();
     // Khoá viết rõ từng cái (không ghép chuỗi) để test_i18n soát được chúng có trong từ điển.
     const segBtn = (v, lb, d) => `<button type="button" class="seg-btn ${mode === v ? "sel" : ""}" data-theme-mode="${v}"
@@ -8514,6 +8516,9 @@
       <span class="seg-d">${esc(d)}</span></button>`;
     const hudBtn = (v, lb, d) => `<button type="button" class="seg-btn ${hudMode === v ? "sel" : ""}" data-hud-mode="${v}"
       aria-pressed="${hudMode === v}"><span class="seg-lb">${esc(lb)}</span>
+      <span class="seg-d">${esc(d)}</span></button>`;
+    const homeBtn = (v, lb, d) => `<button type="button" class="seg-btn ${homeStyle === v ? "sel" : ""}" data-home-style="${v}"
+      aria-pressed="${homeStyle === v}"><span class="seg-lb">${esc(lb)}</span>
       <span class="seg-d">${esc(d)}</span></button>`;
     const now = mode === "auto" ? themeNowText(T) : "";
     // (i) helpers as local copies: a test runs this body on its own (0.214.0).
@@ -8525,8 +8530,15 @@
     box.innerHTML = `
       <div class="popover-label">${esc(t("settings.theme.hud_title"))}</div>
       <div class="seg" role="group" aria-label="${esc(t("settings.theme.hud_title"))}" style="margin-bottom:12px">
-        ${hudBtn("jarvis", t("settings.theme.hud_jarvis"), t("settings.theme.hud_jarvis_d"))}
+        ${hudBtn("lunax", t("settings.theme.hud_lunax"), t("settings.theme.hud_lunax_d"))}
         ${hudBtn("classic", t("settings.theme.hud_classic"), t("settings.theme.hud_classic_d"))}
+      </div>
+      <div class="popover-label">${esc(t("settings.theme.home_title"))}</div>
+      <div class="seg" role="group" aria-label="${esc(t("settings.theme.home_title"))}" style="margin-bottom:12px">
+        ${homeBtn("panel", t("settings.theme.home_panel"), t("settings.theme.home_panel_d"))}
+        ${homeBtn("orbit", t("settings.theme.home_orbit"), t("settings.theme.home_orbit_d"))}
+        ${homeBtn("net", t("settings.theme.home_net"), t("settings.theme.home_net_d"))}
+        ${homeBtn("off", t("settings.theme.home_off"), t("settings.theme.home_off_d"))}
       </div>
       <div class="popover-label">${esc(t("settings.theme.title"))}${infoBtn()}</div>
       ${infoBody(esc(t("settings.theme.hint")))}
@@ -8548,9 +8560,16 @@
     box.querySelectorAll("[data-hud-mode]").forEach(b => {
       b.onclick = () => { if (H && H.setMode) H.setMode(b.dataset.hudMode); };
     });
+    box.querySelectorAll("[data-home-style]").forEach(b => {
+      b.onclick = () => {
+        const L = window.LunaxHud;
+        if (L && L.setStyle) L.setStyle(b.dataset.homeStyle);
+        renderThemeBox(box);
+      };
+    });
     box.querySelectorAll("[data-theme-mode]").forEach(b => {
       b.onclick = () => {
-        if (b.dataset.themeMode === "light" && H && H.isJarvis && H.isJarvis()) H.setMode("classic");
+        if (b.dataset.themeMode === "light" && H && H.isLunax && H.isLunax()) H.setMode("classic");
         T.setMode(b.dataset.themeMode);
       };
     });
@@ -8571,6 +8590,10 @@
     const box = document.getElementById("vpThemeBox");
     if (!box || box.contains(document.activeElement) && document.activeElement.type === "time") return;
     renderThemeBox(box);
+  });
+  window.addEventListener("lunax-home-style-change", () => {
+    const box = document.getElementById("vpThemeBox");
+    if (box) renderThemeBox(box);
   });
 
   async function renderCameraSettingsPage(el) {
@@ -8630,7 +8653,7 @@
             <label class="rei-cam-field"><span id="setCamSensLbl">İmleç Hassasiyeti</span><input id="setCamSens" type="range" min="0.8" max="2.0" step="0.05"></label>
             <label class="rei-cam-field"><span id="setCamHoldLbl">Komut Bekleme Süresi</span><input id="setCamHold" type="range" min="140" max="400" step="10"></label>
             <label class="rei-cam-field"><span id="setCamConfLbl">Hareket Güven Eşiği</span><input id="setCamConf" type="range" min="0.55" max="0.90" step="0.01"></label>
-            <label class="rei-cam-check"><input type="checkbox" id="setCamTwoHand"> <span>İki el modu (Sol el YALNIZCA tık — OK sol, V sağ, Yumruk çift tık)</span></label>
+            <label class="rei-cam-check"><input type="checkbox" id="setCamTwoHand"> <span>İki el modu (Sol el YALNIZCA tık - OK sol, V sağ, Yumruk çift tık)</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamOs"> <span>Uygulama dışında da masaüstü imleç ve tıklamaları yönet</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamShortcuts"> <span>Klavye kısayollarına izin ver (Ctrl+Tab sekme / Enter)</span></label>
             <label class="rei-cam-check"><input type="checkbox" id="setCamExt"> <span>Hızlı savurmada 1-2 kare kayıp tahmini kullan</span></label>

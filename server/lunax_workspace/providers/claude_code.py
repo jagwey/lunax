@@ -1,4 +1,4 @@
-"""Lunax Workspace — Claude Code CLI sağlayıcı adaptörü."""
+"""Lunax Workspace - Claude Code CLI sağlayıcı adaptörü."""
 from __future__ import annotations
 
 import asyncio
@@ -9,6 +9,15 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from ..tool_approvals import (
+    TOOL_KIND,
+    claude_control_error,
+    claude_permission_reply,
+    describe_tool_call,
+    parse_can_use_tool,
+    tool_approval_metadata,
+)
+from ..turn_options import claude_turn_args
 from .base import (
     ApprovalCallback,
     EmitFn,
@@ -31,6 +40,8 @@ class ClaudeCodeAdapter(ProviderAdapter):
     name = "Claude Code"
     supports_acp = False
     supports_resume = True
+    supports_effort = True
+    supports_images = True
     install_hint = "irm https://claude.ai/install.ps1 | iex (veya npm install -g @anthropic-ai/claude-code)"
 
     def find_binary(self) -> str | None:
@@ -45,7 +56,7 @@ class ClaudeCodeAdapter(ProviderAdapter):
             Path(os.environ.get("APPDATA", "")) / "npm" / "claude.cmd",
             Path(os.environ.get("APPDATA", "")) / "npm" / "claude.ps1",
         ]
-        return first_existing_path(candidates)
+        return first_existing_path(candidates, allow_batch=False)
 
     async def discover(self) -> dict[str, Any]:
         binary = self.find_binary()
@@ -144,6 +155,12 @@ class ClaudeCodeAdapter(ProviderAdapter):
         }
         return mapping.get((permission_mode or "").strip().lower())
 
+    @staticmethod
+    def uses_permission_prompts(permission_mode: str | None, approval_callback: Any) -> bool:
+        """Güvenli and accept-edits turns ask the owner; Tam erişim and plan mode never do."""
+        mode = (permission_mode or "supervised").strip().lower()
+        return approval_callback is not None and mode in ("supervised", "accept_edits")
+
     async def run_turn(
         self,
         session: dict[str, Any],
@@ -174,9 +191,19 @@ class ClaudeCodeAdapter(ProviderAdapter):
             args.extend(["--model", model])
         if resume_id:
             args.extend(["--resume", resume_id])
+        interactive = self.uses_permission_prompts(session.get("permission_mode"), approval_callback)
         perm_flag = self._map_permission_mode(session.get("permission_mode"))
+        if interactive and not perm_flag:
+            perm_flag = "default"
         if perm_flag:
             args.extend(["--permission-mode", perm_flag])
+        if interactive:
+            # Each tool call that needs a person arrives as a control_request on stdout.
+            args.extend(["--permission-prompt-tool", "stdio"])
+        extra_args, prompt_input = await asyncio.to_thread(
+            claude_turn_args, session, prompt, stream_input=interactive
+        )
+        args.extend(extra_args)
 
         argv = build_command_argv(binary, args)
         proc = await asyncio.create_subprocess_exec(
@@ -193,16 +220,55 @@ class ClaudeCodeAdapter(ProviderAdapter):
         if on_handle:
             on_handle(handle)
 
-        # Prompt'u stdin'e yazıp EOF gönder (Windows'ta stdin bekleme takılmasını önler)
-        if proc.stdin is not None:
+        stdin_lock = asyncio.Lock()
+        control_tasks: dict[str, asyncio.Task[Any]] = {}
+
+        def _close_stdin() -> None:
+            if proc.stdin is None or proc.stdin.is_closing():
+                return
             try:
-                proc.stdin.write(prompt.encode("utf-8"))
-                await proc.stdin.drain()
                 if proc.stdin.can_write_eof():
                     proc.stdin.write_eof()
                 proc.stdin.close()
             except Exception:
                 pass
+
+        async def _send(obj: dict[str, Any]) -> None:
+            if proc.stdin is None or proc.stdin.is_closing():
+                return
+            async with stdin_lock:
+                try:
+                    proc.stdin.write((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8"))
+                    await proc.stdin.drain()
+                except Exception:
+                    pass
+
+        async def _answer(req: dict[str, Any]) -> None:
+            rid = req["request_id"]
+            try:
+                try:
+                    info = describe_tool_call(req["tool_name"], req["input"])
+                    meta = tool_approval_metadata(req["tool_name"], req["input"], info)
+                    meta.update({"provider_id": self.provider_id, "tool_use_id": req["tool_use_id"]})
+                    summary = f"{req['tool_name']}: {info['target']}"[:300]
+                    assert approval_callback is not None
+                    allowed = bool(await approval_callback(TOOL_KIND, info["target"], summary, info["risk_level"], meta))
+                except Exception:  # noqa: BLE001 - a broken approval path must deny, never allow
+                    allowed = False
+                await _send(claude_permission_reply(rid, allowed, req["input"]))
+            finally:
+                control_tasks.pop(rid, None)
+
+        # Prompt'u stdin'e yaz. Onay akışı yoksa EOF gönder (Windows'ta stdin bekleme takılmasını önler);
+        # onay akışında stdin açık kalır, izin cevapları aynı kanaldan gider.
+        if proc.stdin is not None:
+            try:
+                proc.stdin.write(prompt_input)
+                await proc.stdin.drain()
+            except Exception:
+                pass
+            if not interactive:
+                _close_stdin()
 
         stderr_lines: list[str] = []
 
@@ -253,6 +319,21 @@ class ClaudeCodeAdapter(ProviderAdapter):
                 ev_type = ev.get("type")
                 if ev.get("session_id") and not provider_session_id:
                     provider_session_id = str(ev["session_id"])
+
+                if ev_type == "control_request":
+                    req = parse_can_use_tool(ev) if interactive else None
+                    if req is not None:
+                        rid = req["request_id"]
+                        if rid not in control_tasks:
+                            control_tasks[rid] = asyncio.create_task(_answer(req))
+                    elif ev.get("request_id"):
+                        await _send(claude_control_error(str(ev["request_id"]), "Unsupported control request."))
+                    continue
+                if ev_type == "control_cancel_request":
+                    task = control_tasks.get(str(ev.get("request_id") or ""))
+                    if task is not None:
+                        task.cancel()
+                    continue
 
                 if ev_type == "system":
                     if ev.get("session_id"):
@@ -329,6 +410,7 @@ class ClaudeCodeAdapter(ProviderAdapter):
                                     },
                                 )
                 elif ev_type == "result":
+                    _close_stdin()
                     if ev.get("session_id"):
                         provider_session_id = str(ev["session_id"])
                     if isinstance(ev.get("usage"), dict):
@@ -346,6 +428,12 @@ class ClaudeCodeAdapter(ProviderAdapter):
 
             await proc.wait()
         finally:
+            pending = tuple(control_tasks.values())
+            for task in pending:
+                task.cancel()
+            if pending:
+                await asyncio.gather(*pending, return_exceptions=True)
+            _close_stdin()
             cancel_task.cancel()
             try:
                 await cancel_task

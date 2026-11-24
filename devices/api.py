@@ -252,12 +252,53 @@ async def rei_pair(request: Request):
     denied = _deny(request)
     if denied:
         return denied
+    return await _pair_body(request)
+
+
+@router.get("/lunax/login-pair")
+async def lunax_login_pair(request: Request):
+    """Phone pairing QR for the login screen, which has no session yet.
+
+    The QR carries the access token, so only a browser on this machine gets it. The same token is
+    already handed to direct loopback requests by /lunax/token; LAN, public and proxied or
+    tunnelled clients (which also connect from 127.0.0.1 but add a forwarding header) get no QR.
+    """
+    ip = _ip(request)
+    if (
+        not guard.is_loopback(ip)
+        or guard.has_forwarding_headers(request.headers)
+        or request.headers.get("sec-fetch-site") == "cross-site"
+        or not _loopback_host(request.headers.get("host", ""))
+    ):
+        return JSONResponse({"ok": False, "available": False}, status_code=403)
+    # rotate=1 is for the signed-in Devices panel; a session-less caller must not churn the PIN.
+    body = await _pair_body(request, allow_rotate=False)
+    body["available"] = True
+    return body
+
+
+def _loopback_host(host_header: str) -> bool:
+    """The Host header names this machine (localhost, 127.0.0.1, [::1]), with or without a port.
+
+    With login on, web_security skips its Host check, so a DNS-rebinding page (attacker domain
+    resolved to 127.0.0.1) would reach this route same-origin from 127.0.0.1 with no forwarding
+    header. Its Host is the attacker's domain, which this check refuses.
+    """
+    h = (host_header or "").strip().lower()
+    if h.startswith("["):
+        h = h[1:].split("]", 1)[0]
+    elif h.count(":") == 1:
+        h = h.split(":", 1)[0]
+    return h in ("localhost", "127.0.0.1", "::1")
+
+
+async def _pair_body(request: Request, allow_rotate: bool = True) -> dict:
     host = _lan_host()
     hosts = _all_lan_hosts()
     port = request.url.port or 7777
     hosts_param = ("&hosts=" + quote(",".join(hosts[:4]), safe="")) if len(hosts) > 1 else ""
     payload = "rei://pair?host=%s&port=%s&token=%s%s" % (host, port, quote(guard.token(), safe=""), hosts_param)
-    rotate = request.query_params.get("rotate") == "1"
+    rotate = allow_rotate and request.query_params.get("rotate") == "1"
     pin = guard.current_pair_pin(rotate=rotate)
     try:
         import segno
@@ -345,6 +386,10 @@ def rei_token(request: Request):
     if not guard.client_allowed(ip):
         return JSONResponse({"ok": False, "error": "localhost and LAN only"}, status_code=403)
     if not guard.is_loopback(ip) or guard.has_forwarding_headers(request.headers):
+        return JSONResponse({"ok": False, "error": "token is handed to localhost only"}, status_code=403)
+    # DNS rebinding: an attacker domain resolved to 127.0.0.1 reaches here same-origin from
+    # loopback with no forwarding header; only its Host gives it away (see _loopback_host).
+    if not _loopback_host(request.headers.get("host", "")):
         return JSONResponse({"ok": False, "error": "token is handed to localhost only"}, status_code=403)
     return {"ok": True, "token": guard.token()}
 

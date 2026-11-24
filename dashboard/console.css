@@ -4592,27 +4592,27 @@ button.tm-quote-ref:hover, button.tm-quote-ref:focus-visible { border-color: var
   .cside-reorder { width: 34px; height: 30px; }
 }
 
-:root[data-hud="jarvis"] {
+:root[data-hud="lunax"] {
   --rail-bg: rgba(5, 11, 24, 0.88);
   --glass: rgba(8, 19, 39, 0.72);
   --glass-brd: rgba(0, 229, 255, 0.20);
   --glow: 0 0 0 1px rgba(0, 229, 255, 0.18), 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(0, 229, 255, 0.08);
 }
-:root[data-hud="jarvis"] .gcard,
-:root[data-hud="jarvis"] .settings-card {
+:root[data-hud="lunax"] .gcard,
+:root[data-hud="lunax"] .settings-card {
   border-color: rgba(0, 229, 255, 0.22);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(0, 229, 255, 0.09);
 }
-:root[data-hud="jarvis"] .rail-foot .rf-author {
+:root[data-hud="lunax"] .rail-foot .rf-author {
   display: none;
 }
-:root[data-hud="jarvis"] .rail-foot .rf-ver {
+:root[data-hud="lunax"] .rail-foot .rf-ver {
   font-family: var(--mono);
   font-size: 10.5px;
   color: var(--accent-ink);
   opacity: 0.78;
 }
-:root[data-hud="jarvis"] .seg-btn.sel {
+:root[data-hud="lunax"] .seg-btn.sel {
   border-color: rgba(0, 229, 255, 0.55);
   box-shadow: 0 0 14px rgba(0, 229, 255, 0.2);
 }

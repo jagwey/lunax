@@ -5372,11 +5372,11 @@ a.cp-mi.gh-more-conn { text-decoration: none; color: inherit; }
 }
 
 /* ============================================================================
-   J.A.R.V.I.S. TACTICAL HUD THEME (data-hud="jarvis", default overlay aesthetic)
-   Obsidian deep cockpit (#050a14), Arc Reactor Cyan (#00e5ff), Telemetry Amber (#ff9e2c),
+   LUNAX HUD THEME (data-hud="lunax", default overlay aesthetic)
+   Obsidian deep cockpit (#050a14), Core Cyan (#00e5ff), Telemetry Amber (#ff9e2c),
    Alert Crimson (#ff3b4e), glass blur panels & tactical L-bracket accents.
    ============================================================================ */
-:root[data-hud="jarvis"] {
+:root[data-hud="lunax"] {
   color-scheme: dark;
   --bg: #050a14;
   --bg2: #081224;
@@ -5464,7 +5464,7 @@ a.cp-mi.gh-more-conn { text-decoration: none; color: inherit; }
   --brain-ink-hot: #ff9e2c;
 }
 
-#jarvisArcCore {
+#lunaxArcCore {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -5474,22 +5474,22 @@ a.cp-mi.gh-more-conn { text-decoration: none; color: inherit; }
   display: none;
 }
 
-:root[data-hud="jarvis"] .theme-toggle .ic-moon { display: block; }
-:root[data-hud="jarvis"] .theme-toggle .ic-sun { display: none; }
+:root[data-hud="lunax"] .theme-toggle .ic-moon { display: block; }
+:root[data-hud="lunax"] .theme-toggle .ic-sun { display: none; }
 
-:root[data-hud="jarvis"] .hud-top {
+:root[data-hud="lunax"] .hud-top {
   background: linear-gradient(180deg, rgba(6, 14, 29, 0.92), rgba(5, 11, 22, 0.80));
   border-bottom: 1px solid rgba(0, 229, 255, 0.20);
   box-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
 }
 
-:root[data-hud="jarvis"] .hud-panel {
+:root[data-hud="lunax"] .hud-panel {
   background: linear-gradient(180deg, rgba(7, 17, 34, 0.84), rgba(5, 11, 24, 0.90));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
-:root[data-hud="jarvis"] .hud-center::before {
+:root[data-hud="lunax"] .hud-center::before {
   content: "";
   position: absolute;
   inset: 12px;
@@ -5506,7 +5506,7 @@ a.cp-mi.gh-more-conn { text-decoration: none; color: inherit; }
     linear-gradient(180deg, rgba(0, 229, 255, 0.42), rgba(0, 229, 255, 0.42)) 100% 100% / 1.5px 18px no-repeat;
 }
 
-:root[data-hud="jarvis"] .orb-state {
+:root[data-hud="lunax"] .orb-state {
   font-family: var(--mono);
   letter-spacing: 2.2px;
   font-size: 11.5px;
@@ -5517,27 +5517,27 @@ a.cp-mi.gh-more-conn { text-decoration: none; color: inherit; }
   color: #82f0ff;
   box-shadow: 0 0 18px rgba(0, 229, 255, 0.16);
 }
-:root[data-hud="jarvis"] .orb-state.thinking {
+:root[data-hud="lunax"] .orb-state.thinking {
   border-color: rgba(129, 140, 248, 0.55);
   color: #a5b4fc;
 }
-:root[data-hud="jarvis"] .orb-state.listening,
-:root[data-hud="jarvis"] .orb-state.speaking {
+:root[data-hud="lunax"] .orb-state.listening,
+:root[data-hud="lunax"] .orb-state.speaking {
   border-color: rgba(16, 232, 155, 0.55);
   color: #6ee7b7;
 }
-:root[data-hud="jarvis"] .orb-state.error {
+:root[data-hud="lunax"] .orb-state.error {
   border-color: rgba(255, 59, 78, 0.65);
   color: #ff808d;
 }
 
-:root[data-hud="jarvis"] .bstat-num,
-:root[data-hud="jarvis"] .graph-stats {
+:root[data-hud="lunax"] .bstat-num,
+:root[data-hud="lunax"] .graph-stats {
   font-variant-numeric: tabular-nums;
   font-family: var(--mono);
 }
 
-/* Hologram Arc Reactor Core Mascot Option */
+/* Hologram core-ring mascot option */
 .pet-holo {
   display: none;
   position: relative;

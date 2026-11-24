@@ -1,0 +1,102 @@
+/* Lunax HUD "net" style (mockup v1, live mind network). Prefix .lxh-n-. Renderer: lunax-hud-net.js */
+
+#lunax-hud-root .lxh-n {
+  --lxh-n-c: #00e5ff;
+  --lxh-n-w: #ff9e2c;
+  --lxh-n-mu: #4b8a9c;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 50%, #062029 0%, #030d13 60%, #01050a 100%);
+  color: #bff6ff;
+  font-family: ui-monospace, "Cascadia Mono", monospace;
+  user-select: none;
+}
+#lunax-hud-root .lxh-n-cv { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+#lunax-hud-root .lxh-n button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* ---- top bar: brand + real counts ---- */
+#lunax-hud-root .lxh-n-top {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+#lunax-hud-root .lxh-n-brand {
+  color: var(--lxh-n-c);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-shadow: 0 0 10px var(--lxh-n-c);
+  cursor: pointer;
+  pointer-events: auto;
+}
+#lunax-hud-root .lxh-n-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; pointer-events: auto; }
+#lunax-hud-root .lxh-n-pill {
+  padding: 4px 10px;
+  border: 1px solid rgba(0, 229, 255, 0.28) !important;
+  border-radius: 999px;
+  background: rgba(3, 18, 26, 0.75) !important;
+  color: #7fcfe0 !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.08em;
+}
+#lunax-hud-root .lxh-n-pill b { margin-left: 4px; color: #e9ffff; }
+#lunax-hud-root .lxh-n-pill.warn { border-color: var(--lxh-n-w) !important; }
+#lunax-hud-root .lxh-n-pill.warn b { color: var(--lxh-n-w); }
+#lunax-hud-root .lxh-n-pill:hover { border-color: var(--lxh-n-c) !important; color: var(--lxh-n-c) !important; }
+
+/* ---- activity feed (latest 3 lines) ---- */
+#lunax-hud-root .lxh-n-feed {
+  position: absolute;
+  left: 14px;
+  bottom: 62px;
+  z-index: 3;
+  max-width: 340px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: #10e89b;
+  pointer-events: none;
+}
+
+/* ---- compact dock row ---- */
+#lunax-hud-root .lxh-n-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 4;
+  display: flex;
+  gap: 3px;
+  max-width: calc(100% - 20px);
+  overflow-x: auto;
+  transform: translateX(-50%);
+}
+#lunax-hud-root .lxh-n-dock button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid rgba(0, 229, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(3, 18, 26, 0.75);
+  color: #7fcfe0;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+#lunax-hud-root .lxh-n-dock button svg { width: 14px; height: 14px; flex: 0 0 auto; }
+#lunax-hud-root .lxh-n-dock button:hover { color: var(--lxh-n-c); border-color: var(--lxh-n-c); }
+
+/* Small windows: icon-only dock, no feed. */
+@media (max-width: 900px) {
+  #lunax-hud-root .lxh-n-dock button span { display: none; }
+}
+@media (max-width: 600px), (max-height: 480px) {
+  #lunax-hud-root .lxh-n-feed { display: none; }
+  #lunax-hud-root .lxh-n-pill { padding: 3px 7px; font-size: 9.5px !important; }
+}

@@ -121,6 +121,7 @@ server/resonance.sqlite3*
 server/team.sqlite3*
 server/lunax_workspace.sqlite3*
 server/lunax_worktrees/
+server/lunax_attachments/
 server/tg_brain.json
 server/update_state.json
 server/logs/

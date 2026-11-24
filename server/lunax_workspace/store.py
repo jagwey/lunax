@@ -166,9 +166,23 @@ class WorkspaceStore:
         recovered_runs = 0
         recovered_plans = 0
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT id FROM agent_sessions WHERE status IN ('running', 'planning')"
+            # A parked tool approval has no turn left to resume after a restart: deny it.
+            apr_rows = self._conn.execute(
+                "SELECT id, session_id FROM approval_requests "
+                "WHERE status = 'pending' AND kind IN ('tool_permission', 'acp_permission')"
             ).fetchall()
+            denied_sessions = {r["session_id"] for r in apr_rows if r["session_id"]}
+            if apr_rows:
+                self._conn.execute(
+                    "UPDATE approval_requests SET status = 'denied', decided_at = ?, "
+                    "decided_by = 'restart', decision_note = 'auto-deny: restart' "
+                    "WHERE status = 'pending' AND kind IN ('tool_permission', 'acp_permission')",
+                    (now,),
+                )
+            rows = self._conn.execute(
+                "SELECT id, status FROM agent_sessions WHERE status IN ('running', 'planning', 'awaiting_approval')"
+            ).fetchall()
+            rows = [r for r in rows if r["status"] != "awaiting_approval" or r["id"] in denied_sessions]
             for row in rows:
                 sid = row["id"]
                 self._conn.execute(
@@ -477,6 +491,25 @@ class WorkspaceStore:
                 ).fetchone()
             return int(row["c"] if row else 0)
 
+    def delete_session(self, session_id: str) -> bool:
+        """Drops a session with its events and approvals; terminal runs keep a NULL link."""
+        with self._lock, self._conn:
+            self._conn.execute("DELETE FROM approval_requests WHERE session_id = ?", (session_id,))
+            self._conn.execute(
+                "UPDATE terminal_runs SET status = 'cancelled' WHERE session_id = ? AND status = 'awaiting_approval'",
+                (session_id,),
+            )
+            self._conn.execute("UPDATE terminal_runs SET session_id = NULL WHERE session_id = ?", (session_id,))
+            self._conn.execute("DELETE FROM session_events WHERE session_id = ?", (session_id,))
+            cur = self._conn.execute("DELETE FROM agent_sessions WHERE id = ?", (session_id,))
+            return cur.rowcount > 0
+
+    def session_has_running_terminal(self, session_id: str) -> bool:
+        with self._lock:
+            return self._conn.execute(
+                "SELECT 1 FROM terminal_runs WHERE session_id = ? AND status = 'running' LIMIT 1", (session_id,),
+            ).fetchone() is not None
+
     def update_session(self, session_id: str, **fields: Any) -> dict[str, Any] | None:
         allowed = {
             "title",
@@ -564,6 +597,14 @@ class WorkspaceStore:
                 "created_at": now,
             }
 
+    def count_events(self, session_id: str, kind: str) -> int:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(*) FROM session_events WHERE session_id = ? AND kind = ?",
+                (session_id, kind),
+            ).fetchone()
+            return int(row[0] if row else 0)
+
     def list_events(self, session_id: str, since: int = 0, limit: int = 1000) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
@@ -597,8 +638,12 @@ class WorkspaceStore:
             "decided_by": row["decided_by"],
             "decision_note": row["decision_note"],
         }
+        meta = _loads_json(row["metadata_json"], {}) if row["metadata_json"] else {}
+        if row["kind"] in ("tool_permission", "acp_permission") and isinstance(meta, dict):
+            # The approval card needs these three; the rest of the metadata stays server side.
+            out["tool"] = {k: str(meta.get(k) or "") for k in ("tool_name", "scope", "preview_kind")}
         if include_meta:
-            out["metadata"] = _loads_json(row["metadata_json"], {})
+            out["metadata"] = meta if isinstance(meta, dict) else {}
         return out
 
     def create_approval(

@@ -459,7 +459,7 @@ async def _auth_guard(request: Request, call_next):
             local_rei_ok = (
                 _direct_local_request(request)
                 and (
-                    (path in ("/rei/token", "/lunax/token") and request.headers.get("sec-fetch-site") not in ("cross-site",))
+                    (path in ("/rei/token", "/lunax/token", "/lunax/login-pair") and request.headers.get("sec-fetch-site") not in ("cross-site",))
                     or (path.startswith(("/rei/", "/lunax/", "/api/lunax/workspace/")) and rei_guard.token_ok(request.headers, request.url.query))
                 )
             )
