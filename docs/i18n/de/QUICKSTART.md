@@ -11,8 +11,8 @@ Bring Lunax in wenigen Minuten zum Laufen. Vollständige Anleitungen: [docs/en/]
 
 Installiere Lunax wie jede andere App: eine Datei herunterladen, öffnen, und du hast ein REI-Symbol für jeden Tag. Der Installer prüft, was dem Computer fehlt (Git, Python, Node, die KI-Gehirne), und installiert nur das.
 
-- **Windows 10/11:** Lade [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe) herunter, doppelklicke und drücke bis zum Ende auf Next. Ein schwarzes Fenster zeigt den Fortschritt (einige Minuten). Danach liegt ein REI-Symbol auf dem Desktop und im Startmenü.
-- **macOS 11 oder neuer:** Lade [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg) herunter, öffne es, ziehe **Lunax** in **Applications** und öffne es über das Launchpad. Beim ersten Mal öffnet sich das Terminal zur Installation (es fragt eventuell einmal nach einem Rei-Admin-Konto und deinem Mac-Passwort).
+- **Windows 10/11:** Lade [Lunax-Setup.exe](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe) herunter, doppelklicke und drücke bis zum Ende auf Next. Ein schwarzes Fenster zeigt den Fortschritt (einige Minuten). Danach liegt ein REI-Symbol auf dem Desktop und im Startmenü.
+- **macOS 11 oder neuer:** Lade [Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg) herunter, öffne es, ziehe **Lunax** in **Applications** und öffne es über das Launchpad. Beim ersten Mal öffnet sich das Terminal zur Installation (es fragt eventuell einmal nach einem Rei-Admin-Konto und deinem Mac-Passwort).
 
 Ein Klick auf das Symbol öffnet Lunax in einem eigenen Fenster (ohne Adressleiste), Lunax startet mit dem Computer, und der **Update**-Knopf in der App funktioniert wie gewohnt. Deine Daten liegen im Ordner `Rei` in deinem Benutzerordner; beim Deinstallieren bleibt dieser Ordner erhalten.
 
@@ -27,7 +27,7 @@ Beide Installer sind noch nicht signiert, daher fragt der Computer einmal nach:
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 2. Füge diese URL ein:
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. (Optional, für HTTPS + eine Domain) trage dies im Feld **Environment** ein:
    ```

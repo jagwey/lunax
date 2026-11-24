@@ -11,8 +11,8 @@
 
 Lunax を普通のアプリのようにインストールできます。ファイルを 1 つダウンロードして開けば、毎日クリックする Lunax アイコンができます。インストーラーはパソコンに足りないもの（Git、Python、Node、AI ブレイン）を確認し、足りない分だけをインストールします。
 
-- **Windows 10/11:** [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe) をダウンロードし、ダブルクリックして最後まで Next を押します。黒いウィンドウに進行状況が表示されます（数分）。完了するとデスクトップとスタートメニューに Lunax アイコンができます。
-- **macOS 11 以降:** [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg) をダウンロードして開き、**Lunax** を **Applications** にドラッグしてから Launchpad で開きます。初回はターミナルが開いてインストールします（Lunax の管理者アカウントの設定と、Mac のパスワードを一度求められることがあります）。
+- **Windows 10/11:** [Lunax-Setup.exe](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe) をダウンロードし、ダブルクリックして最後まで Next を押します。黒いウィンドウに進行状況が表示されます（数分）。完了するとデスクトップとスタートメニューに Lunax アイコンができます。
+- **macOS 11 以降:** [Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg) をダウンロードして開き、**Lunax** を **Applications** にドラッグしてから Launchpad で開きます。初回はターミナルが開いてインストールします（Lunax の管理者アカウントの設定と、Mac のパスワードを一度求められることがあります）。
 
 アイコンをクリックすると Lunax は専用ウィンドウ（アドレスバーなし）で開き、パソコンの起動時に自動で動き、アプリ内の **Update** ボタンも通常どおり使えます。データはユーザーフォルダ内の `Rei` フォルダにあり、アプリをアンインストールしてもこのフォルダは残ります。
 
@@ -27,7 +27,7 @@ Lunax を普通のアプリのようにインストールできます。ファ�
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**。
 2. 次の URL を貼り付けます。
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. （任意。HTTPS + ドメインを使う場合）**Environment** 欄に次を設定します。
    ```

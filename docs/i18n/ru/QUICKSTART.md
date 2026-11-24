@@ -11,8 +11,8 @@
 
 Установите Lunax как обычное приложение: скачайте один файл, откройте его, и у вас появится значок Lunax для ежедневного запуска. Установщик проверяет, чего не хватает на компьютере (Git, Python, Node, ИИ-движки), и ставит только это.
 
-- **Windows 10/11:** скачайте [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe), дважды щёлкните и нажимайте Next до конца. Чёрное окно показывает ход установки (несколько минут). После этого на рабочем столе и в меню «Пуск» появится значок Lunax.
-- **macOS 11 и новее:** скачайте [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg), откройте, перетащите **Lunax** в **Applications** и запустите из Launchpad. В первый раз откроется Терминал для установки (он может один раз попросить создать учётную запись администратора Lunax и ввести пароль Mac).
+- **Windows 10/11:** скачайте [Lunax-Setup.exe](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe), дважды щёлкните и нажимайте Next до конца. Чёрное окно показывает ход установки (несколько минут). После этого на рабочем столе и в меню «Пуск» появится значок Lunax.
+- **macOS 11 и новее:** скачайте [Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg), откройте, перетащите **Lunax** в **Applications** и запустите из Launchpad. В первый раз откроется Терминал для установки (он может один раз попросить создать учётную запись администратора Lunax и ввести пароль Mac).
 
 По щелчку на значке Lunax открывается в отдельном окне (без адресной строки), запускается вместе с компьютером, а кнопка **Update** в приложении работает как обычно. Данные хранятся в папке `Rei` в папке пользователя; удаление приложения эту папку не трогает.
 
@@ -27,7 +27,7 @@
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 2. Вставьте этот URL:
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. (Необязательно, для HTTPS + домена) задайте в поле **Environment**:
    ```

@@ -18,7 +18,7 @@ Lunax is a personal AI agent plus a Second Brain. Its "brain" is the **Claude Co
 
 On the Hostinger VPS go to **Docker Manager → Compose → URL**, paste the link and **Deploy**:
 ```
-https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml
+https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml
 ```
 Hostinger pulls the image and runs it. Open the app at `http://<vps-ip>:7777` (the IP is in
 hPanel → VPS) and you get the **create admin account** screen.
@@ -54,7 +54,7 @@ hPanel → VPS) and you get the **create admin account** screen.
 Docker is required. Do not have it? `curl -fsSL https://get.docker.com | sh`
 ```bash
 mkdir rei && cd rei
-curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml
 
 docker compose run --rm rei claude auth login --claudeai   # SIGN CLAUDE IN ONCE (link + code)
 docker compose up -d                                          # pull the GHCR image and run
@@ -100,7 +100,7 @@ you **must set a `DOMAIN_NAME` variable**:
 1. Find the **VPS hostname** in hPanel → VPS (for example `srv1782015.hstgr.cloud`).
 2. Docker Manager → Compose → URL:
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. The new template's **Environment** box has only 3 meaningful fields:
    - `DOMAIN_NAME`: set `rei.<vps-hostname>.hstgr.cloud`
@@ -206,7 +206,7 @@ for the whole machine**:
 
 ```bash
 docker network create rei-web
-curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.proxy.yml
+curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.proxy.yml
 docker compose -f docker-compose.proxy.yml -p rei-proxy up -d
 ```
 
@@ -214,8 +214,8 @@ Then give each instance **its own folder**:
 
 ```bash
 mkdir -p ~/rei-shop && cd ~/rei-shop
-curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml
-curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.multi.yml
+curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.multi.yml
 cat > .env <<'EOF'
 REI_NAME=rei-shop
 REI_HOST_PORT=7777
@@ -294,7 +294,7 @@ Trust (free), take the token, put `TUNNEL_TOKEN=...` into `.env`, change the `tu
 ## Way 2 - Installing directly on Linux/macOS (no Docker)
 
 ```bash
-git clone https://github.com/blogminhquy/rei-os.git rei && cd rei
+git clone https://github.com/jagwey/lunax.git rei && cd rei
 chmod +x install.sh && ./install.sh
 ```
 
@@ -348,7 +348,7 @@ Stop it with `stop-rei.bat`. Open http://localhost:7777
 >   older compose file (Watchtower used to sit under `profiles: ["update"]`, which
 >   `docker compose up -d` does not start). Fetch the new file and bring it up again:
 >   ```bash
->   curl -fsSLO https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.yml
+>   curl -fsSLO https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.yml
 >   docker compose up -d --pull always
 >   ```
 >   Not ready to swap the compose file? Starting it on its own works too:

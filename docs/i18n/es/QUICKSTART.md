@@ -11,8 +11,8 @@ Pon Lunax en marcha en pocos minutos. Guías completas: [docs/en/](../../../docs
 
 Instala Lunax como cualquier otra app: descarga un archivo, ábrelo y tendrás un icono Lunax para usar cada día. El instalador revisa qué le falta al equipo (Git, Python, Node, los cerebros de IA) e instala solo eso.
 
-- **Windows 10/11:** descarga [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe), haz doble clic y pulsa Next hasta el final. Una ventana negra muestra el progreso (unos minutos). Al terminar hay un icono Lunax en el Escritorio y en el menú Inicio.
-- **macOS 11 o posterior:** descarga [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg), ábrelo, arrastra **Lunax** a **Applications** y ábrelo desde Launchpad. La primera vez se abre Terminal para instalar (puede pedirte crear una cuenta de administrador de Lunax y la contraseña del Mac una vez).
+- **Windows 10/11:** descarga [Lunax-Setup.exe](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe), haz doble clic y pulsa Next hasta el final. Una ventana negra muestra el progreso (unos minutos). Al terminar hay un icono Lunax en el Escritorio y en el menú Inicio.
+- **macOS 11 o posterior:** descarga [Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg), ábrelo, arrastra **Lunax** a **Applications** y ábrelo desde Launchpad. La primera vez se abre Terminal para instalar (puede pedirte crear una cuenta de administrador de Lunax y la contraseña del Mac una vez).
 
 Al hacer clic en el icono, Lunax se abre en su propia ventana (sin barra de direcciones), arranca con el equipo y el botón **Update** de la app funciona como siempre. Tus datos están en la carpeta `Rei` de tu carpeta de usuario; desinstalar la app conserva esa carpeta.
 
@@ -27,7 +27,7 @@ Los dos instaladores aún no están firmados, así que el equipo pregunta una ve
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 2. Pega esta URL:
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. (Opcional, para HTTPS + un dominio) define esto en el cuadro **Environment**:
    ```

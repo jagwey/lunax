@@ -11,8 +11,8 @@
 
 Lunax को किसी भी सामान्य ऐप की तरह इंस्टॉल करें: एक फ़ाइल डाउनलोड करें, उसे खोलें, और रोज़ क्लिक करने के लिए Lunax आइकन मिल जाएगा। इंस्टॉलर देखता है कि कंप्यूटर में क्या कमी है (Git, Python, Node, AI ब्रेन) और सिर्फ़ वही इंस्टॉल करता है।
 
-- **Windows 10/11:** [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe) डाउनलोड करें, डबल-क्लिक करें और अंत तक Next दबाएँ। एक काली विंडो इंस्टॉल की प्रगति दिखाती है (कुछ मिनट)। पूरा होने पर Desktop और Start menu में Lunax आइकन आ जाता है।
-- **macOS 11 या नया:** [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg) डाउनलोड करें, खोलें, **Lunax** को **Applications** में खींचें, फिर Launchpad से खोलें। पहली बार इंस्टॉल के लिए Terminal खुलता है (यह एक बार Lunax एडमिन खाता बनाने और Mac का पासवर्ड पूछ सकता है)।
+- **Windows 10/11:** [Lunax-Setup.exe](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe) डाउनलोड करें, डबल-क्लिक करें और अंत तक Next दबाएँ। एक काली विंडो इंस्टॉल की प्रगति दिखाती है (कुछ मिनट)। पूरा होने पर Desktop और Start menu में Lunax आइकन आ जाता है।
+- **macOS 11 या नया:** [Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg) डाउनलोड करें, खोलें, **Lunax** को **Applications** में खींचें, फिर Launchpad से खोलें। पहली बार इंस्टॉल के लिए Terminal खुलता है (यह एक बार Lunax एडमिन खाता बनाने और Mac का पासवर्ड पूछ सकता है)।
 
 आइकन पर क्लिक करने से Lunax अपनी अलग विंडो में खुलता है (बिना एड्रेस बार), कंप्यूटर के साथ अपने आप चालू होता है, और ऐप का **Update** बटन सामान्य रूप से काम करता है। आपका डेटा यूज़र फ़ोल्डर के `Rei` फ़ोल्डर में रहता है; ऐप हटाने पर भी यह फ़ोल्डर बना रहता है।
 
@@ -27,7 +27,7 @@ Lunax को किसी भी सामान्य ऐप की तरह �
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**।
 2. यह URL paste कीजिए:
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. (वैकल्पिक, HTTPS + domain के लिए) **Environment** box में यह सेट कीजिए:
    ```

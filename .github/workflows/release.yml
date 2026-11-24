@@ -146,7 +146,7 @@ jobs:
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
       - name: Inno Setup
         run: choco install innosetup -y --no-progress
-      - name: Build Rei-Setup.exe
+      - name: Build Lunax-Setup.exe
         run: |
           $payload = "packaging\windows\app"
           if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
@@ -162,10 +162,10 @@ jobs:
           Get-ChildItem $payload -Recurse -Directory -Filter __pycache__ -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.ver }}" packaging\windows\rei-setup.iss
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item dist\Rei-Setup.exe "dist\Rei-Setup-${{ steps.ver.outputs.ver }}.exe"
+          Copy-Item dist\Lunax-Setup.exe "dist\Lunax-Setup-${{ steps.ver.outputs.ver }}.exe"
           $stamp = "${{ steps.ver.outputs.ver }}"
-          if (Test-Path "dist\Rei-$stamp-portable.zip") { Remove-Item "dist\Rei-$stamp-portable.zip" -Force }
-          tar -a -cf "dist\Rei-$stamp-portable.zip" -C $payload .
+          if (Test-Path "dist\Lunax-$stamp-portable.zip") { Remove-Item "dist\Lunax-$stamp-portable.zip" -Force }
+          tar -a -cf "dist\Lunax-$stamp-portable.zip" -C $payload .
           Get-ChildItem $payload -Name | Select-Object -First 40
           Remove-Item $payload -Recurse -Force
       - name: Upload to the GitHub release
@@ -174,8 +174,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v${{ steps.ver.outputs.ver }}"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Rei ${tag}" --notes "Rei ${tag}. Windows installer, portable zip, and Android companion."
-          gh release upload "$tag" dist/Rei-Setup-*.exe dist/Rei-*-portable.zip --clobber
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Lunax ${tag}" --notes "Lunax ${tag}. Windows installer, portable zip, and Android companion app. Install guide: https://github.com/jagwey/lunax#readme"
+          gh release upload "$tag" dist/Lunax-Setup-*.exe dist/Lunax-*-portable.zip --clobber
 
   rei-android:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
@@ -230,17 +230,17 @@ jobs:
             echo "$REI_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rei.jks"
             "$buildtools/apksigner" sign --ks "$RUNNER_TEMP/rei.jks" \
               --ks-pass "pass:$REI_KEYSTORE_PASS" --ks-key-alias "$REI_KEY_ALIAS" \
-              --out "dist/Rei-${ver}-android.apk" "$uni"
+              --out "dist/Lunax-${ver}-android.apk" "$uni"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            cp "$uni" "dist/Rei-${ver}-android-unsigned.apk"
-            if [ -n "$arm" ]; then cp "$arm" "dist/Rei-${ver}-android-arm64-unsigned.apk"; fi
+            cp "$uni" "dist/Lunax-${ver}-android-unsigned.apk"
+            if [ -n "$arm" ]; then cp "$arm" "dist/Lunax-${ver}-android-arm64-unsigned.apk"; fi
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "No keystore secrets. Uploading an UNSIGNED apk."
           fi
           tag="v${ver}"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Rei ${tag}" --notes "Rei ${tag}. Windows installer, portable zip, and Android companion."
-          gh release upload "$tag" dist/Rei-${ver}-android*.apk --clobber
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Lunax ${tag}" --notes "Lunax ${tag}. Windows installer, portable zip, and Android companion app. Install guide: https://github.com/jagwey/lunax#readme"
+          gh release upload "$tag" dist/Lunax-${ver}-android*.apk --clobber
 
   rei-upload:
     needs: [rei-windows, rei-android]
@@ -263,9 +263,9 @@ jobs:
             mkdir -p dist
             gh release download "$tag" --dir dist
             GH_TOKEN="$REI_RELEASES_TOKEN" gh release view "$tag" --repo jagwey/rei-releases >/dev/null 2>&1 \
-              || GH_TOKEN="$REI_RELEASES_TOKEN" gh release create "$tag" --repo jagwey/rei-releases --title "Rei ${tag}" --notes "Mirrored from jagwey/rei."
+              || GH_TOKEN="$REI_RELEASES_TOKEN" gh release create "$tag" --repo jagwey/rei-releases --title "Lunax ${tag}" --notes "Mirrored from jagwey/lunax."
             GH_TOKEN="$REI_RELEASES_TOKEN" gh release upload "$tag" dist/* --repo jagwey/rei-releases --clobber
           else
-            echo "REI_RELEASES_TOKEN is absent. Assets were uploaded only to jagwey/rei."
+            echo "REI_RELEASES_TOKEN is absent. Assets were uploaded only to jagwey/lunax."
           fi
 

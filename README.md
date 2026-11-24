@@ -2,91 +2,124 @@
 
 # Lunax
 
-### Yerel Çoklu-Ajan Çalışma Alanı ve Kişisel Yapay Zekâ Asistanı (`v3.3.0-dev` · Lunax Next)
-
-Lunax; **Claude Code, Codex CLI, Ollama, Antigravity CLI** ve API modellerini tek bir yerel çalışma alanında birleştiren, kendi makinenizde çalışan, **PySide6 Masaüstü + FastAPI + İkinci Beyin + Android Companion** platformudur.
+**Beyni değiştirilebilen kişisel yapay zekâ ajanı.** İşini ve hayatını bağladığın kaynaklardan okur, raporlar, senin yerine iş yapar.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?logo=python&logoColor=white)](requirements.txt)
 [![MCP](https://img.shields.io/badge/tools-Model%20Context%20Protocol-8b5cf6)](https://modelcontextprotocol.io)
 
-[Hızlı Başlangıç](QUICKSTART.md) · [Denetim Raporu](docs/LUNAX_NEXT_AUDIT.md) · [Mimari](docs/LUNAX_NEXT_ARCHITECTURE.md) · [Yol Haritası](docs/LUNAX_NEXT_ROADMAP.md) · [Güvenlik](SECURITY.md) · [Gizlilik](PRIVACY.md)
+[İndir](https://github.com/jagwey/lunax/releases/latest) · [Hızlı Başlangıç](QUICKSTART.md) · [English](README.en.md) · [Tiếng Việt](docs/i18n/vi/README.md) · [Güvenlik](SECURITY.md) · [Gizlilik](PRIVACY.md)
+
+![Lunax ana ekranı, panel stili](docs/images/hud-panel.png)
 
 </div>
 
----
+## Lunax nedir?
 
-## Lunax Next (`v3.3.0-dev`) Neler Getiriyor?
+Lunax kendi makinende ya da sunucunda çalışan bir ajandır. Belli bir sektöre bağlı değildir: hangi kaynakları bağladıysan (satış, reklam, takvim, e-posta, notlar, finans) onlardan gerçek rakamlarla rapor verir.
 
-Temel sürüm `3.2.1` üzerine inşa edilen **Lunax Next**, eski `REI` adlandırmasını geriye dönük tam uyumlulukla **Lunax** markasına taşır ve yerel çoklu-ajan kodlama / asistan platformunu birleştirir:
+- **Değiştirilebilen beyin:** ana modeli Modeller sayfasından seçersin, istediğin an değiştirirsin.
+- **Her beyne aynı araç seti:** bağlı MCP'ler, dosyalar, skill'ler, görev kuyruğu, hatırlatıcılar, döngüler ve eklentiler MCP Hub üzerinden her motora açıktır.
+- **İkinci Beyin:** notlar, wiki ve uzun süreli hafıza aynı kasada durur.
 
-- **Native Masaüstü Kabuğu (`lunax_desktop.py` / `Lunax.exe`)**: `PySide6 + QWebEngineView + QSystemTrayIcon`, otomatik yerel sunucu yönetimi (`127.0.0.1:7777`), `Ctrl+Alt+Space` global kısayolu, 5 sn sağlık watchdog'u, `LunaxTopHudOverlay` üst komuta çubuğu ve **Kaedehara Kazuha** / **Hologram Çekirdek** masaüstü maskotu.
-- **Sıfır Veri Kaybı ile Geçiş**: Masaüstü ayarları `%LOCALAPPDATA%\Lunax\data` altında tutulur ve ilk açılışta eski `%LOCALAPPDATA%\Rei\data` (`desktop_mascot.json` ve `webprofile/`) otomatik kopyalanır. Mevcut `.venv`, `%USERPROFILE%\Lunax\.venv` ve eski `%USERPROFILE%\Rei\.venv` ortamları otomatik bulunur.
-- **Çoklu-Ajan Çalışma Alanı (Lunax Workspace)**: Proje klasörü, Git worktree izolasyonu, SQLite WAL olay kaydı, onay kapılı diff/merge akışı ve sağlayıcı adaptörleri (Claude Code, Codex CLI, Ollama, Antigravity CLI/ACP).
-- **Sertleştirilmiş Güvenlik & Gizlilik**: Localhost/LAN sınırı, kısa ömürlü eşleştirme PIN'i, daraltılmış `QWebEnginePage` izin listesi (yalnızca localhost mikrofon/kamera/bildirim), yerel API anahtarı saklama (telefonlara asla API anahtarı gönderilmez), `DUR` (E-STOP) ve yüz/el gizlilik koruması.
-- **Android Companion (`android/`)**: `lunax://pair` (ve geriye dönük `rei://pair`) QR tarama, 6 haneli PIN, USB `adb reverse`, canlı telemetri, uzaktan ses/ekran/E-STOP kontrolü ve **Lunax Workspace** aktif ajan / onay yönetimi.
+## 11 motor
 
----
+| Abonelikle (ayrı API satın almadan) | API anahtarıyla |
+|---|---|
+| Claude Code | OpenRouter |
+| ChatGPT (Codex üzerinden) | OpenAI API |
+| Grok Build | Anthropic API |
+| Antigravity CLI | Google Gemini |
+| | Groq |
+| | DeepSeek |
+| | Ollama (Ollama Cloud) |
 
-## Hızlı Başlangıç (Windows)
+CLI motorlarında kabuk, web ve paralel alt ajanlar yerleşiktir. API motorları kabuk (`rei_terminal`), web araması ve kasa araçlarını Lunax üzerinden alır.
 
-```powershell
-git clone https://github.com/jagwey/lunax.git Lunax
-cd Lunax
-powershell -ExecutionPolicy Bypass -File install.ps1
-```
+## Ana ekran (HUD)
 
-Kurulumdan sonra başlatma ve yönetim komutları:
+Ana ekranın üç stili var, **Tema menüsü > Ana ekran stili** altından seçilir. Kapalı seçilirse doğrudan sohbet açılır. Dar ekranda panel önce yörüngeye (900px altı), sonra ağa (600px altı) geçer.
 
-| İşlem | Komut | Not |
+| Panel | Yörünge | Ağ |
 |---|---|---|
-| **Masaüstü Uygulamasını Aç** | `Lunax.bat` veya `python lunax_desktop.py` | `Lunax.exe` varsa doğrudan onu, yoksa PySide6 kabuğunu başlatır (eski `REI.bat` geriye dönük sarmalayıcıdır) |
-| **Arka Planda Başlat** | `wscript //nologo start-lunax.vbs` | Günlük dosyası: `server\lunax.log` |
-| **Pencereyi Aç (Sunucuyu Yeniden Başlatmadan)** | `wscript //nologo open-lunax.vbs` | Masaüstü / Başlat menüsü kısayol hedefi |
-| **Durdur** | `stop-lunax.bat` | Masaüstü kabuğu + yerel sunucuyu güvenli kapatır |
-| **Windows Açılışında Başlat** | `lunax-autostart.bat install` | Kapatmak için `lunax-autostart.bat uninstall` (eski `rei-autostart.bat` yerine geçer) |
+| ![Panel](docs/images/hud-panel.png) | ![Yörünge](docs/images/hud-orbit.png) | ![Ağ](docs/images/hud-net.png) |
 
-Tek satırlık Windows yükleyici (PowerShell):
+## Çalışma Alanı
+
+Kod projelerinde ajanları yönettiğin ekran.
+
+![Çalışma Alanı, açık bir oturumla](docs/images/workspace.png)
+
+- **Projeler ve oturumlar:** her oturum bir motor ve model seçer, istersen ayrı Git worktree'de çalışır.
+- **Kontrol noktaları:** her tur bir kontrol noktası bırakır, istediğin tura geri dönebilirsin.
+- **Kalıcı terminal:** her oturuma sunucuda canlı kalan gerçek bir terminal (PTY); ekran yenilense de kapanmaz.
+- **Onaylar:** Güvenli modda araç çağrıları senin onayını bekler.
+- **Görsel ekleme:** mesaja en fazla 6 görsel (PNG, JPEG, GIF, WebP, 8MB'a kadar).
+- **Düşünme seviyesi:** low, medium, high, max.
+- **Git:** Commit ve Push düğmeleri; `gh` kuruluysa PR açma.
+
+## Telefon
+
+- **Eşleştirme QR'ı:** giriş ekranında, yalnızca aynı makinedeki tarayıcıya gösterilir. Android uygulamasıyla okut, eşleşsin.
+- **Android uygulaması:** sunucu durumu, Çalışma Alanı oturumları, bekleyen onaylar ve acil durdurma (E-STOP).
+
+![Giriş ekranı, QR bulanıklaştırıldı](docs/images/login-qr.png)
+
+<sub>QR ve eşleştirme kodu bu görselde gizlenmiştir.</sub>
+
+## Kurulum
+
+Tüm dosyalar: **[github.com/jagwey/lunax/releases/latest](https://github.com/jagwey/lunax/releases/latest)**
+
+### Windows
+
+1. Son sürümden `Lunax-Setup-<sürüm>.exe` dosyasını indir ve çalıştır.
+2. Sihirbaz Python ortamını kurar; istersen masaüstüne Lunax simgesi ekler.
+
+Komut satırından tercih edersen:
 
 ```powershell
 irm https://raw.githubusercontent.com/jagwey/lunax/main/packaging/windows/get-lunax.ps1 | iex
 ```
 
-Ayrıntılı kurulum (Windows, macOS, Linux, Docker, Android): [QUICKSTART.md](QUICKSTART.md).
+Kaynaktan kurmak için: depoyu klonla, sonra `powershell -ExecutionPolicy Bypass -File install.ps1`. Açmak için `Lunax.bat`, Windows açılışında başlatmak için `lunax-autostart.bat install`, durdurmak için `stop-lunax.bat`.
 
----
+Sonradan yeni bir CLI motoru (örneğin Codex) kurarsan Lunax'ı yeniden başlat: çalışan süreç eski PATH'i tutar.
 
-## Yapılandırma (`.env` ve Değişken Geçişi)
+### Android
 
-`env.example` dosyasını `.env` olarak kopyalayıp ihtiyacınız olan değerleri düzenleyebilirsiniz. Tüm değişkenlerin ayrıntılı referansı [docs/en/16-env-configuration.md](docs/en/16-env-configuration.md) dosyasındadır.
+1. Son sürümden `Lunax-<sürüm>-android.apk` dosyasını telefona indir ve kur.
+2. Bilgisayardaki giriş ekranında çıkan QR'ı uygulamayla okut.
 
-Lunax Next birincil olarak `LUNAX_*` değişkenlerini kullanır ve mevcut kurulumların bozulmaması için eski `REI_*` değişkenlerini geriye dönük yedek olarak destekler:
+### Linux / VPS
 
-| Birincil (`LUNAX_*`) | Geriye Dönük Yedek (`REI_*`) | Açıklama | Varsayılan |
-|---|---|---|---|
-| `LUNAX_HOST` | `REI_HOST` | Dinleme adresi (`127.0.0.1` yerel, `0.0.0.0` LAN) | `127.0.0.1` |
-| `LUNAX_PORT` | `REI_PORT` | HTTP / WebSocket portu | `7777` |
-| `LUNAX_TOKEN` | `REI_TOKEN` | Yerel / Companion API jetonu (`~/.lunax/token` veya `~/.rei/token`) | *(otomatik)* |
-| `LUNAX_DATA_DIR` | — | Masaüstü profil/maskot veri dizini | `%LOCALAPPDATA%\Lunax\data` |
-| `LUNAX_STATE_DIR` | `REI_STATE_DIR` | Sunucu ayarları, oturumlar ve şifreleme anahtarı | `server/` |
-| `LUNAX_REQUIRE_LOGIN` | `REI_REQUIRE_LOGIN` | Oturum kapısını zorla (`1`/`0`) | *(otomatik)* |
-| `LUNAX_ENABLE_USER_PLUGINS` | `REI_ENABLE_USER_PLUGINS` | Kullanıcı Python eklentileri (`false` kapatır) | *(açık)* |
-| `WORKSPACE_NAME` / `LUNAX_WORKSPACE_NAME` | — | Çalışma alanı görünen adı | `Lunax` |
-| `TTS_VOICE` / `TTS_RATE` | — | Edge TTS sesi ve hızı | `tr-TR-EmelNeural` / `+5%` |
+```bash
+git clone https://github.com/jagwey/lunax.git
+cd lunax
+./install.sh
+```
 
----
+`install.sh` Python, Node ve Claude Code CLI'ı kurar, sanal ortamı hazırlar ve bir systemd servisi kaydeder (varsayılan port 7777).
 
-## Teknik Belgeler (Lunax Next)
+### Docker
 
-- **[Faz 0 Denetim Raporu](docs/LUNAX_NEXT_AUDIT.md)**: Mevcut kod tabanı envanteri, özellik olgunluk matrisi, doğrulanmış CLI/lisans tablosu, güvenlik bulguları ve REI -> Lunax geçiş matrisi.
-- **[Lunax Next Mimarisi](docs/LUNAX_NEXT_ARCHITECTURE.md)**: 9 katmanlı modüler Python/PySide6/FastAPI mimarisi, ProviderAdapter + ACP stratejisi, SQLite WAL olay kalıcılığı, Git worktree izolasyonu ve güvenlik modeli.
-- **[Yol Haritası](docs/LUNAX_NEXT_ROADMAP.md)**: Faz 0'dan Faz 5'e aşamalı teslimatlar ve kabul kriterleri.
-- **[Genel Kod Mimarisi](ARCHITECTURE.md)**: Sunucu modül haritası ve mevcut bileşenlerin özeti.
+```bash
+git clone https://github.com/jagwey/lunax.git
+cd lunax
+docker compose -f docker-compose.build.yml up -d --build
+```
 
----
+Ayrıntılar (macOS dahil): [QUICKSTART.md](QUICKSTART.md) · Sunucu kurulumu: [DEPLOY.md](DEPLOY.md)
 
-## Güvenlik, Gizlilik ve Lisans
+## Belgeler
 
-- **Güvenlik açıkları**: Lütfen herkese açık Issue açmak yerine [SECURITY.md](SECURITY.md) adımlarını izleyin.
-- **Politikalar**: [Code signing policy](docs/code-signing-policy.md) · [Privacy policy](PRIVACY.md)
-- **Lisans & Atıf**: **MIT Lisansı** altında açık kaynaklıdır ([LICENSE](LICENSE)). Üst akış MIT atfı [NOTICE](NOTICE) dosyasında korunmaktadır.
+- [Hızlı Başlangıç](QUICKSTART.md)
+- [Mimari](ARCHITECTURE.md)
+- [Ortam değişkenleri](docs/en/16-env-configuration.md)
+- [Katkı rehberi](CONTRIBUTING.md)
+
+## Güvenlik, gizlilik, lisans
+
+- Güvenlik açıklarını herkese açık Issue yerine [SECURITY.md](SECURITY.md) üzerinden bildir.
+- [Code signing policy](docs/code-signing-policy.md) · [Privacy policy](PRIVACY.md)
+- **MIT Lisansı** ([LICENSE](LICENSE)). Üst akış atfı [NOTICE](NOTICE) dosyasındadır.

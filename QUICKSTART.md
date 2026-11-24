@@ -12,7 +12,21 @@ Start menüsünden **PowerShell** açın ve şu komutu çalıştırın:
 irm https://raw.githubusercontent.com/jagwey/lunax/main/packaging/windows/get-lunax.ps1 | iex
 ```
 
-Bu komut `https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe` yükleyicisini indirir (yayınlandıysa SHA-256 doğrulamasını yapar) ve kurulum sihirbazını açar. Kurulum `{localappdata}\Programs\Lunax` konumuna yapılır; mevcut beyin ve ayar verileriniz korunur.
+Bu komut `https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe` yükleyicisini indirir (yayınlandıysa SHA-256 doğrulamasını yapar) ve kurulum sihirbazını açar. Sihirbaz uygulamayı `{localappdata}\Programs\REI` klasörüne kurar. Bu klasör adı bilerek korunur: eski kurulumlar aynı yere güncellenir, beyin ve ayar verileriniz kaybolmaz.
+
+Aynı işi yapan eski komut da çalışmaya devam eder:
+
+```powershell
+irm https://raw.githubusercontent.com/jagwey/lunax/main/packaging/windows/get-rei.ps1 | iex
+```
+
+### macOS
+
+[Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg) dosyasını indirip **Lunax**'ı **Applications** klasörüne sürükleyin, ya da Terminal'de şunu çalıştırın:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jagwey/lunax/main/packaging/macos/get-rei.sh | bash
+```
 
 ### Kaynak Koddan Çalıştırma (Windows)
 

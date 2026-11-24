@@ -1,9 +1,9 @@
 # ============================================================
-# REI - one-line install for Windows, no red SmartScreen screen
+# Lunax - one-line install for Windows, no red SmartScreen screen
 #
-#   irm https://raw.githubusercontent.com/blogminhquy/rei-os/main/packaging/windows/get-rei.ps1 | iex
+#   irm https://raw.githubusercontent.com/jagwey/lunax/main/packaging/windows/get-rei.ps1 | iex
 #
-# Downloads the same Rei-Setup.exe the website links to and opens its wizard.
+# Downloads the same Lunax-Setup.exe the website links to and opens its wizard.
 # Why this avoids "Windows protected your PC": SmartScreen checks files the BROWSER saved
 # (they carry a "downloaded from the Internet" mark) and the .exe is not code-signed yet.
 # A file PowerShell downloads itself carries no such mark. Claude Code, Antigravity and Grok
@@ -17,8 +17,8 @@
   $ErrorActionPreference = "Stop"
   $ProgressPreference = "SilentlyContinue"   # the PS 5.1 progress bar makes downloads 10x slower
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-  $url = "https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe"
-  $out = Join-Path $env:TEMP "Rei-Setup.exe"
+  $url = "https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe"
+  $out = Join-Path $env:TEMP "Lunax-Setup.exe"
   Write-Host ""
   Write-Host "  Lunax: dang tai bo cai... (downloading the installer)" -ForegroundColor Cyan
   try {
@@ -30,7 +30,7 @@
   }
   Write-Host "  Da tai xong, dang mo trinh cai dat Lunax... (opening the setup wizard)" -ForegroundColor Green
   Start-Process -FilePath $out
-  # The rest happens inside the REI Setup window, progress included. Say so, or people keep
+  # The rest happens inside the Lunax Setup window, progress included. Say so, or people keep
   # watching this console and think the install is stuck.
   Write-Host "  Moi thu tiep theo hien trong cua so Lunax Setup. Co the dong cua so nay." -ForegroundColor Cyan
   Write-Host "  (Everything else shows in the Lunax Setup window. You can close this one.)" -ForegroundColor Cyan

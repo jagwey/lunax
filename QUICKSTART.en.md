@@ -8,29 +8,29 @@ Get Lunax running in a few minutes. Full guides: [docs/en/](docs/en/README.md).
 
 Install Lunax like any other app: download one file, open it, and you get a Lunax icon to click every day. The installer checks what the computer is missing (Git, Python, Node, the AI brains) and installs only that.
 
-- **Windows 10/11:** download [Rei-Setup.exe](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-Setup.exe), double-click it and press Next to the end. The install progress shows inside the Setup window itself, step by step (a few minutes), with no separate black window. When it is done there is a Lunax icon on the Desktop and in the Start menu.
-- **macOS 11 or newer:** download [Rei-macOS.dmg](https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg), open it, drag **Lunax** into **Applications**, then open it from Launchpad. The first time, Terminal opens to install (it may ask you to set a Lunax admin account and for your Mac password once).
+- **Windows 10/11:** download [Lunax-Setup.exe](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-Setup.exe), double-click it and press Next to the end. The install progress shows inside the Setup window itself, step by step (a few minutes), with no separate black window. When it is done there is a Lunax icon on the Desktop and in the Start menu.
+- **macOS 11 or newer:** download [Lunax-macOS.dmg](https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg), open it, drag **Lunax** into **Applications**, then open it from Launchpad. The first time, Terminal opens to install (it may ask you to set a Lunax admin account and for your Mac password once).
 
 Clicking the icon opens Lunax in its own window (no address bar), Lunax starts with the computer, and the in-app **Update** button works as usual. Your data lives in the `Rei` folder in your user folder; uninstalling the app keeps that folder.
 
 **Install without the warning screen (recommended).** Both installers are not code-signed yet, so a browser download gets blocked the first time. Paste one line instead and you get the same installer with the Lunax logo, unblocked:
 - **Windows:** press Start, type `PowerShell`, open it, paste this line and press Enter:
   ```
-  irm https://raw.githubusercontent.com/blogminhquy/rei-os/main/packaging/windows/get-rei.ps1 | iex
+  irm https://raw.githubusercontent.com/jagwey/lunax/main/packaging/windows/get-rei.ps1 | iex
   ```
 - **macOS:** open **Terminal** (Launchpad, type Terminal), paste this line and press Enter:
   ```
-  curl -fsSL https://raw.githubusercontent.com/blogminhquy/rei-os/main/packaging/macos/get-rei.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/jagwey/lunax/main/packaging/macos/get-rei.sh | bash
   ```
 
 What the installers change on your computer, who signs them and what Lunax sends where: [Code signing policy](docs/code-signing-policy.md) · [Privacy policy](PRIVACY.md).
 
 If you already downloaded the file with the browser and it was blocked:
-- Edge or Chrome says "Rei-Setup.exe isn't commonly downloaded" and does not save the file: in the Downloads box, hover over that line, click the three dots, choose **Keep**, then **Show more** and **Keep anyway**.
+- Edge or Chrome says "Lunax-Setup.exe isn't commonly downloaded" and does not save the file: in the Downloads box, hover over that line, click the three dots, choose **Keep**, then **Show more** and **Keep anyway**.
 - Windows shows "Windows protected your PC": click **More info**, then **Run anyway**.
 - Your antivirus deletes the file, or Windows blocks it with no **Run anyway** button (Smart App Control is on): install without the .exe. Install [Git](https://git-scm.com/download/win), open PowerShell, paste this line and press Enter. When it ends, Lunax opens at http://localhost:7777 and starts with the computer:
   ```
-  git clone https://github.com/blogminhquy/rei-os.git "$env:USERPROFILE\Rei"; cd "$env:USERPROFILE\Rei"; powershell -ExecutionPolicy Bypass -File install.ps1
+  git clone https://github.com/jagwey/lunax.git "$env:USERPROFILE\Rei"; cd "$env:USERPROFILE\Rei"; powershell -ExecutionPolicy Bypass -File install.ps1
   ```
 - macOS says it cannot open the app: go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, then open Lunax again.
 
@@ -41,7 +41,7 @@ If you already downloaded the file with the browser and it was blocked:
 1. hPanel → VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 2. Paste this URL:
    ```
-   https://raw.githubusercontent.com/blogminhquy/rei-os/main/docker-compose.hostinger.yml
+   https://raw.githubusercontent.com/jagwey/lunax/main/docker-compose.hostinger.yml
    ```
 3. (Optional, for HTTPS + a domain) set this in the **Environment** box:
    ```

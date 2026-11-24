@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# REI.app (the one inside Rei-macOS.dmg) - what a double-click runs.
+# REI.app (the one inside Lunax-macOS.dmg) - what a double-click runs.
 #
 # First run (no Rei in ~/Rei yet): opens Terminal on bootstrap.sh, which checks the Mac,
 # installs what is missing and starts Rei. Terminal on purpose: the first install takes

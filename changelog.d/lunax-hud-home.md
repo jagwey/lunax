@@ -26,6 +26,8 @@ title: Live HUD home screen with three selectable styles
 ### Cải thiện
 - Bỏ tên cũ trên giao diện, chỉ còn Lunax.
 - Chế độ "Giám sát" đổi tên thành "An toàn", kèm chú thích rõ việc gì bị từ chối.
+- **README viết lại từ đầu, có ảnh chụp màn hình thật** của màn hình chính, workspace và màn hình đăng nhập.
+- **Các tệp phát hành giờ mang tên Lunax:** `Lunax-Setup.exe`, `Lunax-macOS.dmg` và APK Android `Lunax-*-android.apk`. Liên kết tải trong tài liệu và lệnh cài một dòng đã đổi theo.
 
 ### Bảo mật
 - **Mã QR đăng nhập chỉ trả về cho yêu cầu loopback trực tiếp.** Yêu cầu qua proxy, tunnel, LAN hoặc khác site không nhận được token.
@@ -55,6 +57,8 @@ title: Live HUD home screen with three selectable styles
 ### Improved
 - Old names removed from the interface; it says Lunax everywhere.
 - The "Supervised" mode is now called "Safe", with a tooltip saying what gets refused.
+- **README rewritten from scratch, with real screenshots** of the home screen, the workspace and the login screen.
+- **Release files are now named Lunax:** `Lunax-Setup.exe`, `Lunax-macOS.dmg` and the Android APK `Lunax-*-android.apk`. Download links in the docs and the one-line installers follow the new names.
 
 ### Security
 - **The login QR is returned only to direct loopback requests.** Requests through a proxy, tunnel, LAN or another site get no token.

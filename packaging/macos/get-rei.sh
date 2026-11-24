@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================
-# REI - one-line install for macOS, no "cannot be opened" block
+# Lunax - one-line install for macOS, no "cannot be opened" block
 #
-#   curl -fsSL https://raw.githubusercontent.com/blogminhquy/rei-os/main/packaging/macos/get-rei.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/jagwey/lunax/main/packaging/macos/get-rei.sh | bash
 #
-# Downloads the same Rei-macOS.dmg the website links to, copies REI.app into
+# Downloads the same Lunax-macOS.dmg the website links to, copies REI.app into
 # Applications, then runs its first-time install right here in this Terminal window.
 # Why no Gatekeeper prompt: macOS only checks files a browser saved (they carry a quarantine
 # flag), and the app is not signed with an Apple Developer ID yet. A file curl downloads
@@ -12,7 +12,7 @@
 # ============================================================
 set -euo pipefail
 
-URL="https://github.com/blogminhquy/rei-os/releases/download/desktop/Rei-macOS.dmg"
+URL="https://github.com/jagwey/lunax/releases/download/desktop/Lunax-macOS.dmg"
 [ "$(uname -s)" = "Darwin" ] || { echo "This installer is for macOS. On Linux run ./install.sh from the repo."; exit 1; }
 
 TMP="$(mktemp -d)"
@@ -22,8 +22,8 @@ trap cleanup EXIT
 
 echo ""
 echo "  Lunax: dang tai bo cai... (downloading)"
-curl -fL --progress-bar -o "${TMP}/Rei-macOS.dmg" "${URL}"
-MNT="$(hdiutil attach -nobrowse -readonly "${TMP}/Rei-macOS.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')"
+curl -fL --progress-bar -o "${TMP}/Lunax-macOS.dmg" "${URL}"
+MNT="$(hdiutil attach -nobrowse -readonly "${TMP}/Lunax-macOS.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')"
 [ -d "${MNT}/REI.app" ] || { echo "The disk image has no REI.app"; exit 1; }
 
 # /Applications when it is writable (an admin account), else ~/Applications.
