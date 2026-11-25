@@ -236,12 +236,12 @@ describe("mobile themes", () => {
       light: DEFAULT_MOBILE_THEME_ID,
       dark: "grove",
     });
-    expect(
-      resolveMobileThemeIds({ lightThemeId: "t3-code", darkThemeId: "lunax-jarvis" }),
-    ).toEqual({
-      light: "lunax-emerald",
-      dark: "lunax-core",
-    });
+    expect(resolveMobileThemeIds({ lightThemeId: "t3-code", darkThemeId: "lunax-jarvis" })).toEqual(
+      {
+        light: "lunax-crimson",
+        dark: "lunax-core",
+      },
+    );
   });
 
   it("changes either theme without switching the active appearance", () => {

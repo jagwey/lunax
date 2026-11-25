@@ -76,6 +76,7 @@ import {
   welcomeAgentState,
   welcomeOffersPhone,
 } from "../../onboarding/welcomePage.logic";
+import { LunaxCloudWelcomeSection } from "./LunaxCloudWelcomeSection";
 import {
   StoredWelcomeImportSelection,
   type WelcomeImportSelection,
@@ -274,24 +275,44 @@ export function WelcomePage({
       role="main"
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 left-1/2 h-64 w-3/4 -translate-x-1/2 rounded-full bg-primary/15 blur-3xl"
+        />
         {/* The desktop window only moves where CSS opts in, so keep a titlebar strip. */}
         {isElectron ? <WorkspacePageHeader electron /> : null}
-        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
+        <div className="relative z-1 min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
           <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 pt-12 pb-8 sm:pt-20">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              <T>Welcome to Lunax</T>
-            </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              <T>
-                Setting up{" "}
-                <span className="text-foreground">
-                  <Var>{label}</Var>
-                </span>
-                .
-              </T>
-            </p>
-            <div className="mt-10 border-t border-border/60">
+            <div className="flex items-center gap-4">
+              <div className="relative flex size-12 shrink-0 items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-primary/25 blur-lg"
+                />
+                <img
+                  src="/lunax-logo-transparent.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="relative size-11 shrink-0 object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                  <T>Welcome to Lunax</T>
+                </h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  <T>
+                    Setting up{" "}
+                    <span className="text-foreground">
+                      <Var>{label}</Var>
+                    </span>
+                    .
+                  </T>
+                </p>
+              </div>
+            </div>
+            <div className="mt-8 rounded-2xl border border-primary/20 bg-card/60 px-5 py-1 shadow-lg shadow-primary/5 [&>*:last-child]:border-b-0">
               <AgentsSection
                 environmentId={environmentId}
                 label={label}
@@ -304,6 +325,9 @@ export function WelcomePage({
                 isImporting={isImporting}
               />
               {showPhone ? <PhoneSection environmentId={environmentId} /> : null}
+              {!showPhone && isPrimary ? (
+                <LunaxCloudWelcomeSection environmentId={environmentId} />
+              ) : null}
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
               {agentReady ? (

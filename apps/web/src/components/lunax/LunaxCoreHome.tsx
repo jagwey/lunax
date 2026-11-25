@@ -63,7 +63,6 @@ import {
   sortScopedProjectsForSidebar,
   type SidebarThreadStatus,
 } from "../Sidebar.logic";
-import { LunaxWordmark } from "../LunaxWordmark";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -908,8 +907,8 @@ export function LunaxCoreHome({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <WorkspacePageHeader electron={isElectron} className="border-b">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-primary">
-            <LunaxWordmark aria-label="Lunax" className="size-4" />
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-card/90 shadow-sm shadow-primary/20">
+            <img src="/lunax-logo-transparent.png" alt="Lunax" className="size-5 object-contain" />
           </span>
           <div className="flex min-w-0 items-center gap-2">
             <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
@@ -950,7 +949,11 @@ export function LunaxCoreHome({
       <div className="flex min-h-0 flex-1 flex-col">
         <ScrollArea>
           <WorkspacePageContainer width="expanded">
-            <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-6">
+            <section className="relative overflow-hidden rounded-2xl border border-primary/25 bg-card/95 p-4 shadow-xl shadow-primary/10 sm:p-6">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-primary/12 blur-3xl"
+              />
               <div className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-7">
                 <div className="flex flex-col items-center gap-2.5">
                   <LunaxArcCore

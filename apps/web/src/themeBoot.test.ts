@@ -14,6 +14,7 @@ import {
   EMBER_THEME,
   GROVE_THEME,
   IRIS_THEME,
+  LUNAX_CRIMSON_THEME,
   LUNAX_EMERALD_THEME,
   LUNAX_CORE_THEME,
   LUNAX_OBSIDIAN_THEME,
@@ -115,7 +116,7 @@ function runtimeResolvedAppearance(
   invalidateCustomThemes();
   try {
     const raw = storage[THEME_STORAGE_KEY] ?? null;
-    const theme = raw !== null && isKnownThemePreference(raw) ? raw : "lunax-emerald";
+    const theme = raw !== null && isKnownThemePreference(raw) ? raw : "lunax-crimson";
     const followRaw = storage[THEME_FOLLOW_SYSTEM_STORAGE_KEY] ?? null;
     const appearanceRaw = storage[THEME_APPEARANCE_MODE_STORAGE_KEY] ?? null;
     const appearanceMode =
@@ -312,19 +313,24 @@ describe("index.html boot script", () => {
     expect(boot.backgroundColor).toBe(published.colors.chrome);
   });
 
-  it("defaults unset storage to Lunax Emerald dark", () => {
+  it("defaults unset storage to Lunax Crimson dark", () => {
     for (const prefersDark of [false, true]) {
       const boot = runBootScript({ storage: {}, prefersDark });
-      expect(boot.themeId).toBe(LUNAX_EMERALD_THEME.id);
+      expect(boot.themeId).toBe(LUNAX_CRIMSON_THEME.id);
       expect(boot.isDark).toBe(true);
       expect(boot.bootVariables["--boot-background"]).toBe(
-        getThemeColorsForMode(LUNAX_EMERALD_THEME, "dark")!.canvas,
+        getThemeColorsForMode(LUNAX_CRIMSON_THEME, "dark")!.canvas,
       );
     }
   });
 
   it("keeps every built-in boot splash in sync with the real palettes", () => {
-    for (const theme of [LUNAX_EMERALD_THEME, LUNAX_OBSIDIAN_THEME, LUNAX_CORE_THEME]) {
+    for (const theme of [
+      LUNAX_CRIMSON_THEME,
+      LUNAX_EMERALD_THEME,
+      LUNAX_OBSIDIAN_THEME,
+      LUNAX_CORE_THEME,
+    ]) {
       expect(theme.appearance).toBe("dark");
       for (const mode of ["light", "dark"] as const) {
         const colors = getThemeColorsForMode(theme, mode);

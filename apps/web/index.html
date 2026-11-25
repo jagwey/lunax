@@ -51,8 +51,9 @@
         };
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
-        const DEFAULT_THEME_ID = "lunax-emerald";
+        const DEFAULT_THEME_ID = "lunax-crimson";
         const BUILT_IN_THEME_APPEARANCES = {
+          "lunax-crimson": "dark",
           "lunax-emerald": "dark",
           "lunax-obsidian": "dark",
           "lunax-core": "dark",
@@ -63,6 +64,20 @@
           iris: "light",
         };
         const BUILT_IN_THEME_PALETTES = {
+          "lunax-crimson": {
+            light: {
+              background: "oklch(0.974 0.006 14)",
+              foreground: "oklch(0.215 0.036 14)",
+              accent: "oklch(0.495 0.205 18)",
+              chrome: "oklch(0.974 0.006 14)",
+            },
+            dark: {
+              background: "oklch(0.165 0.024 14)",
+              foreground: "oklch(0.985 0.006 14)",
+              accent: "oklch(0.71 0.215 18)",
+              chrome: "oklch(0.165 0.024 14)",
+            },
+          },
           "lunax-emerald": {
             light: {
               background: "oklch(0.972 0.006 158)",
@@ -186,6 +201,7 @@
           "system",
           "light",
           "dark",
+          "lunax-crimson",
           "lunax-emerald",
           "lunax-obsidian",
           "lunax-core",
@@ -280,7 +296,7 @@
           const storedTheme = window.localStorage.getItem("t3code:theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
-            "t3-code": "lunax-emerald",
+            "t3-code": "lunax-crimson",
             "lunax-jarvis": "lunax-core",
             "t3-chat-dark": "t3-chat",
             "t3-grove": "grove",
@@ -501,16 +517,100 @@
         position: relative;
         z-index: 1;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        width: 96px;
-        height: 96px;
+        gap: 18px;
+        width: 144px;
+        height: 144px;
+      }
+
+      #boot-shell-card::before {
+        content: "";
+        position: absolute;
+        inset: -24px;
+        z-index: -1;
+        border-radius: 9999px;
+        background: radial-gradient(
+          circle,
+          color-mix(in oklch, var(--boot-accent) 34%, transparent) 0%,
+          color-mix(in oklch, var(--boot-accent) 10%, transparent) 44%,
+          transparent 72%
+        );
+        filter: blur(18px);
+        animation: lunax-splash-aura 2.8s ease-in-out infinite;
+        pointer-events: none;
       }
 
       #boot-shell-logo {
-        width: 64px;
-        height: 64px;
+        width: 92px;
+        height: 92px;
         object-fit: contain;
+        filter: drop-shadow(0 0 22px color-mix(in oklch, var(--boot-accent) 44%, transparent));
+        animation: lunax-splash-float 3.2s ease-in-out infinite;
+      }
+
+      #boot-shell-bar {
+        position: relative;
+        width: 88px;
+        height: 2px;
+        border-radius: 9999px;
+        overflow: hidden;
+        background: color-mix(in oklch, var(--boot-foreground) 14%, transparent);
+      }
+
+      #boot-shell-bar::after {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 -45%;
+        width: 45%;
+        border-radius: 9999px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--boot-accent),
+          color-mix(in oklch, var(--boot-foreground) 80%, var(--boot-accent))
+        );
+        animation: lunax-splash-shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+
+      @keyframes lunax-splash-aura {
+        0%,
+        100% {
+          opacity: 0.72;
+          transform: scale(0.95);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.06);
+        }
+      }
+
+      @keyframes lunax-splash-float {
+        0%,
+        100% {
+          transform: translateY(0px) scale(1);
+        }
+        50% {
+          transform: translateY(-2px) scale(1.018);
+        }
+      }
+
+      @keyframes lunax-splash-shimmer {
+        0% {
+          left: -45%;
+        }
+        100% {
+          left: 110%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-shell-card::before,
+        #boot-shell-logo,
+        #boot-shell-bar::after {
+          animation: none;
+        }
       }
 
       /* App CSS locks body and #root scrolling once main loads, so the error screen scrolls itself. */
@@ -755,7 +855,8 @@
     <div id="root">
       <div id="boot-shell">
         <div id="boot-shell-card" aria-label="Lunax splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Lunax" />
+          <img id="boot-shell-logo" src="/lunax-logo-transparent.png" alt="Lunax" />
+          <div id="boot-shell-bar" aria-hidden="true"></div>
         </div>
       </div>
     </div>

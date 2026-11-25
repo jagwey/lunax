@@ -23,6 +23,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
+import {
+  createLunaxCloudPairingLink,
+  type LunaxCloudPairingTicket,
+  normalizeLunaxCloudStatus,
+  setLunaxCloudTunnelEnabled,
+  startLunaxGithubOAuth,
+} from "../../lib/lunaxCloud";
 import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "../../state/environments";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -383,40 +390,6 @@ function nextScopePolicyMode(current: string): "allow" | "approval" | "deny" {
   return "deny";
 }
 
-function normalizeCloudResponse(raw: unknown): LunaxCloudHubStatusSnapshot | null {
-  const rec = asRecord(raw);
-  if (!rec) return null;
-  const tunnelState =
-    rec.tunnelState === "running" || rec.tunnelState === "starting" || rec.tunnelState === "error"
-      ? rec.tunnelState
-      : "stopped";
-  return {
-    linked: rec.linked === true,
-    hubUrl: asString(rec.hubUrl) ?? DEFAULT_LUNAX_HUB_URL,
-    hostId: asString(rec.hostId),
-    isPrimary: rec.isPrimary !== false,
-    role: rec.role === "cloud_fallback" ? "cloud_fallback" : "primary",
-    githubLogin: asString(rec.githubLogin),
-    avatarUrl: asString(rec.avatarUrl),
-    tunnelEnabled: rec.tunnelEnabled === true,
-    tunnelState,
-    tunnelUrl: asString(rec.tunnelUrl),
-    pairingAppLink: asString(rec.pairingAppLink),
-    directWebUrl: asString(rec.directWebUrl),
-    lastHeartbeatAt: asString(rec.lastHeartbeatAt),
-    lastSyncProjectCount:
-      typeof rec.lastSyncProjectCount === "number" && Number.isFinite(rec.lastSyncProjectCount)
-        ? rec.lastSyncProjectCount
-        : 0,
-    pendingQueueCount:
-      typeof rec.pendingQueueCount === "number" && Number.isFinite(rec.pendingQueueCount)
-        ? rec.pendingQueueCount
-        : 0,
-    cloudflaredAvailable: rec.cloudflaredAvailable !== false,
-    error: asString(rec.error),
-  };
-}
-
 type ControlCenterTabFetchResult =
   | {
       readonly tab: "memory";
@@ -500,7 +473,7 @@ async function requestControlCenterTab(
         credentials: "include",
       });
       if (!response.ok) return { tab, ok: false, status: response.status };
-      return { tab, ok: true, cloud: normalizeCloudResponse(await response.json()) };
+      return { tab, ok: true, cloud: normalizeLunaxCloudStatus(await response.json()) };
     }
     const [toolsRes, auditRes] = await Promise.all([
       fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/os-mcp/tools"), {
@@ -558,12 +531,7 @@ export function LunaxControlCenterTabs({
   const [cloudHubUrlInput, setCloudHubUrlInput] = useState(
     () => initialData?.cloud?.hubUrl ?? DEFAULT_LUNAX_HUB_URL,
   );
-  const [cloudPairing, setCloudPairing] = useState<{
-    readonly pairingUrl: string;
-    readonly pairingAppLink: string;
-    readonly directWebUrl: string;
-    readonly code: string;
-  } | null>(null);
+  const [cloudPairing, setCloudPairing] = useState<LunaxCloudPairingTicket | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
   const [cloudCopied, setCloudCopied] = useState(false);
   const [osTools, setOsTools] = useState<readonly ControlCenterOsTool[]>(
@@ -887,26 +855,18 @@ export function LunaxControlCenterTabs({
     setCloudBusy(true);
     setError(null);
     try {
-      const response = await fetch(
-        resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/start-oauth"),
-        {
-          method: "POST",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ hubUrl: cloudHubUrlInput }),
-        },
+      const result = await startLunaxGithubOAuth(
+        httpBaseUrl,
+        cloudHubUrlInput,
+        gt("GitHub OAuth başlatılamadı."),
       );
-      if (!response.ok) {
-        setError(await readServerErrorMessage(response, gt("GitHub OAuth başlatılamadı.")));
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-      const data = asRecord(await response.json().catch(() => null));
-      const authUrl = asString(data?.authUrl);
-      if (authUrl) {
-        window.open(authUrl, "_blank", "noopener,noreferrer");
+      if (result.data) {
+        window.open(result.data, "_blank", "noopener,noreferrer");
       }
-    } catch {
-      setError(gt("GitHub OAuth başlatılamadı."));
     } finally {
       setCloudBusy(false);
     }
@@ -916,20 +876,17 @@ export function LunaxControlCenterTabs({
     setCloudBusy(true);
     setError(null);
     try {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/tunnel"), {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ enabled }),
-      });
-      if (!response.ok) {
-        setError(await readServerErrorMessage(response, gt("Cloudflare tüneli değiştirilemedi.")));
+      const result = await setLunaxCloudTunnelEnabled(
+        httpBaseUrl,
+        enabled,
+        gt("Cloudflare tüneli değiştirilemedi."),
+      );
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-      setCloud(normalizeCloudResponse(await response.json()));
+      setCloud(result.data);
       if (!enabled) setCloudPairing(null);
-    } catch {
-      setError(gt("Cloudflare tüneli değiştirilemedi."));
     } finally {
       setCloudBusy(false);
     }
@@ -939,25 +896,18 @@ export function LunaxControlCenterTabs({
     setCloudBusy(true);
     setError(null);
     try {
-      const response = await fetch(
-        resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/pairing-link"),
-        { method: "POST", credentials: "include" },
+      const result = await createLunaxCloudPairingLink(
+        httpBaseUrl,
+        gt("QR bağlantı bileti üretilemedi."),
       );
-      if (!response.ok) {
-        setError(await readServerErrorMessage(response, gt("QR bağlantı bileti üretilemedi.")));
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-      const data = asRecord(await response.json().catch(() => null));
-      const pairingUrl = asString(data?.pairingUrl);
-      const pairingAppLink = asString(data?.pairingAppLink);
-      const directWebUrl = asString(data?.directWebUrl);
-      const code = asString(data?.code);
-      if (pairingUrl && pairingAppLink && directWebUrl && code) {
-        setCloudPairing({ pairingUrl, pairingAppLink, directWebUrl, code });
+      if (result.data) {
+        setCloudPairing(result.data);
         setCloudCopied(false);
       }
-    } catch {
-      setError(gt("QR bağlantı bileti üretilemedi."));
     } finally {
       setCloudBusy(false);
     }
@@ -975,7 +925,7 @@ export function LunaxControlCenterTabs({
         setError(await readServerErrorMessage(response, gt("Bulut senkronizasyonu başarısız.")));
         return;
       }
-      setCloud(normalizeCloudResponse(await response.json()));
+      setCloud(normalizeLunaxCloudStatus(await response.json()));
     } catch {
       setError(gt("Bulut senkronizasyonu başarısız."));
     } finally {
@@ -996,7 +946,7 @@ export function LunaxControlCenterTabs({
         return;
       }
       setCloudPairing(null);
-      setCloud(normalizeCloudResponse(await response.json()));
+      setCloud(normalizeLunaxCloudStatus(await response.json()));
     } catch {
       setError(gt("Bulut bağlantısı kesilemedi."));
     } finally {

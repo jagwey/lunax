@@ -22,6 +22,7 @@ import {
   type ThemeAppearance,
   type ThemeDefinition,
   type ThemeHalves,
+  LUNAX_CRIMSON_THEME,
   LUNAX_EMERALD_THEME,
   LUNAX_OBSIDIAN_THEME,
   LUNAX_CORE_THEME,
@@ -59,6 +60,7 @@ import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
+  LUNAX_CRIMSON_THEME,
   LUNAX_EMERALD_THEME,
   LUNAX_OBSIDIAN_THEME,
   LUNAX_CORE_THEME,
