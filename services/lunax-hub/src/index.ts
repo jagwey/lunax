@@ -16,6 +16,11 @@ import {
   fetchGitHubUser,
   type GitHubRepoSummary,
 } from "./github.ts";
+import {
+  decodeBase64Bytes,
+  LUNAX_FAVICON_32_PNG_BASE64,
+  LUNAX_LOGO_192_PNG_BASE64,
+} from "./logoAsset.ts";
 import { buildQrSvgSpec } from "./qr.ts";
 import { renderHubPortalHtml } from "./ui.ts";
 
@@ -382,6 +387,29 @@ export async function handleHubRequest(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/logo.png") {
+      return new Response(decodeBase64Bytes(LUNAX_LOGO_192_PNG_BASE64), {
+        status: 200,
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
+    }
+
+    if (
+      request.method === "GET" &&
+      (url.pathname === "/favicon.png" || url.pathname === "/favicon.ico")
+    ) {
+      return new Response(decodeBase64Bytes(LUNAX_FAVICON_32_PNG_BASE64), {
+        status: 200,
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": "public, max-age=86400",
         },
       });
     }

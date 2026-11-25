@@ -8,6 +8,8 @@ export function renderHubPortalHtml(input: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Lunax Cloud Hub</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/logo.png" />
   <style>
     :root {
       color-scheme: dark;
@@ -116,10 +118,7 @@ export function renderHubPortalHtml(input: {
   <div class="wrap">
     <div class="topbar">
       <div class="brand">
-        <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#141621"/>
-          <path d="M39 14C26.85 14 17 23.85 17 36C17 48.15 26.85 58 39 58C44.5 58 49.55 55.98 53.4 52.65C43.2 52.4 35 44.08 35 33.85C35 25.9 39.95 19.1 46.95 16.35C44.5 14.85 41.85 14 39 14Z" fill="#E11D48"/>
-        </svg>
+        <img src="/logo.png" alt="Lunax" width="36" height="36" style="border-radius:10px;border:1px solid var(--border);display:block;" />
         <div>
           <div class="brand-title">Lunax Cloud Hub</div>
           <div class="brand-sub">Ana PC Tüneli · Hesap Projeleri · GitHub Çalışma Alanı</div>
@@ -136,6 +135,7 @@ export function renderHubPortalHtml(input: {
     <div id="statusBanner" class="banner hidden"></div>
 
     <div id="signedOutView" class="card hero hidden">
+      <img src="/logo.png" alt="Lunax" width="64" height="64" style="border-radius:16px;border:1px solid var(--border);margin:0 auto 14px;display:block;" />
       <h2 style="font-size:22px;margin-bottom:8px;">Hesabınla Her Yerden Bağlan</h2>
       <p class="muted" style="margin-bottom:20px;">
         Evdeki Ana Bilgisayarın açıkken tarayıcıdan veya telefondan tek tıkla bağlan; kapalıyken bile GitHub projelerini gör, düzenle, yeni dala commit at veya görev kuyruğuna bırak.
