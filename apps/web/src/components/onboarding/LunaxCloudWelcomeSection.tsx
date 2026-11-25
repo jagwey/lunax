@@ -11,6 +11,7 @@ import {
   createLunaxCloudPairingLink,
   fetchLunaxCloudStatus,
   type LunaxCloudPairingTicket,
+  openLunaxExternalUrl,
   setLunaxCloudTunnelEnabled,
   startLunaxGithubOAuth,
 } from "../../lib/lunaxCloud";
@@ -104,8 +105,12 @@ export function LunaxCloudWelcomeSection({
         return;
       }
       if (result.data) {
-        window.open(result.data, "_blank", "noopener,noreferrer");
-        setWaitingForOAuth(true);
+        const opened = await openLunaxExternalUrl(result.data);
+        if (opened) {
+          setWaitingForOAuth(true);
+        } else {
+          setError(gt("Could not start GitHub sign-in."));
+        }
       }
     } finally {
       setBusyAction(null);
@@ -176,7 +181,7 @@ export function LunaxCloudWelcomeSection({
 
   return (
     <section className="grid gap-x-10 border-b border-border/60 py-4 sm:grid-cols-[6rem_minmax(0,1fr)]">
-      <h2 className="text-sm leading-10 text-muted-foreground">
+      <h2 className="pt-2.5 text-sm leading-5 text-muted-foreground">
         <T>Remote &amp; Cloud</T>
       </h2>
       <div className="min-w-0 divide-y divide-border/40">

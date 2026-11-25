@@ -27,6 +27,7 @@ import {
   createLunaxCloudPairingLink,
   type LunaxCloudPairingTicket,
   normalizeLunaxCloudStatus,
+  openLunaxExternalUrl,
   setLunaxCloudTunnelEnabled,
   startLunaxGithubOAuth,
 } from "../../lib/lunaxCloud";
@@ -37,7 +38,7 @@ import { Input } from "../ui/input";
 import { QRCodeSvg } from "../ui/qr-code";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
-import { resolveVoiceApiUrl } from "./LunaxVoiceHud";
+import { lunaxFetch, lunaxFetchUrl, resolveVoiceApiUrl } from "./LunaxVoiceHud";
 
 export type ControlCenterTab = "memory" | "routines" | "failover" | "mesh" | "cloud" | "os-mcp";
 
@@ -436,14 +437,12 @@ async function requestControlCenterTab(
           ? `/api/lunax/memory?q=${encodeURIComponent(q)}&limit=25`
           : "/api/lunax/memory?limit=25",
       );
-      const response = await fetch(url, { credentials: "include" });
+      const response = await lunaxFetchUrl(url);
       if (!response.ok) return { tab, ok: false, status: response.status };
       return { tab, ok: true, memories: normalizeMemoryResponse(await response.json()) };
     }
     if (tab === "routines") {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/routines"), {
-        credentials: "include",
-      });
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/routines");
       if (!response.ok) return { tab, ok: false, status: response.status };
       const parsed = normalizeRoutinesResponse(await response.json());
       return {
@@ -455,33 +454,23 @@ async function requestControlCenterTab(
       };
     }
     if (tab === "failover") {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/failover"), {
-        credentials: "include",
-      });
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/failover");
       if (!response.ok) return { tab, ok: false, status: response.status };
       return { tab, ok: true, failover: normalizeFailoverResponse(await response.json()) };
     }
     if (tab === "mesh") {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/mesh/status"), {
-        credentials: "include",
-      });
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/mesh/status");
       if (!response.ok) return { tab, ok: false, status: response.status };
       return { tab, ok: true, mesh: normalizeMeshResponse(await response.json()) };
     }
     if (tab === "cloud") {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/status"), {
-        credentials: "include",
-      });
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/status");
       if (!response.ok) return { tab, ok: false, status: response.status };
       return { tab, ok: true, cloud: normalizeLunaxCloudStatus(await response.json()) };
     }
     const [toolsRes, auditRes] = await Promise.all([
-      fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/os-mcp/tools"), {
-        credentials: "include",
-      }),
-      fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/os-mcp/audit?limit=12"), {
-        credentials: "include",
-      }),
+      lunaxFetch(httpBaseUrl, "/api/lunax/os-mcp/tools"),
+      lunaxFetch(httpBaseUrl, "/api/lunax/os-mcp/audit?limit=12"),
     ]);
     if (!toolsRes.ok) return { tab: "os-mcp", ok: false, status: toolsRes.status };
     const osTools = normalizeOsToolsResponse(await toolsRes.json());
@@ -673,9 +662,8 @@ export function LunaxControlCenterTabs({
     const content = memoryDraft.trim();
     if (content.length === 0) return;
     try {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/memory"), {
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/memory", {
         method: "POST",
-        credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ kind: "fact", content }),
       });
@@ -692,9 +680,12 @@ export function LunaxControlCenterTabs({
 
   const handleDeleteMemory = async (id: string) => {
     try {
-      const response = await fetch(
-        resolveVoiceApiUrl(httpBaseUrl, `/api/lunax/memory/${encodeURIComponent(id)}`),
-        { method: "DELETE", credentials: "include" },
+      const response = await lunaxFetch(
+        httpBaseUrl,
+        `/api/lunax/memory/${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+        },
       );
       if (!response.ok) {
         setError(await readServerErrorMessage(response, gt("Hafıza kaydı silinemedi.")));
@@ -708,9 +699,10 @@ export function LunaxControlCenterTabs({
 
   const handleRunRoutine = async (id: string) => {
     try {
-      const response = await fetch(
-        resolveVoiceApiUrl(httpBaseUrl, `/api/lunax/routines/${encodeURIComponent(id)}/run`),
-        { method: "POST", credentials: "include" },
+      const response = await lunaxFetch(
+        httpBaseUrl,
+        `/api/lunax/routines/${encodeURIComponent(id)}/run`,
+        { method: "POST" },
       );
       if (!response.ok) {
         setError(await readServerErrorMessage(response, gt("Rutin çalıştırılamadı.")));
@@ -724,14 +716,11 @@ export function LunaxControlCenterTabs({
 
   const handleToggleRoutine = async (routine: ControlCenterRoutineRecord) => {
     try {
-      const response = await fetch(
-        resolveVoiceApiUrl(
-          httpBaseUrl,
-          `/api/lunax/routines/${encodeURIComponent(routine.id)}/toggle`,
-        ),
+      const response = await lunaxFetch(
+        httpBaseUrl,
+        `/api/lunax/routines/${encodeURIComponent(routine.id)}/toggle`,
         {
           method: "POST",
-          credentials: "include",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ enabled: !routine.enabled }),
         },
@@ -748,15 +737,11 @@ export function LunaxControlCenterTabs({
 
   const handleApprovalDecision = async (id: string, decision: "approved" | "rejected") => {
     try {
-      const response = await fetch(
-        resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/routines/approvals"),
-        {
-          method: "POST",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ id, decision }),
-        },
-      );
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/routines/approvals", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, decision }),
+      });
       if (!response.ok) {
         setError(await readServerErrorMessage(response, gt("Onay kararı kaydedilemedi.")));
         return;
@@ -772,9 +757,8 @@ export function LunaxControlCenterTabs({
     readonly clearCooldown?: boolean | string;
   }) => {
     try {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/failover"), {
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/failover", {
         method: "PUT",
-        credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(patch),
       });
@@ -793,15 +777,11 @@ export function LunaxControlCenterTabs({
 
   const handleToggleTailscaleServe = async (enabled: boolean) => {
     try {
-      const response = await fetch(
-        resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/mesh/tailscale-serve"),
-        {
-          method: "POST",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ enabled }),
-        },
-      );
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/mesh/tailscale-serve", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
       if (!response.ok) {
         setError(await readServerErrorMessage(response, gt("Tailscale Serve güncellenemedi.")));
       }
@@ -813,9 +793,8 @@ export function LunaxControlCenterTabs({
 
   const handleEnsureFirewall = async () => {
     try {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/mesh/firewall"), {
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/mesh/firewall", {
         method: "POST",
-        credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "ensure" }),
       });
@@ -833,9 +812,8 @@ export function LunaxControlCenterTabs({
   const handleCycleOsScopeMode = async (scope: string, currentMode: string) => {
     const nextMode = nextScopePolicyMode(currentMode);
     try {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/os-mcp/policy"), {
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/os-mcp/policy", {
         method: "PUT",
-        credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ scopes: { [scope]: nextMode } }),
       });
@@ -865,7 +843,10 @@ export function LunaxControlCenterTabs({
         return;
       }
       if (result.data) {
-        window.open(result.data, "_blank", "noopener,noreferrer");
+        const opened = await openLunaxExternalUrl(result.data);
+        if (!opened) {
+          setError(gt("GitHub OAuth başlatılamadı."));
+        }
       }
     } finally {
       setCloudBusy(false);
@@ -917,9 +898,8 @@ export function LunaxControlCenterTabs({
     setCloudBusy(true);
     setError(null);
     try {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/sync"), {
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/sync", {
         method: "POST",
-        credentials: "include",
       });
       if (!response.ok) {
         setError(await readServerErrorMessage(response, gt("Bulut senkronizasyonu başarısız.")));
@@ -937,9 +917,8 @@ export function LunaxControlCenterTabs({
     setCloudBusy(true);
     setError(null);
     try {
-      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/disconnect"), {
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/disconnect", {
         method: "POST",
-        credentials: "include",
       });
       if (!response.ok) {
         setError(await readServerErrorMessage(response, gt("Bulut bağlantısı kesilemedi.")));

@@ -293,6 +293,25 @@
         };
 
         try {
+          if (
+            typeof window.localStorage.setItem === "function" &&
+            typeof window.localStorage.removeItem === "function" &&
+            window.localStorage.getItem("lunax:crimson-v44-migrated") !== "1"
+          ) {
+            window.localStorage.setItem("lunax:crimson-v44-migrated", "1");
+            const prevTheme = window.localStorage.getItem("t3code:theme");
+            const prevHalves = window.localStorage.getItem("t3code:theme-halves:v1");
+            if (
+              prevTheme === "lunax-emerald" ||
+              (prevTheme === "dark" &&
+                prevHalves !== null &&
+                prevHalves.includes('"lunax-emerald"'))
+            ) {
+              window.localStorage.setItem("t3code:theme", "lunax-crimson");
+              window.localStorage.setItem("t3code:theme-appearance-mode", "dark");
+              window.localStorage.removeItem("t3code:theme-halves:v1");
+            }
+          }
           const storedTheme = window.localStorage.getItem("t3code:theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {

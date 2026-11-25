@@ -26,6 +26,7 @@ import { openCommandPalette } from "../../commandPaletteBus";
 import { isElectron } from "../../env";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
+import { lunaxFetchUrl } from "./LunaxVoiceHud";
 import { useProjects, useVisibleThreadShells } from "../../state/entities";
 import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "../../state/environments";
 import { sortScopedProjectsForSidebar } from "../Sidebar.logic";
@@ -368,10 +369,8 @@ export async function fetchLunaxVisionStatus(
   }
   const url = resolveLunaxVisionUrl(httpBaseUrl, "/api/lunax/vision/status");
   try {
-    const response = await fetch(url, {
+    const response = await lunaxFetchUrl(url, {
       method: "GET",
-      credentials: "include",
-      headers: { Accept: "application/json" },
       ...(signal ? { signal } : {}),
     });
     if (response.status === 404 || response.status === 502 || response.status === 503) {
@@ -626,13 +625,9 @@ export function LunaxVisionPanel({
     setActionFeedback(null);
     const url = resolveLunaxVisionUrl(httpBaseUrl, endpointPath);
     try {
-      const response = await fetch(url, {
+      const response = await lunaxFetchUrl(url, {
         method: "POST",
-        credentials: "include",
-        headers: {
-          Accept: "application/json",
-          ...(body !== null ? { "Content-Type": "application/json" } : {}),
-        },
+        ...(body !== null ? { headers: { "Content-Type": "application/json" } } : {}),
         ...(body !== null ? { body: JSON.stringify(body) } : {}),
       });
       if (!response.ok) {

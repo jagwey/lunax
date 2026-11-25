@@ -3,7 +3,7 @@ import {
   type LunaxCloudHubStatusSnapshot,
 } from "@t3tools/shared/lunaxCloudHub";
 
-import { resolveVoiceApiUrl } from "../components/lunax/LunaxVoiceHud";
+import { lunaxFetch } from "../components/lunax/LunaxVoiceHud";
 
 export interface LunaxCloudPairingTicket {
   readonly pairingUrl: string;
@@ -68,15 +68,26 @@ async function readLunaxCloudErrorMessage(response: Response, fallback: string):
   return asString(rec?.message) ?? asString(rec?.error) ?? fallback;
 }
 
+export async function openLunaxExternalUrl(url: string): Promise<boolean> {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  if (window.desktopBridge) {
+    return window.desktopBridge.openExternal(url).catch(() => false);
+  }
+  return window.open(url, "_blank", "noopener,noreferrer") !== null;
+}
+
 export async function fetchLunaxCloudStatus(
   httpBaseUrl: string | null,
   signal?: AbortSignal,
 ): Promise<LunaxCloudHubStatusSnapshot | null> {
   try {
-    const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/status"), {
-      credentials: "include",
-      ...(signal ? { signal } : {}),
-    });
+    const response = await lunaxFetch(
+      httpBaseUrl,
+      "/api/lunax/cloud/status",
+      signal ? { signal } : undefined,
+    );
     if (!response.ok) return null;
     const raw: unknown = await response.json().catch(() => null);
     return normalizeLunaxCloudStatus(raw);
@@ -91,9 +102,8 @@ export async function startLunaxGithubOAuth(
   fallbackError: string,
 ): Promise<LunaxCloudActionResult<string | null>> {
   try {
-    const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/start-oauth"), {
+    const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/start-oauth", {
       method: "POST",
-      credentials: "include",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ hubUrl }),
     });
@@ -113,9 +123,8 @@ export async function setLunaxCloudTunnelEnabled(
   fallbackError: string,
 ): Promise<LunaxCloudActionResult<LunaxCloudHubStatusSnapshot | null>> {
   try {
-    const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/tunnel"), {
+    const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/tunnel", {
       method: "POST",
-      credentials: "include",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ enabled }),
     });
@@ -134,9 +143,8 @@ export async function createLunaxCloudPairingLink(
   fallbackError: string,
 ): Promise<LunaxCloudActionResult<LunaxCloudPairingTicket | null>> {
   try {
-    const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/pairing-link"), {
+    const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/pairing-link", {
       method: "POST",
-      credentials: "include",
     });
     if (!response.ok) {
       return { ok: false, error: await readLunaxCloudErrorMessage(response, fallbackError) };

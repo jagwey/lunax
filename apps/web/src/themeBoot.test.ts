@@ -446,4 +446,67 @@ describe("index.html boot script", () => {
     const dark = runBootScript({ storageThrows: true, prefersDark: true });
     expect(dark.isDark).toBe(true);
   });
+
+  it("migrates pre-v4.4 stored lunax-emerald default once to Lunax Crimson without overriding later user choices", () => {
+    const store = new Map<string, string>([
+      [THEME_STORAGE_KEY, "dark"],
+      ["t3code:theme-appearance-mode", "dark"],
+      ["t3code:theme-halves:v1", JSON.stringify({ light: "lunax-emerald", dark: "lunax-emerald" })],
+    ]);
+    const classes = new Set<string>();
+    const bootVariables: Record<string, string> = {};
+    const meta = {
+      content: null as string | null,
+      setAttribute(_n: string, v: string) {
+        this.content = v;
+      },
+    };
+    const documentElement = {
+      dataset: {} as Record<string, string | undefined>,
+      classList: {
+        add: (name: string) => void classes.add(name),
+        remove: (name: string) => void classes.delete(name),
+        toggle: (name: string, force?: boolean) => {
+          const next = force ?? !classes.has(name);
+          if (next) classes.add(name);
+          else classes.delete(name);
+          return next;
+        },
+      },
+      style: {
+        backgroundColor: "",
+        setProperty: (name: string, value: string) => {
+          bootVariables[name] = value;
+        },
+      },
+    };
+    const fakeDocument = {
+      documentElement,
+      querySelectorAll: (selector: string) =>
+        selector === 'meta[name="theme-color"]' ? [meta] : [],
+    };
+    const fakeWindow = {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+        removeItem: (key: string) => void store.delete(key),
+      },
+      matchMedia: () => ({ matches: true }),
+    };
+    const fakeCss = {
+      supports: (property: string, value: string) =>
+        property === "color" && toCanonicalThemeColor(value) !== null,
+    };
+
+    new Function("window", "document", "CSS", bootScript)(fakeWindow, fakeDocument, fakeCss);
+    expect(documentElement.dataset.themeId).toBe(LUNAX_CRIMSON_THEME.id);
+    expect(store.get("lunax:crimson-v44-migrated")).toBe("1");
+    expect(store.get(THEME_STORAGE_KEY)).toBe(LUNAX_CRIMSON_THEME.id);
+    expect(store.has("t3code:theme-halves:v1")).toBe(false);
+
+    // A user explicitly choosing Lunax Emerald afterwards is preserved on subsequent boots.
+    store.set(THEME_STORAGE_KEY, LUNAX_EMERALD_THEME.id);
+    new Function("window", "document", "CSS", bootScript)(fakeWindow, fakeDocument, fakeCss);
+    expect(documentElement.dataset.themeId).toBe(LUNAX_EMERALD_THEME.id);
+  });
 });

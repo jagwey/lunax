@@ -2,7 +2,7 @@ import { EnvironmentId } from "@t3tools/contracts";
 import { GTProvider, initializeGT } from "gt-react";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 initializeGT({ defaultLocale: "en", locales: ["en"] });
 
@@ -10,7 +10,14 @@ vi.mock("../../state/environments", () => ({
   useEnvironmentHttpBaseUrl: () => null,
 }));
 
+import { __resetDesktopPrimaryAuthForTests } from "../../environments/primary/desktopAuth";
+import { openLunaxExternalUrl, startLunaxGithubOAuth } from "../../lib/lunaxCloud";
 import { LunaxCloudWelcomeSection } from "./LunaxCloudWelcomeSection";
+
+afterEach(() => {
+  __resetDesktopPrimaryAuthForTests();
+  vi.unstubAllGlobals();
+});
 
 function renderMarkup(node: ReactNode): string {
   return renderToStaticMarkup(
@@ -87,5 +94,50 @@ describe("LunaxCloudWelcomeSection", () => {
     expect(html).toContain("LNX-4821");
     expect(html).toContain("Copy link");
     expect(html).toContain("Refresh QR");
+  });
+
+  it("uses desktop bearer token with credentials omit and delegates external URLs to desktopBridge", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ authUrl: "https://lunax.kage95.com/auth/github?client=desktop" }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      ),
+    );
+    const openExternalMock = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("window", {
+      location: { origin: "lunax://app" },
+      desktopBridge: {
+        getLocalEnvironmentBearerToken: vi.fn().mockResolvedValue("desktop-secret-token"),
+        getLocalEnvironmentBootstraps: () => [],
+        openExternal: openExternalMock,
+      },
+    });
+
+    const result = await startLunaxGithubOAuth(
+      "http://127.0.0.1:3888",
+      "https://lunax.kage95.com",
+      "failed",
+    );
+    expect(result).toEqual({
+      ok: true,
+      data: "https://lunax.kage95.com/auth/github?client=desktop",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:3888/api/lunax/cloud/start-oauth");
+    expect(init.credentials).toBe("omit");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer desktop-secret-token");
+
+    const opened = await openLunaxExternalUrl(
+      "https://lunax.kage95.com/auth/github?client=desktop",
+    );
+    expect(opened).toBe(true);
+    expect(openExternalMock).toHaveBeenCalledWith(
+      "https://lunax.kage95.com/auth/github?client=desktop",
+    );
   });
 });

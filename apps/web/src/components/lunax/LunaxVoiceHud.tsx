@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 
+import { readDesktopPrimaryBearerToken } from "../../environments/primary/desktopAuth";
 import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "../../state/environments";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -190,17 +191,43 @@ export function extractVisionWakeGesture(payload: unknown): string | null {
 }
 
 export function resolveVoiceApiUrl(baseUrl: string | null, path: string): string {
-  if (!baseUrl) return path;
-  const trimmed = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
+  const effectiveBase =
+    baseUrl ??
+    (typeof window !== "undefined" && !window.location.origin.startsWith("http")
+      ? (window.desktopBridge?.getLocalEnvironmentBootstraps?.()[0]?.httpBaseUrl ?? null)
+      : null);
+  if (!effectiveBase) return path;
+  const trimmed = effectiveBase.endsWith("/") ? effectiveBase.slice(0, -1) : effectiveBase;
   return `${trimmed}${path}`;
+}
+
+export async function lunaxFetchUrl(url: string, init: RequestInit = {}): Promise<Response> {
+  const bearerToken = await readDesktopPrimaryBearerToken().catch(() => null);
+  const headers = new Headers(init.headers);
+  if (bearerToken && !headers.has("authorization")) {
+    headers.set("authorization", `Bearer ${bearerToken}`);
+  }
+  const isDesktopOrBearer =
+    bearerToken !== null || (typeof window !== "undefined" && window.desktopBridge !== undefined);
+  return fetch(url, {
+    ...init,
+    headers,
+    credentials: isDesktopOrBearer ? "omit" : (init.credentials ?? "include"),
+  });
+}
+
+export async function lunaxFetch(
+  baseUrl: string | null,
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  return lunaxFetchUrl(resolveVoiceApiUrl(baseUrl, path), init);
 }
 
 export async function fetchVoiceLoopStatus(baseUrl: string | null): Promise<LunaxVoiceLoopStatus> {
   try {
-    const response = await fetch(resolveVoiceApiUrl(baseUrl, "/api/voice/loop/status"), {
+    const response = await lunaxFetch(baseUrl, "/api/voice/loop/status", {
       method: "GET",
-      credentials: "include",
-      headers: { accept: "application/json" },
     });
     if (!response.ok) {
       return createOfflineVoiceLoopStatus();
@@ -221,10 +248,9 @@ export async function speakVoiceLoop(
   readonly error: string | null;
 }> {
   try {
-    const response = await fetch(resolveVoiceApiUrl(baseUrl, "/api/voice/speak"), {
+    const response = await lunaxFetch(baseUrl, "/api/voice/speak", {
       method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json", accept: "application/json" },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ text, interruptExisting: true }),
     });
     const data: unknown = await response.json().catch(() => null);
@@ -262,10 +288,9 @@ export async function interruptVoiceLoop(
 }> {
   stopBrowserSpeechSynthesis();
   try {
-    const response = await fetch(resolveVoiceApiUrl(baseUrl, "/api/voice/interrupt"), {
+    const response = await lunaxFetch(baseUrl, "/api/voice/interrupt", {
       method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json", accept: "application/json" },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ reason }),
     });
     const data: unknown = await response.json().catch(() => null);

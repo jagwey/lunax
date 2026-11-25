@@ -59,8 +59,36 @@ export function readThemeHalvesRaw(): { light?: string; dark?: string } {
   return readStoredThemeHalvesRaw();
 }
 
+const PRE_CRIMSON_MIGRATION_KEY = "lunax:crimson-v44-migrated";
+
+function migratePreCrimsonDefaultOnce(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const storage = window.localStorage;
+    if (
+      typeof storage.setItem !== "function" ||
+      typeof storage.removeItem !== "function" ||
+      storage.getItem(PRE_CRIMSON_MIGRATION_KEY) === "1"
+    ) {
+      return;
+    }
+    storage.setItem(PRE_CRIMSON_MIGRATION_KEY, "1");
+    const prevTheme = storage.getItem(STORAGE_KEY);
+    const prevHalves = storage.getItem(THEME_HALVES_STORAGE_KEY);
+    if (
+      prevTheme === "lunax-emerald" ||
+      (prevTheme === "dark" && prevHalves !== null && prevHalves.includes('"lunax-emerald"'))
+    ) {
+      storage.setItem(STORAGE_KEY, DEFAULT_THEME_SNAPSHOT.theme);
+      storage.setItem(THEME_APPEARANCE_MODE_STORAGE_KEY, "dark");
+      storage.removeItem(THEME_HALVES_STORAGE_KEY);
+    }
+  } catch {}
+}
+
 function readStoredThemeHalves(): ThemeHalves | null {
   if (typeof window === "undefined") return null;
+  migratePreCrimsonDefaultOnce();
   try {
     return parseThemeHalves(window.localStorage.getItem(THEME_HALVES_STORAGE_KEY));
   } catch {
@@ -186,6 +214,7 @@ function writeAppearanceModePreference(appearanceMode: ThemePreferenceMode): voi
 
 export function readThemePreference(): Theme {
   if (typeof window === "undefined") return DEFAULT_THEME_SNAPSHOT.theme;
+  migratePreCrimsonDefaultOnce();
   let raw: string | null;
   try {
     raw = window.localStorage.getItem(STORAGE_KEY);
