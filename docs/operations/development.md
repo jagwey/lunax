@@ -2,7 +2,7 @@
 
 ## First checkout
 
-T3 Code uses [Vite+](https://viteplus.dev/guide/). Install its global `vp` command:
+Lunax uses [Vite+](https://viteplus.dev/guide/). Install its global `vp` command:
 
 ```sh
 curl -fsSL https://vite.plus | bash
@@ -21,7 +21,7 @@ On Windows, clone with Git's long-path support enabled. The bundled reference re
 under `.repos/` can otherwise make checkout fail with `Filename too long`:
 
 ```powershell
-git clone -c core.longpaths=true https://github.com/pingdotgg/t3code.git
+git clone -c core.longpaths=true https://github.com/jagwey/lunax.git
 ```
 
 This saves the setting in the new clone before checkout, without changing your global Git settings.
@@ -40,12 +40,12 @@ Prefer a container? See [Dev container](../internals/devcontainer.md) for VS Cod
 
 ## Forge mirror (optional)
 
-GitHub is the source of truth. [source.tanstack.com/@pingdotgg/t3code](https://source.tanstack.com/@pingdotgg/t3code)
+GitHub is the source of truth. [source.tanstack.com/@jagwey/lunax](https://source.tanstack.com/@jagwey/lunax)
 is a two-way synced mirror built for many agents working at once. You never need it to contribute.
 
 ```sh
-git remote set-url origin https://source.tanstack.com/@pingdotgg/t3code.git
-git remote add github https://github.com/pingdotgg/t3code.git
+git remote set-url origin https://source.tanstack.com/@jagwey/lunax.git
+git remote add github https://github.com/jagwey/lunax.git
 src auth login --web && src auth setup-git
 ```
 
@@ -177,7 +177,7 @@ reloads by itself. The license manifest is not generated in this mode. `--built`
 
 Use this only on a hostname where you trust every service. Browsers send cookies to all ports
 on that hostname. Any service you visit there can receive the reusable admin credential,
-including services unrelated to T3 Code. If you run untrusted services on that hostname, keep
+including services unrelated to Lunax. If you run untrusted services on that hostname, keep
 normal per-environment pairing instead.
 
 To use one browser profile across web dev worktrees on the same hostname, generate one fixed
@@ -248,7 +248,7 @@ and runs in headless Chromium with the React Compiler on, like the app. There is
 
 TypeScript workspaces typecheck with `effect-tsgo tsrs --noEmit` from `@effect/tsgo`: the
 [tsrs](https://github.com/oxc-project/tsrs) checker with Effect diagnostics, quick fixes, and
-refactors built in. Only `apps/marketing` installs `typescript`, for Astro. VS Code's TypeScript 7
+refactors built in. VS Code's TypeScript 7
 extension starts the same checker through `.vscode/tsdk/tsgo` (`js/ts.tsdk.path`), a POSIX
 script, so on Windows open the workspace through WSL.
 

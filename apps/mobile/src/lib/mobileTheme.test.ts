@@ -224,7 +224,7 @@ describe("mobile themes", () => {
     }
   });
 
-  it("migrates one theme choice to both appearances and preserves independent choices", () => {
+  it("migrates one theme choice to both appearances, resolves legacy aliases, and preserves independent choices", () => {
     expect(resolveMobileThemeIds({ themeId: "grove" })).toEqual({
       light: "grove",
       dark: "grove",
@@ -235,6 +235,12 @@ describe("mobile themes", () => {
     expect(resolveMobileThemeIds({ themeId: "grove", lightThemeId: "missing" })).toEqual({
       light: DEFAULT_MOBILE_THEME_ID,
       dark: "grove",
+    });
+    expect(
+      resolveMobileThemeIds({ lightThemeId: "t3-code", darkThemeId: "lunax-jarvis" }),
+    ).toEqual({
+      light: "lunax-emerald",
+      dark: "lunax-core",
     });
   });
 

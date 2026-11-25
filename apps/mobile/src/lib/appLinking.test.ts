@@ -10,32 +10,47 @@ import {
 } from "./appLinking";
 
 describe("shouldHandleAppLink", () => {
-  it.each(["t3code://", "t3code:///", "t3code-dev://", "t3code-preview://"])(
-    "ignores scheme-only URL %s",
-    (url) => {
-      expect(shouldHandleAppLink(url, true)).toBe(false);
-    },
-  );
+  it.each([
+    "lunax://",
+    "lunax:///",
+    "lunax-dev://",
+    "lunax-preview://",
+    "t3code://",
+    "t3code:///",
+    "t3code-dev://",
+    "t3code-preview://",
+  ])("ignores scheme-only URL %s", (url) => {
+    expect(shouldHandleAppLink(url, true)).toBe(false);
+  });
 
   it.each([
+    "lunax://threads/env-1/thread-1",
+    "lunax://pair?pairingUrl=x",
+    "lunax-dev://settings/usage?tab=limits",
     "t3code://threads/env-1/thread-1",
     "t3code://pair?pairingUrl=x",
     "t3code-dev://settings/usage?tab=limits",
-    "https://app.t3.codes/threads/env/thread?prompt=Fix%20expo-development-client%20and%20t3code://expo-sharing",
+    "https://app.t3.codes/threads/env/thread?prompt=Fix%20expo-development-client%20and%20lunax://expo-sharing",
   ])("handles path-bearing URL %s", (url) => {
     expect(shouldHandleAppLink(url, true)).toBe(true);
   });
 
-  it.each(["t3code://expo-development-client/?url=x", "t3code://expo-sharing/anything"])(
-    "ignores lifecycle URL %s",
-    (url) => {
-      expect(shouldHandleAppLink(url, true)).toBe(false);
-    },
-  );
+  it.each([
+    "lunax://expo-development-client/?url=x",
+    "lunax://expo-sharing/anything",
+    "t3code://expo-development-client/?url=x",
+    "t3code://expo-sharing/anything",
+  ])("ignores lifecycle URL %s", (url) => {
+    expect(shouldHandleAppLink(url, true)).toBe(false);
+  });
 });
 
 describe("cloud-only deep links", () => {
   it.each([
+    "lunax://connect-onboarding",
+    "lunax-dev://connect-onboarding/?source=x",
+    "lunax://settings/waitlist",
+    "lunax://settings/auth",
     "t3code://connect-onboarding",
     "t3code-dev://connect-onboarding/?source=x",
     "t3code://settings/waitlist",
@@ -47,6 +62,11 @@ describe("cloud-only deep links", () => {
   });
 
   it.each([
+    "lunax://settings",
+    "lunax://settings/authors",
+    "lunax://pair?next=settings/auth",
+    "lunax://threads/env/thread/files/scripts/connect-onboarding",
+    "lunax://new/draft/files/settings/auth",
     "t3code://settings",
     "t3code://settings/authors",
     "t3code://pair?next=settings/auth",

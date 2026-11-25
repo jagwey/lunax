@@ -55,7 +55,7 @@
         const BUILT_IN_THEME_APPEARANCES = {
           "lunax-emerald": "dark",
           "lunax-obsidian": "dark",
-          "lunax-jarvis": "dark",
+          "lunax-core": "dark",
           "t3-chat": "light",
           grove: "light",
           ocean: "light",
@@ -91,7 +91,7 @@
               chrome: "oklch(0.185 0.012 262)",
             },
           },
-          "lunax-jarvis": {
+          "lunax-core": {
             light: {
               background: "oklch(0.974 0.005 215)",
               foreground: "oklch(0.205 0.032 220)",
@@ -188,12 +188,14 @@
           "dark",
           "lunax-emerald",
           "lunax-obsidian",
-          "lunax-jarvis",
+          "lunax-core",
           "t3-chat",
           "grove",
           "ocean",
           "ember",
           "iris",
+          "t3-code",
+          "lunax-jarvis",
           "t3-chat-dark",
           "t3-grove",
           "t3-ocean",
@@ -278,6 +280,8 @@
           const storedTheme = window.localStorage.getItem("t3code:theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
+            "t3-code": "lunax-emerald",
+            "lunax-jarvis": "lunax-core",
             "t3-chat-dark": "t3-chat",
             "t3-grove": "grove",
             "t3-ocean": "ocean",

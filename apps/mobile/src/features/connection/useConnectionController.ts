@@ -22,6 +22,7 @@ import { useWorkspaceEnvironments } from "../../state/workspace";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { relayManagedEnvironmentIds } from "./environmentSections";
+import { normalizeServerAddressUrl } from "./pairing";
 
 export interface RelayEnvironmentView {
   readonly environment: RelayClientEnvironmentRecord;
@@ -95,7 +96,7 @@ export function useConnectionController() {
     updateBearer({
       environmentId,
       label: updates.label,
-      httpBaseUrl: updates.displayUrl,
+      httpBaseUrl: normalizeServerAddressUrl(updates.displayUrl),
     });
 
   return {

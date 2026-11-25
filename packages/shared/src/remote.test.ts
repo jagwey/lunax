@@ -112,6 +112,49 @@ describe("remote", () => {
     });
   });
 
+  it("defaults scheme-less IP literals and local hostnames to plain http/ws for LAN and tailnet pairing", () => {
+    expect(
+      resolveRemotePairingTarget({
+        host: "192.168.1.50:3888",
+        pairingCode: "pairing-token",
+      }),
+    ).toEqual({
+      credential: "pairing-token",
+      httpBaseUrl: "http://192.168.1.50:3888/",
+      wsBaseUrl: "ws://192.168.1.50:3888/",
+    });
+    expect(
+      resolveRemotePairingTarget({
+        host: "100.82.16.5:3888",
+        pairingCode: "pairing-token",
+      }),
+    ).toEqual({
+      credential: "pairing-token",
+      httpBaseUrl: "http://100.82.16.5:3888/",
+      wsBaseUrl: "ws://100.82.16.5:3888/",
+    });
+    expect(
+      resolveRemotePairingTarget({
+        host: "[::1]:3888",
+        pairingCode: "pairing-token",
+      }),
+    ).toEqual({
+      credential: "pairing-token",
+      httpBaseUrl: "http://[::1]:3888/",
+      wsBaseUrl: "ws://[::1]:3888/",
+    });
+    expect(
+      resolveRemotePairingTarget({
+        host: "localhost:3888",
+        pairingCode: "pairing-token",
+      }),
+    ).toEqual({
+      credential: "pairing-token",
+      httpBaseUrl: "http://localhost:3888/",
+      wsBaseUrl: "ws://localhost:3888/",
+    });
+  });
+
   it("rejects unsupported direct pairing URL protocols", () => {
     let pairingUrlError: unknown;
     try {

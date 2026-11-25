@@ -15,7 +15,7 @@ import {
   GROVE_THEME,
   IRIS_THEME,
   LUNAX_EMERALD_THEME,
-  LUNAX_JARVIS_THEME,
+  LUNAX_CORE_THEME,
   LUNAX_OBSIDIAN_THEME,
   OCEAN_THEME,
   THEME_APPEARANCE_MODE_STORAGE_KEY,
@@ -324,7 +324,7 @@ describe("index.html boot script", () => {
   });
 
   it("keeps every built-in boot splash in sync with the real palettes", () => {
-    for (const theme of [LUNAX_EMERALD_THEME, LUNAX_OBSIDIAN_THEME, LUNAX_JARVIS_THEME]) {
+    for (const theme of [LUNAX_EMERALD_THEME, LUNAX_OBSIDIAN_THEME, LUNAX_CORE_THEME]) {
       expect(theme.appearance).toBe("dark");
       for (const mode of ["light", "dark"] as const) {
         const colors = getThemeColorsForMode(theme, mode);

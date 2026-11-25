@@ -1,5 +1,6 @@
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
+import * as LunaxArgonFailoverWorker from "./LunaxArgonFailoverWorker.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as Layer from "effect/Layer";
@@ -444,6 +445,9 @@ export const layerProduction = Layer.mergeAll(
   layerFeedbackStoreProvided,
   GuestShareService.layer.pipe(
     Layer.provide(Layer.merge(layerOrchestratorProvided, layerCommandOutputHubProvided)),
+  ),
+  LunaxArgonFailoverWorker.layer.pipe(
+    Layer.provide(Layer.merge(ProjectionStore.layer, layerThreadManagementProvided)),
   ),
   UsageLimitRecoveryWorker.layer.pipe(
     Layer.provide(

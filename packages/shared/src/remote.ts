@@ -76,6 +76,22 @@ export type RemotePairingTargetError = typeof RemotePairingTargetError.Type;
 const hasSupportedRemoteBackendProtocol = (url: URL): boolean =>
   SUPPORTED_REMOTE_BACKEND_PROTOCOLS.has(url.protocol);
 
+const isPlainHttpHost = (authority: string): boolean => {
+  try {
+    const hostname = new URL(`http://${authority}`).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    if (hostname === "localhost" || hostname.endsWith(".local") || hostname.includes(":")) {
+      return true;
+    }
+    const octets = hostname.split(".");
+    return (
+      octets.length === 4 &&
+      octets.every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)
+    );
+  } catch {
+    return false;
+  }
+};
+
 const normalizeRemoteBaseUrl = (
   rawValue: string,
   source: RemoteBackendUrlInvalidError["source"],
@@ -88,7 +104,7 @@ const normalizeRemoteBaseUrl = (
   const withoutLeadingSlashes = trimmed.replace(/^\/+/, "");
   const normalizedInput = /^[a-zA-Z][a-zA-Z\d+-]*:\/\//.test(withoutLeadingSlashes)
     ? withoutLeadingSlashes
-    : `https://${withoutLeadingSlashes}`;
+    : `${isPlainHttpHost(withoutLeadingSlashes) ? "http" : "https"}://${withoutLeadingSlashes}`;
   let url: URL;
   try {
     url = new URL(normalizedInput);

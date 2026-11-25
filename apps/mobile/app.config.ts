@@ -1,3 +1,4 @@
+import { DEFAULT_HOSTED_APP_URL } from "../../packages/shared/src/connectAuth.ts";
 import type { ExpoConfig } from "expo/config";
 
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
@@ -11,18 +12,24 @@ Object.assign(process.env, repoEnv);
 process.env.EXPO_NO_TYPESCRIPT_SETUP = "1";
 
 const APP_VARIANT = resolveAppVariant(repoEnv.APP_VARIANT);
-const isIosPersonalTeamBuild = repoEnv.T3CODE_IOS_PERSONAL_TEAM === "1";
+const isIosPersonalTeamBuild =
+  (repoEnv.LUNAX_IOS_PERSONAL_TEAM ?? repoEnv.T3CODE_IOS_PERSONAL_TEAM) === "1";
 const runtimeVersionPolicy =
   process.env.MOBILE_VERSION_POLICY ??
   (APP_VARIANT === "development" ? "appVersion" : "fingerprint");
 
-const personalTeamBundleIdentifier = repoEnv.T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID?.trim();
+const personalTeamBundleIdentifier = (
+  repoEnv.LUNAX_IOS_PERSONAL_TEAM_BUNDLE_ID ?? repoEnv.T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID
+)?.trim();
 const IOS_BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
+const relayUrl = (repoEnv.LUNAX_RELAY_URL ?? repoEnv.T3CODE_RELAY_URL)?.trim();
+const androidGoogleServicesFile =
+  repoEnv.LUNAX_ANDROID_GOOGLE_SERVICES_FILE ?? repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE;
 
 // Compiled into the native project. Without a relay, Observe's native side could dispatch to
 // Expo's own ingest before observe.ts turns it off; `.invalid` never resolves (RFC 6761).
-const observeEndpointUrl = repoEnv.T3CODE_RELAY_URL?.trim()
-  ? new URL("/v1/mobile/observe", repoEnv.T3CODE_RELAY_URL.trim()).toString()
+const observeEndpointUrl = relayUrl
+  ? new URL("/v1/mobile/observe", relayUrl).toString()
   : "https://observe.invalid";
 
 const fromRepoRoot = (relativePath: string) => `../../${relativePath}`;
@@ -34,7 +41,7 @@ if (
     !IOS_BUNDLE_IDENTIFIER_PATTERN.test(personalTeamBundleIdentifier))
 ) {
   throw new Error(
-    "T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.t3code when T3CODE_IOS_PERSONAL_TEAM=1.",
+    "LUNAX_IOS_PERSONAL_TEAM_BUNDLE_ID (or T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID) must be a reverse-DNS identifier such as com.example.lunax when personal-team iOS signing is enabled.",
   );
 }
 
@@ -83,7 +90,7 @@ const VARIANT_CONFIG = {
     scheme: "lunax-dev",
     iosBundleIdentifier: "com.jagwey.lunax.dev",
     androidPackage: "com.jagwey.lunax.dev",
-    relyingParty: "clerk.t3.codes",
+    relyingParty: repoEnv.LUNAX_AUTH_RELYING_PARTY?.trim() || "auth.lunax.app",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
@@ -91,7 +98,7 @@ const VARIANT_CONFIG = {
     scheme: "lunax-preview",
     iosBundleIdentifier: "com.jagwey.lunax.preview",
     androidPackage: "com.jagwey.lunax.preview",
-    relyingParty: "clerk.t3.codes",
+    relyingParty: repoEnv.LUNAX_AUTH_RELYING_PARTY?.trim() || "auth.lunax.app",
     assets: PREVIEW_ASSETS,
   },
   production: {
@@ -99,7 +106,7 @@ const VARIANT_CONFIG = {
     scheme: "lunax",
     iosBundleIdentifier: "com.jagwey.lunax",
     androidPackage: "com.jagwey.lunax",
-    relyingParty: "clerk.t3.codes",
+    relyingParty: repoEnv.LUNAX_AUTH_RELYING_PARTY?.trim() || "auth.lunax.app",
     assets: RELEASE_ASSETS,
   },
 } as const;
@@ -118,8 +125,8 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
-const HOSTED_APP_HOST = "app.t3.codes";
+// Copied thread links open the app when the hosted app host's .well-known lists this variant's IDs.
+const HOSTED_APP_HOST = new URL(DEFAULT_HOSTED_APP_URL).host;
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -237,7 +244,7 @@ const config: ExpoConfig = {
   slug: "lunax",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.T3CODE_MOBILE_VERSION ?? "4.0.0",
+  version: repoEnv.LUNAX_MOBILE_VERSION ?? repoEnv.T3CODE_MOBILE_VERSION ?? "4.2.0",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -246,7 +253,8 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED === "1",
+    enabled:
+      (repoEnv.LUNAX_MOBILE_UPDATES_ENABLED ?? repoEnv.T3CODE_MOBILE_UPDATES_ENABLED) === "1",
     url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
@@ -299,9 +307,8 @@ const config: ExpoConfig = {
   android: {
     icon: variant.assets.appIcon,
     package: variant.androidPackage,
-    ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
-      ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }
-      : {}),
+    versionCode: 3,
+    ...(androidGoogleServicesFile ? { googleServicesFile: androidGoogleServicesFile } : {}),
     adaptiveIcon: {
       backgroundColor: variant.assets.androidAdaptiveBackgroundColor,
       ...(variant.assets.androidAdaptiveBackgroundImage
@@ -473,7 +480,7 @@ const config: ExpoConfig = {
     appVariant: APP_VARIANT,
     iosPersonalTeamBuild: isIosPersonalTeamBuild,
     relay: {
-      url: repoEnv.T3CODE_RELAY_URL ?? null,
+      url: relayUrl ?? null,
     },
     clerk: {
       publishableKey: repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? null,
@@ -494,7 +501,7 @@ const config: ExpoConfig = {
       observe: { endpointUrl: observeEndpointUrl },
     },
   },
-  owner: "pingdotgg",
+  owner: "jagwey",
   experiments: {
     // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.
     reactCompiler: true,

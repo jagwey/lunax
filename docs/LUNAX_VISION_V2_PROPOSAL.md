@@ -2,25 +2,25 @@
 
 > **Hedef Depo:** `C:\Users\Osman\lunax-dev` (`feat/lunax-4`)
 > **Durum:** Tasarım & Mimari Teklif (Araştırma Fazı)
-> **Kapsam:** T3-benzeri açık kaynak ajan mimarilerinin incelemesi, eski `rei/vision_service.py` kamera sisteminin kök neden analizi, sıfırdan **Lunax Vision v2** tasarımı, düşük yorgunluklu el hareketi sözlüğü ve 3 fazlı uygulama yol haritası.
+> **Kapsam:** çoklu-ajan açık kaynak ajan mimarilerinin incelemesi, eski `legacy/vision_service.py` kamera sisteminin kök neden analizi, sıfırdan **Lunax Vision v2** tasarımı, düşük yorgunluklu el hareketi sözlüğü ve 3 fazlı uygulama yol haritası.
 
 ---
 
 ## Yönetici Özeti
 
-Lunax 4.0.0, T3 Code tabanlı Effect/TypeScript monorepo çekirdeği (`packages/shared`, `apps/server`, `apps/web`, `apps/desktop`, `native/`) üzerine inşa edilmektedir. Eski **Y.U.R.E.İ / Rei** neslindeki kamera ve el takip motoru (`rei/vision_service.py`, 2052 satır), tek bir Python dosyasında kamera yakalama, MediaPipe çıkarımı, ArcFace yüz tanıma, MJPEG akış kodlama, Win32 `SendInput` enjeksiyonu ve pencere sürüklemeyi birleştiren monolitik yapısı nedeniyle **takılma (stutter), imleç kayması (pinch drift), çoklu monitör/DPI bozulması ve lisans riski** üretmiştir.
+Lunax 4.0.0, Effect/TypeScript monorepo çekirdeği (`packages/shared`, `apps/server`, `apps/web`, `apps/desktop`, `native/`) üzerine inşa edilmektedir. Eski **Lunax 3.x** neslindeki kamera ve el takip motoru (`legacy/vision_service.py`, 2052 satır), tek bir Python dosyasında kamera yakalama, MediaPipe çıkarımı, ArcFace yüz tanıma, MJPEG akış kodlama, Win32 `SendInput` enjeksiyonu ve pencere sürüklemeyi birleştiren monolitik yapısı nedeniyle **takılma (stutter), imleç kayması (pinch drift), çoklu monitör/DPI bozulması ve lisans riski** üretmiştir.
 
 Bu belge beş temel soruya doğrulanmış, dürüst ve uygulanabilir mühendislik yanıtları sunar:
 
 1. **Açık kaynak ajan/HUD ekosisteminden** (OpenHands, Cline, Roo Code, Continue, OpenCode, Zed ACP, Wave Terminal) hangi desenlerin Lunax 4'e alınacağı ve hangi anti-desenlerden kaçınılacağı.
-2. **Eski kamera modüllerinin** (`rei/vision_service.py`, `rei/window_web.py`, `rei/game_guard.py`, `rei/face_embed.py`, `rei/os_input.py`, `rei/face_store.py`) satır ve sembol düzeyinde neden başarısız olduğu.
+2. **Eski kamera modüllerinin** (`legacy/vision_service.py`, `legacy/window_web.py`, `legacy/game_guard.py`, `legacy/face_embed.py`, `legacy/os_input.py`, `legacy/face_store.py`) satır ve sembol düzeyinde neden başarısız olduğu.
 3. **Lunax Vision v2**'nin sıfırdan 3B avuç-düzlemi normalizasyonu, gerçek `dcutoff`'lu `OneEuroFilter`, deterministik durum makinesi (FSM), **Apache-2.0 / MIT ticari uyumlu yüz kilidi (YuNet + SFace)** ve kademeli **Modüler Python → Rust Native Sidecar** geçiş stratejisi.
-4. **"Gorilla Arm" yorgunluğunu azaltan, yüksek isabetli yeni el hareketleri sözlüğü** (Tek El ve İki El profilleri, Pinch-Freeze, J.A.R.V.I.S. Radyal Komut Menüsü, çoklu monitör `window_fling`, E-STOP ve 3 adımlı ilk kurulum kalibrasyonu).
+4. **"Gorilla Arm" yorgunluğunu azaltan, yüksek isabetli yeni el hareketleri sözlüğü** (Tek El ve İki El profilleri, Pinch-Freeze, Lunax Radyal Komut Menüsü, çoklu monitör `window_fling`, E-STOP ve 3 adımlı ilk kurulum kalibrasyonu).
 5. **Faz A / B / C** uygulama yol haritası.
 
 ---
 
-## 1. T3-Benzeri Açık Kaynak Projelerden Yararlanılacak Mimari Desenler
+## 1. çoklu-ajan Açık Kaynak Projelerden Yararlanılacak Mimari Desenler
 
 ### 1.1 Doğrulanmış Proje ve Lisans Matrisi
 
@@ -48,9 +48,9 @@ Aşağıdaki projelerin depo adresleri, güncel bakım durumları ve lisansları
      - Tıpkı `apps/server/src/speech/SpeechService.ts` ve `native/resource-monitor/src/main.rs` örneklerinde olduğu gibi, Vision v2 **izole bir alt süreç (sidecar)** olarak çalışmalı, `apps/server/src/vision/` içindeki Effect servisine (`Context.Service` + `Schema.TaggedError`) NDJSON-over-stdio (veya loopback IPC) ile bağlanmalıdır.
      - Bu sınır sayesinde sidecar çökerse Lunax sunucusu ve aktif ajan oturumları ayakta kalır; ayrıca MCP aracı üzerinden ajanlar "kullanıcı ekran başında mı / kamera susturuldu mu?" bilgisini güvenle okuyabilir.
 
-3. **J.A.R.V.I.S. HUD Çalışma Alanı Blokları ve Widget Mimarisi (Wave Terminal)**
+3. **Lunax HUD Çalışma Alanı Blokları ve Widget Mimarisi (Wave Terminal)**
    - Wave Terminal, çalışma alanını tek parça bir ekrana hapsetmek yerine her biri kendi yaşam döngüsüne sahip **Block** kapsayıcılarına ve içlerindeki **Widget** bileşenlerine (terminal, dosya önizleme, tarayıcı, AI sohbet, sistem izleyici) böler; `wsh` ile komut satırından doğrudan bir grafik widget açılabilir.
-   - Lunax 4 arayüzünde (J.A.R.V.I.S. temaları üzerinde) sabit bir "Kamera Sayfası" yerine tak-çıkar **HUD Widget Blokları** tasarlanmalıdır:
+   - Lunax 4 arayüzünde (Lunax temaları üzerinde) sabit bir "Kamera Sayfası" yerine tak-çıkar **HUD Widget Blokları** tasarlanmalıdır:
      - _Optik Telemetri Bloğu_ (sadece abone varken 15–24 FPS vektör iskelet çizimi — MJPEG zorunluluğu yok!),
      - _Gizlilik & Biyometri Kilit Bloğu_ (Owner / Guest / Muted / GameGuard tek bakışta),
      - _Radyal Komut Yüzeyi_ (jestle tetiklenen bağlamsal aksiyon çarkı),
@@ -73,13 +73,13 @@ Aşağıdaki projelerin depo adresleri, güncel bakım durumları ve lisansları
 
 ---
 
-## 2. Eski Kamera Sisteminin (`rei/vision_service.py`, 2052 Satır) Kök Neden Analizi
+## 2. Eski Kamera Sisteminin (`legacy/vision_service.py`, 2052 Satır) Kök Neden Analizi
 
-Eski sistemdeki `rei/vision_service.py` (2052 satır), `rei/window_web.py` (460 satır), `rei/game_guard.py` (337 satır), `rei/face_embed.py` (91 satır), `rei/os_input.py` (250 satır) ve `rei/face_store.py` (229 satır) dosyaları satır satır incelendi. Sistemin neden takıldığı, yanlış tıkladığı ve çoklu monitörde bozulduğu aşağıda **5 somut kök neden** altında belgelenmiştir.
+Eski sistemdeki `legacy/vision_service.py` (2052 satır), `legacy/window_web.py` (460 satır), `legacy/game_guard.py` (337 satır), `legacy/face_embed.py` (91 satır), `legacy/os_input.py` (250 satır) ve `legacy/face_store.py` (229 satır) dosyaları satır satır incelendi. Sistemin neden takıldığı, yanlış tıkladığı ve çoklu monitörde bozulduğu aşağıda **5 somut kök neden** altında belgelenmiştir.
 
 ### 2.1 Monolitik Tek Dosya Bağımlılığı ve Kilit/Durum Karmaşası
 
-- **`rei/vision_service.py` (2052 satır)** içinde birbirinden tamamen farklı **8 sorumluluk** tek sınıfa (`VisionService`, L616–L2048) yığılmıştır:
+- **`legacy/vision_service.py` (2052 satır)** içinde birbirinden tamamen farklı **8 sorumluluk** tek sınıfa (`VisionService`, L616–L2048) yığılmıştır:
   1. Kamera yakalama thread'i (`_CameraGrabber`, L517–L614),
   2. MediaPipe `HandLandmarker` & `FaceLandmarker` başlatma/kapatma (`_init_hand_landmarker` L1729, `_init_face_landmarker` L1746),
   3. 2B el/parmak geometri heuristikleri (`_extended` L121, `classify_hand` L151, `classify_action_hand` L277),
@@ -88,7 +88,7 @@ Eski sistemdeki `rei/vision_service.py` (2052 satır), `rei/window_web.py` (460 
   6. ArcFace ONNX yüz gömme ve canlı kayıt (`_run_face_loop` L1772–L1848, `_step_enroll` L1686–L1728),
   7. Win32 `SendInput` OS fare/klavye enjeksiyonu (`OsInputController`) ve örümcek ağı pencere taşıma (`WebGrab`, `_step_spider` L813–L828),
   8. Dashboard MJPEG çizimi ve JPEG sıkıştırma (`_render_preview` L1850–L1962, `get_preview_jpeg` L988–L991).
-- **Sıkı Süreç İçi Bağlantı:** Dosya başında doğrudan `devices.registry`, `devices.state_bus.BUS` ve `rei.wakeword` ithal edilir (L25–L27); dosya sonunda modül yüklenir yüklenmez global `VISION = VisionService()` singleton'ı yaratılır ve `atexit.register(VISION.stop)` bağlanır (L2051–L2052). Bu yapı kamera motorunun ayrı süreçte izole edilmesini ve bağımsız deterministik testini engeller.
+- **Sıkı Süreç İçi Bağlantı:** Dosya başında doğrudan `devices.registry`, `devices.state_bus.BUS` ve `legacy.wakeword` ithal edilir (L25–L27); dosya sonunda modül yüklenir yüklenmez global `VISION = VisionService()` singleton'ı yaratılır ve `atexit.register(VISION.stop)` bağlanır (L2051–L2052). Bu yapı kamera motorunun ayrı süreçte izole edilmesini ve bağımsız deterministik testini engeller.
 - **50+ Mutable Alan & Yarış Koşulları (Data Races):** `VisionService.__init__` (L619–L750) içinde dağınık zamanlayıcı ve bayraklar tanımlanır. `_run_loop` (el thread'i) ve `_run_face_loop` (yüz thread'i) aynı `self._metrics` sözlüğünü ve `self._face_norm_box`, `self._face_zone`, `self._face_present` alanlarını `self._lock` almadan eşzamanlı günceller/okur (L1810–L1831 vs L1412, L1660–L1668, L2034).
 
 ### 2.2 3B Avuç İçi Düzlem Normalizasyonu Olmadan 2B Açı/Mesafe Heuristikleri
@@ -119,7 +119,7 @@ Aynı Python süreci (tek GIL) içinde 4 yoğun iş parçacığı ve kontrolsüz
 
 1. **Ana El Takip Döngüsünü Bloklayan Senkron MJPEG Kodlama (`vision_service.py` L2033–L2034, L1850–L1962):** Dashboard açıkken (`now_s - _last_stream_req < 5.0`), `_run_loop` her karede `_render_preview()` çağırır; 480p tam BGR kareyi baştan `cv2.resize + cv2.flip` (L1857) eder, iskelet/HUD çizer ve `cv2.imencode(".jpg", quality=76)` (L1959) yapar. Bu doğrudan el takip ve imleç döngüsüne kare başına +4–12 ms bloklama ekler.
 2. **Saniyede ~240–300 Senkron Disk Okuma & Fernet Şifre Çözme (`face_store.py` L91–L177):**
-   - `process_landmarks()` her karede `_owner_permits_control()` (L1468) çağırır → `face_store.owner_only()` diskten `rei/config.json` okur, ardından `face_store.status()` diskten `owner.json` + 3 kez `config.json` okur; fonksiyon sonunda `self.status()` (L1684) aynı okumaları tekrarlar! 60 FPS'de saniyede yüzlerce kez gereksiz disk I/O + JSON parse yapılır.
+   - `process_landmarks()` her karede `_owner_permits_control()` (L1468) çağırır → `face_store.owner_only()` diskten `legacy/config.json` okur, ardından `face_store.status()` diskten `owner.json` + 3 kez `config.json` okur; fonksiyon sonunda `self.status()` (L1684) aynı okumaları tekrarlar! 60 FPS'de saniyede yüzlerce kez gereksiz disk I/O + JSON parse yapılır.
    - `_run_face_loop` her yüz doğrulamasında `face_store.observe()` → `gallery()` (L165–L177) çağırır ve 20 adet Fernet-şifreli 512-boyutlu vektörü her seferinde diskten okuyup sıfırdan decrypt eder (bellek içi önbellek yoktur).
 3. **500 Hz CPU Bitmap Polling & Sistem Zamanlayıcı Sızıntısı (`window_web.py` L318–L385):**
    - `_WebOverlay._run()` pencere yakalandığında `self._wake.wait(0.002)` ile **~500 Hz** döngü kurar (L382–L383); animasyon sırasında tam pencere boyutunda (örn. 1920×1080 BGRA ≈ 8.3 MB/kare) NumPy/OpenCV örümcek ağı çizip `ctypes.memmove` + `UpdateLayeredWindow` ile GDI'a basar (L371–L375).
@@ -132,12 +132,12 @@ Aynı Python süreci (tek GIL) içinde 4 yoğun iş parçacığı ve kontrolsüz
 
 ### 2.5 DPI / Çoklu Monitör Koordinat Kırılganlığı ve Görsel Kalibrasyon Eksikliği
 
-- **`MOUSEEVENTF_VIRTUALDESK` Eksik — İkinci Monitör Ulaşılamaz (`rei/os_input.py` L181–L187):**
+- **`MOUSEEVENTF_VIRTUALDESK` Eksik — İkinci Monitör Ulaşılamaz (`legacy/os_input.py` L181–L187):**
   - `OsInputController.move_norm()` Win32 `SendInput`'a yalnızca `MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE` bayraklarını gönderir (`MOUSEEVENTF_VIRTUALDESK = 0x4000` yoktur!). Win32 dokümantasyonuna göre bu bayrak olmadan `[0..65535]` koordinatları **yalnızca birincil monitöre** haritalanır.
-- **Çelişkili Koordinat Uzayları ve Karma DPI Kayması (`rei/window_web.py` L191–L195 vs L443–L447):**
+- **Çelişkili Koordinat Uzayları ve Karma DPI Kayması (`legacy/window_web.py` L191–L195 vs L443–L447):**
   - `abs_to_px()` (L191–L195) piksel dönüşümünü `SM_CXSCREEN` / `SM_CYSCREEN` (birincil ekran) ile yaparken, `WebGrab.update()` (L443–L447) pencere konumunu `SM_XVIRTUALSCREEN` / `SM_CXVIRTUALSCREEN` (sanal masaüstü) ile sınırlar.
   - `os_input.py` içinde `SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)` hiç çağrılmaz; karma DPI (örn. %150 laptop + %100 harici monitör) ve negatif koordinatlı sol monitörlerde imleç ile yakalanan pencere çerçevesi birbirinden ayrılır.
-- **0 ms Sentetik Çift Tıklama (`rei/os_input.py` L211–L229):** `double_click()` dört olayı (`LEFTDOWN`, `LEFTUP`, `LEFTDOWN`, `LEFTUP`) tek `SendInput` dizisinde 0 ms aralıkla gönderir; birçok modern Chromium/Electron/WPF uygulaması bunu tek tık olarak yutar.
+- **0 ms Sentetik Çift Tıklama (`legacy/os_input.py` L211–L229):** `double_click()` dört olayı (`LEFTDOWN`, `LEFTUP`, `LEFTDOWN`, `LEFTUP`) tek `SendInput` dizisinde 0 ms aralıkla gönderir; birçok modern Chromium/Electron/WPF uygulaması bunu tek tık olarak yutar.
 - **Sıfır Kalibrasyon & Kör Etkileşim:** `edge_margin = 0.10` (L497) ve `sensitivity = 1.35` (L490) sabit kodlanmıştır. Kamera yerleşimine, kol uzunluğuna veya masaüstü monitör düzenine göre kalibrasyon sihirbazı yoktur; normal çalışma sırasında imleç çevresinde pinç/debriyaj/radyal HUD geri bildirimi olmadığından kullanıcı "algıladı mı?" belirsizliği yaşar.
 
 ### 2.6 Kök Neden Özet Tablosu
@@ -178,7 +178,7 @@ flowchart LR
         SH --- SRV --> WS
     end
 
-    subgraph UI["İstemci & J.A.R.V.I.S. HUD"]
+    subgraph UI["İstemci & Lunax HUD"]
         direction TB
         PANEL["LunaxVisionPanel.tsx<br/>(Telemetri, Profil, E-STOP, Kalibrasyon)"]
         HUD["Hafif Masaüstü HUD Overlay<br/>(Pinch Ring, Clutch, 6-Dilim Radyal Menü)"]
@@ -233,7 +233,7 @@ Lunax 4 deposu halihazırda `native/resource-monitor/` altında üretimde kullan
 
 #### Açık Lisans Riski: InsightFace / ArcFace (`buffalo_*`) vs OpenCV YuNet + SFace
 
-Eski `rei/face_embed.py` (L1, L14) InsightFace `buffalo_sc` paketinden **`w600k_mbf.onnx`** modelini yükler. **Bu kritik bir lisans riskidir:**
+Eski `legacy/face_embed.py` (L1, L14) InsightFace `buffalo_sc` paketinden **`w600k_mbf.onnx`** modelini yükler. **Bu kritik bir lisans riskidir:**
 
 - InsightFace Python kütüphanesi MIT lisanslı olsa da, **`buffalo_l`, `buffalo_m`, `buffalo_s`, `buffalo_sc` (`w600k_mbf.onnx`) ve `antelopev2` ön-eğitimli ağırlıkları açıkça "Non-Commercial Research Only" (Ticari Olmayan Araştırma Amaçlı)** olarak lisanslanmıştır. Ticari veya geniş dağıtımlı bir Lunax 4 paketinde bu ağırlıklar yasal olarak dağıtılamaz.
 - **Önerilen Tam Ticari Uyumlu Alternatif — OpenCV Zoo (`https://github.com/opencv/opencv_zoo`):**
@@ -283,7 +283,7 @@ Uzun süreli el takibi sistemlerinin başarısız olmasının ana sebebi, kullan
 | **Kullanım Senaryosu**      | Kahve içerken, not alırken, hızlı okuma/gezinme, tek elle Lunax komutları | Kod inceleme, çoklu monitörde pencere taşıma, hassas sürükle-bırak ve yoğun tasarım/üretim                                             |
 | **Dominant El Rolü**        | İmleç + Pre-Pinch Freeze tıklama + kaydırma + radyal menü + debriyaj      | **Yalnızca** yüksek hassasiyetli imleç, kaydırma, sekme savurma, debriyaj ve pencere taşıma (tıklama sırasında parmak bükülmez!)       |
 | **Aksiyon (Diğer) El Rolü** | Yoksayılır (yalnızca acil çift-el `E-STOP` için dinlenir)                 | **Yalnızca** sol tık / sürükleme, sağ tık, çift tık, radyal menü tetikleyici ve pencere yakalama kilidi (imleci asla hareket ettirmez) |
-| **Hızlı Geçiş**             | J.A.R.V.I.S. Radyal Menü Dilim 5 veya `LunaxVisionPanel`                  | Aynı — anında canlı geçiş (kalibrasyonu bozmaz)                                                                                        |
+| **Hızlı Geçiş**             | Lunax Radyal Menü Dilim 5 veya `LunaxVisionPanel`                  | Aynı — anında canlı geçiş (kalibrasyonu bozmaz)                                                                                        |
 
 ### 4.3 Kesin Jest Sözlüğü, 3B Eşikler, Histerezis ve Cooldown Tablosu
 
@@ -300,10 +300,10 @@ Uzun süreli el takibi sistemlerinin başarısız olmasının ana sebebi, kullan
 | **`air_scroll`**                               | **İki Parmak (İşaret + Orta birleşik)** dikey/yatay hareket                                    | Dominant el: **İki Parmak** dikey/yatay hareket                    | İşaret+Orta açık, Yüzük+Serçe kapalı, parmak uçları mesafesi $d_{8,12}/S_{3D} \le 0.36$                                                        | `80 ms`                                          | Sürekli (deadzone `0.012`)   | Orantılı ivmeli `MOUSEEVENTF_WHEEL` (dikey) ve `MOUSEEVENTF_HWHEEL` (yatay). Kaydırma aktifken `tab_swipe` `400 ms` kilitlenir.                                                                                                                                                                 |
 | **`tab_swipe`**                                | İki parmakla **hızlı yatay kırbaç** (sol/sağ)                                                  | Dominant el iki parmak hızlı yatay savurma                         | $\|\Delta x\| \ge 0.18$, $\|\Delta x\| \ge 2.4\|\Delta y\|$, $\|v_x\| \ge 0.95\ \text{ekran/sn}$                                               | `< 320 ms` pencere                               | `650 ms`                     | `Ctrl+Shift+Tab` / `Ctrl+Tab` (veya Lunax içindeyken önceki/sonraki thread/panel). Yavaş hareket asla sekme atlatmaz.                                                                                                                                                                           |
 | **`window_grab` & `window_fling`**             | **3-Parmak Kıskaç** _(Başparmak+İşaret+Orta birleşik; opsiyonel klasik "Örümcek" alternatifi)_ | Aksiyon eli: **3-Parmak Kıskaç** + Dominant el taşıma              | $d_{4,8}/S_{3D} \le 0.34$ VE $d_{4,12}/S_{3D} \le 0.34$, yüzük/serçe açık                                                                      | `140 ms` yakalama<br/>`160 ms` bırakma toleransı | `350 ms`                     | `PerMonitorV2` + `DwmGetWindowAttribute` ile pencereyi yakalar. Bırakma anında filtrelenmiş bilek hızı $v_{\text{release}} \ge 1.35\ \text{ekran/sn}$ ise pencere hız vektöründeki **komşu monitörün `rcWork` alanına** fırlatılır/yerleştirilir; düşük hızda bırakılırsa mevcut konumda kalır. |
-| **`radial_menu`** _(J.A.R.V.I.S. Komut Çarkı)_ | **Başparmak + Yüzük Parmağı Pinç (`ring_pinch`)**                                              | Aksiyon eli: **Açık Avuç Sabit** _(veya `ring_pinch`)_             | **Enter:** $d_{4,16}/S_{3D} \le 0.30$ (işaret+orta açık)<br/>**Exit:** $\ge 0.48$                                                              | `120 ms` _(iki el açık avuç: `240 ms`)_          | `500 ms`                     | İmleç merkezinde 6 dilimli şeffaf **J.A.R.V.I.S. Radyal Menü** açar. El `> 45 px` bir dilime çekilip bırakıldığında komut tetiklenir; merkezde bırakılırsa güvenli iptal.                                                                                                                       |
+| **`radial_menu`** _(Lunax Komut Çarkı)_ | **Başparmak + Yüzük Parmağı Pinç (`ring_pinch`)**                                              | Aksiyon eli: **Açık Avuç Sabit** _(veya `ring_pinch`)_             | **Enter:** $d_{4,16}/S_{3D} \le 0.30$ (işaret+orta açık)<br/>**Exit:** $\ge 0.48$                                                              | `120 ms` _(iki el açık avuç: `240 ms`)_          | `500 ms`                     | İmleç merkezinde 6 dilimli şeffaf **Lunax Radyal Menü** açar. El `> 45 px` bir dilime çekilip bırakıldığında komut tetiklenir; merkezde bırakılırsa güvenli iptal.                                                                                                                       |
 | **`estop`** _(Acil Durdurma)_                  | **Başparmak Aşağı** _(3B yönelimli)_ + Global Kısayol `Ctrl+Shift+Alt+X`                       | **Çift Açık Avuç Dur İşareti** _(iki el ileri/sabit)_              | `thumb_down`: $\hat{\mathbf{v}}_{\text{thumb}} \cdot (-\hat{\mathbf{y}}) > 0.78$, 4 parmak kapalı<br/>Çift avuç: 2 el `open_palm` hız $< 0.25$ | `900 ms` _(tek el)_<br/>`350 ms` _(çift el)_     | Kalıcı kilit (manuel açılış) | Geri sayım halkası dolunca tüm OS girdilerini serbest bırakır, aktif ajan çalıştırmalarına dur sinyali iletir ve **kamerayı donanım seviyesinde kapatır**.                                                                                                                                      |
 
-### 4.4 J.A.R.V.I.S. Radyal Komut Menüsü (6 Varsayılan Dilim)
+### 4.4 Lunax Radyal Komut Menüsü (6 Varsayılan Dilim)
 
 Radyal menü, sık kullanılan Lunax 4 eylemlerini ezberlenecek 20 farklı el hareketi icat etmeden tek bir kas hafızasına indirger:
 
@@ -410,7 +410,7 @@ Yol haritası Lunax 4'ün mevcut Effect servis kurallarına (`docs/internals/eff
    - `GameGuard` & `FaceGuard` canlı durum rozetleri,
    - Vektör el iskeleti önizleme tuvali (MJPEG'e ihtiyaç duymadan 21 nokta üzerinden hafif Canvas/SVG çizimi) ve Kalibrasyon Sihirbazı başlatma girişi.
 
-### Faz B — Canlı Kamera Hattı, J.A.R.V.I.S. HUD Katmanı ve 3 Adımlı Kalibrasyon
+### Faz B — Canlı Kamera Hattı, Lunax HUD Katmanı ve 3 Adımlı Kalibrasyon
 
 > **Hedef:** Gerçek Windows masaüstünde eski sisteme kıyasla ölçülebilir gecikme düşüşü, sıfır pinç kayması ve çoklu monitör pencere fırlatma.
 
@@ -423,7 +423,7 @@ Yol haritası Lunax 4'ün mevcut Effect servis kurallarına (`docs/internals/eff
    - Eski 500 Hz CPU bitmap overlay'i yerine GPU hızlandırmalı, yalnızca durum değiştiğinde yeniden çizilen (event-driven) şeffaf Electron HUD:
      - İmleç çevresinde pre-pinch kilit halkası & dolum göstergesi,
      - Debriyaj (amber) ve `E-STOP` geri sayım halkası,
-     - **6 Dilimli J.A.R.V.I.S. Radyal Komut Menüsü**.
+     - **6 Dilimli Lunax Radyal Komut Menüsü**.
 3. **3 Adımlı İlk Kurulum Kalibrasyon Sihirbazı & Doğrulama**
    - `LunaxVisionPanel.tsx` içinden açılan etkileşimli 3 adım sihirbazı (Optik kontrol → Ergonomik ROI → Canlı Pinch/Clutch/Radyal testi).
    - Kabul kriterleri: `p50 < 22 ms`, `p95 < 35 ms`, tıklama hedef sapması `< 4 px`, 1 saatlik normal çalışma ve yemek/içme sırasında `< 1` yanlış tetikleme.

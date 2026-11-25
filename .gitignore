@@ -50,4 +50,10 @@ node_modules/
 # pnpm content-addressable store; never belongs in the repo.
 .pnpm-store/
 
+# Python bytecode, local release outputs & vendored reference clones
+__pycache__/
+*.pyc
+release-out/
+.repos/
+
 /packages/ssh/.ssh-launcher-test-*/

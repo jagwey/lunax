@@ -1,3 +1,5 @@
+import { ARGON_MODEL, PRIMARY_ARGON } from "./LunaxArgonFailover.ts";
+import { lunaxBrainPath, readLunaxBrain } from "./LunaxBrain.ts";
 import { classifyCodexManagedError } from "../provider/CodexManagedErrors.ts";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
@@ -291,6 +293,7 @@ export const layer: Layer.Layer<
 > = Layer.effect(
   ProviderTurnStartServiceV2,
   Effect.gen(function* () {
+    const brainPath = yield* lunaxBrainPath;
     const eventSink = yield* EventSink.EventSinkV2;
     const turnAnalytics = yield* ProviderUsageAnalytics.ProviderTurnAnalytics;
     const contextHandoffService = yield* ContextHandoffService.ContextHandoffServiceV2;
@@ -1031,10 +1034,28 @@ export const layer: Layer.Layer<
         session.providerSession.capabilities.turns.supportsNativeGoals === true;
       const goalCommand = goalDriver && parseGoalCommand(providerMessage) !== null;
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
-      const userText =
+      const requestWithOutput =
         run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
           ? messageText
           : `${messageText}\n\n${outputInstructions(run.outputSchema)}`;
+      const brain =
+        brainPath !== null &&
+        run.providerInstanceId === PRIMARY_ARGON &&
+        run.modelSelection.model === ARGON_MODEL &&
+        !isProviderCommand(providerMessage) &&
+        !projection.providerTurns.some(
+          (turn) => turn.providerThreadId === providerThread.id && isDeliveredProviderTurn(turn),
+        )
+          ? yield* readLunaxBrain(brainPath).pipe(
+              Effect.provideService(FileSystem.FileSystem, fileSystem),
+              Effect.provideService(Path.Path, path),
+            )
+          : null;
+      const userText =
+        brain !== null &&
+        requestWithOutput.length + brain.length + 100 < PROVIDER_SEND_TURN_MAX_INPUT_CHARS
+          ? `${requestWithOutput}\n\nLunax ortak beyin dosyası:\n${brain}`
+          : requestWithOutput;
       // The provider turn marks cancellation work delivered; restart continuations use their own text or resume natively.
       const noteContinuation = isRestartNoteContinuation(
         run,

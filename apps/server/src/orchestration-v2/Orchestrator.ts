@@ -1,3 +1,9 @@
+import {
+  PRIMARY_ARGON,
+  BACKUP_ARGON,
+  ARGON_MODEL,
+  checkArgonFailover,
+} from "./LunaxArgonFailover.ts";
 import type {
   OrchestrationV2ThreadLinkMetadata,
   GuestShareId,
@@ -7166,6 +7172,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               command.manualContinuationOfRunId,
               command.restartContinuationOfRunId,
               command.usageLimitContinuationOfRunId,
+              command.argonFailoverOfRunId,
               command.steerFollowUpOfRunId,
               ...(command.dispatchMode.type === "steer_active" ||
               command.dispatchMode.type === "restart_active"
@@ -7223,6 +7230,47 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         (command.modelSelection ?? projection.thread.modelSelection).instanceId
     ) {
       projection = yield* getProjectionWithPendingEvents(command.threadId, events);
+    }
+    if (command.argonFailoverOfRunId !== undefined) {
+      const now = yield* DateTime.now;
+      const source = latestExecutedRun(projection.runs);
+      const parentId =
+        projection.thread.lineage.relationshipToParent === "subagent"
+          ? projection.thread.lineage.parentThreadId
+          : null;
+      const parent =
+        parentId === null
+          ? null
+          : yield* projectionStore.findThread(parentId).pipe(mapDispatchError(command));
+      if (
+        command.createdBy !== "agent" ||
+        command.creationSource !== "server" ||
+        command.dispatchMode.type !== "start_immediately" ||
+        command.freshContext === true ||
+        command.modelSelection?.instanceId !== BACKUP_ARGON ||
+        command.modelSelection.model !== ARGON_MODEL ||
+        activeProviderInstanceId !== PRIMARY_ARGON ||
+        source?.id !== command.argonFailoverOfRunId ||
+        !checkArgonFailover(projection, source, now) ||
+        threadShellFromProjection(projection).lastErrorClass !== "usage_limit" ||
+        (parentId !== null &&
+          (parent === null ||
+            parent.deletedAt !== null ||
+            parent.archivedAt !== null ||
+            parent.settledOverride === "settled")) ||
+        (yield* stopReachedRun(command, command.threadId, source.id))
+      ) {
+        yield* emit(
+          events,
+          command,
+        )({
+          type: "thread.metadata-updated",
+          threadId: command.threadId,
+          occurredAt: now,
+          payload: projection.thread,
+        });
+        return;
+      }
     }
     if (command.manualContinuationOfRunId !== undefined) {
       const source = projection.runs.find((run) => run.id === command.manualContinuationOfRunId);
@@ -7372,10 +7420,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
 
     // A run the thread queues for itself continues the task of the run that sent it.
+    const taskSourceRunId = command.restartContinuationOfRunId ?? command.argonFailoverOfRunId;
     const continuedTaskId = projection.runs.find((run) =>
-      command.restartContinuationOfRunId === undefined
+      taskSourceRunId === undefined
         ? command.senderThreadId === command.threadId && isActiveRun(run)
-        : run.id === command.restartContinuationOfRunId,
+        : run.id === taskSourceRunId,
     )?.delegatedTaskId;
 
     if (projection.thread.settledOverride !== null) {
@@ -7569,6 +7618,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const continuedRunId =
       command.restartContinuationOfRunId ??
       command.usageLimitContinuationOfRunId ??
+      command.argonFailoverOfRunId ??
       command.manualContinuationOfRunId;
     const outputSchema =
       command.outputSchema ??
@@ -11170,7 +11220,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             : command.feedbackStatus === "sent"
               ? "completed"
               : "cancelled",
-          title: "Feedback for the T3 team",
+          title: "Feedback for the Lunax team",
           startedAt: existing?.startedAt ?? now,
           completedAt: pending ? null : now,
           updatedAt: now,

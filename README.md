@@ -1,108 +1,90 @@
 <p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
+  <img src="./assets/prod/lunax-black-web-icon-192x192.png" width="96" height="96" alt="Lunax crimson crescent logo" />
 </p>
 
-<h1 align="center">T3 Code</h1>
-
-<p align="center">The open-source control plane for coding agents.</p>
+<h1 align="center">Lunax</h1>
 
 <p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
+  Personal multi-agent AI operating environment for Windows desktop, web, and Android.
+</p>
+
+<p align="center">
+  <a href="https://github.com/jagwey/lunax-releases/releases"><strong>Downloads</strong></a> ·
   <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
+  <a href="./docs/LUNAX_VISION_V2_PROPOSAL.md">Vision v2</a> ·
+  <a href="./docs/user/remote-access.md">Remote Access</a>
 </p>
 
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
-</p>
+---
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+**Lunax** runs your local AI agents on your machine and unifies them behind one high-performance workspace across **Windows Desktop**, **Web**, and **Android**. Start a multi-agent workflow at your desk, control windows and shortcuts with **Lunax Vision v2**, and approve or steer running sessions from your phone over LAN, Tailscale, or SSH.
 
-It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
+## Core Capabilities
 
-## What you get
+- **Multi-Agent Workspace.** Drive Claude Code, Codex, Antigravity, Cursor, OpenCode, Grok, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) provider from a single dark command surface. Switch models mid-thread, coordinate subagents, and keep your own subscriptions.
+- **Windows Desktop, Web & Android.** One local Effect/Node orchestration server (`apps/server`) serves the Electron desktop shell (`apps/desktop`), React/Vite web client (`apps/web`), and native Android companion (`apps/mobile`, `com.jagwey.lunax`).
+- **Lunax Vision v2.** Isolated sidecar (`services/vision-v2`) with 3D palm-plane normalization, true `dcutoff` OneEuro filtering, pre-pinch lookback freeze, deterministic gesture state machine, FaceGuard / GameGuard protection, and hardware-level `E-STOP` camera kill.
+- **Git & Checkpoint Safety.** Per-thread Git worktrees, inline diff review, automatic per-turn hidden Git checkpoints, and one-click commit/push/PR workflows.
+- **Remote Ready.** Pair your Android device or remote browser securely via scoped pairing tokens over your local network, Tailscale, or SSH tunnels.
+- **Local-First & Privacy-Preserving.** Everything runs on your hardware with explicit permission boundaries, DPAPI/keychain secret storage, and zero cloud token resale.
 
-- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
-- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
-- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
-- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
-- **Open.** MIT licensed. If you don't like something, fork it.
+## Architecture
 
-## Install
+| Layer | Path | Role |
+| :--- | :--- | :--- |
+| **Orchestration Server** | `apps/server` | Event-sourced Effect/Node WebSocket & HTTP server, provider adapters, MCP server, auth/pairing, Vision v2 bridge |
+| **Web Client** | `apps/web` | React 19 + Vite UI, thread workspace, diff viewer, terminal, Lunax Vision panel |
+| **Windows Desktop** | `apps/desktop` | Electron shell wrapping the web client, embedded server runner, tray/shortcuts, native IPC |
+| **Android Companion** | `apps/mobile` | React Native (`com.jagwey.lunax`) remote controller for threads, approvals, diffs, and notifications |
+| **Vision v2 Sidecar** | `services/vision-v2` | Isolated camera/hand-tracking perception, 3D gesture FSM, and NDJSON stdio bridge |
+| **Native Monitor** | `native/resource-monitor` | Rust sidecar binary for low-overhead CPU/RAM/process telemetry |
+| **Shared Packages** | `packages/*` | Effect schemas (`contracts`), shared utilities (`shared`), client runtime, provider & forge adapters, SSH/Tailscale |
 
-### Desktop app
+## Downloads
 
-[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
+Pre-built Windows installers (`Lunax-Setup-<version>-x64.exe`) and Android companion packages (`Lunax-<version>-android.apk`) are published to [**jagwey/lunax-releases**](https://github.com/jagwey/lunax-releases/releases).
 
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
+## Development
 
-### Command line
+### Prerequisites
 
-This installs the `t3` command. Run `t3` to start the server and open the web app.
+- Node.js `26.x` & `pnpm` `12.x` (`vp` / Vite+ toolchain)
+- Rust stable toolchain (for `native/resource-monitor`)
+- Python `3.12+` (for `services/vision-v2` tests and sidecar)
+- JDK 21 + Android SDK (for Android APK builds)
 
-```bash
-curl -fsSL https://t3.codes/install.sh | sh
-```
-
-On Windows, in PowerShell:
+### Quick Start
 
 ```powershell
-irm https://t3.codes/install.ps1 | iex
+# Install workspace dependencies
+pnpm exec vp install
+
+# Start local server + web client in dev mode
+pnpm exec vp run dev
+
+# Build desktop bundle
+pnpm exec vp run build:desktop
+
+# Run typecheck & tests
+pnpm exec vp run typecheck
+python services/vision-v2/test_vision_v2.py
 ```
 
-To try it once without an install, run `npx t3@latest`.
+### Packaging
 
-### Phone
-
-Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
-
-### Sign in to an agent
-
-T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
-
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
-
-## "Wait, what are you selling me?"
-
-Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
-
-We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork and build the tool that you want.
+- **Windows NSIS Installer:** `pnpm exec vp run dist:desktop:win:x64 -- --output-dir release-out`
+- **Android Release APK:** Build from `apps/mobile/android` with JDK 21 (`.\gradlew.bat assembleRelease`)
 
 ## Documentation
 
-- [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
-- [Permission modes](./docs/user/permission-modes.md)
-- [Source control](./docs/user/source-control.md)
-- [Connect outside agents over MCP](./docs/user/outside-agents.md)
-- [FAQ](./docs/user/faq.md)
+- [Documentation Index](./docs/README.md)
+- [Install & First Run](./docs/user/install.md)
+- [Remote Access (LAN, Tailscale, Pairing)](./docs/user/remote-access.md)
+- [Permission Modes](./docs/user/permission-modes.md)
+- [Source Control & Worktrees](./docs/user/source-control.md)
+- [Lunax Vision v2 Technical Architecture](./docs/LUNAX_VISION_V2_PROPOSAL.md)
+- [Development Runbook](./docs/operations/development.md)
 
-[All docs](./docs/README.md) has the full list.
+## License & Attribution
 
-## Contributing
-
-We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
-
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
-- Build from source with the [development runbook](./docs/operations/development.md#first-checkout). The [architecture overview](./docs/internals/overview.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
-
-## License
-
-[MIT](./LICENSE)
+Licensed under the [MIT License](./LICENSE). See [NOTICE](./NOTICE) for third-party and upstream attribution.

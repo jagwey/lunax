@@ -1,4 +1,11 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  HandIcon,
+  NetworkIcon,
+  SettingsIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -15,7 +22,7 @@ import {
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
-import { T3Wordmark } from "../T3Wordmark";
+import { LunaxAppIcon } from "../LunaxAppIcon";
 import {
   resolveEnvironmentIdentificationPillLabel,
   resolveSidebarStageBackdropVariant,
@@ -186,7 +193,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium tracking-tight">
-      <T3Wordmark aria-label="Lunax" className="h-[1.05cap] w-auto shrink-0" />
+      <LunaxAppIcon className="size-4 shrink-0 rounded-sm" />
       <span
         className={cn(
           "truncate font-semibold tracking-tight [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
@@ -262,6 +269,16 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/usage" });
   };
 
+  const handleVisionClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/vision" });
+  };
+
+  const handleLunaxClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/lunax" });
+  };
+
   const handleBackClick = () => {
     closeMobileSidebar();
     void navigateToMainApp();
@@ -303,6 +320,16 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             icon={<ChartNoAxesColumnIcon />}
             label={gt("Usage")}
             onClick={handleUsageClick}
+          />
+          <SidebarUtilityItem
+            icon={<NetworkIcon />}
+            label={gt("Lunax Sinir Ağı")}
+            onClick={handleLunaxClick}
+          />
+          <SidebarUtilityItem
+            icon={<HandIcon />}
+            label={gt("Vision v2 (Kamera & El)")}
+            onClick={handleVisionClick}
           />
         </>
       )}

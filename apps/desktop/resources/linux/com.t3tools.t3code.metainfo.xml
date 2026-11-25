@@ -1,32 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.t3tools.t3code</id>
+  <id>com.jagwey.lunax.desktop</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <name>T3 Code</name>
-  <summary>Desktop GUI for coding agents</summary>
-  <developer id="com.t3tools">
-    <name>T3 Tools Inc.</name>
+  <name>Lunax</name>
+  <summary>Autonomous AI workspace and desktop app</summary>
+  <developer id="com.jagwey">
+    <name>Jagwey</name>
   </developer>
   <description>
     <p>
-      T3 Code is an open-source desktop app for coding agents. Work with your
-      existing agent subscriptions, review code changes, and run commands in
-      your projects.
+      Lunax is an autonomous personal AI workspace and desktop app for coding
+      and multi-agent workflows. Work with your agent providers, review code
+      changes, run commands, and control your workspace across desktop, web,
+      and mobile.
     </p>
     <p>
       Connect from desktop, web, or mobile to continue working remotely.
     </p>
   </description>
-  <launchable type="desktop-id">t3code.desktop</launchable>
-  <icon type="stock">t3code</icon>
+  <launchable type="desktop-id">lunax.desktop</launchable>
+  <icon type="stock">lunax</icon>
   <provides>
-    <binary>t3code</binary>
+    <binary>lunax</binary>
   </provides>
   <categories>
     <category>Development</category>
   </categories>
-  <url type="homepage">https://t3.codes</url>
-  <url type="bugtracker">https://github.com/pingdotgg/t3code/issues</url>
-  <url type="vcs-browser">https://github.com/pingdotgg/t3code</url>
+  <url type="homepage">https://github.com/jagwey/lunax-releases</url>
+  <url type="bugtracker">https://github.com/jagwey/lunax-releases/issues</url>
+  <url type="vcs-browser">https://github.com/jagwey/lunax-releases</url>
 </component>

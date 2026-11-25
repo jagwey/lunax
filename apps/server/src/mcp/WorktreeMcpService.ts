@@ -87,7 +87,7 @@ const make = Effect.gen(function* () {
       ? Effect.fail(
           failure(
             "thread_credential_required",
-            "Worktree handoff and status act as the calling T3 thread, so they need an agent running inside Lunax.",
+            "Worktree handoff and status act as the calling Lunax thread, so they need an agent running inside Lunax.",
           ),
         )
       : Effect.succeed(scope as McpThreadInvocationScope);

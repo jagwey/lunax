@@ -33,6 +33,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import { OtlpTracer, OtlpSerialization } from "effect/observability";
 
 import * as ServerConfig from "./config.ts";
+import { makeLunaxVisionRoutes } from "./vision/httpRoutes.ts";
 import { ASSET_ROUTE_PREFIX, readMcpAppHtml, resolveAsset } from "./assets/AssetAccess.ts";
 import { sourceControlMediaResponse } from "./assets/sourceControlMediaResponse.ts";
 import { statMediaFile, streamMediaFile, type OpenMediaFile } from "./assets/MediaFile.ts";
@@ -371,6 +372,14 @@ const authenticateRawRouteWithScope =
       return yield* failEnvironmentScopeRequired(scope);
     }
   });
+
+/** `/api/lunax/vision/*`: same session + orchestration-scope boundary as the other raw routes. */
+export const layerLunaxVisionRoutes = makeLunaxVisionRoutes({
+  authorize: (scope) =>
+    authenticateRawRouteWithScope(
+      scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,
+    ),
+});
 
 export const layerServerEnvironmentHttpApi = HttpApiBuilder.group(
   EnvironmentHttpApi,

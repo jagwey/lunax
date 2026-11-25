@@ -29,7 +29,7 @@ export const APP_STAGE_LABEL =
 export const APP_DISPLAY_NAME =
   injectedDesktopAppBranding?.displayName ??
   formatAppDisplayName({ baseName: APP_BASE_NAME, stageLabel: APP_STAGE_LABEL });
-export const APP_VERSION = import.meta.env.APP_VERSION || "4.0.0";
-export const DESKTOP_DOWNLOAD_URL = "https://github.com/jagwey/lunax/releases";
-// Redirects to the App Store or Google Play to match the phone that opens it.
-export const MOBILE_APP_URL = "https://github.com/jagwey/lunax/releases";
+export const APP_VERSION = import.meta.env.APP_VERSION || "4.2.0";
+export const DESKTOP_DOWNLOAD_URL = "https://github.com/jagwey/lunax-releases/releases";
+// Redirects to the Lunax releases page for mobile downloads.
+export const MOBILE_APP_URL = "https://github.com/jagwey/lunax-releases/releases";

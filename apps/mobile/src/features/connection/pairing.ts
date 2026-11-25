@@ -1,15 +1,21 @@
-import { readHostedPairingRequest } from "@t3tools/shared/remote";
+import { readHostedPairingRequest, readPairingAppLink } from "@t3tools/shared/remote";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react-native";
 
 import { m } from "../../i18n/messages";
 
-const MOBILE_PAIRING_URL_PARAM = "pairingUrl";
+const EXPLICIT_URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z\d+.-]*:\/\//;
 
-function isIpLiteral(host: string): boolean {
+function isLocalHttpHost(host: string): boolean {
   try {
-    const hostname = new URL(`http://${host}`).hostname.replace(/^\[|\]$/g, "");
+    const hostname = new URL(`http://${host}`).hostname
+      .replace(/^\[|\]$/g, "")
+      .replace(/\.$/, "")
+      .toLowerCase();
     if (hostname.includes(":")) return true;
+    if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local")) {
+      return true;
+    }
 
     const octets = hostname.split(".");
     return (
@@ -30,6 +36,20 @@ export class PairingQrPayloadEmptyError extends Schema.TaggedError<PairingQrPayl
   }
 }
 
+export function normalizeServerAddressUrl(host: string): string {
+  const trimmed = host.trim();
+  if (!trimmed) return "";
+
+  try {
+    const candidate = EXPLICIT_URL_SCHEME_PATTERN.test(trimmed)
+      ? trimmed
+      : `${isLocalHttpHost(trimmed) ? "http" : "https"}://${trimmed}`;
+    return new URL(candidate).toString();
+  } catch {
+    return trimmed;
+  }
+}
+
 export function buildPairingUrl(host: string, code: string): string {
   const h = host.trim();
   const c = code.trim();
@@ -37,7 +57,9 @@ export function buildPairingUrl(host: string, code: string): string {
   if (!c) return h;
 
   try {
-    const url = new URL(h.includes("://") ? h : `${isIpLiteral(h) ? "http" : "https"}://${h}`);
+    const url = new URL(
+      EXPLICIT_URL_SCHEME_PATTERN.test(h) ? h : `${isLocalHttpHost(h) ? "http" : "https"}://${h}`,
+    );
     url.hash = new URLSearchParams([["token", c]]).toString();
     return url.toString();
   } catch {
@@ -49,8 +71,18 @@ export function parsePairingUrl(url: string): { host: string; code: string } {
   const trimmed = url.trim();
   if (!trimmed) return { host: "", code: "" };
 
+  const candidate = readPairingAppLink(trimmed) ?? trimmed;
+  const hasExplicitScheme = EXPLICIT_URL_SCHEME_PATTERN.test(candidate);
+  if (!hasExplicitScheme && !candidate.includes("#") && !candidate.includes("?")) {
+    return { host: candidate, code: "" };
+  }
+
   try {
-    const parsed = new URL(trimmed);
+    const parsed = new URL(
+      hasExplicitScheme
+        ? candidate
+        : `${isLocalHttpHost(candidate) ? "http" : "https"}://${candidate}`,
+    );
     const hostedPairingRequest = readHostedPairingRequest(parsed);
     if (hostedPairingRequest) {
       return {
@@ -63,13 +95,16 @@ export function parsePairingUrl(url: string): { host: string; code: string } {
     const hashToken = hashParams.get("token");
     const queryToken = parsed.searchParams.get("token");
     const code = hashToken || queryToken || "";
+    if (!hasExplicitScheme && !code) {
+      return { host: candidate, code: "" };
+    }
 
     parsed.hash = "";
     parsed.search = "";
     parsed.pathname = "/";
     return { host: parsed.toString().replace(/\/$/, ""), code };
   } catch {
-    return { host: trimmed, code: "" };
+    return { host: candidate, code: "" };
   }
 }
 
@@ -79,15 +114,5 @@ export function extractPairingUrlFromQrPayload(payload: string): string {
     throw new PairingQrPayloadEmptyError({});
   }
 
-  try {
-    const url = new URL(trimmed);
-    if (url.protocol === "t3code:") {
-      const pairingUrl = url.searchParams.get(MOBILE_PAIRING_URL_PARAM)?.trim() ?? "";
-      if (pairingUrl.length > 0) {
-        return pairingUrl;
-      }
-    }
-  } catch {}
-
-  return trimmed;
+  return readPairingAppLink(trimmed) ?? trimmed;
 }

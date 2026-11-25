@@ -1,20 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
   <defs>
-    <linearGradient id="lxBg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#13231D"/>
-      <stop offset="100%" stop-color="#09110E"/>
+    <radialGradient id="lxBg" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#1A0407"/>
+      <stop offset="100%" stop-color="#050203"/>
+    </radialGradient>
+    <linearGradient id="lxCrimson" x1="48" y1="36" x2="196" y2="216" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF4B55"/>
+      <stop offset="50%" stop-color="#D91424"/>
+      <stop offset="100%" stop-color="#7A0510"/>
     </linearGradient>
-    <linearGradient id="lxCrescent" x1="64" y1="48" x2="180" y2="208" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E8FFF5"/>
-      <stop offset="100%" stop-color="#10E89B"/>
-    </linearGradient>
-    <mask id="lxCrescentMask">
-      <rect width="256" height="256" fill="black"/>
-      <circle cx="128" cy="128" r="76" fill="white"/>
-      <circle cx="155" cy="110" r="61" fill="black"/>
-    </mask>
+    <radialGradient id="lxStar" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF0F2"/>
+      <stop offset="45%" stop-color="#FF3B47"/>
+      <stop offset="100%" stop-color="#B00B18"/>
+    </radialGradient>
   </defs>
-  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#lxBg)" stroke="#244B3B" stroke-width="4"/>
-  <rect width="256" height="256" fill="url(#lxCrescent)" mask="url(#lxCrescentMask)"/>
-  <circle cx="163" cy="101" r="17" fill="#00E5FF"/>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#lxBg)" stroke="#4D0A12" stroke-width="4"/>
+  <g transform="scale(4)">
+    <path d="M 47.6 17.2 A 23 23 0 1 0 47.6 46.8 A 18.5 18.5 0 1 1 47.6 17.2 Z" fill="url(#lxCrimson)"/>
+    <path d="M 38.5 13.8 A 20.5 20.5 0 0 1 50.8 45.2 A 23 23 0 0 0 38.5 13.8 Z" fill="url(#lxCrimson)" opacity="0.88"/>
+    <path d="M 35 18.5 Q 35.9 30.7 45.5 32 Q 35.9 33.3 35 45.5 Q 34.1 33.3 24.5 32 Q 34.1 30.7 35 18.5 Z" fill="url(#lxStar)"/>
+  </g>
 </svg>

@@ -103,7 +103,10 @@ export const traceMaxFilesConfig = Config.Int("T3CODE_TRACE_MAX_FILES").pipe(
 );
 
 const EnvServerConfig = Config.all({
-  logLevel: Config.LogLevel("T3CODE_LOG_LEVEL").pipe(Config.withDefault("Info")),
+  logLevel: Config.LogLevel("LUNAX_LOG_LEVEL").pipe(
+    Config.orElse(() => Config.LogLevel("T3CODE_LOG_LEVEL")),
+    Config.withDefault("Info"),
+  ),
   traceMinLevel: Config.LogLevel("T3CODE_TRACE_MIN_LEVEL").pipe(Config.withDefault("Info")),
   traceTimingEnabled: Config.Boolean("T3CODE_TRACE_TIMING_ENABLED").pipe(Config.withDefault(true)),
   traceFile: traceFileConfig,
@@ -132,7 +135,8 @@ const EnvServerConfig = Config.all({
   otlpProtocol: Config.schema(OtlpProtocol, "T3CODE_OTLP_PROTOCOL").pipe(
     Config.withDefault("http/json"),
   ),
-  mode: Config.schema(ServerConfig.RuntimeMode, "T3CODE_MODE").pipe(
+  mode: Config.schema(ServerConfig.RuntimeMode, "LUNAX_MODE").pipe(
+    Config.orElse(() => Config.schema(ServerConfig.RuntimeMode, "T3CODE_MODE")),
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
@@ -161,7 +165,8 @@ const EnvServerConfig = Config.all({
         .filter((entry) => entry.length > 0),
     ),
   ),
-  noBrowser: Config.Boolean("T3CODE_NO_BROWSER").pipe(
+  noBrowser: Config.Boolean("LUNAX_NO_BROWSER").pipe(
+    Config.orElse(() => Config.Boolean("T3CODE_NO_BROWSER")),
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
@@ -173,19 +178,26 @@ const EnvServerConfig = Config.all({
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  logWebSocketEvents: Config.Boolean("T3CODE_LOG_WS_EVENTS").pipe(
+  logWebSocketEvents: Config.Boolean("LUNAX_LOG_WS_EVENTS").pipe(
+    Config.orElse(() => Config.Boolean("T3CODE_LOG_WS_EVENTS")),
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServeEnabled: Config.Boolean("T3CODE_TAILSCALE_SERVE").pipe(
+  tailscaleServeEnabled: Config.Boolean("LUNAX_TAILSCALE_SERVE").pipe(
+    Config.orElse(() => Config.Boolean("T3CODE_TAILSCALE_SERVE")),
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServePort: Config.Port("T3CODE_TAILSCALE_SERVE_PORT").pipe(
+  tailscaleServePort: Config.Port("LUNAX_TAILSCALE_SERVE_PORT").pipe(
+    Config.orElse(() => Config.Port("T3CODE_TAILSCALE_SERVE_PORT")),
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  lan: Config.Boolean("T3CODE_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  lan: Config.Boolean("LUNAX_LAN").pipe(
+    Config.orElse(() => Config.Boolean("T3CODE_LAN")),
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
 });
 
 const DevAuthTokenConfig = Config.Redacted("T3CODE_DEV_AUTH_TOKEN").pipe(
@@ -448,7 +460,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     Option.fromUndefinedOr(bootstrap?.host),
   );
   // Private networks only, so clients learn a LAN address and prefer it over
-  // T3 Connect. `t3 service install` writes T3CODE_LAN=false for a new
+  // Lunax Connect. `t3 service install` writes T3CODE_LAN=false for a new
   // service; one installed before T3CODE_LAN existed keeps listening.
   const lan = resolveOptionPrecedence(normalizedFlags.lan, Option.fromUndefinedOr(env.lan));
   const privateNetworkOnly =

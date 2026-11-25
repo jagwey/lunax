@@ -233,7 +233,7 @@ export function ConnectionEnvironmentRow(props: {
           {props.environment.isRelayManaged ? (
             <Text className="text-sm text-foreground-muted">
               {gt("Managed by {product}. Tunnel details update automatically.", {
-                product: "T3 Connect",
+                product: "Lunax Connect",
               })}
             </Text>
           ) : (
@@ -252,7 +252,7 @@ export function ConnectionEnvironmentRow(props: {
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="url"
-                placeholder="192.168.1.100:8080"
+                placeholder="192.168.1.100:3888"
                 value={url}
                 onChangeText={setUrl}
               />

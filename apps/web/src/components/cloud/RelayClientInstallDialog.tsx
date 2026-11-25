@@ -73,9 +73,9 @@ export function RelayClientInstallDialog() {
           </DialogTitle>
           <DialogDescription>
             {isInstalling
-              ? gt("Lunax is preparing this environment for secure access through T3 Connect.")
+              ? gt("Lunax is preparing this environment for secure access through Lunax Connect.")
               : gt(
-                  "Lunax needs the relay client to make this environment available through T3 Connect.",
+                  "Lunax needs the relay client to make this environment available through Lunax Connect.",
                 )}
           </DialogDescription>
         </DialogHeader>

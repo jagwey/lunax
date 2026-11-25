@@ -1,3 +1,5 @@
+import { ANTIGRAVITY_QUOTA_EXHAUSTED_MESSAGE } from "../provider/acp/AntigravityTurnOutcome.ts";
+import { ARGON_MODEL, PRIMARY_ARGON, checkArgonFailover } from "./LunaxArgonFailover.ts";
 import * as NodeSqlite from "node:sqlite";
 
 import { assert, it, vi } from "@effect/vitest";
@@ -9261,6 +9263,83 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       }
       yield* applyRun("failed", NodeId.make("new-attempt-root"));
       yield* assertSummary(null, null);
+    }),
+  );
+
+  it.effect("finds a recent Argon quota without a reset, and waits on an unfinished command", () =>
+    Effect.gen(function* () {
+      const store = yield* ProjectionStore.ProjectionStoreV2;
+      const threadId = yield* addRolledBackRecoveryCandidate("argon-quota");
+      const before = yield* store.getThreadProjection(threadId);
+      const run = before.runs[0]!;
+      const now = yield* DateTime.now;
+      const selection = { instanceId: PRIMARY_ARGON, model: ARGON_MODEL };
+      const failed = {
+        ...run,
+        providerInstanceId: PRIMARY_ARGON,
+        modelSelection: selection,
+        status: "failed" as const,
+        completedAt: now,
+      };
+      yield* store.apply({
+        id: EventId.make("event:argon-quota:thread"),
+        type: "thread.metadata-updated",
+        threadId,
+        occurredAt: now,
+        payload: {
+          ...before.thread,
+          providerInstanceId: PRIMARY_ARGON,
+          modelSelection: selection,
+        },
+      });
+      yield* store.apply({
+        id: EventId.make("event:argon-quota:run"),
+        type: "run.updated",
+        threadId,
+        occurredAt: now,
+        payload: failed,
+      });
+      const command = before.turnItems.find((item) => item.type === "command_execution")!;
+      yield* store.apply({
+        id: EventId.make("event:argon-quota:error"),
+        type: "turn-item.updated",
+        threadId,
+        occurredAt: now,
+        payload: {
+          ...command,
+          id: TurnItemId.make("item:argon-quota:error"),
+          ordinal: 2,
+          status: "failed",
+          type: "error",
+          failure: {
+            class: "usage_limit",
+            message: ANTIGRAVITY_QUOTA_EXHAUSTED_MESSAGE,
+            retryable: null,
+            code: "QUOTA_EXHAUSTED",
+          },
+        },
+      });
+      const options = { now, autoResume: false, snooze: false };
+      assert.isUndefined(
+        (yield* store.getLimitRecoveryCandidates(options)).find((row) => row.id === threadId),
+      );
+      const selected = (yield* store.getLimitRecoveryCandidates({
+        ...options,
+        argonFailoverSince: DateTime.subtract(now, { minutes: 15 }),
+      })).find((row) => row.id === threadId);
+      assert.equal(selected?.latestRunId, run.id);
+      assert.isNull(selected?.usageLimitResetAt);
+      assert.equal(selected?.argonFailoverRuntimeMode, before.thread.runtimeMode);
+      assert.isFalse(checkArgonFailover(yield* store.getThreadProjection(threadId), failed, now));
+
+      yield* store.apply({
+        id: EventId.make("event:argon-quota:command-done"),
+        type: "turn-item.updated",
+        threadId,
+        occurredAt: now,
+        payload: { ...command, status: "completed", completedAt: now },
+      });
+      assert.isTrue(checkArgonFailover(yield* store.getThreadProjection(threadId), failed, now));
     }),
   );
 

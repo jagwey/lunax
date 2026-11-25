@@ -31,6 +31,8 @@ import {
   readWorkspaceConfig,
   createBuildConfig,
   DESKTOP_FILE_EXCLUSIONS,
+  DESKTOP_STAGE_HOMEPAGE,
+  DESKTOP_STAGE_PACKAGE_NAME,
   InvalidMacPasskeyRpDomainError,
   InvalidMacPasskeyPublishableKeyError,
   UnsupportedDesktopBuildArchitectureError,
@@ -567,6 +569,29 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       );
 
       assert.nestedPropertyVal(linux, "linux.desktop.entry.StartupWMClass", "com.jagwey.Lunax");
+    }),
+  );
+
+  it.effect("isolates the Windows NSIS installer identity and staging metadata for Lunax", () =>
+    Effect.gen(function* () {
+      assert.equal(DESKTOP_STAGE_PACKAGE_NAME, "lunax");
+      assert.equal(DESKTOP_STAGE_HOMEPAGE, "https://github.com/jagwey/lunax");
+
+      const win = yield* createBuildConfig(
+        "win",
+        "nsis",
+        "4.0.0",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+
+      assert.equal(win.appId, "com.jagwey.lunax.desktop");
+      assert.equal(win.productName, "Lunax");
+      assert.equal(win.artifactName, "Lunax-Setup-${version}-${arch}.${ext}");
+      assert.nestedPropertyVal(win, "nsis.include", "apps/desktop/resources/installer.nsh");
+      assert.nestedPropertyVal(win, "nsis.differentialPackage", true);
     }),
   );
 

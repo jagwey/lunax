@@ -1,6 +1,6 @@
 # Relay observability
 
-> For maintainers. Using T3 Code? See [docs/user](../user/).
+> For maintainers. Using Lunax? See [docs/user](../user/).
 
 The relay Alchemy stack owns a shared Axiom trace setup:
 
@@ -75,7 +75,7 @@ managed endpoint, and with it the environment. On a forward, `relay.hook.upstrea
 `x-t3-hook-outcome` response header. A held request's delivery records the same on its
 `relay.inbox.deliver` span. The relay sends its own `traceparent` with each forward and drops any a
 sender supplied, and signs each forward (`x-t3-relay-delivery`) so the environment trusts the
-relay's delivery id, receive time and trace context only from the relay, so on environments that export to T3 Connect, the environment's
+relay's delivery id, receive time and trace context only from the relay, so on environments that export to Lunax Connect, the environment's
 `ScheduledTaskService.triggerWebhook` span lands in the same trace. `relay.hook.rate_limit` says which
 budget ran out: `endpoint` or `hook`. `relay.hook.rate_limiter_failed_open` is set when the
 Cloudflare rate limiter was unavailable and the request went through unlimited.
@@ -151,7 +151,7 @@ account limit, which Cloudflare raised to 20,000 calls per 5 minutes in October 
 was about 2,100).
 
 **Traffic dropped.** The Worker is down, a deploy broke it, or spans stopped reaching Axiom. Check
-`https://relay.t3.codes/health` first.
+`https://relay.lunax.local/health` first.
 
 **Tunnel cleanup stopped / tunnel deletions failing.** Monitors for the five-minute reaper that deletes
 idle Cloudflare tunnels. "Stopped" pages after two hours without a finished sweep, so it also fires

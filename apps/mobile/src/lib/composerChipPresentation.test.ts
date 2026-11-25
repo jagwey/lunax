@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { contextChipAccent, contextChipPresentation } from "./composerChipPresentation";
 import {
+  DEFAULT_MOBILE_THEME_ID,
   flattenThemeColor,
   getMobileThemeVariables,
   MOBILE_THEME_IDS,
@@ -88,7 +89,7 @@ describe("contextChipAccent", () => {
 
   it("reads on both a saturated Material You bubble and the light canvas beside it", () => {
     const theme = {
-      ...getMobileThemeVariables("t3-code", "light"),
+      ...getMobileThemeVariables(DEFAULT_MOBILE_THEME_ID, "light"),
       "--color-user-bubble": "#6750a4",
       "--color-user-bubble-foreground": "#ffffff",
     };
@@ -104,8 +105,8 @@ describe("contextChipAccent", () => {
   });
 
   it("keeps an accent that already reads everywhere", () => {
-    const theme = getMobileThemeVariables("t3-code", "dark");
-    expect(contextChipAccent("#009f6e", theme, theme["--color-md-body"])).toBe("#009f6e");
+    const theme = getMobileThemeVariables(DEFAULT_MOBILE_THEME_ID, "dark");
+    expect(contextChipAccent("#00d494", theme, theme["--color-md-body"])).toBe("#00d494");
   });
 });
 

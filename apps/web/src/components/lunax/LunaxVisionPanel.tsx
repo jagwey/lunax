@@ -1,0 +1,1143 @@
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { useNavigate } from "@tanstack/react-router";
+import { msg, T, useGT, useMessages, Var } from "gt-react";
+import {
+  ActivityIcon,
+  AlertTriangleIcon,
+  ArrowLeftIcon,
+  CameraIcon,
+  Code2Icon,
+  EyeOffIcon,
+  Gamepad2Icon,
+  HandIcon,
+  OctagonXIcon,
+  PlayIcon,
+  ShieldCheckIcon,
+  SlidersHorizontalIcon,
+  SquareIcon,
+  WifiOffIcon,
+} from "lucide-react";
+import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
+
+import { openCommandPalette } from "../../commandPaletteBus";
+import { isElectron } from "../../env";
+import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
+import { workspaceAreaProps } from "../../lib/workspaceFocus";
+import { useProjects, useVisibleThreadShells } from "../../state/entities";
+import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "../../state/environments";
+import { sortScopedProjectsForSidebar } from "../Sidebar.logic";
+import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { RefreshIcon } from "../ui/refresh-icon";
+import { ScrollArea } from "../ui/scroll-area";
+import { SidebarInset } from "../ui/sidebar";
+import { Switch } from "../ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
+import { WorkspacePageContainer } from "../WorkspacePageContainer";
+import { WorkspacePageHeader } from "../WorkspacePageHeader";
+
+export type LunaxVisionConnectionState =
+  | "loading"
+  | "active"
+  | "muted"
+  | "stopped"
+  | "degraded"
+  | "offline";
+
+export type LunaxVisionHandProfile = "single_hand" | "two_hand";
+
+export interface LunaxVisionStatusSnapshot {
+  readonly state: LunaxVisionConnectionState;
+  readonly privacyMuted: boolean;
+  readonly gameProtection: boolean;
+  readonly profile: LunaxVisionHandProfile;
+  readonly smoothing: number | null;
+  readonly sensitivity: number | null;
+  readonly fps: number | null;
+  readonly cameraName: string | null;
+  readonly activeGesture: string | null;
+  readonly reason: string | null;
+  readonly httpStatus: number | null;
+}
+
+const DEFAULT_SMOOTHING = 45;
+const DEFAULT_SENSITIVITY = 120;
+const MIN_SMOOTHING = 0;
+const MAX_SMOOTHING = 100;
+const MIN_SENSITIVITY = 50;
+const MAX_SENSITIVITY = 250;
+const VISION_POLL_INTERVAL_MS = 5_000;
+const VISION_SETTINGS_STORAGE_KEY = "lunax.vision_v2_prefs";
+
+interface LocalVisionPreferences {
+  readonly profile: LunaxVisionHandProfile;
+  readonly smoothing: number;
+  readonly sensitivity: number;
+  readonly gameProtection: boolean;
+}
+
+const DEFAULT_LOCAL_VISION_PREFS: LocalVisionPreferences = {
+  profile: "single_hand",
+  smoothing: DEFAULT_SMOOTHING,
+  sensitivity: DEFAULT_SENSITIVITY,
+  gameProtection: true,
+};
+
+function readLocalVisionPreferences(): LocalVisionPreferences {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return DEFAULT_LOCAL_VISION_PREFS;
+    const raw = window.localStorage.getItem(VISION_SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_LOCAL_VISION_PREFS;
+    const parsed = JSON.parse(raw) as Partial<LocalVisionPreferences>;
+    const profile: LunaxVisionHandProfile =
+      parsed.profile === "two_hand" ? "two_hand" : "single_hand";
+    const smoothing =
+      typeof parsed.smoothing === "number" && Number.isFinite(parsed.smoothing)
+        ? Math.min(MAX_SMOOTHING, Math.max(MIN_SMOOTHING, Math.round(parsed.smoothing)))
+        : DEFAULT_SMOOTHING;
+    const sensitivity =
+      typeof parsed.sensitivity === "number" && Number.isFinite(parsed.sensitivity)
+        ? Math.min(MAX_SENSITIVITY, Math.max(MIN_SENSITIVITY, Math.round(parsed.sensitivity)))
+        : DEFAULT_SENSITIVITY;
+    const gameProtection =
+      typeof parsed.gameProtection === "boolean" ? parsed.gameProtection : true;
+    return { profile, smoothing, sensitivity, gameProtection };
+  } catch {
+    return DEFAULT_LOCAL_VISION_PREFS;
+  }
+}
+
+function saveLocalVisionPreferences(prefs: LocalVisionPreferences): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(VISION_SETTINGS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage write failures in restricted environments.
+  }
+}
+
+function resolveLunaxVisionUrl(httpBaseUrl: string | null, endpointPath: string): string {
+  const normalizedPath = endpointPath.startsWith("/") ? endpointPath : `/${endpointPath}`;
+  if (!httpBaseUrl) return normalizedPath;
+  return `${httpBaseUrl.replace(/\/+$/, "")}${normalizedPath}`;
+}
+
+export function createOfflineVisionStatus(
+  reason: string | null = null,
+  httpStatus: number | null = null,
+): LunaxVisionStatusSnapshot {
+  return {
+    state: "offline",
+    privacyMuted: false,
+    gameProtection: false,
+    profile: "single_hand",
+    smoothing: null,
+    sensitivity: null,
+    fps: null,
+    cameraName: null,
+    activeGesture: null,
+    reason,
+    httpStatus,
+  };
+}
+
+function readRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function readStringField(record: Record<string, unknown>, keys: readonly string[]): string | null {
+  for (const key of keys) {
+    const candidate = record[key];
+    if (typeof candidate === "string" && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+  }
+  return null;
+}
+
+function readBooleanField(
+  record: Record<string, unknown>,
+  keys: readonly string[],
+): boolean | null {
+  for (const key of keys) {
+    const candidate = record[key];
+    if (typeof candidate === "boolean") {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function readFiniteNumberField(
+  record: Record<string, unknown>,
+  keys: readonly string[],
+): number | null {
+  for (const key of keys) {
+    const candidate = record[key];
+    if (typeof candidate === "number" && Number.isFinite(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function parseProfileValue(raw: string | null): LunaxVisionHandProfile {
+  if (!raw) return "single_hand";
+  const normalized = raw.toLowerCase();
+  if (normalized === "two_hand" || normalized === "two-hand" || normalized === "dual") {
+    return "two_hand";
+  }
+  return "single_hand";
+}
+
+function normalizeScalePercentage(
+  raw: number | null,
+  unitRatioThreshold: number,
+  min: number,
+  max: number,
+): number | null {
+  if (raw === null) return null;
+  const scaled = raw <= unitRatioThreshold ? Math.round(raw * 100) : Math.round(raw);
+  return Math.min(max, Math.max(min, scaled));
+}
+
+export function normalizeLunaxVisionStatus(
+  payload: unknown,
+  httpStatus = 200,
+): LunaxVisionStatusSnapshot {
+  const root = readRecord(payload);
+  if (root === null) {
+    return createOfflineVisionStatus(null, httpStatus);
+  }
+  const nested = readRecord(root.vision) ?? readRecord(root.data) ?? root;
+  const rawState = readStringField(nested, ["state", "status"])?.toLowerCase() ?? null;
+  const privacyMuted =
+    readBooleanField(nested, ["privacyMuted", "privacy_muted", "muted"]) ?? false;
+  const gameGuardPaused =
+    readBooleanField(nested, ["gameGuardPaused", "game_guard_paused"]) ?? false;
+  const gameProtection =
+    readBooleanField(nested, [
+      "gameGuardEnabled",
+      "gameProtection",
+      "game_protection",
+      "obsProtection",
+      "gameObsGuard",
+    ]) ?? gameGuardPaused;
+  const degradedFlag = readBooleanField(nested, ["degraded"]) ?? false;
+  const runningFlag = readBooleanField(nested, ["running", "active"]);
+  const availableFlag = readBooleanField(nested, ["available", "connected"]);
+  const cameraAvailable = readBooleanField(nested, ["cameraAvailable"]);
+  const reason = readStringField(nested, [
+    "lastError",
+    "gameGuardReason",
+    "reason",
+    "message",
+    "error",
+  ]);
+
+  let state: LunaxVisionConnectionState;
+  if (rawState === "offline" || rawState === "disconnected" || rawState === "unavailable") {
+    state = "offline";
+  } else if (rawState === "degraded" || rawState === "error" || degradedFlag) {
+    state = "degraded";
+  } else if (
+    rawState === "muted" ||
+    rawState === "paused" ||
+    rawState === "paused_game_guard" ||
+    privacyMuted ||
+    gameGuardPaused
+  ) {
+    state = "muted";
+  } else if (
+    rawState === "stopped" ||
+    rawState === "idle" ||
+    rawState === "off" ||
+    rawState === "starting"
+  ) {
+    state = "stopped";
+  } else if (rawState === "active" || rawState === "running" || rawState === "tracking") {
+    state = "active";
+  } else if (availableFlag === false) {
+    state = "offline";
+  } else if (runningFlag === true) {
+    state = "active";
+  } else if (runningFlag === false) {
+    state = "stopped";
+  } else {
+    state = "stopped";
+  }
+
+  const rawFps = readFiniteNumberField(nested, ["fps", "actualFps", "frameRate"]);
+  // Never report FPS unless Vision v2 is genuinely active and the server returned a positive finite value.
+  const fps = state === "active" && rawFps !== null && rawFps > 0 ? Math.round(rawFps) : null;
+  const explicitCameraName =
+    state === "offline" ? null : readStringField(nested, ["cameraName", "camera", "deviceName"]);
+  const cameraName =
+    explicitCameraName ?? (state === "active" && cameraAvailable === true ? "Kamera aktif" : null);
+  const rawGesture =
+    state === "active"
+      ? readStringField(nested, ["activeGesture", "active_gesture", "gesture"])
+      : null;
+  const activeGesture = rawGesture && rawGesture.toLowerCase() !== "none" ? rawGesture : null;
+
+  return {
+    state,
+    privacyMuted: rawState === "muted" || privacyMuted,
+    gameProtection,
+    profile: parseProfileValue(
+      readStringField(nested, ["handMode", "profile", "handProfile", "hand_profile"]),
+    ),
+    smoothing: normalizeScalePercentage(
+      readFiniteNumberField(nested, ["smoothing", "smoothingFactor"]),
+      1,
+      MIN_SMOOTHING,
+      MAX_SMOOTHING,
+    ),
+    sensitivity: normalizeScalePercentage(
+      readFiniteNumberField(nested, ["sensitivity", "cursorSensitivity"]),
+      3,
+      MIN_SENSITIVITY,
+      MAX_SENSITIVITY,
+    ),
+    fps,
+    cameraName,
+    activeGesture,
+    reason,
+    httpStatus,
+  };
+}
+
+export async function fetchLunaxVisionStatus(
+  httpBaseUrl: string | null,
+  signal?: AbortSignal,
+): Promise<LunaxVisionStatusSnapshot> {
+  if (typeof fetch !== "function") {
+    return createOfflineVisionStatus(null, null);
+  }
+  const url = resolveLunaxVisionUrl(httpBaseUrl, "/api/lunax/vision/status");
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      ...(signal ? { signal } : {}),
+    });
+    if (response.status === 404 || response.status === 502 || response.status === 503) {
+      return createOfflineVisionStatus(null, response.status);
+    }
+    const contentType = response.headers.get("content-type") ?? "";
+    const parsed: unknown = contentType.includes("application/json")
+      ? await response.json().catch(() => null)
+      : null;
+    if (!response.ok) {
+      const record = readRecord(parsed);
+      const serverReason = record ? readStringField(record, ["error", "message", "reason"]) : null;
+      return {
+        ...createOfflineVisionStatus(serverReason, response.status),
+        state: "degraded",
+      };
+    }
+    if (parsed === null) {
+      return createOfflineVisionStatus(null, response.status);
+    }
+    return normalizeLunaxVisionStatus(parsed, response.status);
+  } catch {
+    return createOfflineVisionStatus(null, null);
+  }
+}
+
+export function useLunaxVisionStatus(initialOverride?: LunaxVisionStatusSnapshot) {
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const httpBaseUrl = useEnvironmentHttpBaseUrl(primaryEnvironmentId);
+  const [status, setStatus] = useState<LunaxVisionStatusSnapshot>(
+    () => initialOverride ?? createOfflineVisionStatus(),
+  );
+  const [refreshing, setRefreshing] = useState(false);
+
+  const pollNow = async (signal?: AbortSignal) => {
+    setRefreshing(true);
+    const next = await fetchLunaxVisionStatus(httpBaseUrl, signal);
+    if (!signal?.aborted) {
+      setStatus(next);
+      setRefreshing(false);
+    }
+  };
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls GET /api/lunax/vision/status while mounted to reflect real camera service state
+  useEffect(() => {
+    if (initialOverride !== undefined) return;
+    let disposed = false;
+    let activeController: AbortController | null = null;
+
+    const run = () => {
+      if (disposed) return;
+      activeController?.abort();
+      const controller = new AbortController();
+      activeController = controller;
+      void fetchLunaxVisionStatus(httpBaseUrl, controller.signal).then((next) => {
+        if (!disposed && !controller.signal.aborted) {
+          setStatus(next);
+        }
+      });
+    };
+
+    run();
+    const timer = window.setInterval(run, VISION_POLL_INTERVAL_MS);
+    return () => {
+      disposed = true;
+      activeController?.abort();
+      window.clearInterval(timer);
+    };
+  }, [httpBaseUrl, initialOverride]);
+
+  return {
+    httpBaseUrl,
+    status: initialOverride ?? status,
+    setStatus,
+    refreshing,
+    refresh: () => void pollNow(),
+  };
+}
+
+interface GestureBindingRow {
+  readonly id: string;
+  readonly name: string;
+  readonly gesture: string;
+  readonly action: string;
+  readonly profile: string;
+  readonly safety: string;
+}
+
+const GESTURE_BINDINGS: ReadonlyArray<GestureBindingRow> = [
+  {
+    id: "cursor",
+    name: msg("İmleç"),
+    gesture: msg("İşaret parmağı ucu serbest hareketi"),
+    action: msg("Ekran imlecini yumuşatma filtresi ile taşır"),
+    profile: msg("Her ikisi"),
+    safety: msg("Ölü bölge + titreşim sönümleme"),
+  },
+  {
+    id: "pinch-left-click",
+    name: msg("Kıstır-Dondur Sol Tık"),
+    gesture: msg("Başparmak ve işaret parmağı kıstırma"),
+    action: msg("İmleci hedefte kilitler ve sol tık / sürükleme uygular"),
+    profile: msg("Her ikisi"),
+    safety: msg("Kıstırma anında imleç kaymasını dondurur"),
+  },
+  {
+    id: "right-click",
+    name: msg("Sağ Tık"),
+    gesture: msg("Başparmak ve orta parmak kıstırma"),
+    action: msg("Bağlam menüsünü ve ikincil işlemleri açar"),
+    profile: msg("Her ikisi"),
+    safety: msg("Kısa bekleme eşiği ile yanlış tetik koruması"),
+  },
+  {
+    id: "double-click",
+    name: msg("Çift Tık"),
+    gesture: msg("Arka arkaya iki hızlı başparmak + işaret kıstırması"),
+    action: msg("Dosya, klasör veya satır açma komutu gönderir"),
+    profile: msg("Her ikisi"),
+    safety: msg("320 ms pencere içi çift kıstırma"),
+  },
+  {
+    id: "clutch-pause",
+    name: msg("Debriyaj Duraklatma"),
+    gesture: msg("Kapalı yumruk tutuşu (iki elde yardımcı el yumruğu)"),
+    action: msg("İmleç ve tıklamayı anlık duraklatarak eli yeniden konumlandırır"),
+    profile: msg("Her ikisi"),
+    safety: msg("Bırakıldığında yumuşak devam"),
+  },
+  {
+    id: "air-scroll",
+    name: msg("Hava Kaydırma"),
+    gesture: msg("İşaret ve orta parmak bitişik dikey/yatay hareket"),
+    action: msg("Kod editörü, sohbet geçmişi ve belgelerde kaydırma yapar"),
+    profile: msg("Her ikisi"),
+    safety: msg("İvme sınırlı pürüzsüz tekerlek"),
+  },
+  {
+    id: "spider-window",
+    name: msg("Örümcek / Pencere Taşı & Fırlat"),
+    gesture: msg("Başparmak, işaret ve serçe parmak açık tutuş + sürükleme"),
+    action: msg("Etkin pencereyi sürükler, ekran kenarına yaslar veya monitör değiştirir"),
+    profile: msg("İki El Üretim"),
+    safety: msg("Yalnızca pencere başlık bölgesi kilidi ile"),
+  },
+  {
+    id: "lunax-radial",
+    name: msg("Lunax Radyal Menü"),
+    gesture: msg("Açık avuç kameraya dönük 600 ms sabit tutuş"),
+    action: msg("Lunax Core hızlı komut ve mod geçiş radyal menüsünü açar"),
+    profile: msg("Her ikisi"),
+    safety: msg("Gizlilik susturmada devre dışı"),
+  },
+  {
+    id: "estop",
+    name: msg("Acil Durdur E-STOP"),
+    gesture: msg("Çift el çapraz veya üç parmak uzun basılı tutma"),
+    action: msg("Tüm Vision v2 girişlerini anında keser ve gizlilik kilidine geçer"),
+    profile: msg("Her ikisi"),
+    safety: msg("Her durumda en yüksek öncelik"),
+  },
+];
+
+export function visionBadgeVariant(
+  state: LunaxVisionConnectionState,
+): "success" | "warning" | "error" | "secondary" | "outline" {
+  switch (state) {
+    case "active":
+      return "success";
+    case "muted":
+      return "warning";
+    case "degraded":
+      return "error";
+    case "stopped":
+      return "secondary";
+    case "offline":
+    case "loading":
+      return "outline";
+  }
+}
+
+export function visionStateSummaryCopy(state: LunaxVisionConnectionState): string {
+  switch (state) {
+    case "active":
+      return msg("Vision v2 etkin");
+    case "muted":
+      return msg("Gizlilik susturma etkin");
+    case "stopped":
+      return msg("Vision v2 durduruldu");
+    case "degraded":
+      return msg("Vision v2 kısıtlı / kamera hatası");
+    case "offline":
+    case "loading":
+      return msg("Kamera servisi çevrimdışı / kapalı");
+  }
+}
+
+export function LunaxVisionPanel({
+  initialStatusOverride,
+}: {
+  readonly initialStatusOverride?: LunaxVisionStatusSnapshot;
+} = {}) {
+  const gt = useGT();
+  const resolveMsg = useMessages();
+  const navigate = useNavigate();
+  const projects = useProjects();
+  const threads = useVisibleThreadShells();
+  const handleNewThread = useNewThreadHandler();
+  const { httpBaseUrl, status, setStatus, refreshing, refresh } =
+    useLunaxVisionStatus(initialStatusOverride);
+
+  const [prefs, setPrefs] = useState<LocalVisionPreferences>(readLocalVisionPreferences);
+  const [commandPending, setCommandPending] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<{
+    readonly tone: "info" | "warning" | "error" | "success";
+    readonly message: string;
+  } | null>(null);
+
+  const effectiveProfile =
+    status.state === "active" || status.state === "muted" || status.state === "stopped"
+      ? status.profile
+      : prefs.profile;
+  const effectiveSmoothing = status.smoothing ?? prefs.smoothing;
+  const effectiveSensitivity = status.sensitivity ?? prefs.sensitivity;
+  const effectiveGameProtection =
+    status.state === "active" || status.state === "muted"
+      ? status.gameProtection
+      : prefs.gameProtection;
+
+  const activeProjects = projects.filter((project) => project.archivedAt == null);
+  const recentProject =
+    sortScopedProjectsForSidebar(activeProjects, threads, "updated_at")[0] ?? null;
+  const latestThread =
+    [...threads]
+      .filter((thread) => thread.archivedAt == null)
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0] ?? null;
+
+  const postVisionCommand = async (
+    actionId: string,
+    endpointPath: string,
+    body: Record<string, unknown> | null,
+    successMessage: string,
+    parseResponseAsStatus = true,
+  ) => {
+    setCommandPending(actionId);
+    setActionFeedback(null);
+    const url = resolveLunaxVisionUrl(httpBaseUrl, endpointPath);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          ...(body !== null ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(body !== null ? { body: JSON.stringify(body) } : {}),
+      });
+      if (!response.ok) {
+        setActionFeedback({
+          tone: "warning",
+          message: gt(
+            "Vision v2 servisi yanıt vermedi (HTTP {code}). Arka uç servisi çevrimdışı veya kısıtlı olabilir.",
+            { code: response.status },
+          ),
+        });
+        setCommandPending(null);
+        return;
+      }
+      if (parseResponseAsStatus) {
+        const contentType = response.headers.get("content-type") ?? "";
+        if (contentType.includes("application/json")) {
+          const payload: unknown = await response.json().catch(() => null);
+          if (payload !== null) {
+            setStatus(normalizeLunaxVisionStatus(payload, response.status));
+          }
+        }
+      }
+      setActionFeedback({ tone: "success", message: successMessage });
+      refresh();
+    } catch {
+      setActionFeedback({
+        tone: "warning",
+        message: gt(
+          "Vision v2 arka uç servisine bağlanılamadı. Servis çevrimdışı / kapalı görünüyor; yerel tercihler korundu.",
+        ),
+      });
+    }
+    setCommandPending(null);
+  };
+
+  const applyPreferences = (patch: Partial<LocalVisionPreferences>) => {
+    const next: LocalVisionPreferences = { ...prefs, ...patch };
+    setPrefs(next);
+    saveLocalVisionPreferences(next);
+    const oneEuroMinCutoff = Number((2.4 - (next.smoothing / 100) * 2.0).toFixed(2));
+    if (status.state !== "offline") {
+      void postVisionCommand(
+        "config",
+        "/api/lunax/vision/config",
+        {
+          handMode: next.profile,
+          oneEuroMinCutoff,
+          sensitivity: Number((next.sensitivity / 100).toFixed(2)),
+          gameGuardEnabled: next.gameProtection,
+        },
+        gt("Vision v2 yapılandırması güncellendi."),
+        false,
+      );
+    } else {
+      setActionFeedback({
+        tone: "info",
+        message: gt(
+          "Ayar tercihi yerel olarak kaydedildi; Vision v2 servisi açıldığında uygulanır.",
+        ),
+      });
+    }
+  };
+
+  const handleOpenCoding = () => {
+    if (latestThread !== null) {
+      void navigate({
+        to: "/$environmentId/$threadId",
+        params: { environmentId: latestThread.environmentId, threadId: latestThread.id },
+      });
+      return;
+    }
+    if (recentProject !== null) {
+      void handleNewThread(scopeProjectRef(recentProject.environmentId, recentProject.id));
+      return;
+    }
+    openCommandPalette({ open: "add-project" });
+  };
+
+  const smoothingRatio = (effectiveSmoothing - MIN_SMOOTHING) / (MAX_SMOOTHING - MIN_SMOOTHING);
+  const smoothingSliderStyle = {
+    "--settings-slider-progress": `${smoothingRatio * 100}%`,
+    "--settings-slider-fill-offset": `${0.5 - smoothingRatio}rem`,
+  } as CSSProperties;
+
+  const sensitivityRatio =
+    (effectiveSensitivity - MIN_SENSITIVITY) / (MAX_SENSITIVITY - MIN_SENSITIVITY);
+  const sensitivitySliderStyle = {
+    "--settings-slider-progress": `${sensitivityRatio * 100}%`,
+    "--settings-slider-fill-offset": `${0.5 - sensitivityRatio}rem`,
+  } as CSSProperties;
+
+  const contentArea = workspaceAreaProps(
+    "vision",
+    1,
+    gt("Lunax Vision v2 Kamera ve El Kontrol Merkezi"),
+  );
+  const statusLabel = resolveMsg(visionStateSummaryCopy(status.state));
+
+  return (
+    <SidebarInset
+      {...contentArea}
+      role="main"
+      className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        <WorkspacePageHeader electron={isElectron} className="border-b">
+          <WorkspaceBreadcrumb ariaLabel={gt("Vision v2 gezinme")} className="flex-1">
+            <WorkspaceBreadcrumbItem current>
+              <h1 className="flex items-center gap-2 truncate text-sm font-semibold text-foreground">
+                <HandIcon className="size-4 shrink-0 text-primary" aria-hidden />
+                <span className="truncate">
+                  <T>Lunax Vision v2: Kamera &amp; El Kontrol Merkezi</T>
+                </span>
+              </h1>
+            </WorkspaceBreadcrumbItem>
+          </WorkspaceBreadcrumb>
+          <div className="flex shrink-0 items-center gap-2">
+            <Badge variant={visionBadgeVariant(status.state)} size="default">
+              {statusLabel}
+            </Badge>
+            <Button size="sm" variant="outline" onClick={() => void navigate({ to: "/lunax" })}>
+              <ArrowLeftIcon />
+              <T>Lunax Ana Ekrana Dön</T>
+            </Button>
+            <Button size="sm" variant="default" onClick={handleOpenCoding}>
+              <Code2Icon />
+              <T>Kodlama Alanına Geç</T>
+            </Button>
+          </div>
+        </WorkspacePageHeader>
+
+        <ScrollArea className="min-h-0 flex-1">
+          <WorkspacePageContainer width="expanded">
+            {/* Live status banner */}
+            <Alert
+              variant={
+                status.state === "active"
+                  ? "success"
+                  : status.state === "muted"
+                    ? "warning"
+                    : status.state === "degraded"
+                      ? "error"
+                      : "default"
+              }
+            >
+              {status.state === "offline" || status.state === "loading" ? (
+                <WifiOffIcon aria-hidden />
+              ) : status.state === "degraded" ? (
+                <AlertTriangleIcon aria-hidden />
+              ) : status.state === "muted" ? (
+                <EyeOffIcon aria-hidden />
+              ) : (
+                <CameraIcon aria-hidden />
+              )}
+              <AlertTitle>{statusLabel}</AlertTitle>
+              <AlertDescription>
+                {status.state === "offline" || status.state === "loading" ? (
+                  <T>
+                    /api/lunax/vision/status uç noktasına ulaşılamıyor. Kamera akışı kapalıdır;
+                    yapay FPS veya sahte el algılama verisi gösterilmez.
+                  </T>
+                ) : status.state === "degraded" ? (
+                  (status.reason ?? (
+                    <T>
+                      Vision v2 arka ucu kısıtlı modda yanıt verdi. Kamera izinlerini veya servis
+                      günlüklerini kontrol edin.
+                    </T>
+                  ))
+                ) : status.state === "stopped" ? (
+                  <T>
+                    Vision v2 servisi erişilebilir ancak el takibi şu anda durduruldu. Başlat ile
+                    oturumu açabilirsiniz.
+                  </T>
+                ) : status.state === "muted" ? (
+                  <T>
+                    Gizlilik susturma etkin. Kamera takibi ve el hareketleri geçici olarak askıya
+                    alındı.
+                  </T>
+                ) : (
+                  <T>
+                    Vision v2 etkin. El hareketleri seçili profil ve güvenlik eşikleriyle izleniyor.
+                  </T>
+                )}
+              </AlertDescription>
+            </Alert>
+
+            {/* Primary controls & real telemetry */}
+            <section className="grid gap-5 lg:grid-cols-12">
+              <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 lg:col-span-7">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-foreground">
+                      <T>Kamera &amp; Güvenlik Kontrolleri</T>
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      <T>Vision v2 motorunu başlatın, durdurun veya gizlilik kilidine alın.</T>
+                    </p>
+                  </div>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={gt("Vision durumunu yenile")}
+                    disabled={refreshing}
+                    onClick={refresh}
+                  >
+                    <RefreshIcon size="sm" refreshing={refreshing} />
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="default"
+                    disabled={commandPending !== null || status.state === "active"}
+                    onClick={() =>
+                      void postVisionCommand(
+                        "start",
+                        "/api/lunax/vision/start",
+                        null,
+                        gt("Vision v2 başlatma isteği gönderildi."),
+                      )
+                    }
+                  >
+                    <PlayIcon />
+                    <T>Başlat</T>
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={commandPending !== null || status.state === "stopped"}
+                    onClick={() =>
+                      void postVisionCommand(
+                        "stop",
+                        "/api/lunax/vision/stop",
+                        null,
+                        gt("Vision v2 durdurma isteği gönderildi."),
+                      )
+                    }
+                  >
+                    <SquareIcon />
+                    <T>Durdur</T>
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    variant={status.privacyMuted ? "warning-outline" : "outline"}
+                    disabled={commandPending !== null}
+                    onClick={() =>
+                      void postVisionCommand(
+                        "mute",
+                        "/api/lunax/vision/mute",
+                        { muted: !status.privacyMuted },
+                        status.privacyMuted
+                          ? gt("Gizlilik susturma kaldırıldı.")
+                          : gt("Gizlilik susturma etkinleştirildi."),
+                      )
+                    }
+                  >
+                    <EyeOffIcon />
+                    {status.privacyMuted ? <T>Susturmayı Kaldır</T> : <T>Gizlilik Sustur</T>}
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    variant={effectiveGameProtection ? "secondary" : "outline"}
+                    disabled={commandPending !== null}
+                    onClick={() => applyPreferences({ gameProtection: !effectiveGameProtection })}
+                  >
+                    <Gamepad2Icon />
+                    <T>Oyun/OBS Koruması</T>
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    variant="destructive-outline"
+                    disabled={commandPending !== null}
+                    onClick={() =>
+                      void postVisionCommand(
+                        "estop",
+                        "/api/lunax/vision/stop",
+                        null,
+                        gt("Acil Durdur (E-STOP) komutu gönderildi."),
+                      )
+                    }
+                  >
+                    <OctagonXIcon />
+                    <T>Acil Durdur E-STOP</T>
+                  </Button>
+                </div>
+
+                {actionFeedback ? (
+                  <p
+                    role="status"
+                    className="rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+                  >
+                    {actionFeedback.message}
+                  </p>
+                ) : null}
+
+                {/* Honest telemetry cards */}
+                <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
+                  <div className="rounded-xl border border-border/80 bg-background/70 p-3">
+                    <div className="text-2xs font-medium text-muted-foreground">
+                      <T>Servis Durumu</T>
+                    </div>
+                    <div className="mt-1 truncate text-sm font-semibold text-foreground">
+                      {status.state === "active" ? (
+                        <T>Etkin</T>
+                      ) : status.state === "muted" ? (
+                        <T>Susturuldu</T>
+                      ) : status.state === "stopped" ? (
+                        <T>Durduruldu</T>
+                      ) : status.state === "degraded" ? (
+                        <T>Kısıtlı</T>
+                      ) : (
+                        <T>Çevrimdışı</T>
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-border/80 bg-background/70 p-3">
+                    <div className="text-2xs font-medium text-muted-foreground">
+                      <T>Kamera</T>
+                    </div>
+                    <div className="mt-1 truncate text-sm font-semibold text-foreground">
+                      {status.cameraName ?? <T>Kapalı</T>}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-border/80 bg-background/70 p-3">
+                    <div className="text-2xs font-medium text-muted-foreground">
+                      <T>Kare Hızı</T>
+                    </div>
+                    <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
+                      {status.fps !== null ? (
+                        <T>
+                          <Var>{status.fps}</Var> FPS
+                        </T>
+                      ) : (
+                        "--"
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-border/80 bg-background/70 p-3">
+                    <div className="text-2xs font-medium text-muted-foreground">
+                      <T>Aktif Hareket</T>
+                    </div>
+                    <div className="mt-1 truncate text-sm font-semibold text-foreground">
+                      {status.activeGesture ?? "--"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Hand profile & smoothing/sensitivity tuning */}
+              <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 lg:col-span-5">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontalIcon className="size-4 text-primary" aria-hidden />
+                  <h2 className="text-sm font-semibold text-foreground">
+                    <T>El Profili &amp; Hassasiyet Ayarları</T>
+                  </h2>
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label={gt("El kontrol profili")}
+                  className="grid gap-2.5 sm:grid-cols-2"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={effectiveProfile === "single_hand"}
+                    onClick={() => applyPreferences({ profile: "single_hand" })}
+                    className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                      effectiveProfile === "single_hand"
+                        ? "border-primary bg-primary/10 text-foreground"
+                        : "border-border bg-background/60 text-foreground hover:bg-accent/50"
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">
+                      <T>Tek El Ergonomik</T>
+                    </span>
+                    <span className="text-2xs text-muted-foreground">
+                      <T>Tek baskın el ile imleç, tıklama, kaydırma ve radyal menü.</T>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={effectiveProfile === "two_hand"}
+                    onClick={() => applyPreferences({ profile: "two_hand" })}
+                    className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                      effectiveProfile === "two_hand"
+                        ? "border-primary bg-primary/10 text-foreground"
+                        : "border-border bg-background/60 text-foreground hover:bg-accent/50"
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">
+                      <T>İki El Üretim</T>
+                    </span>
+                    <span className="text-2xs text-muted-foreground">
+                      <T>Baskın el hassas imleç, yardımcı el debriyaj ve pencere yönetimi.</T>
+                    </span>
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <label htmlFor="vision-smoothing" className="font-medium text-foreground">
+                        <T>Yumuşatma (Titreme Sönümleme)</T>
+                      </label>
+                      <output
+                        htmlFor="vision-smoothing"
+                        className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs tabular-nums text-foreground"
+                      >
+                        {effectiveSmoothing}%
+                      </output>
+                    </div>
+                    <input
+                      id="vision-smoothing"
+                      type="range"
+                      aria-label={gt("Yumuşatma")}
+                      className="settings-slider w-full"
+                      min={MIN_SMOOTHING}
+                      max={MAX_SMOOTHING}
+                      step={5}
+                      value={effectiveSmoothing}
+                      style={smoothingSliderStyle}
+                      onChange={(event) => {
+                        const value = Number(event.currentTarget.value);
+                        if (Number.isFinite(value)) {
+                          applyPreferences({ smoothing: value });
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <label htmlFor="vision-sensitivity" className="font-medium text-foreground">
+                        <T>İmleç Hassasiyeti</T>
+                      </label>
+                      <output
+                        htmlFor="vision-sensitivity"
+                        className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs tabular-nums text-foreground"
+                      >
+                        {effectiveSensitivity}%
+                      </output>
+                    </div>
+                    <input
+                      id="vision-sensitivity"
+                      type="range"
+                      aria-label={gt("İmleç hassasiyeti")}
+                      className="settings-slider w-full"
+                      min={MIN_SENSITIVITY}
+                      max={MAX_SENSITIVITY}
+                      step={10}
+                      value={effectiveSensitivity}
+                      style={sensitivitySliderStyle}
+                      onChange={(event) => {
+                        const value = Number(event.currentTarget.value);
+                        if (Number.isFinite(value)) {
+                          applyPreferences({ sensitivity: value });
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <ShieldCheckIcon className="size-4 shrink-0 text-primary" aria-hidden />
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-foreground">
+                          <T>Oyun/OBS Koruması</T>
+                        </div>
+                        <div className="text-2xs text-muted-foreground">
+                          <T>Tam ekran oyun veya yayın yakalamada hareketleri otomatik korur.</T>
+                        </div>
+                      </div>
+                    </div>
+                    <Switch
+                      aria-label={gt("Oyun ve OBS koruması")}
+                      checked={effectiveGameProtection}
+                      onCheckedChange={(checked) => applyPreferences({ gameProtection: checked })}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Turkish gesture dictionary & binding table */}
+            <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ActivityIcon className="size-4 text-primary" aria-hidden />
+                  <h2 className="text-sm font-semibold text-foreground">
+                    <T>El Hareketi Sözlüğü &amp; Komut Atamaları</T>
+                  </h2>
+                </div>
+                <Badge variant="outline" size="sm">
+                  <T>
+                    <Var>{GESTURE_BINDINGS.length}</Var> tanımlı hareket
+                  </T>
+                </Badge>
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>
+                      <T>Komut</T>
+                    </TableHead>
+                    <TableHead>
+                      <T>El Hareketi</T>
+                    </TableHead>
+                    <TableHead>
+                      <T>Sistem Etkisi</T>
+                    </TableHead>
+                    <TableHead>
+                      <T>Profil</T>
+                    </TableHead>
+                    <TableHead>
+                      <T>Güvenlik / Koruma</T>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {GESTURE_BINDINGS.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell>
+                        <span className="font-medium text-foreground">{resolveMsg(row.name)}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="block whitespace-normal text-muted-foreground">
+                          {resolveMsg(row.gesture)}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="block whitespace-normal text-foreground">
+                          {resolveMsg(row.action)}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" size="sm">
+                          {resolveMsg(row.profile)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className="block whitespace-normal text-muted-foreground">
+                          {resolveMsg(row.safety)}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </section>
+          </WorkspacePageContainer>
+        </ScrollArea>
+      </div>
+    </SidebarInset>
+  );
+}

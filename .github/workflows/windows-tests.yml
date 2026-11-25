@@ -1,18 +1,10 @@
-# On-demand Windows test lane. Manual only: nothing in the suite passes on
-# Windows yet, so this exists to give contributors (and agents) a cloud Windows
-# box to iterate against. Once the suite is green here, fold it into ci.yml.
-#
-#   gh workflow run windows-tests.yml --ref <branch> -f package=packages/shared
-#   gh workflow run windows-tests.yml --ref <branch> -f package=apps/server \
-#     -f files="src/process/externalLauncher.test.ts src/cli/theme.test.ts"
-#   gh run watch && gh run view --log-failed
-name: Windows Tests
+name: Lunax Windows Tests
 
 on:
   workflow_dispatch:
     inputs:
       package:
-        description: "Workspace directory to test, e.g. apps/server or packages/shared. Empty runs every package except apps/server."
+        description: "Workspace directory to test, e.g. apps/server or packages/shared. Empty runs all non-server packages + Vision v2."
         type: string
         default: ""
       files:
@@ -26,7 +18,7 @@ permissions:
 jobs:
   test:
     name: Test (${{ inputs.package || 'all non-server' }})
-    runs-on: blacksmith-8vcpu-windows-2025
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -37,8 +29,6 @@ jobs:
             !/.repos/
           sparse-checkout-cone-mode: false
 
-      # setup-vp's own cache restores a Linux-shaped store on Windows, which is
-      # slower than no cache (see #7975). Cache pnpm's Windows store directly.
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
         with:
@@ -64,9 +54,15 @@ jobs:
         if: inputs.package == '' || inputs.package == 'apps/desktop'
         run: vp run --filter "@t3tools/desktop" ensure:electron
 
-      # `vp run ... test -- <files>` does not forward positional args to vitest,
-      # so file-scoped runs call `vp test run` inside the package instead.
-      - name: Test
+      - name: Test Vision v2 (Python)
+        if: inputs.package == '' || inputs.package == 'services/vision-v2'
+        shell: pwsh
+        run: |
+          $env:PYTHONDONTWRITEBYTECODE = "1"
+          python -m unittest discover -s services/vision-v2 -p "test_*.py" -v
+
+      - name: Test Workspace
+        if: inputs.package != 'services/vision-v2'
         shell: pwsh
         run: |
           $package = '${{ inputs.package }}'

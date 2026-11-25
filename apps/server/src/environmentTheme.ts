@@ -17,6 +17,7 @@ import { themeCssLoadsRemoteFiles } from "@t3tools/shared/themeCss";
 import {
   MOBILE_DEFAULT_THEME_ID,
   MOBILE_THEME_IDS,
+  resolveLegacyThemeId,
   UNPUBLISHABLE_THEME_IDS,
 } from "@t3tools/shared/themePalettes";
 import * as Cause from "effect/Cause";
@@ -428,7 +429,10 @@ const make = Effect.gen(function* () {
   const apply: EnvironmentThemeService["Service"]["apply"] = Effect.fn(
     "EnvironmentThemeService.apply",
   )(function* (input) {
-    const themeId = "themeId" in input ? input.themeId : undefined;
+    const themeId =
+      "themeId" in input && input.themeId !== undefined
+        ? resolveLegacyThemeId(input.themeId)
+        : undefined;
     const theme = "theme" in input ? input.theme : undefined;
     const { appearance } = input;
     if (themeId !== undefined && !isEnvironmentThemeId(themeId)) {
