@@ -1,12 +1,20 @@
+import {
+  DEFAULT_LUNAX_HUB_URL,
+  type LunaxCloudHubStatusSnapshot,
+} from "@t3tools/shared/lunaxCloudHub";
 import { T, useGT, Var } from "gt-react";
 import {
   ArrowLeftRightIcon,
   BrainIcon,
   CheckIcon,
   ClockIcon,
+  CloudIcon,
+  CopyIcon,
+  ExternalLinkIcon,
   NetworkIcon,
   PlayIcon,
   PlusIcon,
+  QrCodeIcon,
   ShieldCheckIcon,
   Trash2Icon,
   WifiIcon,
@@ -19,11 +27,12 @@ import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "../../state/
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { QRCodeSvg } from "../ui/qr-code";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { resolveVoiceApiUrl } from "./LunaxVoiceHud";
 
-export type ControlCenterTab = "memory" | "routines" | "failover" | "mesh" | "os-mcp";
+export type ControlCenterTab = "memory" | "routines" | "failover" | "mesh" | "cloud" | "os-mcp";
 
 export interface ControlCenterMemoryRecord {
   readonly id: string;
@@ -108,6 +117,7 @@ export interface LunaxControlCenterInitialData {
   readonly approvals?: readonly ControlCenterApprovalRecord[];
   readonly failover?: ControlCenterFailoverStatus | null;
   readonly mesh?: ControlCenterMeshStatus | null;
+  readonly cloud?: LunaxCloudHubStatusSnapshot | null;
   readonly osTools?: readonly ControlCenterOsTool[];
   readonly osAudit?: readonly ControlCenterOsAuditEntry[];
 }
@@ -373,6 +383,40 @@ function nextScopePolicyMode(current: string): "allow" | "approval" | "deny" {
   return "deny";
 }
 
+function normalizeCloudResponse(raw: unknown): LunaxCloudHubStatusSnapshot | null {
+  const rec = asRecord(raw);
+  if (!rec) return null;
+  const tunnelState =
+    rec.tunnelState === "running" || rec.tunnelState === "starting" || rec.tunnelState === "error"
+      ? rec.tunnelState
+      : "stopped";
+  return {
+    linked: rec.linked === true,
+    hubUrl: asString(rec.hubUrl) ?? DEFAULT_LUNAX_HUB_URL,
+    hostId: asString(rec.hostId),
+    isPrimary: rec.isPrimary !== false,
+    role: rec.role === "cloud_fallback" ? "cloud_fallback" : "primary",
+    githubLogin: asString(rec.githubLogin),
+    avatarUrl: asString(rec.avatarUrl),
+    tunnelEnabled: rec.tunnelEnabled === true,
+    tunnelState,
+    tunnelUrl: asString(rec.tunnelUrl),
+    pairingAppLink: asString(rec.pairingAppLink),
+    directWebUrl: asString(rec.directWebUrl),
+    lastHeartbeatAt: asString(rec.lastHeartbeatAt),
+    lastSyncProjectCount:
+      typeof rec.lastSyncProjectCount === "number" && Number.isFinite(rec.lastSyncProjectCount)
+        ? rec.lastSyncProjectCount
+        : 0,
+    pendingQueueCount:
+      typeof rec.pendingQueueCount === "number" && Number.isFinite(rec.pendingQueueCount)
+        ? rec.pendingQueueCount
+        : 0,
+    cloudflaredAvailable: rec.cloudflaredAvailable !== false,
+    error: asString(rec.error),
+  };
+}
+
 type ControlCenterTabFetchResult =
   | {
       readonly tab: "memory";
@@ -392,6 +436,11 @@ type ControlCenterTabFetchResult =
       readonly failover: ControlCenterFailoverStatus | null;
     }
   | { readonly tab: "mesh"; readonly ok: true; readonly mesh: ControlCenterMeshStatus | null }
+  | {
+      readonly tab: "cloud";
+      readonly ok: true;
+      readonly cloud: LunaxCloudHubStatusSnapshot | null;
+    }
   | {
       readonly tab: "os-mcp";
       readonly ok: true;
@@ -446,6 +495,13 @@ async function requestControlCenterTab(
       if (!response.ok) return { tab, ok: false, status: response.status };
       return { tab, ok: true, mesh: normalizeMeshResponse(await response.json()) };
     }
+    if (tab === "cloud") {
+      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/status"), {
+        credentials: "include",
+      });
+      if (!response.ok) return { tab, ok: false, status: response.status };
+      return { tab, ok: true, cloud: normalizeCloudResponse(await response.json()) };
+    }
     const [toolsRes, auditRes] = await Promise.all([
       fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/os-mcp/tools"), {
         credentials: "include",
@@ -496,6 +552,20 @@ export function LunaxControlCenterTabs({
     () => initialData?.failover ?? null,
   );
   const [mesh, setMesh] = useState<ControlCenterMeshStatus | null>(() => initialData?.mesh ?? null);
+  const [cloud, setCloud] = useState<LunaxCloudHubStatusSnapshot | null>(
+    () => initialData?.cloud ?? null,
+  );
+  const [cloudHubUrlInput, setCloudHubUrlInput] = useState(
+    () => initialData?.cloud?.hubUrl ?? DEFAULT_LUNAX_HUB_URL,
+  );
+  const [cloudPairing, setCloudPairing] = useState<{
+    readonly pairingUrl: string;
+    readonly pairingAppLink: string;
+    readonly directWebUrl: string;
+    readonly code: string;
+  } | null>(null);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudCopied, setCloudCopied] = useState(false);
   const [osTools, setOsTools] = useState<readonly ControlCenterOsTool[]>(
     () => initialData?.osTools ?? [],
   );
@@ -519,6 +589,9 @@ export function LunaxControlCenterTabs({
     if (tab === "mesh") {
       return gt("Mesh API'si şu an yanıt vermiyor (HTTP {status}).", { status });
     }
+    if (tab === "cloud") {
+      return gt("Bulut Hub API'si şu an yanıt vermiyor (HTTP {status}).", { status });
+    }
     return gt("OS MCP API'si şu an yanıt vermiyor (HTTP {status}).", { status });
   };
 
@@ -538,6 +611,9 @@ export function LunaxControlCenterTabs({
       setFailover(result.failover);
     } else if (result.tab === "mesh") {
       setMesh(result.mesh);
+    } else if (result.tab === "cloud") {
+      setCloud(result.cloud);
+      if (result.cloud?.hubUrl) setCloudHubUrlInput(result.cloud.hubUrl);
     } else {
       setOsTools(result.osTools);
       if (result.osAudit) setOsAudit(result.osAudit);
@@ -576,9 +652,13 @@ export function LunaxControlCenterTabs({
                     ? gt("Mesh API'si şu an yanıt vermiyor (HTTP {status}).", {
                         status: result.status,
                       })
-                    : gt("OS MCP API'si şu an yanıt vermiyor (HTTP {status}).", {
-                        status: result.status,
-                      }),
+                    : result.tab === "cloud"
+                      ? gt("Bulut Hub API'si şu an yanıt vermiyor (HTTP {status}).", {
+                          status: result.status,
+                        })
+                      : gt("OS MCP API'si şu an yanıt vermiyor (HTTP {status}).", {
+                          status: result.status,
+                        }),
         );
         return;
       }
@@ -593,6 +673,9 @@ export function LunaxControlCenterTabs({
         setFailover(result.failover);
       } else if (result.tab === "mesh") {
         setMesh(result.mesh);
+      } else if (result.tab === "cloud") {
+        setCloud(result.cloud);
+        if (result.cloud?.hubUrl) setCloudHubUrlInput(result.cloud.hubUrl);
       } else {
         setOsTools(result.osTools);
         if (result.osAudit) setOsAudit(result.osAudit);
@@ -610,6 +693,7 @@ export function LunaxControlCenterTabs({
       next === "routines" ||
       next === "failover" ||
       next === "mesh" ||
+      next === "cloud" ||
       next === "os-mcp"
     ) {
       setActiveTab(next);
@@ -799,6 +883,133 @@ export function LunaxControlCenterTabs({
     }
   };
 
+  const handleStartCloudOAuth = async () => {
+    setCloudBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/start-oauth"),
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ hubUrl: cloudHubUrlInput }),
+        },
+      );
+      if (!response.ok) {
+        setError(await readServerErrorMessage(response, gt("GitHub OAuth başlatılamadı.")));
+        return;
+      }
+      const data = asRecord(await response.json().catch(() => null));
+      const authUrl = asString(data?.authUrl);
+      if (authUrl) {
+        window.open(authUrl, "_blank", "noopener,noreferrer");
+      }
+    } catch {
+      setError(gt("GitHub OAuth başlatılamadı."));
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleToggleCloudTunnel = async (enabled: boolean) => {
+    setCloudBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/tunnel"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      if (!response.ok) {
+        setError(await readServerErrorMessage(response, gt("Cloudflare tüneli değiştirilemedi.")));
+        return;
+      }
+      setCloud(normalizeCloudResponse(await response.json()));
+      if (!enabled) setCloudPairing(null);
+    } catch {
+      setError(gt("Cloudflare tüneli değiştirilemedi."));
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleMintCloudQr = async () => {
+    setCloudBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/pairing-link"),
+        { method: "POST", credentials: "include" },
+      );
+      if (!response.ok) {
+        setError(await readServerErrorMessage(response, gt("QR bağlantı bileti üretilemedi.")));
+        return;
+      }
+      const data = asRecord(await response.json().catch(() => null));
+      const pairingUrl = asString(data?.pairingUrl);
+      const pairingAppLink = asString(data?.pairingAppLink);
+      const directWebUrl = asString(data?.directWebUrl);
+      const code = asString(data?.code);
+      if (pairingUrl && pairingAppLink && directWebUrl && code) {
+        setCloudPairing({ pairingUrl, pairingAppLink, directWebUrl, code });
+        setCloudCopied(false);
+      }
+    } catch {
+      setError(gt("QR bağlantı bileti üretilemedi."));
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleSyncCloud = async () => {
+    setCloudBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/sync"), {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!response.ok) {
+        setError(await readServerErrorMessage(response, gt("Bulut senkronizasyonu başarısız.")));
+        return;
+      }
+      setCloud(normalizeCloudResponse(await response.json()));
+    } catch {
+      setError(gt("Bulut senkronizasyonu başarısız."));
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleDisconnectCloud = async () => {
+    setCloudBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/cloud/disconnect"), {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!response.ok) {
+        setError(await readServerErrorMessage(response, gt("Bulut bağlantısı kesilemedi.")));
+        return;
+      }
+      setCloudPairing(null);
+      setCloud(normalizeCloudResponse(await response.json()));
+    } catch {
+      setError(gt("Bulut bağlantısı kesilemedi."));
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleCopyCloudPairing = async () => {
+    if (!cloudPairing) return;
+    await navigator.clipboard?.writeText(cloudPairing.pairingUrl).catch(() => undefined);
+    setCloudCopied(true);
+  };
+
   const pendingApprovals = approvals.filter((item) => item.status === "pending");
   const cooldownByInstance = new Map(
     (failover?.cooldowns ?? []).map((entry) => [entry.instanceId, entry]),
@@ -816,7 +1027,7 @@ export function LunaxControlCenterTabs({
             <T>Lunax Kontrol Merkezi</T>
           </h2>
           <Badge variant="outline" size="sm">
-            4.3
+            4.4
           </Badge>
         </div>
 
@@ -842,6 +1053,10 @@ export function LunaxControlCenterTabs({
             <Toggle value="mesh">
               <NetworkIcon className="size-3.5" aria-hidden />
               <T>Ağ &amp; Mesh</T>
+            </Toggle>
+            <Toggle value="cloud">
+              <CloudIcon className="size-3.5" aria-hidden />
+              <T>Bulut &amp; GitHub</T>
             </Toggle>
             <Toggle value="os-mcp">
               <WrenchIcon className="size-3.5" aria-hidden />
@@ -1234,6 +1449,149 @@ export function LunaxControlCenterTabs({
             <T>Mesh durum verisi henüz yüklenmedi.</T>
           </p>
         )
+      ) : null}
+
+      {activeTab === "cloud" ? (
+        <div className="flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-background/60 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                  <CloudIcon className="size-3.5 text-primary" aria-hidden />
+                  <T>GitHub Bulut Hesabı</T>
+                </span>
+                {cloud?.linked ? (
+                  <Badge variant="success" size="sm">
+                    @{cloud.githubLogin ?? gt("bağlı")} ·{" "}
+                    {cloud.isPrimary ? gt("Ana Bilgisayar") : gt("Ortam")}
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" size="sm">
+                    <T>Bağlı Değil</T>
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Input
+                  aria-label={gt("Lunax Cloud Hub adresi")}
+                  value={cloudHubUrlInput}
+                  onChange={(event) => setCloudHubUrlInput(event.target.value)}
+                />
+                <a
+                  href={cloudHubUrlInput || DEFAULT_LUNAX_HUB_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-accent"
+                >
+                  <ExternalLinkIcon className="size-3.5" aria-hidden />
+                  <T>Bulut Portalı</T>
+                </a>
+              </div>
+
+              {cloud?.linked ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-2xs text-muted-foreground">
+                    <T>
+                      Eşitlenen proje: <Var>{cloud.lastSyncProjectCount}</Var> · Kuyruk:{" "}
+                      <Var>{cloud.pendingQueueCount}</Var>
+                    </T>
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={cloudBusy}
+                      onClick={() => void handleSyncCloud()}
+                    >
+                      <T>Şimdi Senkronize Et</T>
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      disabled={cloudBusy}
+                      onClick={() => void handleDisconnectCloud()}
+                    >
+                      <T>Bağlantıyı Kes</T>
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button size="sm" disabled={cloudBusy} onClick={() => void handleStartCloudOAuth()}>
+                  <CloudIcon className="size-3.5" aria-hidden />
+                  <T>GitHub ile Bağla (Ana PC Yap)</T>
+                </Button>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-background/60 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-foreground">
+                  <T>Cloudflare Hızlı Tünel (HTTPS)</T>
+                </span>
+                <Badge variant={cloud?.tunnelUrl ? "success" : "outline"} size="sm">
+                  {cloud?.tunnelUrl ? (
+                    <T>Aktif</T>
+                  ) : cloud?.tunnelState === "starting" ? (
+                    <T>Başlatılıyor…</T>
+                  ) : (
+                    <T>Kapalı</T>
+                  )}
+                </Badge>
+              </div>
+
+              <div className="truncate font-mono text-2xs text-muted-foreground">
+                {cloud?.tunnelUrl ??
+                  cloud?.error ??
+                  (cloud?.cloudflaredAvailable === false
+                    ? gt("cloudflared kurulu değil")
+                    : gt("Okuldan / 4.5G'den VPN'siz erişim için aç"))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={cloudBusy}
+                  onClick={() => void handleToggleCloudTunnel(!(cloud?.tunnelEnabled ?? false))}
+                >
+                  {cloud?.tunnelEnabled ? <T>Tüneli Kapat</T> : <T>Tüneli Aç</T>}
+                </Button>
+                {cloud?.tunnelUrl ? (
+                  <Button size="xs" disabled={cloudBusy} onClick={() => void handleMintCloudQr()}>
+                    <QrCodeIcon className="size-3.5" aria-hidden />
+                    <T>Telefon QR Kodu Oluştur</T>
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {cloudPairing ? (
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
+              <div className="rounded-lg bg-white p-2">
+                <QRCodeSvg value={cloudPairing.pairingAppLink} size={136} />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="text-xs font-semibold text-foreground">
+                  <T>Telefon ve Okul Tarayıcısı için Tek Kullanımlık Bağlantı</T>
+                </div>
+                <code className="truncate font-mono text-2xs text-muted-foreground">
+                  {cloudPairing.directWebUrl}
+                </code>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="xs" variant="outline" onClick={() => void handleCopyCloudPairing()}>
+                    <CopyIcon className="size-3.5" aria-hidden />
+                    {cloudCopied ? <T>Kopyalandı</T> : <T>Bağlantıyı Kopyala</T>}
+                  </Button>
+                  <Badge variant="outline" size="sm">
+                    {cloudPairing.code}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {activeTab === "os-mcp" ? (

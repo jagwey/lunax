@@ -1,0 +1,1003 @@
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- Manages the local cloudflared quick tunnel, atomic ~/.lunax/cloud-hub.json persistence, and Git remote inspection.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+import * as NodeUtil from "node:util";
+
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import {
+  DEFAULT_LUNAX_HUB_URL,
+  type LunaxCloudHubStatusSnapshot,
+  type LunaxCloudProjectSyncEntry,
+} from "@t3tools/shared/lunaxCloudHub";
+import { buildPairingAppLink } from "@t3tools/shared/remote";
+import { getServeStatus } from "@t3tools/tailscale";
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+
+import packageJson from "../../package.json" with { type: "json" };
+import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import * as ServerConfig from "../config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as LunaxMdnsAdvertiser from "../network/LunaxMdnsAdvertiser.ts";
+import { resolveLunaxHomeDir } from "../orchestration-v2/LunaxBrain.ts";
+import * as ProjectStoreV2 from "../orchestration-v2/ProjectStore.ts";
+
+const execFileAsync = NodeUtil.promisify(NodeChildProcess.execFile);
+
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+const HEARTBEAT_INTERVAL_MS = 25 * 1000;
+const BRIDGE_NONCE_TTL_MS = 120 * 1000;
+const BRIDGE_TIMESTAMP_WINDOW_MS = 60 * 1000;
+const TUNNEL_STARTUP_WAIT_MS = 12 * 1000;
+
+export class LunaxCloudHubError extends Schema.TaggedError<LunaxCloudHubError>()(
+  "LunaxCloudHubError",
+  {
+    code: Schema.String,
+    detail: Schema.String,
+  },
+) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
+export interface PersistedCloudHubConfig {
+  readonly hubUrl: string;
+  readonly hostId: string | null;
+  readonly hostToken: string | null;
+  readonly bridgeSecret: string | null;
+  readonly isPrimary: boolean;
+  readonly role: "primary" | "cloud_fallback";
+  readonly githubLogin: string | null;
+  readonly avatarUrl: string | null;
+  readonly autoStartTunnel: boolean;
+}
+
+export interface LunaxCloudPairingLinkResult {
+  readonly pairingUrl: string;
+  readonly pairingAppLink: string;
+  readonly directWebUrl: string;
+  readonly code: string;
+  readonly expiresAt: string;
+}
+
+export interface LunaxCloudHubOptions {
+  readonly configPath?: string;
+  readonly autoStart?: boolean;
+  readonly fetchImpl?: typeof fetch;
+}
+
+type TunnelLifecycleState = "stopped" | "starting" | "running" | "error";
+
+interface CloudHubRuntimeState {
+  readonly tunnelState: TunnelLifecycleState;
+  readonly tunnelUrl: string | null;
+  readonly lastHeartbeatAt: string | null;
+  readonly lastSyncProjectCount: number;
+  readonly pendingQueueCount: number;
+  readonly error: string | null;
+}
+
+const DEFAULT_PERSISTED_CONFIG: PersistedCloudHubConfig = {
+  hubUrl: DEFAULT_LUNAX_HUB_URL,
+  hostId: null,
+  hostToken: null,
+  bridgeSecret: null,
+  isPrimary: true,
+  role: "primary",
+  githubLogin: null,
+  avatarUrl: null,
+  autoStartTunnel: false,
+};
+
+function isVitestRuntime(): boolean {
+  return process.env.VITEST === "true";
+}
+
+function readCloudflaredEnvOverride(): string | undefined {
+  return process.env.LUNAX_CLOUDFLARED_PATH?.trim() || undefined;
+}
+
+export function extractTryCloudflareUrl(output: string): string | null {
+  const match = /https:\/\/[a-z0-9-]+\.trycloudflare\.com\b/i.exec(output);
+  return match ? match[0].replace(/\/+$/g, "") : null;
+}
+
+export function parseGitHubRemoteUrl(
+  rawUrl: string,
+): { readonly githubFullName: string; readonly cloneUrl: string } | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  const sshMatch =
+    /^(?:ssh:\/\/)?(?:[^@]+@)?github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i.exec(trimmed);
+  if (sshMatch?.[1] && sshMatch[2]) {
+    const fullName = `${sshMatch[1]}/${sshMatch[2]}`;
+    return {
+      githubFullName: fullName,
+      cloneUrl: `https://github.com/${fullName}.git`,
+    };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.hostname.toLowerCase() !== "github.com") return null;
+    const segments = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/");
+    if (segments.length < 2 || !segments[0] || !segments[1]) return null;
+    const repo = segments[1].replace(/\.git$/i, "");
+    if (!repo) return null;
+    const fullName = `${segments[0]}/${repo}`;
+    return {
+      githubFullName: fullName,
+      cloneUrl: `https://github.com/${fullName}.git`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function verifyBridgeSignature(input: {
+  readonly bridgeSecret: string;
+  readonly timestamp: string;
+  readonly nonce: string;
+  readonly clientKind: string;
+  readonly signatureHex: string;
+  readonly nowMs: number;
+  readonly seenNonces: Map<string, number>;
+}): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+  const tsSec = Number.parseInt(input.timestamp.trim(), 10);
+  if (
+    !Number.isFinite(tsSec) ||
+    Math.abs(input.nowMs - tsSec * 1000) > BRIDGE_TIMESTAMP_WINDOW_MS
+  ) {
+    return { ok: false, reason: "timestamp_out_of_window" };
+  }
+
+  const nonce = input.nonce.trim();
+  if (nonce.length < 8 || nonce.length > 128) {
+    return { ok: false, reason: "invalid_nonce" };
+  }
+
+  for (const [key, seenAt] of input.seenNonces.entries()) {
+    if (input.nowMs - seenAt > BRIDGE_NONCE_TTL_MS) {
+      input.seenNonces.delete(key);
+    }
+  }
+  if (input.seenNonces.has(nonce)) {
+    return { ok: false, reason: "replayed_nonce" };
+  }
+
+  const expectedHex = NodeCrypto.createHmac("sha256", input.bridgeSecret)
+    .update(`${input.timestamp.trim()}.${nonce}.${input.clientKind}`)
+    .digest("hex");
+
+  const providedBuf = Buffer.from(input.signatureHex.trim().toLowerCase(), "utf8");
+  const expectedBuf = Buffer.from(expectedHex.toLowerCase(), "utf8");
+  if (
+    providedBuf.length !== expectedBuf.length ||
+    !NodeCrypto.timingSafeEqual(providedBuf, expectedBuf)
+  ) {
+    return { ok: false, reason: "invalid_signature" };
+  }
+
+  input.seenNonces.set(nonce, input.nowMs);
+  return { ok: true };
+}
+
+function resolveCloudflaredBinary(platform: NodeJS.Platform): string | null {
+  const envOverride = readCloudflaredEnvOverride();
+  if (envOverride && NodeFS.existsSync(envOverride)) {
+    return envOverride;
+  }
+
+  const candidates =
+    platform === "win32"
+      ? [
+          "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe",
+          "C:\\Program Files\\cloudflared\\cloudflared.exe",
+        ]
+      : ["/usr/local/bin/cloudflared", "/usr/bin/cloudflared", "/opt/homebrew/bin/cloudflared"];
+
+  for (const candidate of candidates) {
+    if (NodeFS.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  const exeName = platform === "win32" ? "cloudflared.exe" : "cloudflared";
+  const rawPath = process.env.PATH ?? "";
+  for (const dir of rawPath.split(NodePath.delimiter)) {
+    if (!dir) continue;
+    const full = NodePath.join(dir, exeName);
+    if (NodeFS.existsSync(full)) {
+      return full;
+    }
+  }
+  return null;
+}
+
+function normalizeHubUrl(raw: string | null | undefined): string {
+  const trimmed = raw?.trim().replace(/\/+$/g, "") ?? "";
+  if (!trimmed) return DEFAULT_LUNAX_HUB_URL;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return DEFAULT_LUNAX_HUB_URL;
+    }
+    return parsed.toString().replace(/\/+$/g, "");
+  } catch {
+    return DEFAULT_LUNAX_HUB_URL;
+  }
+}
+
+function loadPersistedConfig(filePath: string): PersistedCloudHubConfig {
+  try {
+    if (!NodeFS.existsSync(filePath)) return DEFAULT_PERSISTED_CONFIG;
+    const raw = JSON.parse(NodeFS.readFileSync(filePath, "utf8")) as Record<string, unknown>;
+    return {
+      hubUrl: normalizeHubUrl(typeof raw.hubUrl === "string" ? raw.hubUrl : undefined),
+      hostId: typeof raw.hostId === "string" && raw.hostId.trim() ? raw.hostId.trim() : null,
+      hostToken:
+        typeof raw.hostToken === "string" && raw.hostToken.trim() ? raw.hostToken.trim() : null,
+      bridgeSecret:
+        typeof raw.bridgeSecret === "string" && raw.bridgeSecret.trim()
+          ? raw.bridgeSecret.trim()
+          : null,
+      isPrimary: raw.isPrimary !== false,
+      role: raw.role === "cloud_fallback" ? "cloud_fallback" : "primary",
+      githubLogin:
+        typeof raw.githubLogin === "string" && raw.githubLogin.trim()
+          ? raw.githubLogin.trim()
+          : null,
+      avatarUrl:
+        typeof raw.avatarUrl === "string" && raw.avatarUrl.trim() ? raw.avatarUrl.trim() : null,
+      autoStartTunnel: raw.autoStartTunnel === true,
+    };
+  } catch {
+    return DEFAULT_PERSISTED_CONFIG;
+  }
+}
+
+function savePersistedConfig(filePath: string, config: PersistedCloudHubConfig): void {
+  const dir = NodePath.dirname(filePath);
+  NodeFS.mkdirSync(dir, { recursive: true });
+  const tempPath = `${filePath}.tmp-${process.pid}-${NodeCrypto.randomUUID()}`;
+  NodeFS.writeFileSync(tempPath, `${JSON.stringify(config, null, 2)}\n`, {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  NodeFS.renameSync(tempPath, filePath);
+}
+
+async function inspectProjectGitMeta(workspaceRoot: string): Promise<{
+  readonly githubFullName: string | null;
+  readonly cloneUrl: string | null;
+  readonly defaultBranch: string;
+}> {
+  let githubFullName: string | null = null;
+  let cloneUrl: string | null = null;
+  let defaultBranch = "main";
+
+  try {
+    const remoteOut = await execFileAsync(
+      "git",
+      ["-C", workspaceRoot, "remote", "get-url", "origin"],
+      { timeout: 3000, windowsHide: true },
+    );
+    const parsed = parseGitHubRemoteUrl(remoteOut.stdout);
+    if (parsed) {
+      githubFullName = parsed.githubFullName;
+      cloneUrl = parsed.cloneUrl;
+    } else if (remoteOut.stdout.trim()) {
+      cloneUrl = remoteOut.stdout.trim();
+    }
+  } catch {
+    // Non-git folder or missing origin remote
+  }
+
+  try {
+    const branchOut = await execFileAsync(
+      "git",
+      ["-C", workspaceRoot, "rev-parse", "--abbrev-ref", "HEAD"],
+      { timeout: 3000, windowsHide: true },
+    );
+    const branch = branchOut.stdout.trim();
+    if (branch && branch !== "HEAD") {
+      defaultBranch = branch;
+    }
+  } catch {
+    // Keep default branch fallback
+  }
+
+  return { githubFullName, cloneUrl, defaultBranch };
+}
+
+async function postHubJson(
+  fetchImpl: typeof fetch,
+  url: string,
+  body: unknown,
+  bearerToken?: string,
+): Promise<Record<string, unknown>> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (bearerToken) {
+    headers.Authorization = `Bearer ${bearerToken}`;
+  }
+  const response = await fetchImpl(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  });
+  const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!response.ok) {
+    throw new Error(
+      typeof payload.message === "string"
+        ? payload.message
+        : `Hub request failed (${response.status})`,
+    );
+  }
+  return payload;
+}
+
+class CloudflareTunnelRunner {
+  private readonly serverPort: number;
+  private readonly platform: NodeJS.Platform;
+  private shouldRun = false;
+  private disposed = false;
+  private child: NodeChildProcess.ChildProcess | null = null;
+  private waiters: Array<(url: string | null) => void> = [];
+  private restartTimer: ReturnType<typeof setTimeout> | null = null;
+  private restartAttempt = 0;
+
+  public tunnelState: TunnelLifecycleState = "stopped";
+  public tunnelUrl: string | null = null;
+  public lastError: string | null = null;
+
+  constructor(serverPort: number, platform: NodeJS.Platform, initialEnabled: boolean) {
+    this.serverPort = serverPort;
+    this.platform = platform;
+    this.shouldRun = initialEnabled;
+  }
+
+  private resolveWaiters(url: string | null) {
+    const list = this.waiters;
+    this.waiters = [];
+    for (const resolve of list) {
+      resolve(url);
+    }
+  }
+
+  public stop(): void {
+    this.shouldRun = false;
+    if (this.restartTimer) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
+    if (this.child) {
+      try {
+        this.child.kill("SIGTERM");
+      } catch {
+        // Process already exited
+      }
+      this.child = null;
+    }
+    this.tunnelState = "stopped";
+    this.tunnelUrl = null;
+    this.lastError = null;
+    this.resolveWaiters(null);
+  }
+
+  public dispose(): void {
+    this.disposed = true;
+    this.stop();
+  }
+
+  public start(): Promise<string | null> {
+    if (this.disposed) return Promise.resolve(null);
+    this.shouldRun = true;
+    if (this.child && this.tunnelUrl) {
+      return Promise.resolve(this.tunnelUrl);
+    }
+
+    const bin = resolveCloudflaredBinary(this.platform);
+    if (!bin) {
+      this.tunnelState = "error";
+      this.tunnelUrl = null;
+      this.lastError = "cloudflared ikili dosyası bulunamadı.";
+      return Promise.resolve(null);
+    }
+
+    if (this.restartTimer) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
+    if (this.child) {
+      try {
+        this.child.kill("SIGTERM");
+      } catch {
+        // Ignore stale handle
+      }
+      this.child = null;
+    }
+
+    this.tunnelState = "starting";
+    this.tunnelUrl = null;
+    this.lastError = null;
+
+    return new Promise<string | null>((resolve) => {
+      const timer = setTimeout(() => {
+        resolve(null);
+      }, TUNNEL_STARTUP_WAIT_MS);
+      this.waiters.push((url) => {
+        clearTimeout(timer);
+        resolve(url);
+      });
+
+      const proc = NodeChildProcess.spawn(
+        bin,
+        ["tunnel", "--url", `http://127.0.0.1:${this.serverPort}`, "--no-autoupdate"],
+        { stdio: ["ignore", "pipe", "pipe"], windowsHide: true },
+      );
+      this.child = proc;
+
+      const handleChunk = (chunk: Buffer) => {
+        const foundUrl = extractTryCloudflareUrl(chunk.toString("utf8"));
+        if (foundUrl) {
+          this.restartAttempt = 0;
+          this.tunnelState = "running";
+          this.tunnelUrl = foundUrl;
+          this.lastError = null;
+          this.resolveWaiters(foundUrl);
+        }
+      };
+
+      proc.stdout?.on("data", handleChunk);
+      proc.stderr?.on("data", handleChunk);
+      proc.on("error", (err) => {
+        this.tunnelState = "error";
+        this.tunnelUrl = null;
+        this.lastError = err.message;
+        this.resolveWaiters(null);
+      });
+      proc.on("exit", (code) => {
+        if (this.child === proc) {
+          this.child = null;
+        }
+        this.resolveWaiters(null);
+        if (this.disposed || !this.shouldRun) {
+          this.tunnelState = "stopped";
+          this.tunnelUrl = null;
+          return;
+        }
+        const delayMs = Math.min(30_000, 5_000 * 2 ** Math.min(this.restartAttempt, 3));
+        this.restartAttempt += 1;
+        this.tunnelState = "starting";
+        this.tunnelUrl = null;
+        this.lastError = `Tünel kapandı (kod ${code ?? "?"}), yeniden bağlanıyor…`;
+        this.restartTimer = setTimeout(() => {
+          void this.start();
+        }, delayMs);
+      });
+    });
+  }
+}
+
+export class LunaxCloudHubService extends Context.Service<
+  LunaxCloudHubService,
+  {
+    readonly getStatus: Effect.Effect<LunaxCloudHubStatusSnapshot>;
+    readonly getActiveTunnelUrl: Effect.Effect<string | null>;
+    readonly startDesktopOAuth: (input?: {
+      readonly hubUrl?: string;
+    }) => Effect.Effect<{ readonly authUrl: string; readonly hubUrl: string }>;
+    readonly completeDesktopOAuth: (input: {
+      readonly code: string;
+      readonly state: string;
+    }) => Effect.Effect<
+      { readonly githubLogin: string; readonly hubUrl: string },
+      LunaxCloudHubError
+    >;
+    readonly setTunnelEnabled: (
+      enabled: boolean,
+    ) => Effect.Effect<LunaxCloudHubStatusSnapshot, LunaxCloudHubError>;
+    readonly createQuickTunnelPairingLink: () => Effect.Effect<
+      LunaxCloudPairingLinkResult,
+      LunaxCloudHubError
+    >;
+    readonly verifyAndMintBridgePairing: (input: {
+      readonly timestamp: string;
+      readonly nonce: string;
+      readonly clientKind: string;
+      readonly signatureHex: string;
+    }) => Effect.Effect<
+      { readonly credential: string; readonly expiresAt: string },
+      LunaxCloudHubError
+    >;
+    readonly syncNow: Effect.Effect<LunaxCloudHubStatusSnapshot, LunaxCloudHubError>;
+    readonly disconnect: Effect.Effect<LunaxCloudHubStatusSnapshot>;
+  }
+>()("t3/cloud/LunaxCloudHubService") {}
+
+const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(function* (
+  options: LunaxCloudHubOptions = {},
+) {
+  const serverConfigOpt = yield* Effect.serviceOption(ServerConfig.ServerConfig);
+  const serverEnvOpt = yield* Effect.serviceOption(ServerEnvironment.ServerEnvironment);
+  const projectStoreOpt = yield* Effect.serviceOption(ProjectStoreV2.ProjectStoreV2);
+  const serverAuthOpt = yield* Effect.serviceOption(EnvironmentAuth.EnvironmentAuth);
+  const platformOpt = yield* Effect.serviceOption(HostProcess.Platform);
+  const spawnerOpt = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const serverPort = Option.isSome(serverConfigOpt)
+    ? serverConfigOpt.value.port
+    : ServerConfig.DEFAULT_PORT;
+  const servePort = Option.isSome(serverConfigOpt) ? serverConfigOpt.value.tailscaleServePort : 443;
+  const platform: NodeJS.Platform = Option.isSome(platformOpt) ? platformOpt.value : "win32";
+  const configPath =
+    options.configPath ??
+    (Option.isSome(serverConfigOpt)
+      ? NodePath.join(resolveLunaxHomeDir(serverConfigOpt.value.baseDir), "cloud-hub.json")
+      : NodePath.join(NodeOS.homedir(), ".lunax", "cloud-hub.json"));
+
+  const initialPersisted = loadPersistedConfig(configPath);
+  const configRef = yield* Ref.make<PersistedCloudHubConfig>(initialPersisted);
+  const runtimeRef = yield* Ref.make<CloudHubRuntimeState>({
+    tunnelState: "stopped",
+    tunnelUrl: null,
+    lastHeartbeatAt: null,
+    lastSyncProjectCount: 0,
+    pendingQueueCount: 0,
+    error: null,
+  });
+
+  const runner = new CloudflareTunnelRunner(serverPort, platform, initialPersisted.autoStartTunnel);
+  const pendingOAuthStates = new Map<
+    string,
+    { readonly hubUrl: string; readonly expiresAtMs: number }
+  >();
+  const seenBridgeNonces = new Map<string, number>();
+
+  const readTailscaleHttpsUrl = Effect.fn("LunaxCloudHubService.readTailscale")(function* () {
+    if (Option.isNone(spawnerOpt)) return null;
+    const status = yield* getServeStatus({
+      localPort: serverPort,
+      servePort,
+    }).pipe(
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerOpt.value),
+      Effect.orElseSucceed(() => null),
+    );
+    return status?.serveActive && status.httpsUrl ? status.httpsUrl : null;
+  });
+
+  const collectSyncProjects = Effect.gen(function* () {
+    if (Option.isNone(projectStoreOpt)) return [] as LunaxCloudProjectSyncEntry[];
+    const projects = yield* projectStoreOpt.value
+      .list({ includeDeleted: false })
+      .pipe(Effect.orElseSucceed(() => []));
+    return yield* Effect.promise(async () => {
+      const out: LunaxCloudProjectSyncEntry[] = [];
+      for (const proj of projects.slice(0, 60)) {
+        const meta = await inspectProjectGitMeta(proj.workspaceRoot);
+        out.push({
+          id: proj.projectId,
+          name: proj.title,
+          githubFullName: meta.githubFullName,
+          cloneUrl: meta.cloneUrl,
+          defaultBranch: meta.defaultBranch,
+          localPath: proj.workspaceRoot,
+        });
+      }
+      return out;
+    });
+  });
+
+  const getLanUrls = () =>
+    LunaxMdnsAdvertiser.collectLanIpv4Addresses({ platform }).map(
+      (ip) => `http://${ip}:${serverPort}`,
+    );
+
+  const getStatus = Effect.gen(function* () {
+    const cfg = yield* Ref.get(configRef);
+    const rt = yield* Ref.get(runtimeRef);
+    const linked = Boolean(cfg.hostId && cfg.hostToken);
+    const tunnelUrl = runner.tunnelUrl ?? rt.tunnelUrl;
+    const tunnelState = runner.tunnelState;
+    return {
+      linked,
+      hubUrl: cfg.hubUrl,
+      hostId: cfg.hostId,
+      isPrimary: cfg.isPrimary,
+      role: cfg.role,
+      githubLogin: cfg.githubLogin,
+      avatarUrl: cfg.avatarUrl,
+      tunnelEnabled: cfg.autoStartTunnel,
+      tunnelState,
+      tunnelUrl,
+      pairingAppLink: null,
+      directWebUrl: tunnelUrl ? `${tunnelUrl}/pair` : null,
+      lastHeartbeatAt: rt.lastHeartbeatAt,
+      lastSyncProjectCount: rt.lastSyncProjectCount,
+      pendingQueueCount: rt.pendingQueueCount,
+      cloudflaredAvailable: resolveCloudflaredBinary(platform) !== null,
+      error: runner.lastError ?? rt.error,
+    } satisfies LunaxCloudHubStatusSnapshot;
+  });
+
+  const performHeartbeat = Effect.gen(function* () {
+    const cfg = yield* Ref.get(configRef);
+    if (!cfg.hostId || !cfg.hostToken) {
+      return yield* new LunaxCloudHubError({
+        code: "not_linked",
+        detail: "Bulut hesabı henüz bağlı değil.",
+      });
+    }
+    const projects = yield* collectSyncProjects;
+    const tailscaleUrl = yield* readTailscaleHttpsUrl();
+    const lanUrls = getLanUrls();
+    const currentTunnelUrl = runner.tunnelUrl;
+
+    const res = yield* Effect.tryPromise({
+      try: () =>
+        postHubJson(
+          fetchImpl,
+          `${cfg.hubUrl}/api/hosts/${encodeURIComponent(cfg.hostId!)}/heartbeat`,
+          {
+            tunnelUrl: currentTunnelUrl,
+            tailscaleUrl,
+            lanUrls,
+            platform,
+            version: packageJson.version,
+            projects,
+          },
+          cfg.hostToken!,
+        ),
+      catch: (cause) =>
+        new LunaxCloudHubError({
+          code: "heartbeat_failed",
+          detail: cause instanceof Error ? cause.message : String(cause),
+        }),
+    });
+
+    const nowUtc = yield* DateTime.now;
+    const pendingQueue = Array.isArray(res.pendingQueue) ? res.pendingQueue.length : 0;
+    yield* Ref.update(runtimeRef, (r) => ({
+      ...r,
+      tunnelState: runner.tunnelState,
+      tunnelUrl: runner.tunnelUrl,
+      lastHeartbeatAt: DateTime.formatIso(nowUtc),
+      lastSyncProjectCount: projects.length,
+      pendingQueueCount: pendingQueue,
+      error: null,
+    }));
+  });
+
+  const startDesktopOAuth = Effect.fn("LunaxCloudHubService.startDesktopOAuth")(function* (input?: {
+    readonly hubUrl?: string;
+  }) {
+    const cfg = yield* Ref.get(configRef);
+    const hubUrl = normalizeHubUrl(input?.hubUrl ?? cfg.hubUrl);
+    if (hubUrl !== cfg.hubUrl) {
+      const next = { ...cfg, hubUrl };
+      yield* Ref.set(configRef, next);
+      savePersistedConfig(configPath, next);
+    }
+
+    const nowMs = yield* Clock.currentTimeMillis;
+    for (const [k, v] of pendingOAuthStates.entries()) {
+      if (v.expiresAtMs <= nowMs) pendingOAuthStates.delete(k);
+    }
+    const localState = NodeCrypto.randomBytes(24).toString("base64url");
+    pendingOAuthStates.set(localState, {
+      hubUrl,
+      expiresAtMs: nowMs + OAUTH_STATE_TTL_MS,
+    });
+
+    const redirectUrl = `http://127.0.0.1:${serverPort}/api/lunax/cloud/oauth-callback`;
+    const authUrl = `${hubUrl}/auth/github?client=desktop&redirect=${encodeURIComponent(redirectUrl)}&localState=${encodeURIComponent(localState)}`;
+    return { authUrl, hubUrl };
+  });
+
+  const completeDesktopOAuth = Effect.fn("LunaxCloudHubService.completeDesktopOAuth")(
+    function* (input: { readonly code: string; readonly state: string }) {
+      const nowMs = yield* Clock.currentTimeMillis;
+      const entry = pendingOAuthStates.get(input.state);
+      pendingOAuthStates.delete(input.state);
+      if (!entry || entry.expiresAtMs <= nowMs) {
+        return yield* new LunaxCloudHubError({
+          code: "invalid_oauth_state",
+          detail: "OAuth doğrulama oturumu geçersiz veya süresi doldu.",
+        });
+      }
+
+      const exchange = yield* Effect.tryPromise({
+        try: async () => {
+          const data = await postHubJson(fetchImpl, `${entry.hubUrl}/api/auth/exchange`, {
+            code: input.code,
+          });
+          if (typeof data.token !== "string") {
+            throw new Error("OAuth code exchange did not return a token.");
+          }
+          const user = (data.user as Record<string, unknown> | undefined) ?? {};
+          return {
+            token: data.token,
+            githubLogin: typeof user.githubLogin === "string" ? user.githubLogin : "github-user",
+            avatarUrl: typeof user.avatarUrl === "string" ? user.avatarUrl : null,
+          };
+        },
+        catch: (cause) =>
+          new LunaxCloudHubError({
+            code: "oauth_exchange_failed",
+            detail: cause instanceof Error ? cause.message : String(cause),
+          }),
+      });
+
+      const cfg = yield* Ref.get(configRef);
+      const withTunnelCfg: PersistedCloudHubConfig = { ...cfg, autoStartTunnel: true };
+      yield* Ref.set(configRef, withTunnelCfg);
+      savePersistedConfig(configPath, withTunnelCfg);
+
+      const tunnelUrl = yield* Effect.promise(() => runner.start());
+      const environmentId = Option.isSome(serverEnvOpt)
+        ? yield* serverEnvOpt.value.getEnvironmentId
+        : NodeOS.hostname();
+      const lanUrls = getLanUrls();
+      const tailscaleUrl = yield* readTailscaleHttpsUrl();
+
+      const registration = yield* Effect.tryPromise({
+        try: async () => {
+          const data = await postHubJson(
+            fetchImpl,
+            `${entry.hubUrl}/api/hosts/register`,
+            {
+              environmentId,
+              label: NodeOS.hostname() || "Lunax PC",
+              isPrimary: true,
+              role: "primary",
+              platform,
+              version: packageJson.version,
+              tunnelUrl,
+              lanUrls,
+              tailscaleUrl,
+            },
+            exchange.token,
+          );
+          if (
+            typeof data.hostId !== "string" ||
+            typeof data.hostToken !== "string" ||
+            typeof data.bridgeSecret !== "string"
+          ) {
+            throw new Error("Host registration returned incomplete credentials.");
+          }
+          return {
+            hostId: data.hostId,
+            hostToken: data.hostToken,
+            bridgeSecret: data.bridgeSecret,
+            isPrimary: data.isPrimary !== false,
+          };
+        },
+        catch: (cause) =>
+          new LunaxCloudHubError({
+            code: "host_register_failed",
+            detail: cause instanceof Error ? cause.message : String(cause),
+          }),
+      });
+
+      const nextConfig: PersistedCloudHubConfig = {
+        hubUrl: entry.hubUrl,
+        hostId: registration.hostId,
+        hostToken: registration.hostToken,
+        bridgeSecret: registration.bridgeSecret,
+        isPrimary: registration.isPrimary,
+        role: "primary",
+        githubLogin: exchange.githubLogin,
+        avatarUrl: exchange.avatarUrl,
+        autoStartTunnel: true,
+      };
+      yield* Ref.set(configRef, nextConfig);
+      savePersistedConfig(configPath, nextConfig);
+
+      yield* performHeartbeat.pipe(Effect.ignore);
+      return { githubLogin: exchange.githubLogin, hubUrl: entry.hubUrl };
+    },
+  );
+
+  const setTunnelEnabled = Effect.fn("LunaxCloudHubService.setTunnelEnabled")(function* (
+    enabled: boolean,
+  ) {
+    const cfg = yield* Ref.get(configRef);
+    const nextConfig: PersistedCloudHubConfig = { ...cfg, autoStartTunnel: enabled };
+    yield* Ref.set(configRef, nextConfig);
+    savePersistedConfig(configPath, nextConfig);
+
+    if (enabled) {
+      yield* Effect.promise(() => runner.start());
+    } else {
+      runner.stop();
+    }
+    yield* Ref.update(runtimeRef, (r) => ({
+      ...r,
+      tunnelState: runner.tunnelState,
+      tunnelUrl: runner.tunnelUrl,
+      error: runner.lastError,
+    }));
+    if (nextConfig.hostId && nextConfig.hostToken) {
+      yield* performHeartbeat.pipe(Effect.ignore);
+    }
+    return yield* getStatus;
+  });
+
+  const createQuickTunnelPairingLink = Effect.fn(
+    "LunaxCloudHubService.createQuickTunnelPairingLink",
+  )(function* () {
+    const tunnelUrl = runner.tunnelUrl;
+    if (!tunnelUrl) {
+      return yield* new LunaxCloudHubError({
+        code: "tunnel_not_running",
+        detail: "Önce Cloudflare Tünelini başlatmalısın.",
+      });
+    }
+    if (Option.isNone(serverAuthOpt)) {
+      return yield* new LunaxCloudHubError({
+        code: "auth_unavailable",
+        detail: "EnvironmentAuth servisi kullanılamıyor.",
+      });
+    }
+    const issued = yield* serverAuthOpt.value
+      .createPairingLink({
+        ttl: Duration.minutes(5),
+        label: "Lunax Cloud Tunnel QR",
+      })
+      .pipe(
+        Effect.mapError(
+          (err) => new LunaxCloudHubError({ code: "pairing_failed", detail: String(err) }),
+        ),
+      );
+    const pairingUrl = `${tunnelUrl}#token=${issued.credential}`;
+    return {
+      pairingUrl,
+      pairingAppLink: buildPairingAppLink(pairingUrl),
+      directWebUrl: `${tunnelUrl}/pair#token=${issued.credential}`,
+      code: issued.credential,
+      expiresAt: DateTime.formatIso(issued.expiresAt),
+    };
+  });
+
+  const verifyAndMintBridgePairing = Effect.fn("LunaxCloudHubService.verifyAndMintBridgePairing")(
+    function* (input: {
+      readonly timestamp: string;
+      readonly nonce: string;
+      readonly clientKind: string;
+      readonly signatureHex: string;
+    }) {
+      const cfg = yield* Ref.get(configRef);
+      if (!cfg.bridgeSecret) {
+        return yield* new LunaxCloudHubError({
+          code: "not_linked",
+          detail: "Host is not linked to Hub.",
+        });
+      }
+      const nowMs = yield* Clock.currentTimeMillis;
+      const check = verifyBridgeSignature({
+        bridgeSecret: cfg.bridgeSecret,
+        timestamp: input.timestamp,
+        nonce: input.nonce,
+        clientKind: input.clientKind,
+        signatureHex: input.signatureHex,
+        nowMs,
+        seenNonces: seenBridgeNonces,
+      });
+      if (!check.ok) {
+        return yield* new LunaxCloudHubError({
+          code: check.reason,
+          detail: `Bridge signature rejected (${check.reason}).`,
+        });
+      }
+      if (Option.isNone(serverAuthOpt)) {
+        return yield* new LunaxCloudHubError({
+          code: "auth_unavailable",
+          detail: "Auth service unavailable.",
+        });
+      }
+      const issued = yield* serverAuthOpt.value
+        .createPairingLink({
+          ttl: Duration.minutes(5),
+          label: `Lunax Cloud (${input.clientKind})`,
+          subject: EnvironmentAuth.CLOUD_CONNECT_SUBJECT,
+        })
+        .pipe(
+          Effect.mapError(
+            (err) => new LunaxCloudHubError({ code: "pairing_failed", detail: String(err) }),
+          ),
+        );
+      return {
+        credential: issued.credential,
+        expiresAt: DateTime.formatIso(issued.expiresAt),
+      };
+    },
+  );
+
+  const syncNow = Effect.gen(function* () {
+    yield* performHeartbeat;
+    return yield* getStatus;
+  });
+
+  const disconnect = Effect.gen(function* () {
+    runner.stop();
+    const cfg = yield* Ref.get(configRef);
+    const cleared: PersistedCloudHubConfig = {
+      ...DEFAULT_PERSISTED_CONFIG,
+      hubUrl: cfg.hubUrl,
+    };
+    yield* Ref.set(configRef, cleared);
+    savePersistedConfig(configPath, cleared);
+    yield* Ref.set(runtimeRef, {
+      tunnelState: "stopped",
+      tunnelUrl: null,
+      lastHeartbeatAt: null,
+      lastSyncProjectCount: 0,
+      pendingQueueCount: 0,
+      error: null,
+    });
+    return yield* getStatus;
+  });
+
+  const autoStartEnabled = options.autoStart ?? !isVitestRuntime();
+  if (autoStartEnabled && initialPersisted.autoStartTunnel) {
+    yield* Effect.sync(() => {
+      void runner.start();
+    });
+  }
+
+  const heartbeatFiber = autoStartEnabled
+    ? yield* Effect.forever(
+        Effect.gen(function* () {
+          yield* Effect.sleep(Duration.millis(HEARTBEAT_INTERVAL_MS));
+          const cfg = yield* Ref.get(configRef);
+          if (cfg.hostId && cfg.hostToken) {
+            yield* performHeartbeat.pipe(
+              Effect.catch((err) => Ref.update(runtimeRef, (r) => ({ ...r, error: err.detail }))),
+            );
+          }
+        }),
+      ).pipe(Effect.forkScoped)
+    : null;
+
+  yield* Effect.addFinalizer(() =>
+    Effect.gen(function* () {
+      runner.dispose();
+      if (heartbeatFiber) {
+        yield* Fiber.interrupt(heartbeatFiber);
+      }
+    }),
+  );
+
+  return LunaxCloudHubService.of({
+    getStatus,
+    getActiveTunnelUrl: Effect.sync(() => runner.tunnelUrl),
+    startDesktopOAuth,
+    completeDesktopOAuth,
+    setTunnelEnabled,
+    createQuickTunnelPairingLink,
+    verifyAndMintBridgePairing,
+    syncNow,
+    disconnect,
+  });
+});
+
+export const layer = Layer.effect(LunaxCloudHubService, makeWithOptions());
+
+export const layerWithOptions = (options: LunaxCloudHubOptions) =>
+  Layer.effect(LunaxCloudHubService, makeWithOptions(options));

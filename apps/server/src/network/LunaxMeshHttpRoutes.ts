@@ -17,6 +17,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as LunaxCloudHubService from "../cloud/LunaxCloudHubService.ts";
 import * as LunaxFirewallHelper from "./LunaxFirewallHelper.ts";
 import * as LunaxMdnsAdvertiser from "./LunaxMdnsAdvertiser.ts";
 
@@ -47,6 +48,7 @@ const NO_STORE_HEADERS = { "cache-control": "no-store" } as const;
 
 export interface LunaxMeshPairingLinks {
   readonly primary: string | null;
+  readonly cloudflareTunnel?: string | null;
   readonly tailscale: string | null;
   readonly lan: readonly string[];
   readonly all: readonly string[];
@@ -90,15 +92,24 @@ const readBodyText = (request: HttpServerRequest.HttpServerRequest) =>
 function buildPairingLinks(input: {
   readonly lanUrls: readonly string[];
   readonly tailscaleServe: TailscaleServeHttpsStatus;
+  readonly cloudflareTunnelUrl?: string | null;
 }): LunaxMeshPairingLinks {
+  const cloudflareTunnel = input.cloudflareTunnelUrl
+    ? buildPairingAppLink(input.cloudflareTunnelUrl)
+    : null;
   const tailscale =
     input.tailscaleServe.serveActive && input.tailscaleServe.httpsUrl !== null
       ? buildPairingAppLink(input.tailscaleServe.httpsUrl)
       : null;
   const lan = input.lanUrls.map((url) => buildPairingAppLink(url));
-  const all = [...(tailscale !== null ? [tailscale] : []), ...lan];
+  const all = [
+    ...(cloudflareTunnel !== null ? [cloudflareTunnel] : []),
+    ...(tailscale !== null ? [tailscale] : []),
+    ...lan,
+  ];
   return {
-    primary: tailscale ?? lan[0] ?? null,
+    primary: cloudflareTunnel ?? tailscale ?? lan[0] ?? null,
+    cloudflareTunnel,
     tailscale,
     lan,
     all,
@@ -143,6 +154,10 @@ const resolveMeshContext = Effect.fn("lunaxMesh.http.resolveContext")(function* 
 const handleGetStatus = Effect.fn("lunaxMesh.http.getStatus")(function* () {
   const ctx = yield* resolveMeshContext();
   const firewallHelper = yield* LunaxFirewallHelper.LunaxFirewallHelper;
+  const cloudHubOpt = yield* Effect.serviceOption(LunaxCloudHubService.LunaxCloudHubService);
+  const cloudflareTunnelUrl = Option.isSome(cloudHubOpt)
+    ? yield* cloudHubOpt.value.getActiveTunnelUrl.pipe(Effect.orElseSucceed(() => null))
+    : null;
 
   const [tailscaleServe, firewall] = yield* Effect.all(
     [
@@ -152,7 +167,11 @@ const handleGetStatus = Effect.fn("lunaxMesh.http.getStatus")(function* () {
     { concurrency: 2 },
   );
 
-  const pairingUrls = buildPairingLinks({ lanUrls: ctx.lanUrls, tailscaleServe });
+  const pairingUrls = buildPairingLinks({
+    lanUrls: ctx.lanUrls,
+    tailscaleServe,
+    cloudflareTunnelUrl,
+  });
   const payload: LunaxMeshStatusResponse = {
     port: ctx.port,
     hostname: ctx.mdnsStatus.hostname,
@@ -396,14 +415,23 @@ export const makeLunaxMeshRoutes = <E = never, R = never>(
       const mdns = yield* LunaxMdnsAdvertiser.LunaxMdnsAdvertiser;
       const firewall = yield* LunaxFirewallHelper.LunaxFirewallHelper;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const cloudHubOpt = yield* Effect.serviceOption(LunaxCloudHubService.LunaxCloudHubService);
       const guarded =
         (scope: LunaxMeshRouteScope) =>
-        <A, E2, R2>(effect: Effect.Effect<A, E2, R2>) =>
-          (options.authorize ? Effect.andThen(options.authorize(scope), effect) : effect).pipe(
+        <A, E2, R2>(effect: Effect.Effect<A, E2, R2>) => {
+          const withServices = (
+            options.authorize ? Effect.andThen(options.authorize(scope), effect) : effect
+          ).pipe(
             Effect.provideService(LunaxMdnsAdvertiser.LunaxMdnsAdvertiser, mdns),
             Effect.provideService(LunaxFirewallHelper.LunaxFirewallHelper, firewall),
             Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
           );
+          return Option.isSome(cloudHubOpt)
+            ? withServices.pipe(
+                Effect.provideService(LunaxCloudHubService.LunaxCloudHubService, cloudHubOpt.value),
+              )
+            : withServices;
+        };
       const read = guarded("read");
       const operate = guarded("operate");
 

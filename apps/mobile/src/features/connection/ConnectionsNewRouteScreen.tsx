@@ -27,6 +27,16 @@ import { AppText as Text, AppTextInput, type AppTextInputProps } from "../../com
 import { FrostedCutout } from "../../components/ui/FrostedCutout";
 import { discoverLunaxServers, type DiscoveredLunaxServer } from "./lanDiscovery";
 import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from "./pairing";
+import {
+  fetchCloudHubDashboard,
+  loadCloudHubSession,
+  mintCloudHubHostPairing,
+  openCloudHubPortal,
+  signInToCloudHubWithGitHub,
+  signOutFromCloudHub,
+  type LunaxCloudHubDashboard,
+  type LunaxCloudHubSession,
+} from "../cloud/lunaxCloudHub";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
@@ -271,8 +281,7 @@ function PairingForm({
     }
   };
 
-  const handleSubmit = async () => {
-    const pairingUrl = buildPairingUrl(hostInput, codeInput);
+  const connectWithPairingUrl = async (pairingUrl: string) => {
     setOwnAttempt(true);
     setSubmitError(null);
     setIsSubmitting(true);
@@ -294,6 +303,12 @@ function PairingForm({
         leaveSettingsPage(navigation, workspaceHasColumns(), "SettingsEnvironments");
       }
     }
+    return outcome;
+  };
+
+  const handleSubmit = async () => {
+    const pairingUrl = buildPairingUrl(hostInput, codeInput);
+    await connectWithPairingUrl(pairingUrl);
   };
 
   return (
@@ -331,6 +346,8 @@ function PairingForm({
         }}
       >
         <View collapsable={false} className="gap-6.5">
+          <LunaxCloudHubSection onConnectPairingUrl={connectWithPairingUrl} />
+
           <PairingScanCard
             cameraActive={cameraPermission?.granted === true && screenFocused && !scanComplete}
             onScan={handleQrScan}
@@ -695,6 +712,250 @@ function NearbyLunaxSection(props: {
             </Text>
           </View>
         )}
+      </View>
+    </View>
+  );
+}
+
+function LunaxCloudHubSection(props: {
+  readonly onConnectPairingUrl: (
+    pairingUrl: string,
+  ) => Promise<{ readonly ok: boolean; readonly error: string | null }>;
+}) {
+  const gt = useGT();
+  const [session, setSession] = useState<LunaxCloudHubSession | null>(null);
+  const [dashboard, setDashboard] = useState<LunaxCloudHubDashboard | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const refreshCloud = async (activeSession: LunaxCloudHubSession) => {
+    setBusy(true);
+    setStatusError(null);
+    try {
+      const nextDashboard = await fetchCloudHubDashboard(activeSession);
+      setDashboard(nextDashboard);
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : gt("Could not reach Lunax Cloud Hub."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads persisted GitHub Cloud Hub session once on mount
+  useEffect(() => {
+    let cancelled = false;
+    void loadCloudHubSession().then(async (saved) => {
+      if (cancelled || !saved) return;
+      setSession(saved);
+      try {
+        const nextDashboard = await fetchCloudHubDashboard(saved);
+        if (!cancelled) setDashboard(nextDashboard);
+      } catch (err) {
+        if (!cancelled) {
+          setStatusError(
+            err instanceof Error ? err.message : gt("Could not reach Lunax Cloud Hub."),
+          );
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [gt]);
+
+  const handleGitHubSignIn = async () => {
+    setBusy(true);
+    setStatusError(null);
+    try {
+      const nextSession = await signInToCloudHubWithGitHub();
+      setSession(nextSession);
+      await refreshCloud(nextSession);
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : gt("GitHub sign-in failed."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConnectPrimary = async () => {
+    const primary = dashboard?.primaryHost;
+    if (!session || !primary) return;
+    setBusy(true);
+    setStatusError(null);
+    try {
+      const minted = await mintCloudHubHostPairing(session, primary.id);
+      const outcome = await props.onConnectPairingUrl(minted.pairingUrl);
+      if (!outcome.ok && outcome.error) {
+        setStatusError(outcome.error);
+      }
+    } catch (err) {
+      setStatusError(
+        err instanceof Error ? err.message : gt("Could not connect to your Primary PC."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setBusy(true);
+    await signOutFromCloudHub(session);
+    setSession(null);
+    setDashboard(null);
+    setStatusError(null);
+    setBusy(false);
+  };
+
+  const primaryHost = dashboard?.primaryHost ?? null;
+  const primaryOnline = Boolean(primaryHost?.online && primaryHost?.hasTunnel);
+  const topProjects = (dashboard?.projects ?? []).slice(0, 6);
+
+  return (
+    <View collapsable={false} className="gap-2">
+      <View className="flex-row items-center justify-between px-4">
+        <Text className="text-sm font-t3-medium text-foreground-muted">
+          <T>Lunax Cloud · GitHub</T>
+        </Text>
+        {session ? (
+          <View className="flex-row items-center gap-3">
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => void refreshCloud(session)}
+              className="active:opacity-70 disabled:opacity-50"
+            >
+              <Text className="text-xs font-t3-semibold text-primary-text">
+                {busy ? gt("Refreshing…") : gt("Refresh")}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => void handleSignOut()}
+              className="active:opacity-70 disabled:opacity-50"
+            >
+              <Text className="text-xs font-t3-semibold text-foreground-muted">
+                <T>Sign out</T>
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+
+      <View
+        collapsable={false}
+        className="overflow-hidden rounded-[26px] border-continuous bg-grouped-card p-4"
+      >
+        {!session ? (
+          <View className="gap-3">
+            <Text className="text-base font-t3-bold text-foreground">
+              <T>Sign in with GitHub</T>
+            </Text>
+            <Text className="text-sm leading-normal text-foreground-muted">
+              <T>
+                Connect to your Primary PC from school or anywhere, and browse your GitHub projects
+                even when your PC is off.
+              </T>
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => void handleGitHubSignIn()}
+              className="items-center justify-center rounded-[14px] bg-primary px-4 py-3 active:opacity-80 disabled:opacity-50"
+            >
+              <Text className="text-sm font-t3-bold text-white">
+                {busy ? gt("Connecting to GitHub…") : gt("Sign in with GitHub")}
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View className="gap-3">
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="min-w-0 flex-1">
+                <Text className="text-base font-t3-bold text-foreground" numberOfLines={1}>
+                  {`@${session.githubLogin}`}
+                </Text>
+                <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+                  {primaryHost
+                    ? primaryOnline
+                      ? gt("{host} · Online (Tunnel ready)", { host: primaryHost.label })
+                      : gt("{host} · Offline", { host: primaryHost.label })
+                    : gt("No Primary PC registered yet")}
+                </Text>
+              </View>
+              <View
+                className={cn(
+                  "rounded-full px-2.5 py-1",
+                  primaryOnline ? "bg-primary/15" : "bg-subtle",
+                )}
+              >
+                <Text
+                  className={cn(
+                    "text-[11px] font-t3-semibold",
+                    primaryOnline ? "text-primary-text" : "text-foreground-muted",
+                  )}
+                >
+                  {primaryOnline ? gt("Online") : gt("Offline")}
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row flex-wrap gap-2">
+              {primaryOnline ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void handleConnectPrimary()}
+                  className="flex-1 items-center justify-center rounded-[14px] bg-primary px-3.5 py-2.5 active:opacity-80 disabled:opacity-50"
+                >
+                  <Text className="text-sm font-t3-bold text-white">
+                    <T>Connect Primary PC</T>
+                  </Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => void openCloudHubPortal(session.hubUrl)}
+                className="flex-1 items-center justify-center rounded-[14px] bg-subtle px-3.5 py-2.5 active:opacity-80 disabled:opacity-50"
+              >
+                <Text className="text-sm font-t3-semibold text-foreground">
+                  <T>Open Cloud Portal</T>
+                </Text>
+              </Pressable>
+            </View>
+
+            {topProjects.length > 0 ? (
+              <View className="gap-1.5 border-t border-border-subtle pt-2.5">
+                <Text className="text-xs font-t3-semibold text-foreground-muted">
+                  <T>Account & GitHub Projects</T>
+                </Text>
+                {topProjects.map((project) => (
+                  <Pressable
+                    key={project.id}
+                    accessibilityRole="button"
+                    onPress={() => void openCloudHubPortal(session.hubUrl)}
+                    className="flex-row items-center justify-between gap-2 rounded-[10px] bg-subtle/60 px-3 py-2 active:opacity-75"
+                  >
+                    <Text
+                      className="min-w-0 flex-1 text-xs font-t3-medium text-foreground"
+                      numberOfLines={1}
+                    >
+                      {project.githubFullName ?? project.name}
+                    </Text>
+                    <Text className="text-[11px] text-foreground-muted">
+                      {project.hasHostSync ? gt("PC + GitHub") : project.defaultBranch}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        )}
+
+        {statusError ? (
+          <Text className="mt-2.5 text-xs text-danger-foreground">{statusError}</Text>
+        ) : null}
       </View>
     </View>
   );

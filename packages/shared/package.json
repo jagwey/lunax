@@ -7,6 +7,10 @@
       "types": "./src/lunaxVision.ts",
       "import": "./src/lunaxVision.ts"
     },
+    "./lunaxCloudHub": {
+      "types": "./src/lunaxCloudHub.ts",
+      "import": "./src/lunaxCloudHub.ts"
+    },
     "./png": {
       "types": "./src/png.ts",
       "import": "./src/png.ts"

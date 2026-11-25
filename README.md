@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>v4.3.0 · Autonomous OS</strong>
+  <strong>v4.4.0 · Lunax Cloud Hub & Autonomous OS</strong>
 </p>
 
 <p align="center">
@@ -31,6 +31,13 @@
 - **Git & Checkpoint Safety.** Per-thread Git worktrees, inline diff review, automatic per-turn hidden Git checkpoints, and one-click commit/push/PR workflows.
 - **Remote Ready.** Pair your Android device or remote browser securely via scoped pairing tokens over your local network, Tailscale, or SSH tunnels.
 - **Local-First & Privacy-Preserving.** Everything runs on your hardware with explicit permission boundaries, DPAPI/keychain secret storage, and zero cloud token resale.
+
+## What's New in v4.4.0 · Lunax Cloud Hub
+
+- **Cloudflare Workers + D1 Cloud Hub (`services/lunax-hub`):** Sign in with GitHub from any browser (e.g., at school), desktop, or Android phone. Tracks your designated **Primary PC** (`isPrimary`), syncs local & GitHub repositories, and holds an offline task queue + Workers AI assistant when your PC is powered off.
+- **Zero-VPN Cloudflare Quick Tunnel (`apps/server/src/cloud/LunaxCloudHubService.ts`):** Spawns and monitors `cloudflared tunnel --url http://127.0.0.1:3888` with automatic reconnect, HMAC-SHA256 replay-guarded bridge pairing (`/api/lunax/cloud/bridge-mint`), and instant one-time QR / browser pairing links.
+- **Offline GitHub Workspace:** Browse repository trees, view/edit files, commit directly onto safe `lunax-cloud/...` branches via GitHub API, and queue tasks for your Primary PC even while your home PC is off.
+- **Android & Desktop Integration:** Added the **Bulut & GitHub** tab in the Web Control Center (`LunaxControlCenterTabs`) and one-tap **Sign in with GitHub → Connect Primary PC** in the Android companion (`apps/mobile`).
 
 ## What's New in v4.3.0 · Autonomous OS
 

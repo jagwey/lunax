@@ -33,6 +33,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import { OtlpTracer, OtlpSerialization } from "effect/observability";
 
 import * as ServerConfig from "./config.ts";
+import { makeLunaxCloudHubRoutes } from "./cloud/LunaxCloudHubHttpRoutes.ts";
 import { makeLunaxOsMcpRoutes } from "./mcp/lunaxOs/LunaxOsHttpRoutes.ts";
 import { makeLunaxMeshRoutes } from "./network/LunaxMeshHttpRoutes.ts";
 import { makeLunaxMemoryRoutes } from "./orchestration-v2/LunaxMemoryHttpRoutes.ts";
@@ -420,6 +421,14 @@ export const layerLunaxOsMcpRoutes = makeLunaxOsMcpRoutes({
 
 /** `/api/lunax/mesh/*`: local mDNS advertiser, Tailscale Serve HTTPS, Windows Firewall TCP 3888. */
 export const layerLunaxMeshRoutes = makeLunaxMeshRoutes({
+  authorize: (scope) =>
+    authenticateRawRouteWithScope(
+      scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,
+    ),
+});
+
+/** `/api/lunax/cloud/*`: Cloudflare Quick Tunnel, GitHub Cloud Hub link, and signed bridge mint. */
+export const layerLunaxCloudHubRoutes = makeLunaxCloudHubRoutes({
   authorize: (scope) =>
     authenticateRawRouteWithScope(
       scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,

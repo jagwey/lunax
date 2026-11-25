@@ -57,6 +57,7 @@ import * as CloudSpeech from "./speech/CloudSpeech.ts";
 import { speechHttpApiLayer } from "./speech/http.ts";
 import { speechStreamRouteLayer } from "./speech/stream.ts";
 import * as LunaxVoiceLoopService from "./speech/LunaxVoiceLoopService.ts";
+import * as LunaxCloudHubService from "./cloud/LunaxCloudHubService.ts";
 import * as LunaxOsMcpServer from "./mcp/lunaxOs/LunaxOsMcpServer.ts";
 import { layerLunaxMeshServices } from "./network/LunaxMeshHttpRoutes.ts";
 import * as LunaxVisionService from "./vision/LunaxVisionService.ts";
@@ -913,6 +914,7 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerLunaxVoiceLoopRoutes,
     ServerHttp.layerLunaxOsMcpRoutes,
     ServerHttp.layerLunaxMeshRoutes,
+    ServerHttp.layerLunaxCloudHubRoutes,
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,
@@ -977,6 +979,7 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.provide(layerCommandReadiness),
     Layer.provide(ServerHttp.layerBrowserApiCors),
     Layer.provide(ServerHttp.layerHttpCompression),
+    Layer.provide(LunaxCloudHubService.layer),
   );
 
 const layerMakeServer = Layer.unwrap(

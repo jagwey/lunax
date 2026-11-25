@@ -1,0 +1,13 @@
+name = "lunax-hub"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lunax-hub-db"
+database_id = "4cdb8078-21f0-4121-af0a-25a0e0252c10"
+migrations_dir = "migrations"
+
+[ai]
+binding = "AI"
