@@ -109,7 +109,7 @@ describe("lunaxCloudHub mobile client", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const session = await signInToCloudHubWithGitHub("https://lunax-hub.nakis-sitesi.workers.dev");
+    const session = await signInToCloudHubWithGitHub("https://lunax.kage95.com");
     expect(session.githubLogin).toBe("jagwey");
     expect(await loadCloudHubSession()).toEqual(session);
 

@@ -112,7 +112,7 @@ describe("LunaxCloudHubHttpRoutes", () => {
           hubUrl: string;
         };
         assert.strictEqual(statusJson.linked, false);
-        assert.strictEqual(statusJson.hubUrl, "https://lunax-hub.nakis-sitesi.workers.dev");
+        assert.strictEqual(statusJson.hubUrl, "https://lunax.kage95.com");
 
         const bridgeRes = yield* Effect.promise(() =>
           webHandler.handler(

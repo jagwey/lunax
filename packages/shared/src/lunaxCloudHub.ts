@@ -1,4 +1,4 @@
-export const DEFAULT_LUNAX_HUB_URL = "https://lunax-hub.nakis-sitesi.workers.dev";
+export const DEFAULT_LUNAX_HUB_URL = "https://lunax.kage95.com";
 
 export interface LunaxCloudProjectSyncEntry {
   readonly id?: string;

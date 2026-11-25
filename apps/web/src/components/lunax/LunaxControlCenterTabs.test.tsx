@@ -28,7 +28,7 @@ describe("LunaxControlCenterTabs", () => {
         initialData={{
           cloud: {
             linked: false,
-            hubUrl: "https://lunax-hub.nakis-sitesi.workers.dev",
+            hubUrl: "https://lunax.kage95.com",
             hostId: null,
             isPrimary: true,
             role: "primary",
@@ -51,7 +51,7 @@ describe("LunaxControlCenterTabs", () => {
 
     expect(html).toContain("Bulut &amp; GitHub");
     expect(html).toContain("GitHub ile Bağla (Ana PC Yap)");
-    expect(html).toContain("https://lunax-hub.nakis-sitesi.workers.dev");
+    expect(html).toContain("https://lunax.kage95.com");
     expect(html).toContain("Tüneli Aç");
   });
 
@@ -62,7 +62,7 @@ describe("LunaxControlCenterTabs", () => {
         initialData={{
           cloud: {
             linked: true,
-            hubUrl: "https://lunax-hub.nakis-sitesi.workers.dev",
+            hubUrl: "https://lunax.kage95.com",
             hostId: "host_123",
             isPrimary: true,
             role: "primary",
