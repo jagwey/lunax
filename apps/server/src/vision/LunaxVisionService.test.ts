@@ -77,6 +77,9 @@ const makeMockSidecar = (options?: {
                     cameraAvailable: true,
                     mediapipeAvailable: true,
                     sidecarConnected: true,
+                    osControlEnabled: ctx.config.osControlEnabled,
+                    autoGameGuard: ctx.config.autoGameGuard,
+                    venvPath: null,
                     pointer: { x: 0.5, y: 0.5, frozen: false },
                     lastError: null,
                     lastEventAtMs: null,
@@ -459,9 +462,7 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
     () =>
       Effect.gen(function* () {
         const mock = yield* makeMockSidecar({ autoEmitRunningOnStart: true });
-        const makeSnapshot = (
-          overrides: Partial<VisionStatusSnapshot>,
-        ): VisionStatusSnapshot => ({
+        const makeSnapshot = (overrides: Partial<VisionStatusSnapshot>): VisionStatusSnapshot => ({
           state: "running",
           handMode: "two_hand",
           muted: false,
@@ -476,6 +477,9 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
           cameraAvailable: true,
           mediapipeAvailable: true,
           sidecarConnected: true,
+          osControlEnabled: false,
+          autoGameGuard: true,
+          venvPath: null,
           pointer: { x: 0.5, y: 0.5, frozen: false },
           lastError: null,
           lastEventAtMs: null,
@@ -669,6 +673,9 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
         cameraAvailable: true,
         mediapipeAvailable: true,
         sidecarConnected: true,
+        osControlEnabled: false,
+        autoGameGuard: true,
+        venvPath: null,
         pointer: null,
         lastError: null,
         lastEventAtMs: null,
@@ -745,7 +752,9 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
       yield* fs.writeFileString(envRunner, "# env runner\n");
       const fromEnv = yield* LunaxVisionService.resolveRunnerScriptPath(emptyCwd, {
         moduleDir: null,
-      }).pipe(Effect.provideService(HostProcess.Environment, { LUNAX_VISION_RUNNER_PATH: envRunner }));
+      }).pipe(
+        Effect.provideService(HostProcess.Environment, { LUNAX_VISION_RUNNER_PATH: envRunner }),
+      );
       expect(fromEnv).toBe(envRunner);
 
       // 2) Packaged Electron resourcesPath/services/vision-v2/runner.py.
@@ -782,16 +791,12 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
       }).pipe(Effect.provideService(HostProcess.Environment, {}));
       expect(fromDist).toBe(distRunner);
 
-      // 5) Python venv precedence: local services/vision-v2/.venv > ~/.lunax/.venv > ~/Lunax/.venv.
+      // 5) Python venv precedence: ~/.lunax/vision-venv > local services/vision-v2/.venv > ~/.lunax/.venv > ~/Lunax/.venv.
       const fakeHome = path.join(root, "home");
       const legacyVenvPy = path.join(fakeHome, "Lunax", ".venv", "Scripts", "python.exe");
       const dotLunaxVenvPy = path.join(fakeHome, ".lunax", ".venv", "Scripts", "python.exe");
-      const localVenvPy = path.join(
-        path.dirname(distRunner),
-        ".venv",
-        "Scripts",
-        "python.exe",
-      );
+      const visionVenvPy = path.join(fakeHome, ".lunax", "vision-venv", "Scripts", "python.exe");
+      const localVenvPy = path.join(path.dirname(distRunner), ".venv", "Scripts", "python.exe");
       yield* fs.makeDirectory(path.dirname(legacyVenvPy), { recursive: true });
       yield* fs.writeFileString(legacyVenvPy, "");
 
@@ -828,7 +833,110 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
         Effect.provideService(HostProcess.Platform, "win32"),
       );
       expect(pyLocal).toBe(localVenvPy);
+
+      // Dedicated ~/.lunax/vision-venv takes highest precedence over all other venvs.
+      yield* fs.makeDirectory(path.dirname(visionVenvPy), { recursive: true });
+      yield* fs.writeFileString(visionVenvPy, "");
+      const pyVisionVenv = yield* LunaxVisionService.resolvePythonExecutable(undefined, {
+        runnerPath: distRunner,
+        cwd: emptyCwd,
+      }).pipe(
+        Effect.provideService(HostProcess.Environment, {}),
+        Effect.provideService(HostProcess.HomeDirectory, fakeHome),
+        Effect.provideService(HostProcess.Platform, "win32"),
+      );
+      expect(pyVisionVenv).toBe(visionVenvPy);
     }),
+  );
+
+  it.effect(
+    "updates osControlEnabled, autoGameGuard, venvPath, and serves /api/lunax/vision/game-guard",
+    () =>
+      Effect.gen(function* () {
+        const mock = yield* makeMockSidecar({ autoEmitRunningOnStart: true });
+        const appLayer = layerLunaxVisionRoutes.pipe(
+          Layer.provide(makeVisionTestLayer({ sidecarLauncher: mock.launcher })),
+          Layer.provide(NodeServices.layer),
+        );
+        const { handler, dispose } = HttpRouter.toWebHandler(appLayer, { disableLogger: true });
+
+        try {
+          const initStatusRes = yield* Effect.promise(() =>
+            handler(new Request("http://localhost/api/lunax/vision/status")),
+          );
+          const initStatus = (yield* Effect.promise(() =>
+            initStatusRes.json(),
+          )) as VisionStatusSnapshot;
+          expect(initStatus.osControlEnabled).toBe(false);
+          expect(initStatus.autoGameGuard).toBe(true);
+
+          const cfgRes = yield* Effect.promise(() =>
+            handler(
+              new Request("http://localhost/api/lunax/vision/config", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ osControlEnabled: true, autoGameGuard: false }),
+              }),
+            ),
+          );
+          expect(cfgRes.status).toBe(200);
+          const updatedCfg = (yield* Effect.promise(() => cfgRes.json())) as VisionConfig;
+          expect(updatedCfg.osControlEnabled).toBe(true);
+          expect(updatedCfg.autoGameGuard).toBe(false);
+
+          const statusAfterCfgRes = yield* Effect.promise(() =>
+            handler(new Request("http://localhost/api/lunax/vision/status")),
+          );
+          const statusAfterCfg = (yield* Effect.promise(() =>
+            statusAfterCfgRes.json(),
+          )) as VisionStatusSnapshot;
+          expect(statusAfterCfg.osControlEnabled).toBe(true);
+          expect(statusAfterCfg.autoGameGuard).toBe(false);
+
+          const startRes = yield* Effect.promise(() =>
+            handler(new Request("http://localhost/api/lunax/vision/start", { method: "POST" })),
+          );
+          expect(startRes.status).toBe(200);
+          const startedStatus = (yield* Effect.promise(() =>
+            startRes.json(),
+          )) as VisionStatusSnapshot;
+          expect(startedStatus.state).toBe("running");
+
+          const guardOnRes = yield* Effect.promise(() =>
+            handler(
+              new Request("http://localhost/api/lunax/vision/game-guard", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ paused: true, reason: "process:obs64.exe" }),
+              }),
+            ),
+          );
+          expect(guardOnRes.status).toBe(200);
+          const guardOn = (yield* Effect.promise(() => guardOnRes.json())) as VisionStatusSnapshot;
+          expect(guardOn.state).toBe("paused_game_guard");
+          expect(guardOn.gameGuardPaused).toBe(true);
+          expect(guardOn.gameGuardReason).toBe("process:obs64.exe");
+
+          const guardOffRes = yield* Effect.promise(() =>
+            handler(
+              new Request("http://localhost/api/lunax/vision/game-guard", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ paused: false }),
+              }),
+            ),
+          );
+          expect(guardOffRes.status).toBe(200);
+          const guardOff = (yield* Effect.promise(() =>
+            guardOffRes.json(),
+          )) as VisionStatusSnapshot;
+          expect(guardOff.state).toBe("running");
+          expect(guardOff.gameGuardPaused).toBe(false);
+          expect(guardOff.gameGuardReason).toBeNull();
+        } finally {
+          yield* Effect.promise(() => dispose());
+        }
+      }),
   );
 
   it.effect(
@@ -839,7 +947,9 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
 
         // Prefix collision check: /api/lunax/visionary must return Option.none().
         yield* Effect.gen(function* () {
-          const req = HttpServerRequest.fromWeb(new Request("http://localhost/api/lunax/visionary"));
+          const req = HttpServerRequest.fromWeb(
+            new Request("http://localhost/api/lunax/visionary"),
+          );
           const res = yield* handleLunaxVisionHttpRequest(req, "/api/lunax/visionary");
           expect(Option.isNone(res)).toBe(true);
         }).pipe(Effect.provide(visionLayer));

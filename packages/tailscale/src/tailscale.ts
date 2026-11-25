@@ -244,6 +244,7 @@ export const parseTailscaleStatus = (
 const readTailscaleOutput = Effect.fn("tailscale.readTailscaleOutput")(function* (
   subcommand: "status" | "serve" | "debug",
   args: readonly string[],
+  timeoutInput: Duration.Input = TAILSCALE_STATUS_TIMEOUT,
 ) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const hostPlatform = yield* HostProcess.Platform;
@@ -253,6 +254,7 @@ const readTailscaleOutput = Effect.fn("tailscale.readTailscaleOutput")(function*
     subcommand,
     argumentCount: args.length,
   };
+  const timeout = Duration.fromInputUnsafe(timeoutInput);
   const command = ChildProcess.make(executable, [...args], {
     forceKillAfter: TAILSCALE_KILL_GRACE,
   });
@@ -290,13 +292,13 @@ const readTailscaleOutput = Effect.fn("tailscale.readTailscaleOutput")(function*
     return stdout;
   }).pipe(
     Effect.scoped,
-    Effect.timeout(TAILSCALE_STATUS_TIMEOUT),
+    Effect.timeout(timeout),
     Effect.catchTags({
       TimeoutError: (cause) =>
         Effect.fail(
           new TailscaleCommandTimeoutError({
             ...commandContext,
-            timeoutMs: Duration.toMillis(TAILSCALE_STATUS_TIMEOUT),
+            timeoutMs: Duration.toMillis(timeout),
             cause,
           }),
         ),
@@ -778,4 +780,392 @@ export const probeTailscaleHttpsEndpoint = Effect.fn("tailscale.probeTailscaleHt
     return Option.isSome(descriptor) && descriptor.value.environmentId === input.environmentId;
   },
   Effect.orElseSucceed(() => false),
+);
+
+export type TailscaleServeStatusErrorCode =
+  | TailscaleStderrDiagnostic
+  | "not-installed"
+  | "https-disabled"
+  | "timeout"
+  | "parse-error"
+  | "invalid-port";
+
+export interface TailscaleServeHttpsOptions {
+  readonly localPort?: number | undefined;
+  readonly localHost?: string | undefined;
+  readonly servePort?: number | undefined;
+  readonly mount?: string | undefined;
+}
+
+export interface TailscaleServeHttpsStatus {
+  readonly installed: boolean;
+  readonly running: boolean;
+  readonly loggedIn: boolean;
+  readonly httpsCapabilityEnabled: boolean | null;
+  readonly magicDnsName: string | null;
+  readonly tailnetIpv4Addresses: readonly string[];
+  readonly serveActive: boolean;
+  readonly httpsUrl: string | null;
+  readonly servePort: number;
+  readonly mount: string;
+  readonly targetUrl: string | null;
+  readonly matchesLocalTarget: boolean;
+  readonly errorCode: TailscaleServeStatusErrorCode | null;
+  readonly errorMessage: string | null;
+}
+
+export class TailscaleServeInvalidPortError extends Schema.TaggedError<TailscaleServeInvalidPortError>()(
+  "TailscaleServeInvalidPortError",
+  { port: Schema.Number },
+) {
+  override get message(): string {
+    return `Invalid local port for Tailscale Serve: ${String(this.port)}. Expected an integer between 1 and 65535.`;
+  }
+}
+
+const TAILSCALE_TS_NET_HTTPS_URL_PATTERN =
+  /https:\/\/([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net)(?::(\d{1,5}))?(?:\/[^\s"'<>]*)?/iu;
+
+const normalizeHttpsOrigin = (host: string, servePort: number): string | null => {
+  const trimmedHost = host.trim().replace(/\.$/u, "");
+  if (trimmedHost.length === 0) return null;
+  try {
+    const base = buildTailscaleHttpsBaseUrl({ magicDnsName: trimmedHost, servePort });
+    return new URL(base).origin;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Extracts a live `https://<node>.ts.net` origin from either `tailscale serve status --json`
+ * output or the human-readable output of `tailscale serve --bg ...`.
+ */
+export function parseTailscaleServeHttpsUrl(
+  rawOutput: string,
+  options: { readonly servePort?: number | undefined; readonly mount?: string | undefined } = {},
+): string | null {
+  const trimmed = rawOutput.trim();
+  if (trimmed.length === 0) return null;
+
+  const preferredPort = options.servePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
+  const preferredMount = options.mount ?? "/";
+  const decoded = decodeTailscaleServeStatusJson(trimmed);
+  if (Option.isSome(decoded) && decoded.value !== null) {
+    const webEntries = Object.entries(decoded.value.Web ?? {});
+    let fallbackUrl: string | null = null;
+    for (const [hostPort, site] of webEntries) {
+      const separator = hostPort.lastIndexOf(":");
+      if (separator <= 0) continue;
+      const host = hostPort.slice(0, separator);
+      const port = Number(hostPort.slice(separator + 1));
+      if (!Number.isInteger(port) || port <= 0 || port > 65535) continue;
+      const handlers = site.Handlers ?? {};
+      if (Object.keys(handlers).length === 0) continue;
+      const url = normalizeHttpsOrigin(host, port);
+      if (url === null) continue;
+      if (port === preferredPort && Object.hasOwn(handlers, preferredMount)) {
+        return url;
+      }
+      fallbackUrl ??= url;
+    }
+    if (fallbackUrl !== null) return fallbackUrl;
+  }
+
+  const match = TAILSCALE_TS_NET_HTTPS_URL_PATTERN.exec(trimmed);
+  if (match === null) return null;
+  const host = match[1];
+  const parsedPort =
+    match[2] !== undefined ? Number.parseInt(match[2], 10) : DEFAULT_TAILSCALE_SERVE_PORT;
+  if (host === undefined || !Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
+    return null;
+  }
+  return normalizeHttpsOrigin(host, parsedPort);
+}
+
+/**
+ * Combines `tailscale status --json` and `tailscale serve status --json` into a normalized
+ * one-click status snapshot.
+ */
+export function parseTailscaleServeHttpsStatus(input: {
+  readonly status: TailscaleStatus | null;
+  readonly rawServeStatusJson: string | null;
+  readonly localPort?: number | undefined;
+  readonly localHost?: string | undefined;
+  readonly servePort?: number | undefined;
+  readonly mount?: string | undefined;
+  readonly fallbackHttpsUrl?: string | null | undefined;
+}): TailscaleServeHttpsStatus {
+  const servePort = input.servePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
+  const mount = input.mount ?? "/";
+  const localHost = normalizeHostname(input.localHost ?? "127.0.0.1");
+  const target =
+    input.localPort !== undefined ? { host: localHost, port: input.localPort } : undefined;
+  const status = input.status;
+
+  let matchedHttpsUrl: string | null = null;
+  let matchedTargetUrl: string | null = null;
+  let matchesLocalTarget = false;
+  let anyPortHttpsUrl: string | null = null;
+  let anyPortTargetUrl: string | null = null;
+  let parseError = false;
+
+  if (input.rawServeStatusJson !== null && input.rawServeStatusJson.trim().length > 0) {
+    const decoded = decodeTailscaleServeStatusJson(input.rawServeStatusJson);
+    if (Option.isNone(decoded)) {
+      parseError = true;
+    } else if (decoded.value !== null) {
+      for (const [hostPort, site] of Object.entries(decoded.value.Web ?? {})) {
+        const separator = hostPort.lastIndexOf(":");
+        if (separator <= 0) continue;
+        const host = hostPort.slice(0, separator);
+        const port = Number(hostPort.slice(separator + 1));
+        if (port !== servePort) continue;
+        const handler = site.Handlers?.[mount];
+        if (handler === undefined) continue;
+        const origin = normalizeHttpsOrigin(host, port);
+        const proxyUrl = handler.Proxy !== undefined ? expandProxy(handler.Proxy) : null;
+        if (origin !== null && anyPortHttpsUrl === null) {
+          anyPortHttpsUrl = origin;
+          anyPortTargetUrl = proxyUrl;
+        }
+        if (
+          target !== undefined &&
+          proxyUrl !== null &&
+          reachesTarget(proxyUrl, target) !== undefined
+        ) {
+          matchedHttpsUrl = origin;
+          matchedTargetUrl = proxyUrl;
+          matchesLocalTarget = true;
+          break;
+        }
+      }
+    }
+  }
+
+  const httpsUrl = matchedHttpsUrl ?? anyPortHttpsUrl ?? input.fallbackHttpsUrl ?? null;
+  const targetUrl = matchedTargetUrl ?? anyPortTargetUrl;
+  const serveActive = httpsUrl !== null;
+
+  return {
+    installed: true,
+    running: status?.running !== false,
+    loggedIn: true,
+    httpsCapabilityEnabled: status?.httpsServeEnabled ?? null,
+    magicDnsName: status?.magicDnsName ?? null,
+    tailnetIpv4Addresses: status?.tailnetIpv4Addresses ?? [],
+    serveActive,
+    httpsUrl,
+    servePort,
+    mount,
+    targetUrl,
+    matchesLocalTarget: matchesLocalTarget || (target === undefined && serveActive),
+    errorCode: parseError ? "parse-error" : null,
+    errorMessage: parseError ? "Could not parse tailscale serve status JSON." : null,
+  };
+}
+
+const mapCommandErrorToServeStatus = (
+  error: TailscaleCommandError | TailscaleStatusParseError,
+  options: {
+    readonly servePort: number;
+    readonly mount: string;
+    readonly status?: TailscaleStatus;
+  },
+): TailscaleServeHttpsStatus => {
+  const base: TailscaleServeHttpsStatus = {
+    installed: true,
+    running: options.status?.running ?? false,
+    loggedIn: true,
+    httpsCapabilityEnabled: options.status?.httpsServeEnabled ?? null,
+    magicDnsName: options.status?.magicDnsName ?? null,
+    tailnetIpv4Addresses: options.status?.tailnetIpv4Addresses ?? [],
+    serveActive: false,
+    httpsUrl: null,
+    servePort: options.servePort,
+    mount: options.mount,
+    targetUrl: null,
+    matchesLocalTarget: false,
+    errorCode: "unknown",
+    errorMessage: error.message,
+  };
+
+  switch (error._tag) {
+    case "TailscaleCommandSpawnError":
+      return {
+        ...base,
+        installed: false,
+        running: false,
+        loggedIn: false,
+        errorCode: "not-installed",
+        errorMessage: "Tailscale CLI was not found on PATH.",
+      };
+    case "TailscaleCommandTimeoutError":
+      return {
+        ...base,
+        errorCode: "timeout",
+        errorMessage: error.message,
+      };
+    case "TailscaleStatusParseError":
+      return {
+        ...base,
+        errorCode: "parse-error",
+        errorMessage: error.message,
+      };
+    case "TailscaleCommandExitError": {
+      const diagnostic = error.stderrDiagnostic ?? "unknown";
+      return {
+        ...base,
+        running: diagnostic !== "not-running" && (options.status?.running ?? true),
+        loggedIn: diagnostic !== "not-logged-in",
+        errorCode: diagnostic,
+        errorMessage:
+          diagnostic === "not-running"
+            ? "Tailscale daemon is not running."
+            : diagnostic === "not-logged-in"
+              ? "Tailscale is not logged in. Run `tailscale up` to authenticate."
+              : diagnostic === "permission-denied"
+                ? "Permission denied by Tailscale. Set your user as Tailscale operator or run with elevated privileges."
+                : error.message,
+      };
+    }
+    case "TailscaleCommandOutputError":
+      return {
+        ...base,
+        errorCode: "unknown",
+        errorMessage: error.message,
+      };
+  }
+};
+
+/**
+ * Inspects Tailscale daemon state and live `tailscale serve status --json` configuration without
+ * failing on missing CLI, logged-out tailnet, or stopped daemon.
+ */
+export const getServeStatus = Effect.fn("tailscale.getServeStatus")(function* (
+  options: TailscaleServeHttpsOptions = {},
+): Effect.fn.Return<TailscaleServeHttpsStatus, never, ChildProcessSpawner.ChildProcessSpawner> {
+  const servePort = options.servePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
+  const mount = options.mount ?? "/";
+
+  const statusResult = yield* readTailscaleStatus.pipe(Effect.result);
+  if (statusResult._tag === "Failure") {
+    return mapCommandErrorToServeStatus(statusResult.failure, { servePort, mount });
+  }
+  const status = statusResult.success;
+  if (status.running === false) {
+    return {
+      installed: true,
+      running: false,
+      loggedIn: status.magicDnsName !== null,
+      httpsCapabilityEnabled: status.httpsServeEnabled,
+      magicDnsName: status.magicDnsName,
+      tailnetIpv4Addresses: status.tailnetIpv4Addresses,
+      serveActive: false,
+      httpsUrl: null,
+      servePort,
+      mount,
+      targetUrl: null,
+      matchesLocalTarget: false,
+      errorCode: "not-running",
+      errorMessage: "Tailscale is stopped. Run `tailscale up` to connect your tailnet.",
+    };
+  }
+
+  const serveResult = yield* readTailscaleOutput("serve", ["serve", "status", "--json"]).pipe(
+    Effect.result,
+  );
+  if (serveResult._tag === "Failure") {
+    return mapCommandErrorToServeStatus(serveResult.failure, { servePort, mount, status });
+  }
+
+  return parseTailscaleServeHttpsStatus({
+    status,
+    rawServeStatusJson: serveResult.success,
+    localPort: options.localPort,
+    localHost: options.localHost,
+    servePort,
+    mount,
+  });
+});
+
+/**
+ * One-click helper wrapping `tailscale serve --bg --https=<servePort> http://127.0.0.1:<localPort>`
+ * and returning the live `https://<node>.ts.net` Serve status snapshot.
+ */
+export const enableTailscaleServeHttps = Effect.fn("tailscale.enableTailscaleServeHttps")(
+  function* (
+    localPort: number,
+    options: Omit<TailscaleServeHttpsOptions, "localPort"> = {},
+  ): Effect.fn.Return<
+    TailscaleServeHttpsStatus,
+    TailscaleCommandError | TailscaleServeHttpsDisabledError | TailscaleServeInvalidPortError,
+    ChildProcessSpawner.ChildProcessSpawner
+  > {
+    if (!Number.isInteger(localPort) || localPort < 1 || localPort > 65535) {
+      return yield* new TailscaleServeInvalidPortError({ port: localPort });
+    }
+    const servePort = options.servePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
+    const mount = options.mount ?? "/";
+    const localHost = options.localHost ?? "127.0.0.1";
+
+    const status = yield* Effect.option(readTailscaleStatus);
+    if (Option.isSome(status) && status.value.httpsServeEnabled === false) {
+      return yield* new TailscaleServeHttpsDisabledError();
+    }
+
+    const args = [
+      "serve",
+      "--bg",
+      `--https=${servePort}`,
+      ...(mount !== "/" ? [`--set-path=${mount}`] : []),
+      `http://${localHost}:${localPort}`,
+    ];
+    const serveStdout = yield* readTailscaleOutput("serve", args, TAILSCALE_SERVE_TIMEOUT);
+    const stdoutUrl = parseTailscaleServeHttpsUrl(serveStdout, { servePort, mount });
+    const liveStatus = yield* getServeStatus({ localPort, localHost, servePort, mount });
+
+    if (liveStatus.serveActive && liveStatus.httpsUrl !== null) {
+      return liveStatus;
+    }
+
+    const magicDnsName =
+      liveStatus.magicDnsName ?? (Option.isSome(status) ? status.value.magicDnsName : null);
+    const fallbackUrl =
+      stdoutUrl ?? (magicDnsName !== null ? normalizeHttpsOrigin(magicDnsName, servePort) : null);
+    return {
+      ...liveStatus,
+      magicDnsName,
+      serveActive: fallbackUrl !== null,
+      httpsUrl: fallbackUrl,
+      targetUrl: liveStatus.targetUrl ?? `http://${localHost}:${localPort}`,
+      matchesLocalTarget: fallbackUrl !== null,
+    };
+  },
+);
+
+/**
+ * One-click helper to turn off Tailscale Serve HTTPS on `servePort` (default 443) and return the
+ * refreshed status snapshot. Idempotent when no handler is configured.
+ */
+export const disableTailscaleServeHttps = Effect.fn("tailscale.disableTailscaleServeHttps")(
+  function* (
+    options: TailscaleServeHttpsOptions = {},
+  ): Effect.fn.Return<
+    TailscaleServeHttpsStatus,
+    TailscaleCommandError,
+    ChildProcessSpawner.ChildProcessSpawner
+  > {
+    const servePort = options.servePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
+    const mount = options.mount ?? "/";
+    yield* disableTailscaleServe({ servePort, mount }).pipe(
+      Effect.catchIf(
+        (error) =>
+          error._tag === "TailscaleCommandExitError" &&
+          error.stderrDiagnostic === "no-existing-handler",
+        () => Effect.void,
+      ),
+    );
+    return yield* getServeStatus({ ...options, servePort, mount });
+  },
 );

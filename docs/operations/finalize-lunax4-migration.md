@@ -15,9 +15,9 @@ Set-Location 'C:\Users\Osman\lunax-dev'
 git status --short
 # Confirm .repos/ and services/vision-v2/__pycache__/ are untracked
 git ls-files .repos services/vision-v2/__pycache__
-# Commit the verified Lunax 4.2.0 state
+# Commit the verified Lunax 4.3.0 Autonomous OS state
 git add -A
-git commit -m "release: Lunax 4.2.0 clean architecture, Vision v2, Android & desktop rebrand"
+git commit -m "release: Lunax 4.3.0 Autonomous OS (Vision OS control, mesh, voice loop, memory, routines & failover, OS MCP)"
 git push -u origin feat/lunax-4
 ```
 
@@ -38,11 +38,11 @@ git push origin archive/lunax-3.4.0-legacy v3.4.0-legacy-archive
 # 2. Promote feat/lunax-4 as the new main (via direct push or PR)
 # Option A (recommended clean fast-replace after archiving):
 git push --force-with-lease origin feat/lunax-4:main
-git tag -f v4.2.0 feat/lunax-4
-git push origin v4.2.0
+git tag -f v4.3.0 feat/lunax-4
+git push origin v4.3.0
 ```
 
-*(Optional cleanup of stale legacy remote branches on `jagwey/lunax` once verified)*:
+_(Optional cleanup of stale legacy remote branches on `jagwey/lunax` once verified)_:
 
 ```powershell
 # Only delete obsolete legacy branches after confirming archive/lunax-3.4.0-legacy & v3.3.0-archive exist
@@ -60,12 +60,12 @@ git push origin --delete `
 
 Audited worktrees ready for safe removal once the swarm finishes:
 
-| Worktree Path | Branch | Commit | Status |
-| :--- | :--- | :--- | :--- |
-| `C:\Users\Osman\.t3\worktrees\Y.U.R.E.İ\t3-0626c811-78722433e9b66d18` | `t3/lunax-workspace-backend` | `40d1b406` | Clean, legacy Python Wave 1 |
-| `C:\Users\Osman\.t3\worktrees\Y.U.R.E.İ\t3-14235df1-9bec93825fd95674` | `t3/lunax-desktop-android-rebrand` | `9fec055f` | Clean, legacy Python Wave 1 |
-| `C:\Users\Osman\.t3\worktrees\Y.U.R.E.İ\t3-8e9aa98e-48b5c659756762cb` | `t3/lunax-security-hardening` | `a4e15715` | Clean, legacy Python Wave 1 |
-| `C:\Users\Osman\.t3\worktrees\Y.U.R.E.İ\t3-aa8243f7-83410ee7331bec35` | `t3/lunax-workspace-rebrand` | `d456c128` | Clean, legacy Python Wave 1 |
+| Worktree Path                                                                                               | Branch                             | Commit     | Status                                                                   |
+| :---------------------------------------------------------------------------------------------------------- | :--------------------------------- | :--------- | :----------------------------------------------------------------------- |
+| `C:\Users\Osman\.t3\worktrees\Y.U.R.E.İ\t3-0626c811-78722433e9b66d18`                                       | `t3/lunax-workspace-backend`       | `40d1b406` | Clean, legacy Python Wave 1                                              |
+| `C:\Users\Osman\.t3\worktrees\Y.U.R.E.İ\t3-14235df1-9bec93825fd95674`                                       | `t3/lunax-desktop-android-rebrand` | `9fec055f` | Clean, legacy Python Wave 1                                              |
+| `C:\Users\Osman\.t3\worktrees\Y.U.R.E.İ\t3-8e9aa98e-48b5c659756762cb`                                       | `t3/lunax-security-hardening`      | `a4e15715` | Clean, legacy Python Wave 1                                              |
+| `C:\Users\Osman\.t3\worktrees\Y.U.R.E.İ\t3-aa8243f7-83410ee7331bec35`                                       | `t3/lunax-workspace-rebrand`       | `d456c128` | Clean, legacy Python Wave 1                                              |
 | `C:\Users\Osman\OneDrive\Desktop\Projects プロジェクト\Y.U.R.E.İ\.claude\worktrees\agent-a2573b210c79bc886` | `worktree-agent-a2573b210c79bc886` | `2bd02932` | Untracked build caches only (`android/.gradle`, `build-pyi`, `dist-pyi`) |
 
 ```powershell
@@ -132,12 +132,13 @@ Move-Item $mainRepo 'C:\Users\Osman\Lunax-data-backup\legacy-YUREI-repo-archive'
 
 1. **Relocate Vision v2 Python `.venv` out of `C:\Users\Osman\Lunax\.venv`:**
    - Currently `C:\Users\Osman\Lunax\.venv` was **intentionally preserved** because it is the only Python 3.12 virtual environment with `mediapipe` (`1.2.3`) + `cv2` (`5.1.0`) installed.
-   - To make Vision v2 independent of `C:\Users\Osman\Lunax`, create a fresh venv at `C:\Users\Osman\.lunax\.venv`:
+   - Since 4.3.0, Vision v2 prefers its own runtime at `~/.lunax/vision-venv` (`C:\Users\Osman\.lunax\vision-venv`), ahead of the older `~/.lunax/.venv` and `~/Lunax/.venv` fallbacks. Provision it with the bundled script:
      ```powershell
-     python -m venv 'C:\Users\Osman\.lunax\.venv'
-     & 'C:\Users\Osman\.lunax\.venv\Scripts\pip.exe' install mediapipe opencv-python-headless numpy pillow
-     & 'C:\Users\Osman\.lunax\.venv\Scripts\python.exe' -c "import mediapipe, cv2; print('OK', mediapipe.__version__, cv2.__version__)"
+     Set-Location 'C:\Users\Osman\lunax-dev'
+     python services/vision-v2/setup_venv.py --check-only
+     python services/vision-v2/setup_venv.py --download-models
      ```
+   - The script installs `opencv-python-headless`, `mediapipe`, and `numpy`, places `hand_landmarker.task` and `face_landmarker.task` in `~/.lunax/models/`, and prints a JSON readiness report. Once it reports ready, Vision v2 no longer needs `C:\Users\Osman\Lunax\.venv`.
    - User personal data (`brains/`, `vault/`, `.env`) is preserved in both `C:\Users\Osman\Lunax` and `C:\Users\Osman\Lunax-data-backup`.
 
 2. **Live Installed Apps Intentionally Left Untouched (Confirm Before Removing):**

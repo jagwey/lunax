@@ -13,8 +13,13 @@ import { ChildProcessSpawner } from "effect/process";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import {
+  disableTailscaleServeHttps,
+  enableTailscaleServeHttps,
   ensureTailscaleServe,
+  getServeStatus,
   parseTailscaleExitNode,
+  parseTailscaleServeHttpsStatus,
+  parseTailscaleServeHttpsUrl,
   parseTailscaleServeRootHolders,
   parseTailscaleServeRoutesTo,
   parseTailscaleSshEnabled,
@@ -24,6 +29,8 @@ import {
   readTailscaleStatus,
   TailscaleCommandExitError,
   TailscaleCommandSpawnError,
+  TailscaleServeHttpsDisabledError,
+  TailscaleServeInvalidPortError,
   TailscaleStatusParseError,
 } from "./tailscale.ts";
 
@@ -495,4 +502,261 @@ describe("tailscale", () => {
       assert.deepEqual(killGraces, [500, 500, 500, 500]);
     });
   });
+
+  it("extracts live https://<node>.ts.net URLs from Serve JSON and CLI text output", () => {
+    assert.equal(
+      parseTailscaleServeHttpsUrl(
+        JSON.stringify({
+          Web: {
+            "osman-pc.tail1234.ts.net:443": {
+              Handlers: { "/": { Proxy: "http://127.0.0.1:3888" } },
+            },
+          },
+        }),
+      ),
+      "https://osman-pc.tail1234.ts.net",
+    );
+    assert.equal(
+      parseTailscaleServeHttpsUrl(
+        JSON.stringify({
+          Web: {
+            "osman-pc.tail1234.ts.net:8443": {
+              Handlers: { "/": { Proxy: "http://127.0.0.1:3888" } },
+            },
+          },
+        }),
+        { servePort: 8443 },
+      ),
+      "https://osman-pc.tail1234.ts.net:8443",
+    );
+    assert.equal(
+      parseTailscaleServeHttpsUrl(
+        "Available within your tailnet:\n\nhttps://osman-pc.tail1234.ts.net/\n|-- proxy http://127.0.0.1:3888\n",
+      ),
+      "https://osman-pc.tail1234.ts.net",
+    );
+    assert.equal(
+      parseTailscaleServeHttpsUrl("Serve started at https://workstation.tailnet.ts.net:8443/"),
+      "https://workstation.tailnet.ts.net:8443",
+    );
+    assert.equal(parseTailscaleServeHttpsUrl("null"), null);
+    assert.equal(parseTailscaleServeHttpsUrl("No serve configured"), null);
+  });
+
+  it("parses combined Serve status snapshots cleanly", () => {
+    const active = parseTailscaleServeHttpsStatus({
+      status: {
+        running: true,
+        magicDnsName: "osman-pc.tail1234.ts.net",
+        tailnetIpv4Addresses: ["100.64.10.2"],
+        httpsServeEnabled: true,
+      },
+      rawServeStatusJson: JSON.stringify({
+        Web: {
+          "osman-pc.tail1234.ts.net:443": {
+            Handlers: { "/": { Proxy: "http://127.0.0.1:3888" } },
+          },
+        },
+      }),
+      localPort: 3888,
+    });
+    assert.equal(active.serveActive, true);
+    assert.equal(active.httpsUrl, "https://osman-pc.tail1234.ts.net");
+    assert.equal(active.targetUrl, "http://127.0.0.1:3888");
+    assert.equal(active.matchesLocalTarget, true);
+    assert.equal(active.errorCode, null);
+
+    const differentPort = parseTailscaleServeHttpsStatus({
+      status: {
+        running: true,
+        magicDnsName: "osman-pc.tail1234.ts.net",
+        tailnetIpv4Addresses: ["100.64.10.2"],
+        httpsServeEnabled: true,
+      },
+      rawServeStatusJson: JSON.stringify({
+        Web: {
+          "osman-pc.tail1234.ts.net:443": {
+            Handlers: { "/": { Proxy: "http://127.0.0.1:9000" } },
+          },
+        },
+      }),
+      localPort: 3888,
+    });
+    assert.equal(differentPort.serveActive, true);
+    assert.equal(differentPort.httpsUrl, "https://osman-pc.tail1234.ts.net");
+    assert.equal(differentPort.matchesLocalTarget, false);
+
+    const malformed = parseTailscaleServeHttpsStatus({
+      status: {
+        running: true,
+        magicDnsName: "osman-pc.tail1234.ts.net",
+        tailnetIpv4Addresses: [],
+        httpsServeEnabled: true,
+      },
+      rawServeStatusJson: "{invalid-json",
+      localPort: 3888,
+    });
+    assert.equal(malformed.serveActive, false);
+    assert.equal(malformed.errorCode, "parse-error");
+  });
+
+  it.effect(
+    "getServeStatus reports active Serve HTTPS, stopped daemon, and missing CLI cleanly",
+    () =>
+      Effect.gen(function* () {
+        const activeLayer = layerMockSpawner((_command, args) => {
+          if (args[0] === "status") {
+            return {
+              stdout: JSON.stringify({
+                BackendState: "Running",
+                Self: {
+                  DNSName: "lunax-box.tailnet.ts.net.",
+                  TailscaleIPs: ["100.88.1.5"],
+                  CapMap: { https: null },
+                },
+              }),
+            };
+          }
+          return {
+            stdout: JSON.stringify({
+              Web: {
+                "lunax-box.tailnet.ts.net:443": {
+                  Handlers: { "/": { Proxy: "http://127.0.0.1:3888" } },
+                },
+              },
+            }),
+          };
+        });
+
+        const active = yield* getServeStatus({ localPort: 3888 }).pipe(Effect.provide(activeLayer));
+        assert.equal(active.installed, true);
+        assert.equal(active.running, true);
+        assert.equal(active.loggedIn, true);
+        assert.equal(active.serveActive, true);
+        assert.equal(active.httpsUrl, "https://lunax-box.tailnet.ts.net");
+        assert.equal(active.matchesLocalTarget, true);
+        assert.deepEqual(active.tailnetIpv4Addresses, ["100.88.1.5"]);
+
+        const stoppedLayer = layerMockSpawner(() => ({
+          stdout: JSON.stringify({
+            BackendState: "Stopped",
+            Self: { DNSName: "lunax-box.tailnet.ts.net." },
+          }),
+        }));
+        const stopped = yield* getServeStatus({ localPort: 3888 }).pipe(
+          Effect.provide(stoppedLayer),
+        );
+        assert.equal(stopped.installed, true);
+        assert.equal(stopped.running, false);
+        assert.equal(stopped.serveActive, false);
+        assert.equal(stopped.errorCode, "not-running");
+
+        const missingLayer = layerSpawner(
+          ChildProcessSpawner.make(() =>
+            Effect.callback<never, never>(() => {
+              throw Object.assign(new Error("spawn tailscale ENOENT"), { code: "ENOENT" });
+            }),
+          ),
+        );
+        const missing = yield* getServeStatus({ localPort: 3888 }).pipe(
+          Effect.provide(missingLayer),
+        );
+        assert.equal(missing.installed, false);
+        assert.equal(missing.running, false);
+        assert.equal(missing.errorCode, "not-installed");
+      }),
+  );
+
+  it.effect(
+    "enableTailscaleServeHttps and disableTailscaleServeHttps manage HTTPS Serve cleanly",
+    () =>
+      Effect.gen(function* () {
+        let serveEnabled = false;
+        const recordedArgs: Array<ReadonlyArray<string>> = [];
+        const layer = layerMockSpawner((_command, args) => {
+          recordedArgs.push(args);
+          if (args[0] === "status") {
+            return {
+              stdout: JSON.stringify({
+                BackendState: "Running",
+                Self: {
+                  DNSName: "studio.tail99.ts.net.",
+                  TailscaleIPs: ["100.90.12.3"],
+                  CapMap: { https: null },
+                },
+              }),
+            };
+          }
+          if (args[0] === "serve" && args[1] === "--bg") {
+            serveEnabled = true;
+            return {
+              stdout:
+                "Available within your tailnet:\n\nhttps://studio.tail99.ts.net/\n|-- proxy http://127.0.0.1:3888\n",
+            };
+          }
+          if (args[0] === "serve" && args.includes("off")) {
+            if (!serveEnabled) {
+              return { code: 1, stderr: "error: handler does not exist" };
+            }
+            serveEnabled = false;
+            return { stdout: "" };
+          }
+          if (args[0] === "serve" && args[1] === "status") {
+            return {
+              stdout: serveEnabled
+                ? JSON.stringify({
+                    Web: {
+                      "studio.tail99.ts.net:443": {
+                        Handlers: { "/": { Proxy: "http://127.0.0.1:3888" } },
+                      },
+                    },
+                  })
+                : "null",
+            };
+          }
+          return { stdout: "{}" };
+        });
+
+        const enabled = yield* enableTailscaleServeHttps(3888).pipe(Effect.provide(layer));
+        assert.equal(enabled.serveActive, true);
+        assert.equal(enabled.httpsUrl, "https://studio.tail99.ts.net");
+        assert.equal(enabled.matchesLocalTarget, true);
+        assert.deepEqual(
+          recordedArgs.find((args) => args[0] === "serve" && args[1] === "--bg"),
+          ["serve", "--bg", "--https=443", "http://127.0.0.1:3888"],
+        );
+
+        const disabled = yield* disableTailscaleServeHttps({ localPort: 3888 }).pipe(
+          Effect.provide(layer),
+        );
+        assert.equal(disabled.serveActive, false);
+        assert.equal(disabled.httpsUrl, null);
+
+        // Disabling a second time when no handler exists succeeds idempotently.
+        const disabledAgain = yield* disableTailscaleServeHttps({ localPort: 3888 }).pipe(
+          Effect.provide(layer),
+        );
+        assert.equal(disabledAgain.serveActive, false);
+
+        // Invalid port fails with a typed error before spawning any process.
+        const badPort = yield* enableTailscaleServeHttps(0).pipe(
+          Effect.flip,
+          Effect.provide(layer),
+        );
+        assert.instanceOf(badPort, TailscaleServeInvalidPortError);
+
+        // Tailnet without HTTPS capability fails fast with TailscaleServeHttpsDisabledError.
+        const httpsOffLayer = layerMockSpawner(() => ({
+          stdout: JSON.stringify({
+            BackendState: "Running",
+            Self: { DNSName: "studio.tail99.ts.net.", CapMap: {} },
+          }),
+        }));
+        const httpsError = yield* enableTailscaleServeHttps(3888).pipe(
+          Effect.flip,
+          Effect.provide(httpsOffLayer),
+        );
+        assert.instanceOf(httpsError, TailscaleServeHttpsDisabledError);
+      }),
+  );
 });

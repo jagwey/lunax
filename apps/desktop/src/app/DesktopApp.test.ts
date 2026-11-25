@@ -36,6 +36,7 @@ import * as DesktopLinuxUrlHandler from "./DesktopLinuxUrlHandler.ts";
 import * as DesktopPreReadyPlatform from "./DesktopPreReadyPlatform.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as DesktopState from "./DesktopState.ts";
+import * as DesktopVoiceWakeHotkey from "./DesktopVoiceWakeHotkey.ts";
 import * as DesktopBackendPool from "../backend/DesktopBackendPool.ts";
 import * as DesktopServerExposure from "../backend/DesktopServerExposure.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
@@ -166,6 +167,18 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
         Effect.provideService(DesktopSnapShot.DesktopSnapShot, {
           initialize: Effect.void,
         } as DesktopSnapShot.DesktopSnapShot["Service"]),
+        Effect.provideService(DesktopVoiceWakeHotkey.DesktopVoiceWakeHotkey, {
+          register: Effect.succeed({
+            accelerator: DesktopVoiceWakeHotkey.LUNAX_VOICE_WAKE_ACCELERATOR,
+            registered: true,
+            error: null,
+          }),
+          status: Effect.succeed({
+            accelerator: DesktopVoiceWakeHotkey.LUNAX_VOICE_WAKE_ACCELERATOR,
+            registered: true,
+            error: null,
+          }),
+        }),
         Effect.provideService(DesktopState.DesktopState, {
           quitting,
         } as DesktopState.DesktopState["Service"]),

@@ -571,3 +571,46 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     },
   },
 } satisfies DesktopBridge);
+
+// Safe global voice-wake bridge for `CommandOrControl+Shift+Space` across contextIsolation.
+interface LunaxVoiceWakePayload {
+  readonly source: string;
+  readonly accelerator: string;
+  readonly triggeredAt: string;
+}
+
+function isLunaxVoiceWakePayload(value: unknown): value is LunaxVoiceWakePayload {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as { source?: unknown; accelerator?: unknown; triggeredAt?: unknown };
+  return (
+    typeof candidate.source === "string" &&
+    typeof candidate.accelerator === "string" &&
+    typeof candidate.triggeredAt === "string"
+  );
+}
+
+let voiceWakeBridgeListenerCount = 0;
+
+ipcRenderer.on(IpcChannels.LUNAX_VOICE_WAKE_CHANNEL, () => {
+  // Avoid double-triggering renderers that subscribe via `window.lunaxVoiceBridge.onVoiceWake`.
+  if (voiceWakeBridgeListenerCount > 0) return;
+  window.dispatchEvent(new Event("lunax:voice-wake"));
+});
+
+contextBridge.exposeInMainWorld("lunaxVoiceBridge", {
+  onVoiceWake: (listener: (event: LunaxVoiceWakePayload) => void) => {
+    const wrappedListener = (_event: Electron.IpcRendererEvent, payload: unknown) => {
+      if (!isLunaxVoiceWakePayload(payload)) return;
+      listener(payload);
+    };
+    voiceWakeBridgeListenerCount += 1;
+    ipcRenderer.on(IpcChannels.LUNAX_VOICE_WAKE_CHANNEL, wrappedListener);
+    let disposed = false;
+    return () => {
+      if (disposed) return;
+      disposed = true;
+      voiceWakeBridgeListenerCount = Math.max(0, voiceWakeBridgeListenerCount - 1);
+      ipcRenderer.removeListener(IpcChannels.LUNAX_VOICE_WAKE_CHANNEL, wrappedListener);
+    };
+  },
+});

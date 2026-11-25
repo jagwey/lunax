@@ -1,5 +1,6 @@
 import { ARGON_MODEL, PRIMARY_ARGON } from "./LunaxArgonFailover.ts";
 import { lunaxBrainPath, readLunaxBrain } from "./LunaxBrain.ts";
+import { LunaxMemoryStore, formatMemoriesForPrompt } from "./LunaxMemoryStore.ts";
 import { classifyCodexManagedError } from "../provider/CodexManagedErrors.ts";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
@@ -294,6 +295,7 @@ export const layer: Layer.Layer<
   ProviderTurnStartServiceV2,
   Effect.gen(function* () {
     const brainPath = yield* lunaxBrainPath;
+    const memoryStore = yield* Effect.serviceOption(LunaxMemoryStore);
     const eventSink = yield* EventSink.EventSinkV2;
     const turnAnalytics = yield* ProviderUsageAnalytics.ProviderTurnAnalytics;
     const contextHandoffService = yield* ContextHandoffService.ContextHandoffServiceV2;
@@ -1038,24 +1040,40 @@ export const layer: Layer.Layer<
         run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
           ? messageText
           : `${messageText}\n\n${outputInstructions(run.outputSchema)}`;
+      const isFirstDeliveredProviderTurn = !projection.providerTurns.some(
+        (turn) => turn.providerThreadId === providerThread.id && isDeliveredProviderTurn(turn),
+      );
       const brain =
         brainPath !== null &&
         run.providerInstanceId === PRIMARY_ARGON &&
         run.modelSelection.model === ARGON_MODEL &&
         !isProviderCommand(providerMessage) &&
-        !projection.providerTurns.some(
-          (turn) => turn.providerThreadId === providerThread.id && isDeliveredProviderTurn(turn),
-        )
+        isFirstDeliveredProviderTurn
           ? yield* readLunaxBrain(brainPath).pipe(
               Effect.provideService(FileSystem.FileSystem, fileSystem),
               Effect.provideService(Path.Path, path),
             )
           : null;
-      const userText =
+      const recalledMemories =
+        Option.isSome(memoryStore) &&
+        !isProviderCommand(providerMessage) &&
+        isFirstDeliveredProviderTurn
+          ? yield* memoryStore.value
+              .recallForPrompt(messageText, { limit: 6, maxChars: 1_800 })
+              .pipe(Effect.orElseSucceed(() => []))
+          : [];
+      const memoryBlock = formatMemoriesForPrompt(recalledMemories, 1_800);
+      let userText =
         brain !== null &&
         requestWithOutput.length + brain.length + 100 < PROVIDER_SEND_TURN_MAX_INPUT_CHARS
           ? `${requestWithOutput}\n\nLunax ortak beyin dosyası:\n${brain}`
           : requestWithOutput;
+      if (
+        memoryBlock.length > 0 &&
+        userText.length + memoryBlock.length + 80 < PROVIDER_SEND_TURN_MAX_INPUT_CHARS
+      ) {
+        userText = `${userText}\n\nLunax episodic memory (recalled):\n${memoryBlock}`;
+      }
       // The provider turn marks cancellation work delivered; restart continuations use their own text or resume natively.
       const noteContinuation = isRestartNoteContinuation(
         run,

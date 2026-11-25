@@ -10,11 +10,13 @@ import {
   EyeOffIcon,
   Gamepad2Icon,
   HandIcon,
+  MousePointerClickIcon,
   OctagonXIcon,
   PlayIcon,
   ShieldCheckIcon,
   SlidersHorizontalIcon,
   SquareIcon,
+  TerminalIcon,
   WifiOffIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -53,6 +55,13 @@ export interface LunaxVisionStatusSnapshot {
   readonly state: LunaxVisionConnectionState;
   readonly privacyMuted: boolean;
   readonly gameProtection: boolean;
+  readonly gameGuardPaused: boolean;
+  readonly gameGuardReason: string | null;
+  readonly autoGameGuard: boolean | null;
+  readonly osControlEnabled: boolean | null;
+  readonly venvPath: string | null;
+  readonly mediapipeAvailable: boolean | null;
+  readonly sidecarConnected: boolean;
   readonly profile: LunaxVisionHandProfile;
   readonly smoothing: number | null;
   readonly sensitivity: number | null;
@@ -77,6 +86,7 @@ interface LocalVisionPreferences {
   readonly smoothing: number;
   readonly sensitivity: number;
   readonly gameProtection: boolean;
+  readonly osControlEnabled: boolean;
 }
 
 const DEFAULT_LOCAL_VISION_PREFS: LocalVisionPreferences = {
@@ -84,6 +94,7 @@ const DEFAULT_LOCAL_VISION_PREFS: LocalVisionPreferences = {
   smoothing: DEFAULT_SMOOTHING,
   sensitivity: DEFAULT_SENSITIVITY,
   gameProtection: true,
+  osControlEnabled: false,
 };
 
 function readLocalVisionPreferences(): LocalVisionPreferences {
@@ -104,7 +115,9 @@ function readLocalVisionPreferences(): LocalVisionPreferences {
         : DEFAULT_SENSITIVITY;
     const gameProtection =
       typeof parsed.gameProtection === "boolean" ? parsed.gameProtection : true;
-    return { profile, smoothing, sensitivity, gameProtection };
+    const osControlEnabled =
+      typeof parsed.osControlEnabled === "boolean" ? parsed.osControlEnabled : false;
+    return { profile, smoothing, sensitivity, gameProtection, osControlEnabled };
   } catch {
     return DEFAULT_LOCAL_VISION_PREFS;
   }
@@ -133,6 +146,13 @@ export function createOfflineVisionStatus(
     state: "offline",
     privacyMuted: false,
     gameProtection: false,
+    gameGuardPaused: false,
+    gameGuardReason: null,
+    autoGameGuard: null,
+    osControlEnabled: null,
+    venvPath: null,
+    mediapipeAvailable: null,
+    sidecarConnected: false,
     profile: "single_hand",
     smoothing: null,
     sensitivity: null,
@@ -219,19 +239,31 @@ export function normalizeLunaxVisionStatus(
   const privacyMuted =
     readBooleanField(nested, ["privacyMuted", "privacy_muted", "muted"]) ?? false;
   const gameGuardPaused =
-    readBooleanField(nested, ["gameGuardPaused", "game_guard_paused"]) ?? false;
+    readBooleanField(nested, ["gameGuardPaused", "game_guard_paused"]) ??
+    rawState === "paused_game_guard";
+  const autoGameGuard = readBooleanField(nested, [
+    "autoGameGuard",
+    "auto_game_guard",
+    "gameGuardEnabled",
+  ]);
+  const osControlEnabled = readBooleanField(nested, ["osControlEnabled", "os_control_enabled"]);
   const gameProtection =
+    autoGameGuard ??
     readBooleanField(nested, [
       "gameGuardEnabled",
       "gameProtection",
       "game_protection",
       "obsProtection",
       "gameObsGuard",
-    ]) ?? gameGuardPaused;
+    ]) ??
+    gameGuardPaused;
   const degradedFlag = readBooleanField(nested, ["degraded"]) ?? false;
   const runningFlag = readBooleanField(nested, ["running", "active"]);
   const availableFlag = readBooleanField(nested, ["available", "connected"]);
   const cameraAvailable = readBooleanField(nested, ["cameraAvailable"]);
+  const gameGuardReason = gameGuardPaused
+    ? readStringField(nested, ["gameGuardReason", "game_guard_reason"])
+    : null;
   const reason = readStringField(nested, [
     "lastError",
     "gameGuardReason",
@@ -284,11 +316,26 @@ export function normalizeLunaxVisionStatus(
       ? readStringField(nested, ["activeGesture", "active_gesture", "gesture"])
       : null;
   const activeGesture = rawGesture && rawGesture.toLowerCase() !== "none" ? rawGesture : null;
+  const venvPath = state === "offline" ? null : readStringField(nested, ["venvPath", "venv_path"]);
+  const mediapipeAvailable =
+    state === "offline"
+      ? null
+      : readBooleanField(nested, ["mediapipeAvailable", "mediapipe_available"]);
+  const sidecarConnected =
+    readBooleanField(nested, ["sidecarConnected", "sidecar_connected"]) ??
+    (state === "active" || state === "muted");
 
   return {
     state,
     privacyMuted: rawState === "muted" || privacyMuted,
     gameProtection,
+    gameGuardPaused,
+    gameGuardReason,
+    autoGameGuard,
+    osControlEnabled,
+    venvPath,
+    mediapipeAvailable,
+    sidecarConnected,
     profile: parseProfileValue(
       readStringField(nested, ["handMode", "profile", "handProfile", "hand_profile"]),
     ),
@@ -323,6 +370,7 @@ export async function fetchLunaxVisionStatus(
   try {
     const response = await fetch(url, {
       method: "GET",
+      credentials: "include",
       headers: { Accept: "application/json" },
       ...(signal ? { signal } : {}),
     });
@@ -549,9 +597,15 @@ export function LunaxVisionPanel({
   const effectiveSmoothing = status.smoothing ?? prefs.smoothing;
   const effectiveSensitivity = status.sensitivity ?? prefs.sensitivity;
   const effectiveGameProtection =
-    status.state === "active" || status.state === "muted"
-      ? status.gameProtection
-      : prefs.gameProtection;
+    status.state !== "offline" && status.autoGameGuard !== null
+      ? status.autoGameGuard
+      : status.state === "active" || status.state === "muted"
+        ? status.gameProtection
+        : prefs.gameProtection;
+  const effectiveOsControlEnabled =
+    status.state !== "offline" && status.osControlEnabled !== null
+      ? status.osControlEnabled
+      : prefs.osControlEnabled;
 
   const activeProjects = projects.filter((project) => project.archivedAt == null);
   const recentProject =
@@ -574,6 +628,7 @@ export function LunaxVisionPanel({
     try {
       const response = await fetch(url, {
         method: "POST",
+        credentials: "include",
         headers: {
           Accept: "application/json",
           ...(body !== null ? { "Content-Type": "application/json" } : {}),
@@ -627,6 +682,8 @@ export function LunaxVisionPanel({
           oneEuroMinCutoff,
           sensitivity: Number((next.sensitivity / 100).toFixed(2)),
           gameGuardEnabled: next.gameProtection,
+          autoGameGuard: next.gameProtection,
+          osControlEnabled: next.osControlEnabled,
         },
         gt("Vision v2 yapılandırması güncellendi."),
         false,
@@ -695,6 +752,18 @@ export function LunaxVisionPanel({
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
           <div className="flex shrink-0 items-center gap-2">
+            {status.gameGuardPaused ? (
+              <Badge variant="warning" size="default" data-testid="vision-game-guard-badge">
+                <Gamepad2Icon className="size-3.5" aria-hidden />
+                {status.gameGuardReason ? (
+                  <T>
+                    Oyun/OBS Koruması Duraklatıldı: <Var>{status.gameGuardReason}</Var>
+                  </T>
+                ) : (
+                  <T>Oyun/OBS Koruması Duraklatıldı</T>
+                )}
+              </Badge>
+            ) : null}
             <Badge variant={visionBadgeVariant(status.state)} size="default">
               {statusLabel}
             </Badge>
@@ -727,12 +796,20 @@ export function LunaxVisionPanel({
                 <WifiOffIcon aria-hidden />
               ) : status.state === "degraded" ? (
                 <AlertTriangleIcon aria-hidden />
+              ) : status.gameGuardPaused && !status.privacyMuted ? (
+                <Gamepad2Icon aria-hidden />
               ) : status.state === "muted" ? (
                 <EyeOffIcon aria-hidden />
               ) : (
                 <CameraIcon aria-hidden />
               )}
-              <AlertTitle>{statusLabel}</AlertTitle>
+              <AlertTitle>
+                {status.gameGuardPaused && !status.privacyMuted ? (
+                  <T>Oyun/OBS Koruması Duraklatıldı</T>
+                ) : (
+                  statusLabel
+                )}
+              </AlertTitle>
               <AlertDescription>
                 {status.state === "offline" || status.state === "loading" ? (
                   <T>
@@ -751,6 +828,18 @@ export function LunaxVisionPanel({
                     Vision v2 servisi erişilebilir ancak el takibi şu anda durduruldu. Başlat ile
                     oturumu açabilirsiniz.
                   </T>
+                ) : status.gameGuardPaused && !status.privacyMuted ? (
+                  status.gameGuardReason ? (
+                    <T>
+                      Otomatik Oyun/OBS koruması etkin (<Var>{status.gameGuardReason}</Var>). Tam
+                      ekran oyun veya yayın yakalama sonlandığında OS girişleri otomatik devam eder.
+                    </T>
+                  ) : (
+                    <T>
+                      Otomatik Oyun/OBS koruması etkin. Tam ekran oyun veya yayın yakalama
+                      sonlandığında OS girişleri otomatik devam eder.
+                    </T>
+                  )
                 ) : status.state === "muted" ? (
                   <T>
                     Gizlilik susturma etkin. Kamera takibi ve el hareketleri geçici olarak askıya
@@ -929,6 +1018,77 @@ export function LunaxVisionPanel({
                     </div>
                   </div>
                 </div>
+
+                {/* Python runtime & OS control status strip */}
+                <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-background/70 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                      <TerminalIcon className="size-3.5 text-primary" aria-hidden />
+                      <T>Python Çalışma Ortamı</T>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge
+                        variant={
+                          status.venvPath && status.mediapipeAvailable === true
+                            ? "success"
+                            : status.venvPath
+                              ? "secondary"
+                              : status.state === "offline"
+                                ? "outline"
+                                : "warning"
+                        }
+                        size="sm"
+                      >
+                        {status.venvPath && status.mediapipeAvailable === true ? (
+                          <T>Hazır</T>
+                        ) : status.venvPath ? (
+                          <T>Venv Algılandı</T>
+                        ) : status.state === "offline" ? (
+                          <T>Çevrimdışı</T>
+                        ) : (
+                          <T>Kurulum Gerekli</T>
+                        )}
+                      </Badge>
+                      <Badge
+                        variant={
+                          effectiveOsControlEnabled &&
+                          !status.gameGuardPaused &&
+                          !status.privacyMuted
+                            ? "success"
+                            : "outline"
+                        }
+                        size="sm"
+                      >
+                        {effectiveOsControlEnabled ? (
+                          <T>Win32 OS Kontrolü Açık</T>
+                        ) : (
+                          <T>Salt İzleme (Güvenli)</T>
+                        )}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-2xs text-muted-foreground">
+                    <span className="truncate font-mono text-foreground/90">
+                      {status.venvPath ?? "~/.lunax/vision-venv"}
+                    </span>
+                    <span>
+                      {status.mediapipeAvailable === true ? (
+                        <T>MediaPipe hazır</T>
+                      ) : status.mediapipeAvailable === false ? (
+                        <T>MediaPipe doğrulanmadı</T>
+                      ) : (
+                        <T>Bağlantı bekleniyor</T>
+                      )}
+                    </span>
+                  </div>
+                  {status.venvPath === null && status.state !== "offline" ? (
+                    <div className="rounded-md bg-muted/60 px-2.5 py-1.5 font-mono text-2xs text-muted-foreground">
+                      <T>
+                        Kurulum: <Var>{"python services/vision-v2/setup_venv.py"}</Var>
+                      </T>
+                    </div>
+                  ) : null}
+                </div>
               </div>
 
               {/* Hand profile & smoothing/sensitivity tuning */}
@@ -1049,18 +1209,48 @@ export function LunaxVisionPanel({
 
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <ShieldCheckIcon className="size-4 shrink-0 text-primary" aria-hidden />
+                      <MousePointerClickIcon className="size-4 shrink-0 text-primary" aria-hidden />
                       <div className="min-w-0">
                         <div className="text-xs font-medium text-foreground">
-                          <T>Oyun/OBS Koruması</T>
+                          <T>OS Uzamsal Kontrol (Win32)</T>
                         </div>
                         <div className="text-2xs text-muted-foreground">
-                          <T>Tam ekran oyun veya yayın yakalamada hareketleri otomatik korur.</T>
+                          <T>
+                            İmleç, tıklama, kaydırma ve pencere yönetimini Windows üzerinde uygular
+                            (varsayılan güvenli kapalı).
+                          </T>
                         </div>
                       </div>
                     </div>
                     <Switch
-                      aria-label={gt("Oyun ve OBS koruması")}
+                      aria-label={gt("OS uzamsal kontrol (Win32)")}
+                      checked={effectiveOsControlEnabled}
+                      onCheckedChange={(checked) => applyPreferences({ osControlEnabled: checked })}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <ShieldCheckIcon className="size-4 shrink-0 text-primary" aria-hidden />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground">
+                          <T>Otomatik Oyun/OBS Koruması</T>
+                          {status.gameGuardPaused ? (
+                            <Badge variant="warning" size="sm">
+                              {status.gameGuardReason ?? <T>Duraklatıldı</T>}
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <div className="text-2xs text-muted-foreground">
+                          <T>
+                            Tam ekran oyun veya aktif OBS yakalamada hareketleri otomatik duraklatır
+                            ve çıkınca devam eder.
+                          </T>
+                        </div>
+                      </div>
+                    </div>
+                    <Switch
+                      aria-label={gt("Otomatik oyun ve OBS koruması")}
                       checked={effectiveGameProtection}
                       onCheckedChange={(checked) => applyPreferences({ gameProtection: checked })}
                     />

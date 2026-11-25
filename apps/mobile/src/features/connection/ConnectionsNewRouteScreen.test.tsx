@@ -9,12 +9,39 @@ const { Children, harness } = vi.hoisted(() => ({
     // The app-wide error slot other features (composer sends, branch refreshes) write to.
     pendingConnectionError: null as string | null,
     connectPress: vi.fn(),
+    localIpAddress: null as string | null,
+    discoveredServers: [] as ReadonlyArray<{
+      readonly environmentId: string;
+      readonly label: string;
+      readonly baseUrl: string;
+      readonly displayAddress: string;
+      readonly serverVersion: string;
+      readonly platformOs: string;
+      readonly transport: "tailscale-https" | "tailnet" | "lan";
+      readonly isTailscaleHttps: boolean;
+      readonly latencyMs: number;
+      readonly source: "known-host" | "tailscale-hint" | "lan-subnet";
+    }>,
   },
 }));
 
 vi.mock("react-native", () => ({
   View: Children,
-  Pressable: Children,
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+    disabled,
+  }: {
+    children?: ReactNode;
+    onPress?: () => void;
+    accessibilityLabel?: string;
+    disabled?: boolean;
+  }) => (
+    <button type="button" aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>
+      {children}
+    </button>
+  ),
   Linking: { openSettings: vi.fn() },
   StyleSheet: { absoluteFill: {} },
 }));
@@ -40,7 +67,17 @@ vi.mock("expo-camera", () => ({
 }));
 vi.mock("expo-haptics", () => ({
   notificationAsync: vi.fn(async () => {}),
+  selectionAsync: vi.fn(async () => {}),
   NotificationFeedbackType: { Success: "success", Error: "error" },
+}));
+vi.mock("expo-network", () => ({
+  getIpAddressAsync: vi.fn(async () => harness.localIpAddress),
+}));
+vi.mock("./lanDiscovery", () => ({
+  discoverLunaxServers: vi.fn(async (options?: { onUpdate?: (servers: unknown) => void }) => {
+    options?.onUpdate?.(harness.discoveredServers);
+    return harness.discoveredServers;
+  }),
 }));
 vi.mock("../../components/ui/ListRow", () => ({ ListRow: () => null }));
 vi.mock("../../components/ui/Dialog", () => ({ alert: vi.fn() }));
@@ -152,6 +189,66 @@ it("splits a pasted pairing link and preserves the code during address edits", (
       expect(code.value).toBe("replacement-code");
     }
   } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("surfaces discovered Lunax PCs with Tailscale HTTPS badge and prefills address on tap", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("__DEV__", false);
+  harness.pendingConnectionError = null;
+  harness.discoveredServers = [
+    {
+      environmentId: "env-pc-ts",
+      label: "Osman PC",
+      baseUrl: "https://osman-pc.tailnet.ts.net",
+      displayAddress: "osman-pc.tailnet.ts.net",
+      serverVersion: "4.3.0",
+      platformOs: "windows",
+      transport: "tailscale-https",
+      isTailscaleHttps: true,
+      latencyMs: 18,
+      source: "tailscale-hint",
+    },
+    {
+      environmentId: "env-pc-lan",
+      label: "Studio Desk",
+      baseUrl: "http://192.168.1.50:3888",
+      displayAddress: "192.168.1.50:3888",
+      serverVersion: "4.3.0",
+      platformOs: "windows",
+      transport: "lan",
+      isTailscaleHttps: false,
+      latencyMs: 5,
+      source: "lan-subnet",
+    },
+  ];
+  const container = document.createElement("div");
+  const root = createRoot(container);
+
+  try {
+    await act(async () => {
+      root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />);
+    });
+
+    expect(container.textContent).toContain("Nearby Lunax PCs");
+    expect(container.textContent).toContain("Osman PC");
+    expect(container.textContent).toContain("Tailscale HTTPS");
+    expect(container.textContent).toContain("Studio Desk");
+    expect(container.textContent).toContain("LAN");
+
+    const pcButton = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Osman PC, Tailscale HTTPS, osman-pc.tailnet.ts.net"]',
+    );
+    expect(pcButton).not.toBeNull();
+    act(() => {
+      pcButton!.click();
+    });
+
+    const address = container.querySelector<HTMLInputElement>('input[aria-label="Address"]')!;
+    expect(address.value).toBe("https://osman-pc.tailnet.ts.net");
+  } finally {
+    harness.discoveredServers = [];
     act(() => root.unmount());
   }
 });

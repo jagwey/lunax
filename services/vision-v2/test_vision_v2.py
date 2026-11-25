@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -14,15 +15,30 @@ if str(_VISION_DIR) not in sys.path:
     sys.path.insert(0, str(_VISION_DIR))
 
 from filters import OneEuroFilter1D, classify_hand_pose, compute_palm_scale, is_hand_near_face_guard
+from game_guard import (
+    ForegroundWindowInfo,
+    GameGuardDetector,
+    Rect,
+    is_fullscreen_window,
+)
 from gesture_fsm import LunaxGestureFsm
 from protocol import (
     FaceGuardRegion,
+    GestureDispatchEvent,
     HandFrameInput,
     HandLandmarkPoint,
+    PointerCoordinate,
     TrackedHandInput,
     VisionConfig,
 )
 from runner import ProbeResult, VisionSidecarSession
+from setup_venv import provision_vision_venv, venv_python_path
+from win32_control import (
+    MonitorGeometry,
+    ScreenRect,
+    Win32SpatialController,
+    is_execution_allowed,
+)
 
 
 def make_hand_landmarks(
@@ -562,6 +578,479 @@ class TestRunnerStdioProtocol(unittest.TestCase):
         self.assertEqual(bad_frame[0]["type"], "error")
         self.assertEqual(bad_frame[0]["code"], "invalid_frame")
         self.assertTrue(bad_frame[0]["recoverable"])
+
+
+class TestWin32SpatialControl(unittest.TestCase):
+    def test_margin_mapping_deadzone_and_mouse_actions_in_dry_run(self) -> None:
+        controller = Win32SpatialController(
+            dry_run=True,
+            margin_x=0.10,
+            margin_y=0.10,
+            screen_bounds=ScreenRect(0, 0, 1920, 1080),
+        )
+        # Center maps to screen center; edges inside margin clamp cleanly.
+        self.assertEqual(controller.map_normalized_to_screen(0.5, 0.5, sensitivity=1.0), (960, 540))
+        self.assertEqual(controller.map_normalized_to_screen(0.05, 0.05, sensitivity=1.0), (0, 0))
+        self.assertEqual(controller.map_normalized_to_screen(0.95, 0.95, sensitivity=1.0), (1919, 1079))
+
+        first = controller.move_cursor(0.5, 0.5, sensitivity=1.0, deadzone=0.02)
+        self.assertIsNotNone(first)
+        # Tiny jitter within deadzone must be suppressed.
+        jitter = controller.move_cursor(0.505, 0.505, sensitivity=1.0, deadzone=0.02)
+        self.assertIsNone(jitter)
+        # Larger move executes.
+        moved = controller.move_cursor(0.60, 0.55, sensitivity=1.0, deadzone=0.02)
+        self.assertIsNotNone(moved)
+        self.assertEqual(moved.kind, "cursor_move")
+
+        click = controller.left_click(0.5, 0.5, sensitivity=1.0)
+        self.assertEqual(click.kind, "left_click")
+        rclick = controller.right_click(0.5, 0.5, sensitivity=1.0)
+        self.assertEqual(rclick.kind, "right_click")
+        dclick = controller.double_click(0.5, 0.5, sensitivity=1.0)
+        self.assertEqual(dclick.kind, "double_click")
+
+        # Drag down -> move -> drag up tracks latch cleanly.
+        down = controller.drag_down(0.4, 0.4, sensitivity=1.0)
+        self.assertEqual(down.kind, "drag_down")
+        self.assertTrue(controller.left_button_down)
+        up = controller.drag_up(0.6, 0.6, sensitivity=1.0)
+        self.assertIsNotNone(up)
+        assert up is not None
+        self.assertEqual(up.kind, "drag_up")
+        self.assertFalse(controller.left_button_down)
+
+        # Positive delta_y (hand downward) scrolls down (negative Win32 wheel delta).
+        scroll_down = controller.scroll_vertical(1.5)
+        self.assertIsNotNone(scroll_down)
+        assert scroll_down is not None
+        self.assertLess(scroll_down.params["wheel_delta"], 0)
+        self.assertEqual(scroll_down.params["direction"], "down")
+
+        scroll_up = controller.scroll_vertical(-1.5)
+        self.assertIsNotNone(scroll_up)
+        assert scroll_up is not None
+        self.assertGreater(scroll_up.params["wheel_delta"], 0)
+        self.assertEqual(scroll_up.params["direction"], "up")
+
+    def test_window_grab_edge_snap_and_multi_monitor_fling(self) -> None:
+        monitors = [
+            MonitorGeometry(
+                monitor_rect=ScreenRect(0, 0, 1920, 1080),
+                work_rect=ScreenRect(0, 0, 1920, 1040),
+                primary=True,
+            ),
+            MonitorGeometry(
+                monitor_rect=ScreenRect(1920, 0, 3840, 1080),
+                work_rect=ScreenRect(1920, 0, 3840, 1040),
+                primary=False,
+            ),
+        ]
+        controller = Win32SpatialController(dry_run=True, monitors=monitors)
+
+        grab = controller.window_grab_start(0.3, 0.4)
+        self.assertIsNotNone(grab)
+        self.assertIsNotNone(controller.grabbed_hwnd)
+        move = controller.window_grab_move(delta_x=0.05, delta_y=0.02, sensitivity=1.0)
+        self.assertIsNotNone(move)
+        assert move is not None
+        self.assertEqual(move.kind, "window_move")
+
+        # Releasing near left edge snaps to left half of primary monitor work area.
+        snap = controller.window_grab_end(norm_x=0.02, norm_y=0.5)
+        self.assertIsNotNone(snap)
+        assert snap is not None
+        self.assertEqual(snap.kind, "window_snap")
+        self.assertEqual(snap.params["direction"], "left")
+        self.assertEqual(snap.params["width"], 960)
+        self.assertIsNone(controller.grabbed_hwnd)
+
+        # Flinging right sends window onto monitor index 1 (x >= 1920).
+        controller.window_grab_start(0.3, 0.4)
+        fling = controller.window_fling("right")
+        self.assertIsNotNone(fling)
+        assert fling is not None
+        self.assertEqual(fling.kind, "window_fling")
+        self.assertEqual(fling.params["target_monitor"], 1)
+        self.assertGreaterEqual(fling.params["x"], 1920)
+
+    def test_safety_gates_block_execution_and_release_active_drag(self) -> None:
+        self.assertFalse(
+            is_execution_allowed(os_control_enabled=False, muted=False, game_guard_paused=False)
+        )
+        self.assertFalse(
+            is_execution_allowed(os_control_enabled=True, muted=True, game_guard_paused=False)
+        )
+        self.assertFalse(
+            is_execution_allowed(os_control_enabled=True, muted=False, game_guard_paused=True)
+        )
+        self.assertTrue(
+            is_execution_allowed(os_control_enabled=True, muted=False, game_guard_paused=False)
+        )
+
+        controller = Win32SpatialController(dry_run=True)
+        click_event = GestureDispatchEvent(
+            id="ev_1",
+            timestamp_ms=100,
+            gesture="pinch_click",
+            phase="trigger",
+            hand="right",
+            confidence=0.95,
+            pointer=PointerCoordinate(0.5, 0.5, True),
+        )
+
+        # Blocked when os_control_enabled=False (default).
+        cfg_disabled = VisionConfig(os_control_enabled=False)
+        self.assertEqual(
+            controller.execute_event(
+                click_event, config=cfg_disabled, muted=False, game_guard_paused=False
+            ),
+            [],
+        )
+        self.assertEqual(controller.recorded_actions, [])
+
+        # Blocked when muted=True or game_guard_paused=True even with os_control_enabled=True.
+        cfg_enabled = VisionConfig(os_control_enabled=True)
+        self.assertEqual(
+            controller.execute_event(
+                click_event, config=cfg_enabled, muted=True, game_guard_paused=False
+            ),
+            [],
+        )
+        self.assertEqual(
+            controller.execute_event(
+                click_event, config=cfg_enabled, muted=False, game_guard_paused=True
+            ),
+            [],
+        )
+        self.assertEqual(controller.recorded_actions, [])
+
+        # If a drag is active and game_guard trips, only drag_up is emitted to release cleanly.
+        drag_start = GestureDispatchEvent(
+            id="ev_2",
+            timestamp_ms=200,
+            gesture="pinch_drag",
+            phase="start",
+            hand="right",
+            confidence=0.95,
+            pointer=PointerCoordinate(0.4, 0.4, False),
+        )
+        controller.execute_event(
+            drag_start, config=cfg_enabled, muted=False, game_guard_paused=False
+        )
+        self.assertTrue(controller.left_button_down)
+        released = controller.execute_event(
+            click_event, config=cfg_enabled, muted=False, game_guard_paused=True
+        )
+        self.assertEqual([a.kind for a in released], ["drag_up"])
+        self.assertFalse(controller.left_button_down)
+
+
+class TestGameGuardDetector(unittest.TestCase):
+    def test_fullscreen_game_obs_and_normal_desktop_detection(self) -> None:
+        mon = Rect(0, 0, 1920, 1080)
+        work = Rect(0, 0, 1920, 1040)
+
+        # Normal maximized editor stops at taskbar work_rect -> NOT fullscreen.
+        normal_code = ForegroundWindowInfo(
+            hwnd=10,
+            title="Lunax - Visual Studio Code",
+            class_name="Chrome_WidgetWin_1",
+            process_name="Code.exe",
+            pid=100,
+            window_rect=work,
+            monitor_rect=mon,
+            work_rect=work,
+        )
+        self.assertFalse(is_fullscreen_window(normal_code))
+
+        # Desktop shell window covering monitor -> ignored.
+        desktop_shell = ForegroundWindowInfo(
+            hwnd=11,
+            title="Program Manager",
+            class_name="Progman",
+            process_name="explorer.exe",
+            pid=101,
+            window_rect=mon,
+            monitor_rect=mon,
+            work_rect=work,
+            has_caption=False,
+            has_thick_frame=False,
+        )
+        self.assertFalse(is_fullscreen_window(desktop_shell))
+
+        # Borderless/exclusive fullscreen cs2.exe covering full monitor -> fullscreen!
+        fullscreen_cs2 = ForegroundWindowInfo(
+            hwnd=12,
+            title="Counter-Strike 2",
+            class_name="SDL_app",
+            process_name="cs2.exe",
+            pid=102,
+            window_rect=mon,
+            monitor_rect=mon,
+            work_rect=work,
+            has_caption=False,
+            has_thick_frame=False,
+        )
+        self.assertTrue(is_fullscreen_window(fullscreen_cs2))
+
+        state: dict[str, object] = {"fg": normal_code, "procs": ["Code.exe", "explorer.exe"]}
+        detector = GameGuardDetector(
+            min_poll_interval_sec=1.0,
+            foreground_probe=lambda: state["fg"],  # type: ignore[return-value]
+            process_list_probe=lambda: state["procs"],  # type: ignore[return-value]
+        )
+
+        # 1) Normal desktop -> clear.
+        d0 = detector.poll(now_monotonic=10.0)
+        self.assertFalse(d0.paused)
+        self.assertIsNone(d0.reason)
+
+        # 2) Enter fullscreen cs2.exe; throttled within < 1.0s, detected at >= 1.0s.
+        state["fg"] = fullscreen_cs2
+        state["procs"] = ["Code.exe", "cs2.exe"]
+        d_cached = detector.poll(now_monotonic=10.5)
+        self.assertFalse(d_cached.paused)
+        d_cs2 = detector.poll(now_monotonic=11.1)
+        self.assertTrue(d_cs2.paused)
+        self.assertEqual(d_cs2.reason, "fullscreen:cs2.exe")
+
+        # 3) Exit game, start background OBS -> detects process:obs64.exe.
+        state["fg"] = normal_code
+        state["procs"] = ["Code.exe", "obs64.exe"]
+        d_obs = detector.poll(now_monotonic=12.2)
+        self.assertTrue(d_obs.paused)
+        self.assertEqual(d_obs.reason, "process:obs64.exe")
+
+        # 4) Close OBS -> resumes automatically.
+        state["procs"] = ["Code.exe"]
+        d_resume = detector.poll(now_monotonic=13.3)
+        self.assertFalse(d_resume.paused)
+        self.assertIsNone(d_resume.reason)
+
+        # 5) Custom denylist entry triggers process guard.
+        state["procs"] = ["Code.exe", "CustomCapture.exe"]
+        d_custom = detector.poll(
+            now_monotonic=14.5,
+            extra_blocklist=["customcapture.exe"],
+        )
+        self.assertTrue(d_custom.paused)
+        self.assertEqual(d_custom.reason, "process:CustomCapture.exe")
+
+
+class TestRunnerWin32AndAutoGameGuard(unittest.TestCase):
+    def test_runner_executes_win32_only_when_opted_in_and_pauses_for_auto_game_guard(self) -> None:
+        mon = Rect(0, 0, 1920, 1080)
+        work = Rect(0, 0, 1920, 1040)
+        normal_fg = ForegroundWindowInfo(
+            hwnd=1,
+            title="Lunax",
+            class_name="Chrome_WidgetWin_1",
+            process_name="Lunax.exe",
+            pid=10,
+            window_rect=work,
+            monitor_rect=mon,
+            work_rect=work,
+        )
+        game_fg = ForegroundWindowInfo(
+            hwnd=2,
+            title="CS2",
+            class_name="SDL_app",
+            process_name="cs2.exe",
+            pid=20,
+            window_rect=mon,
+            monitor_rect=mon,
+            work_rect=work,
+            has_caption=False,
+            has_thick_frame=False,
+        )
+        env_state: dict[str, object] = {"fg": normal_fg, "procs": ["Lunax.exe"], "clock": 100.0}
+
+        detector = GameGuardDetector(
+            min_poll_interval_sec=1.0,
+            foreground_probe=lambda: env_state["fg"],  # type: ignore[return-value]
+            process_list_probe=lambda: env_state["procs"],  # type: ignore[return-value]
+        )
+        controller = Win32SpatialController(
+            dry_run=True,
+            screen_bounds=ScreenRect(0, 0, 1920, 1080),
+        )
+        session = VisionSidecarSession(
+            simulate_mode=True,
+            os_controller=controller,
+            game_guard_detector=detector,
+            monotonic_fn=lambda: float(env_state["clock"]),  # type: ignore[arg-type]
+        )
+
+        def send_frame(
+            ts: int,
+            *,
+            cx: float = 0.5,
+            cy: float = 0.5,
+            **hand_kwargs: object,
+        ) -> list[dict[str, object]]:
+            lms = [
+                {"x": p.x, "y": p.y, "z": p.z}
+                for p in make_hand_landmarks(cx=cx, cy=cy, **hand_kwargs)  # type: ignore[arg-type]
+            ]
+            raw = session.handle_line(
+                json.dumps(
+                    {
+                        "type": "frame",
+                        "frame": {
+                            "timestampMs": ts,
+                            "hands": [{"handedness": "right", "landmarks": lms}],
+                        },
+                    }
+                )
+            )
+            return [json.loads(line) for line in raw]
+
+        # Default config has osControlEnabled=False (safe opt-in) & autoGameGuard=True.
+        self.assertFalse(session.config.os_control_enabled)
+        self.assertTrue(session.config.auto_game_guard)
+
+        session.handle_line(
+            json.dumps({"type": "config", "config": {"handMode": "single_hand", "mirrorX": False}})
+        )
+        session.handle_line(json.dumps({"type": "start"}))
+
+        send_frame(1000, index_up=True)
+        send_frame(1040, index_up=True, pinch_norm=0.22)
+        send_frame(1080, index_up=True, pinch_norm=0.65)
+        self.assertEqual(controller.recorded_actions, [])
+
+        # Opt into osControlEnabled=True -> pinch click executes Win32 left_click in dry_run!
+        cfg_out = [
+            json.loads(line)
+            for line in session.handle_line(
+                json.dumps({"type": "config", "config": {"osControlEnabled": True}})
+            )
+        ]
+        self.assertTrue(cfg_out[0]["snapshot"]["osControlEnabled"])
+
+        send_frame(1300, index_up=True)
+        send_frame(1340, index_up=True, pinch_norm=0.22)
+        send_frame(1380, index_up=True, pinch_norm=0.65)
+        action_kinds = [a.kind for a in controller.recorded_actions]
+        self.assertIn("cursor_move", action_kinds)
+        self.assertIn("left_click", action_kinds)
+
+        # Enter fullscreen cs2.exe -> auto GameGuard pauses & blocks OS input.
+        controller.clear_recorded_actions()
+        env_state["fg"] = game_fg
+        env_state["procs"] = ["Lunax.exe", "cs2.exe"]
+        env_state["clock"] = 102.0
+        paused_msgs = send_frame(2000, index_up=True)
+        paused_status = [m["snapshot"] for m in paused_msgs if m["type"] == "status"][-1]
+        self.assertEqual(paused_status["state"], "paused_game_guard")
+        self.assertTrue(paused_status["gameGuardPaused"])
+        self.assertEqual(paused_status["gameGuardReason"], "fullscreen:cs2.exe")
+        self.assertEqual(controller.recorded_actions, [])
+
+        # Leave game, open OBS -> pauses with process:obs64.exe.
+        env_state["fg"] = normal_fg
+        env_state["procs"] = ["Lunax.exe", "obs64.exe"]
+        env_state["clock"] = 103.5
+        obs_msgs = send_frame(2100, index_up=True)
+        obs_status = [m["snapshot"] for m in obs_msgs if m["type"] == "status"][-1]
+        self.assertTrue(obs_status["gameGuardPaused"])
+        self.assertEqual(obs_status["gameGuardReason"], "process:obs64.exe")
+
+        # Close OBS -> automatically resumes and executes Win32 moves again.
+        env_state["procs"] = ["Lunax.exe"]
+        env_state["clock"] = 105.0
+        resumed_msgs = send_frame(2200, cx=0.62, cy=0.45, index_up=True)
+        resumed_status = [m["snapshot"] for m in resumed_msgs if m["type"] == "status"][-1]
+        self.assertEqual(resumed_status["state"], "running")
+        self.assertFalse(resumed_status["gameGuardPaused"])
+        self.assertIsNone(resumed_status["gameGuardReason"])
+        self.assertTrue(any(a.kind == "cursor_move" for a in controller.recorded_actions))
+
+        # Verify disabling autoGameGuard while OBS is running clears auto guard immediately.
+        env_state["procs"] = ["Lunax.exe", "obs64.exe"]
+        env_state["clock"] = 106.5
+        re_paused = send_frame(2300, cx=0.65, cy=0.45, index_up=True)
+        self.assertTrue([m["snapshot"] for m in re_paused if m["type"] == "status"][-1]["gameGuardPaused"])
+        disable_auto = [
+            json.loads(line)
+            for line in session.handle_line(
+                json.dumps({"type": "config", "config": {"autoGameGuard": False}})
+            )
+        ]
+        self.assertFalse(disable_auto[0]["snapshot"]["autoGameGuard"])
+        self.assertFalse(disable_auto[0]["snapshot"]["gameGuardPaused"])
+        self.assertIsNone(disable_auto[0]["snapshot"]["gameGuardReason"])
+
+
+class TestSetupVenv(unittest.TestCase):
+    def test_provision_vision_venv_copies_models_and_reports_readiness(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="lunax-venv-test-") as tmp:
+            root = Path(tmp)
+            venv_dir = root / "vision-venv"
+            models_dir = root / "models"
+            src_models = root / "src-models"
+            src_models.mkdir(parents=True)
+            (src_models / "hand_landmarker.task").write_bytes(b"hand-model-bytes")
+            (src_models / "face_landmarker.task").write_bytes(b"face-model-bytes")
+
+            # Dry-run plans uv venv + uv pip install without mutating disk.
+            dry_report = provision_vision_venv(
+                venv_dir=venv_dir,
+                models_dir=models_dir,
+                extra_model_sources=[src_models],
+                dry_run=True,
+                uv_executable="uv",
+                base_python="python",
+            )
+            self.assertTrue(dry_report["dryRun"])
+            self.assertEqual(dry_report["installer"], "uv")
+            self.assertFalse(venv_dir.exists())
+            self.assertEqual(len(dry_report["plannedCommands"]), 2)
+            self.assertIn("opencv-python-headless", dry_report["plannedCommands"][1])
+            self.assertIn("mediapipe", dry_report["plannedCommands"][1])
+            self.assertIn("numpy", dry_report["plannedCommands"][1])
+
+            # Simulated provisioning run creates python executable, installs pkgs, copies models.
+            py_exe = venv_python_path(venv_dir)
+            installed = {"done": False}
+
+            def fake_runner(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+                if len(cmd) >= 2 and cmd[1] == "venv":
+                    py_exe.parent.mkdir(parents=True, exist_ok=True)
+                    py_exe.write_text("", encoding="utf-8")
+                    return subprocess.CompletedProcess(cmd, 0, "", "")
+                if len(cmd) >= 3 and cmd[1] == "pip" and cmd[2] == "install":
+                    installed["done"] = True
+                    return subprocess.CompletedProcess(cmd, 0, "installed\n", "")
+                if len(cmd) >= 2 and cmd[1] == "-c":
+                    payload = json.dumps(
+                        {
+                            "opencv": installed["done"],
+                            "mediapipe": installed["done"],
+                            "numpy": installed["done"],
+                        }
+                    )
+                    return subprocess.CompletedProcess(cmd, 0, payload + "\n", "")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+
+            report = provision_vision_venv(
+                venv_dir=venv_dir,
+                models_dir=models_dir,
+                extra_model_sources=[src_models],
+                uv_executable="uv",
+                base_python="python",
+                runner=fake_runner,
+            )
+            self.assertTrue(report["ready"])
+            self.assertTrue(report["venvExists"])
+            self.assertEqual(report["packages"], {"opencv": True, "mediapipe": True, "numpy": True})
+            self.assertTrue((models_dir / "hand_landmarker.task").is_file())
+            self.assertTrue((models_dir / "face_landmarker.task").is_file())
+            self.assertEqual(
+                report["models"]["hand_landmarker.task"]["sizeBytes"], len(b"hand-model-bytes")
+            )
+            self.assertEqual(report["errors"], [])
 
 
 if __name__ == "__main__":

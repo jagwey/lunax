@@ -1,6 +1,6 @@
 {
   "name": "t3",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -8,8 +8,8 @@
     "directory": "apps/server"
   },
   "bin": {
-    "t3": "./dist/bin.mjs",
-    "lunax": "./dist/bin.mjs"
+    "lunax": "./dist/bin.mjs",
+    "t3": "./dist/bin.mjs"
   },
   "files": [
     "dist"

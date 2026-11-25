@@ -1,7 +1,21 @@
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- Pure synchronous path normalization helper.
+import * as NodePath from "node:path";
+
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import { ServerConfig } from "../config.ts";
+
+export function resolveLunaxHomeDir(baseDir: string): string {
+  if (NodePath.basename(baseDir) === ".lunax") {
+    return baseDir;
+  }
+  const parent = NodePath.dirname(baseDir);
+  if (NodePath.basename(parent) === ".lunax") {
+    return parent;
+  }
+  return baseDir;
+}
 
 export const lunaxBrainPath = Effect.gen(function* () {
   const config = yield* ServerConfig;

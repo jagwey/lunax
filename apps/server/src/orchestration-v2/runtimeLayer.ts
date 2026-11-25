@@ -1,6 +1,9 @@
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as LunaxArgonFailoverWorker from "./LunaxArgonFailoverWorker.ts";
+import * as LunaxMemoryStore from "./LunaxMemoryStore.ts";
+import * as LunaxProactiveScheduler from "./LunaxProactiveScheduler.ts";
+import * as LunaxProviderFailover from "./LunaxProviderFailover.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as Layer from "effect/Layer";
@@ -463,6 +466,9 @@ export const layerProduction = Layer.mergeAll(
   layerAgentSessionImporterProvided,
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
+  Layer.provideMerge(LunaxProactiveScheduler.layer),
+  Layer.provideMerge(LunaxProviderFailover.layer),
+  Layer.provideMerge(LunaxMemoryStore.layer),
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),
   Layer.provideMerge(layerProjectService),
   Layer.provide(Scheduler.layer),

@@ -15,6 +15,11 @@ const MuteBodySchema = Schema.Struct({
   muted: Schema.Boolean,
 });
 
+const GameGuardBodySchema = Schema.Struct({
+  paused: Schema.Boolean,
+  reason: Schema.optionalKey(Schema.NullOr(Schema.String)),
+});
+
 const GesturesBodySchema = Schema.Union([
   Schema.Array(GestureBinding),
   Schema.Struct({ bindings: Schema.Array(GestureBinding) }),
@@ -23,6 +28,9 @@ const GesturesBodySchema = Schema.Union([
 
 const decodeConfigPatchJson = Schema.decodeUnknownEffect(Schema.fromJsonString(VisionConfigPatch));
 const decodeMuteBodyJson = Schema.decodeUnknownEffect(Schema.fromJsonString(MuteBodySchema));
+const decodeGameGuardBodyJson = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(GameGuardBodySchema),
+);
 const decodeGesturesBodyJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(GesturesBodySchema),
 );
@@ -120,6 +128,26 @@ const handlePostMute = Effect.fn("lunaxVision.http.postMute")(function* (
     muted = parsed.success.muted;
   }
   const snapshot = yield* vision.setMuted(muted);
+  return jsonOk(snapshot);
+});
+
+const handlePostGameGuard = Effect.fn("lunaxVision.http.postGameGuard")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+) {
+  const vision = yield* LunaxVisionService.LunaxVisionService;
+  const raw = yield* readBodyText(request);
+  if (Option.isNone(raw)) {
+    return jsonError(400, "invalid_body", "Could not read request body.");
+  }
+  const parsed = yield* decodeGameGuardBodyJson(raw.value.trim()).pipe(Effect.result);
+  if (parsed._tag === "Failure") {
+    return jsonError(
+      400,
+      "invalid_game_guard_payload",
+      "Expected JSON body with boolean 'paused' and optional 'reason'.",
+    );
+  }
+  const snapshot = yield* vision.setGameGuardPaused(parsed.success.paused, parsed.success.reason);
   return jsonOk(snapshot);
 });
 
@@ -237,6 +265,12 @@ export const handleLunaxVisionHttpRequest = Effect.fn("lunaxVision.http.handleRe
           ? yield* handlePostMute(request)
           : jsonError(405, "method_not_allowed", "Use POST for /mute.", { allow: "POST" }),
       );
+    case "/game-guard":
+      return Option.some(
+        method === "POST"
+          ? yield* handlePostGameGuard(request)
+          : jsonError(405, "method_not_allowed", "Use POST for /game-guard.", { allow: "POST" }),
+      );
     case "/gestures":
       if (method === "GET") return Option.some(yield* handleGetGestures());
       if (method === "PUT") return Option.some(yield* handlePutGestures(request));
@@ -299,6 +333,11 @@ export const makeLunaxVisionRoutes = <E = never, R = never>(
           "POST",
           `${LUNAX_VISION_ROUTE_PREFIX}/mute`,
           operate(Effect.flatMap(HttpServerRequest.HttpServerRequest, handlePostMute)),
+        ),
+        HttpRouter.add(
+          "POST",
+          `${LUNAX_VISION_ROUTE_PREFIX}/game-guard`,
+          operate(Effect.flatMap(HttpServerRequest.HttpServerRequest, handlePostGameGuard)),
         ),
         HttpRouter.add("GET", `${LUNAX_VISION_ROUTE_PREFIX}/gestures`, read(handleGetGestures())),
         HttpRouter.add(

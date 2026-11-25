@@ -33,6 +33,11 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import { OtlpTracer, OtlpSerialization } from "effect/observability";
 
 import * as ServerConfig from "./config.ts";
+import { makeLunaxOsMcpRoutes } from "./mcp/lunaxOs/LunaxOsHttpRoutes.ts";
+import { makeLunaxMeshRoutes } from "./network/LunaxMeshHttpRoutes.ts";
+import { makeLunaxMemoryRoutes } from "./orchestration-v2/LunaxMemoryHttpRoutes.ts";
+import { makeLunaxProactiveRoutes } from "./orchestration-v2/LunaxProactiveHttpRoutes.ts";
+import { makeLunaxVoiceLoopRoutes } from "./speech/voiceLoopHttpRoutes.ts";
 import { makeLunaxVisionRoutes } from "./vision/httpRoutes.ts";
 import { ASSET_ROUTE_PREFIX, readMcpAppHtml, resolveAsset } from "./assets/AssetAccess.ts";
 import { sourceControlMediaResponse } from "./assets/sourceControlMediaResponse.ts";
@@ -375,6 +380,46 @@ const authenticateRawRouteWithScope =
 
 /** `/api/lunax/vision/*`: same session + orchestration-scope boundary as the other raw routes. */
 export const layerLunaxVisionRoutes = makeLunaxVisionRoutes({
+  authorize: (scope) =>
+    authenticateRawRouteWithScope(
+      scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,
+    ),
+});
+
+/** `/api/lunax/memory/*`: episodic memory store routes under standard session + scope auth. */
+export const layerLunaxMemoryRoutes = makeLunaxMemoryRoutes({
+  authorize: (scope) =>
+    authenticateRawRouteWithScope(
+      scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,
+    ),
+});
+
+/** `/api/lunax/routines/*` & `/api/lunax/failover`: proactive routines, approvals, and failover chain. */
+export const layerLunaxProactiveRoutes = makeLunaxProactiveRoutes({
+  authorize: (scope) =>
+    authenticateRawRouteWithScope(
+      scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,
+    ),
+});
+
+/** `/api/voice/loop/*`, `/api/voice/speak`, `/api/voice/interrupt`: local voice loop & barge-in. */
+export const layerLunaxVoiceLoopRoutes = makeLunaxVoiceLoopRoutes({
+  authorize: (scope) =>
+    authenticateRawRouteWithScope(
+      scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,
+    ),
+});
+
+/** `/api/lunax/os-mcp/*`: audited native OS & cross-device MCP tools. */
+export const layerLunaxOsMcpRoutes = makeLunaxOsMcpRoutes({
+  authorize: (scope) =>
+    authenticateRawRouteWithScope(
+      scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,
+    ),
+});
+
+/** `/api/lunax/mesh/*`: local mDNS advertiser, Tailscale Serve HTTPS, Windows Firewall TCP 3888. */
+export const layerLunaxMeshRoutes = makeLunaxMeshRoutes({
   authorize: (scope) =>
     authenticateRawRouteWithScope(
       scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,

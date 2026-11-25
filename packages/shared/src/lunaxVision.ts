@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 export const VisionBackendState = Schema.Literals([
@@ -103,9 +104,10 @@ export const VisionConfig = Schema.Struct({
   windowFlingVelocityThreshold: PositiveFinite,
   faceGuardEnabled: Schema.Boolean,
   gameGuardEnabled: Schema.Boolean,
+  autoGameGuard: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   gameGuardOverride: Schema.Boolean,
   gameGuardDenylist: Schema.Array(Schema.String),
-  osControlEnabled: Schema.Boolean,
+  osControlEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   bindings: Schema.Array(GestureBinding),
 });
 export type VisionConfig = typeof VisionConfig.Type;
@@ -135,6 +137,7 @@ export const VisionConfigPatch = Schema.Struct({
   windowFlingVelocityThreshold: Schema.optionalKey(PositiveFinite),
   faceGuardEnabled: Schema.optionalKey(Schema.Boolean),
   gameGuardEnabled: Schema.optionalKey(Schema.Boolean),
+  autoGameGuard: Schema.optionalKey(Schema.Boolean),
   gameGuardOverride: Schema.optionalKey(Schema.Boolean),
   gameGuardDenylist: Schema.optionalKey(Schema.Array(Schema.String)),
   osControlEnabled: Schema.optionalKey(Schema.Boolean),
@@ -216,6 +219,9 @@ export const VisionStatusSnapshot = Schema.Struct({
   cameraAvailable: Schema.Boolean,
   mediapipeAvailable: Schema.Boolean,
   sidecarConnected: Schema.Boolean,
+  osControlEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  autoGameGuard: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  venvPath: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   pointer: Schema.NullOr(PointerCoordinate),
   lastError: Schema.NullOr(Schema.String),
   lastEventAtMs: Schema.NullOr(Schema.Number),
@@ -273,6 +279,7 @@ export const VisionSidecarMessage = Schema.Union([
     timestampMs: Schema.Number,
     cameraAvailable: Schema.optionalKey(Schema.Boolean),
     mediapipeAvailable: Schema.optionalKey(Schema.Boolean),
+    venvPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
   }),
 ]);
 export type VisionSidecarMessage = typeof VisionSidecarMessage.Type;
@@ -472,15 +479,18 @@ export const DEFAULT_LUNAX_VISION_CONFIG: VisionConfig = {
   windowFlingVelocityThreshold: 1.8,
   faceGuardEnabled: true,
   gameGuardEnabled: true,
+  autoGameGuard: true,
   gameGuardOverride: false,
   gameGuardDenylist: [],
-  osControlEnabled: true,
+  osControlEnabled: false,
   bindings: DEFAULT_LUNAX_GESTURE_BINDINGS,
 };
 
 export function createInitialVisionStatusSnapshot(
-  config: Pick<VisionConfig, "handMode">,
+  config: Pick<VisionConfig, "handMode"> &
+    Partial<Pick<VisionConfig, "osControlEnabled" | "autoGameGuard">>,
   updatedAtMs: number,
+  venvPath: string | null = null,
 ): VisionStatusSnapshot {
   return {
     state: "stopped",
@@ -497,6 +507,9 @@ export function createInitialVisionStatusSnapshot(
     cameraAvailable: false,
     mediapipeAvailable: false,
     sidecarConnected: false,
+    osControlEnabled: config.osControlEnabled ?? false,
+    autoGameGuard: config.autoGameGuard ?? true,
+    venvPath,
     pointer: null,
     lastError: null,
     lastEventAtMs: null,

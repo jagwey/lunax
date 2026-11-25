@@ -145,8 +145,7 @@ export const resolveRunnerScriptPath = Effect.fn("lunaxVision.resolveRunnerScrip
   const resourcesPath =
     options.resourcesPath?.trim() ||
     (process as { readonly resourcesPath?: string }).resourcesPath?.trim();
-  const moduleDir =
-    options.moduleDir === undefined ? import.meta.dirname : options.moduleDir;
+  const moduleDir = options.moduleDir === undefined ? import.meta.dirname : options.moduleDir;
 
   const rawCandidates: Array<string> = [];
   if (explicitPath) {
@@ -211,7 +210,7 @@ export const resolvePythonExecutable = Effect.fn("lunaxVision.resolvePythonExecu
 
   const venvSubpath =
     platform === "win32" ? (["Scripts", "python.exe"] as const) : (["bin", "python"] as const);
-  const rawCandidates: Array<string> = [];
+  const rawCandidates: Array<string> = [path.join(home, ".lunax", "vision-venv", ...venvSubpath)];
   if (options.runnerPath && options.runnerPath.trim().length > 0) {
     rawCandidates.push(path.join(path.dirname(options.runnerPath.trim()), ".venv", ...venvSubpath));
   }
@@ -238,6 +237,23 @@ export const resolvePythonExecutable = Effect.fn("lunaxVision.resolvePythonExecu
   }
   return platform === "win32" ? "python" : "python3";
 });
+
+function extractVenvPathFromPython(
+  pythonExe: string,
+  pathService: Pick<Path.Path, "dirname" | "basename">,
+): string | null {
+  const trimmed = pythonExe.trim();
+  if (trimmed.length === 0 || trimmed === "python" || trimmed === "python3") {
+    return null;
+  }
+  const parent = pathService.dirname(trimmed);
+  const parentName = pathService.basename(parent).toLowerCase();
+  if (parentName === "scripts" || parentName === "bin") {
+    const venvRoot = pathService.dirname(parent);
+    return venvRoot.length > 0 ? venvRoot : trimmed;
+  }
+  return trimmed;
+}
 
 const makeDefaultSidecarLauncher = Effect.fn("lunaxVision.makeDefaultSidecarLauncher")(function* (
   cwd: string,
@@ -397,6 +413,9 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
   const serverConfig = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const env = yield* HostProcess.Environment;
+  const home = yield* HostProcess.HomeDirectory;
+  const platform = yield* HostProcess.Platform;
   const nowMs = yield* Clock.currentTimeMillis;
 
   const configPath = options.configPath ?? path.join(serverConfig.stateDir, VISION_CONFIG_FILENAME);
@@ -426,10 +445,26 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
     return DEFAULT_LUNAX_VISION_CONFIG;
   });
 
+  const detectVenvPath = Effect.gen(function* () {
+    const runnerPath = yield* resolveRunnerScriptPath(serverConfig.cwd, options.runnerPath);
+    const pythonExe = yield* resolvePythonExecutable(options.pythonCommand, {
+      runnerPath,
+      cwd: serverConfig.cwd,
+    });
+    return extractVenvPathFromPython(pythonExe, path);
+  }).pipe(
+    Effect.provideService(FileSystem.FileSystem, fs),
+    Effect.provideService(Path.Path, path),
+    Effect.provideService(HostProcess.Environment, env),
+    Effect.provideService(HostProcess.HomeDirectory, home),
+    Effect.provideService(HostProcess.Platform, platform),
+  );
+
   const initialConfig = yield* loadInitialConfig;
+  const initialVenvPath = yield* detectVenvPath;
   const configRef = yield* Ref.make<VisionConfig>(initialConfig);
   const runtimeStateRef = yield* Ref.make<VisionRuntimeState>({
-    snapshot: createInitialVisionStatusSnapshot(initialConfig, nowMs),
+    snapshot: createInitialVisionStatusSnapshot(initialConfig, nowMs, initialVenvPath),
     pendingMute: null,
     pendingGameGuard: null,
   });
@@ -567,6 +602,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
             muted,
             gameGuardPaused,
             gameGuardReason,
+            venvPath: message.snapshot.venvPath ?? state.snapshot.venvPath,
             activeGesture: muted || gameGuardPaused ? "none" : message.snapshot.activeGesture,
             pinchFrozen: muted || gameGuardPaused ? false : message.snapshot.pinchFrozen,
             sidecarConnected: message.snapshot.sidecarConnected,
@@ -630,6 +666,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
             sidecarConnected: true,
             cameraAvailable: message.cameraAvailable ?? current.cameraAvailable,
             mediapipeAvailable: message.mediapipeAvailable ?? current.mediapipeAvailable,
+            venvPath: message.venvPath ?? current.venvPath,
             updatedAtMs: ts,
           };
           return [next, { ...state, snapshot: next }] as const;
@@ -665,6 +702,8 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
           const next: VisionStatusSnapshot = {
             ...state.snapshot,
             handMode: validated.handMode,
+            osControlEnabled: validated.osControlEnabled,
+            autoGameGuard: validated.autoGameGuard,
             updatedAtMs: ts,
           };
           return [next, { ...state, snapshot: next }] as const;
@@ -690,12 +729,16 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
       }
 
       const config = yield* Ref.get(configRef);
+      const detectedVenvPath = yield* detectVenvPath;
       const startTs = yield* Clock.currentTimeMillis;
       const startingSnapshot = yield* Ref.modify(runtimeStateRef, (state) => {
         const next: VisionStatusSnapshot = {
           ...state.snapshot,
           state: "starting",
           handMode: config.handMode,
+          osControlEnabled: config.osControlEnabled,
+          autoGameGuard: config.autoGameGuard,
+          venvPath: detectedVenvPath ?? state.snapshot.venvPath,
           fps: 0,
           handCount: 0,
           lastError: null,
@@ -813,9 +856,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
           {
             snapshot: state.snapshot,
             pendingMute: muted ? true : null,
-            pendingGameGuard: gameGuardPaused
-              ? { paused: true, reason: gameGuardReason }
-              : null,
+            pendingGameGuard: gameGuardPaused ? { paused: true, reason: gameGuardReason } : null,
           },
         ] as const;
       });

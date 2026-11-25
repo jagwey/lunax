@@ -26,6 +26,7 @@ _THIS_DIR = Path(__file__).resolve().parent
 if str(_THIS_DIR) not in sys.path:
     sys.path.insert(0, str(_THIS_DIR))
 
+from game_guard import GameGuardDetector
 from gesture_fsm import LunaxGestureFsm
 from protocol import (
     FaceGuardRegion,
@@ -41,10 +42,23 @@ from protocol import (
     now_ms,
     parse_command_line,
 )
+from win32_control import Win32SpatialController
 
 _MAX_CONSECUTIVE_READ_FAILURES = 15
 _STATUS_EMIT_INTERVAL_SEC = 0.1
 _FACE_DETECT_STRIDE = 3
+_AUTO_GAME_GUARD_POLL_INTERVAL_SEC = 1.0
+
+
+def detect_runtime_venv_path() -> str | None:
+    """Returns the active Python virtual environment root if running inside one."""
+    env_venv = os.environ.get("VIRTUAL_ENV", "").strip()
+    if env_venv:
+        return env_venv
+    base_prefix = getattr(sys, "base_prefix", sys.prefix)
+    if sys.prefix != base_prefix:
+        return str(Path(sys.prefix))
+    return None
 
 
 def _find_mediapipe_model(filename: str, env_var: str) -> Path | None:
@@ -114,6 +128,7 @@ class ProbeResult:
     camera_available: bool
     camera_index: int
     error: str | None
+    venv_path: str | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -121,6 +136,7 @@ class ProbeResult:
             "mediapipeAvailable": self.mediapipe_available,
             "cameraAvailable": self.camera_available,
             "cameraIndex": self.camera_index,
+            "venvPath": self.venv_path,
             "ready": self.cv2_available and self.mediapipe_available and self.camera_available,
             "error": self.error,
         }
@@ -132,6 +148,7 @@ def probe_environment(
     check_camera: bool = True,
 ) -> ProbeResult:
     """Honest dependency + model + camera probe; never crashes if optional packages are absent."""
+    venv_path = detect_runtime_venv_path()
     if os.environ.get("LUNAX_VISION_DISABLE_CAMERA") == "1":
         return ProbeResult(
             cv2_available=False,
@@ -139,6 +156,7 @@ def probe_environment(
             camera_available=False,
             camera_index=camera_index,
             error="Kamera LUNAX_VISION_DISABLE_CAMERA=1 ile devre dışı bırakıldı.",
+            venv_path=venv_path,
         )
 
     cv2_module: Any = None
@@ -192,6 +210,7 @@ def probe_environment(
             camera_available=False,
             camera_index=camera_index,
             error=error_msg,
+            venv_path=venv_path,
         )
 
     if not check_camera:
@@ -201,6 +220,7 @@ def probe_environment(
             camera_available=False,
             camera_index=camera_index,
             error=None,
+            venv_path=venv_path,
         )
 
     cap = None
@@ -214,6 +234,7 @@ def probe_environment(
                 camera_available=False,
                 camera_index=camera_index,
                 error=f"Kamera cihazı açılamadı (cameraIndex={camera_index}).",
+                venv_path=venv_path,
             )
         ok, _ = cap.read()
         if not ok:
@@ -223,6 +244,7 @@ def probe_environment(
                 camera_available=False,
                 camera_index=camera_index,
                 error=f"Kamera görüntüsü okunamadı (cameraIndex={camera_index}).",
+                venv_path=venv_path,
             )
         return ProbeResult(
             cv2_available=True,
@@ -230,6 +252,7 @@ def probe_environment(
             camera_available=True,
             camera_index=camera_index,
             error=None,
+            venv_path=venv_path,
         )
     except Exception as exc:
         return ProbeResult(
@@ -238,6 +261,7 @@ def probe_environment(
             camera_available=False,
             camera_index=camera_index,
             error=f"Kamera yoklaması başarısız oldu: {exc}",
+            venv_path=venv_path,
         )
     finally:
         if cap is not None:
@@ -521,28 +545,57 @@ class VisionSidecarSession:
         probe_fn: Callable[[int], ProbeResult] | None = None,
         emit_fn: Callable[[str], None] | None = None,
         capture_factory: Callable[[VisionConfig], FrameSource] | None = None,
+        os_controller: Win32SpatialController | None = None,
+        game_guard_detector: GameGuardDetector | None = None,
+        auto_game_guard_poll_interval_sec: float = _AUTO_GAME_GUARD_POLL_INTERVAL_SEC,
+        monotonic_fn: Callable[[], float] | None = None,
     ) -> None:
         self.simulate_mode = simulate_mode
         self._custom_probe_fn = probe_fn
         self._probe_fn = probe_fn or (lambda idx: probe_environment(idx, check_camera=True))
         self._emit_fn = emit_fn
         self._capture_factory = capture_factory
+        self._monotonic = monotonic_fn or time.monotonic
+        self._venv_path = detect_runtime_venv_path()
+        self.os_controller = (
+            os_controller
+            if os_controller is not None
+            else Win32SpatialController(dry_run=(simulate_mode or sys.platform != "win32"))
+        )
+        self.game_guard_detector = (
+            game_guard_detector
+            if game_guard_detector is not None
+            else (
+                None
+                if simulate_mode
+                else GameGuardDetector(min_poll_interval_sec=auto_game_guard_poll_interval_sec)
+            )
+        )
         self.config = VisionConfig()
         self.fsm = LunaxGestureFsm(self.config)
         self.status = VisionStatusSnapshot(
             state="stopped",
             hand_mode=self.config.hand_mode,
             sidecar_connected=True,
+            os_control_enabled=self.config.os_control_enabled,
+            auto_game_guard=self.config.auto_game_guard,
+            venv_path=self._venv_path,
             updated_at_ms=now_ms(),
         )
         self._lock = threading.RLock()
         self._running = False
+        self._manual_game_guard_active = False
+        self._manual_game_guard_reason: str | None = None
+        self._auto_game_guard_active = False
+        self._auto_game_guard_reason: str | None = None
         self._last_frame_ms: int | None = None
         self._capture_thread: threading.Thread | None = None
         self._capture_stop: threading.Event | None = None
         self._capture_source: FrameSource | None = None
 
     def _sync_state(self) -> None:
+        self.status.os_control_enabled = self.config.os_control_enabled
+        self.status.auto_game_guard = self.config.auto_game_guard
         if not self._running:
             if self.status.state != "error":
                 self.status.state = "stopped"
@@ -555,6 +608,64 @@ class VisionSidecarSession:
             self.status.state = "paused_game_guard"
         else:
             self.status.state = "running"
+
+    def _recompute_game_guard_locked(self) -> bool:
+        prev_paused = self.status.game_guard_paused
+        prev_reason = self.status.game_guard_reason
+
+        guard_allowed = self.config.game_guard_enabled and not self.config.game_guard_override
+        if guard_allowed and self._manual_game_guard_active:
+            active = True
+            reason = self._manual_game_guard_reason
+        elif guard_allowed and self.config.auto_game_guard and self._auto_game_guard_active:
+            active = True
+            reason = self._auto_game_guard_reason
+        else:
+            active = False
+            reason = None
+
+        self.fsm.set_game_guard(active)
+        self.status.game_guard_paused = active
+        self.status.game_guard_reason = reason if active else None
+        if active:
+            self.status.active_gesture = "none"
+            self.status.pinch_frozen = False
+            self.os_controller.release_active_inputs()
+        self._sync_state()
+        return active != prev_paused or self.status.game_guard_reason != prev_reason
+
+    def _poll_auto_game_guard(self, *, force: bool = False) -> bool:
+        with self._lock:
+            detector = self.game_guard_detector
+            auto_enabled = (
+                detector is not None
+                and self.config.auto_game_guard
+                and self.config.game_guard_enabled
+                and not self.config.game_guard_override
+            )
+            denylist = tuple(self.config.game_guard_denylist)
+            if not auto_enabled:
+                if self._auto_game_guard_active or self._auto_game_guard_reason is not None:
+                    self._auto_game_guard_active = False
+                    self._auto_game_guard_reason = None
+                    changed = self._recompute_game_guard_locked()
+                    if changed:
+                        self.status.updated_at_ms = now_ms()
+                    return changed
+                return False
+
+        decision = detector.poll(
+            self._monotonic(),
+            extra_blocklist=denylist,
+            force=force,
+        )
+        with self._lock:
+            self._auto_game_guard_active = decision.paused
+            self._auto_game_guard_reason = decision.reason if decision.paused else None
+            changed = self._recompute_game_guard_locked()
+            if changed:
+                self.status.updated_at_ms = now_ms()
+            return changed
 
     def _emit_async(self, lines: list[str]) -> None:
         if self._emit_fn is None:
@@ -608,10 +719,21 @@ class VisionSidecarSession:
         try:
             while not stop_event.is_set():
                 loop_start = time.monotonic()
+                guard_changed = self._poll_auto_game_guard()
                 frame = source.read_frame()
                 if stop_event.is_set():
                     break
                 if frame is None:
+                    if guard_changed:
+                        with self._lock:
+                            if not stop_event.is_set() and self._running:
+                                status_line = format_status_event(self.status)
+                                last_status_emit = time.monotonic()
+                                prev_summary = None
+                            else:
+                                status_line = None
+                        if status_line is not None:
+                            self._emit_async([status_line])
                     stop_event.wait(0.005)
                     continue
 
@@ -632,6 +754,12 @@ class VisionSidecarSession:
                     if stop_event.is_set() or not self._running:
                         break
                     result = self.fsm.step(frame)
+                    self.os_controller.apply_step_result(
+                        result,
+                        config=self.config,
+                        muted=self.status.muted,
+                        game_guard_paused=self.status.game_guard_paused,
+                    )
                     self._last_frame_ms = frame.timestamp_ms
                     self.status.fps = measured_fps
                     self.status.hand_count = result.hand_count
@@ -656,9 +784,13 @@ class VisionSidecarSession:
                         self.status.face_guard_suppressed,
                         self.status.muted,
                         self.status.game_guard_paused,
+                        self.status.game_guard_reason,
+                        self.status.os_control_enabled,
+                        self.status.auto_game_guard,
                     )
                     if (
-                        result.events
+                        guard_changed
+                        or result.events
                         or summary != prev_summary
                         or (now_mono - last_status_emit) >= _STATUS_EMIT_INTERVAL_SEC
                     ):
@@ -787,6 +919,9 @@ class VisionSidecarSession:
             self._capture_source = source
             self._capture_stop = stop_event
             self._capture_thread = thread
+
+        self._poll_auto_game_guard(force=True)
+        with self._lock:
             status_line = format_status_event(self.status)
 
         thread.start()
@@ -795,6 +930,7 @@ class VisionSidecarSession:
     def close(self) -> None:
         with self._lock:
             self._running = False
+            self.os_controller.release_active_inputs()
         self._stop_capture_worker()
 
     def handle_line(self, line: str) -> list[str]:
@@ -833,6 +969,7 @@ class VisionSidecarSession:
                             req_id=req_id,
                             camera_available=cam_ok,
                             mediapipe_available=mp_ok,
+                            venv_path=self._venv_path,
                         )
                     )
                     return outputs
@@ -845,6 +982,7 @@ class VisionSidecarSession:
                     camera_available=False,
                     camera_index=cam_index,
                     error=None,
+                    venv_path=self._venv_path,
                 )
                 if self.simulate_mode
                 else self._probe_fn(cam_index)
@@ -852,6 +990,8 @@ class VisionSidecarSession:
             with self._lock:
                 self.status.camera_available = probe.camera_available
                 self.status.mediapipe_available = probe.mediapipe_available
+                if probe.venv_path is not None:
+                    self.status.venv_path = probe.venv_path
                 self.status.updated_at_ms = now_ms()
             req_id = str(cmd["id"]) if cmd.get("id") is not None else None
             outputs.append(
@@ -859,6 +999,7 @@ class VisionSidecarSession:
                     req_id=req_id,
                     camera_available=probe.camera_available,
                     mediapipe_available=probe.mediapipe_available,
+                    venv_path=self.status.venv_path,
                 )
             )
             return outputs
@@ -888,6 +1029,13 @@ class VisionSidecarSession:
                     ]
                 self.fsm.update_config(self.config)
                 self.status.hand_mode = self.config.hand_mode
+                self.status.os_control_enabled = self.config.os_control_enabled
+                self.status.auto_game_guard = self.config.auto_game_guard
+                if not self.config.os_control_enabled:
+                    self.os_controller.release_active_inputs()
+                if self.game_guard_detector is not None:
+                    self.game_guard_detector.reset()
+                self._recompute_game_guard_locked()
                 self.status.updated_at_ms = now_ms()
                 if self._capture_source is not None and hasattr(
                     self._capture_source, "update_config"
@@ -902,11 +1050,16 @@ class VisionSidecarSession:
                     and self._capture_thread is not None
                     and self.config.camera_index != prev_camera_index
                 )
-                status_line = format_status_event(self.status)
+                should_poll_now = self._running and self.game_guard_detector is not None
+
+            if should_poll_now and not restart_capture:
+                self._poll_auto_game_guard(force=True)
 
             if restart_capture:
                 self._stop_capture_worker()
                 return self._start_live_capture()
+            with self._lock:
+                status_line = format_status_event(self.status)
             outputs.append(status_line)
             return outputs
 
@@ -941,17 +1094,24 @@ class VisionSidecarSession:
                     self.status.fps = 0.0
                     self._sync_state()
                     self.status.updated_at_ms = now_ms()
-                    outputs.append(format_status_event(self.status))
-                    return outputs
+                    run_sim_guard = self.game_guard_detector is not None
+                else:
+                    run_sim_guard = False
+                    if (
+                        self._running
+                        and self._capture_thread is not None
+                        and self._capture_thread.is_alive()
+                    ):
+                        self.status.updated_at_ms = now_ms()
+                        outputs.append(format_status_event(self.status))
+                        return outputs
 
-                if (
-                    self._running
-                    and self._capture_thread is not None
-                    and self._capture_thread.is_alive()
-                ):
-                    self.status.updated_at_ms = now_ms()
+            if self.simulate_mode:
+                if run_sim_guard:
+                    self._poll_auto_game_guard(force=True)
+                with self._lock:
                     outputs.append(format_status_event(self.status))
-                    return outputs
+                return outputs
 
             self._stop_capture_worker()
             return self._start_live_capture()
@@ -959,6 +1119,7 @@ class VisionSidecarSession:
         if cmd_type == "stop":
             with self._lock:
                 self._running = False
+                self.os_controller.release_active_inputs()
             self._stop_capture_worker()
             with self._lock:
                 self._last_frame_ms = None
@@ -983,6 +1144,7 @@ class VisionSidecarSession:
                 if muted:
                     self.status.active_gesture = "none"
                     self.status.pinch_frozen = False
+                    self.os_controller.release_active_inputs()
                 self._sync_state()
                 self.status.updated_at_ms = now_ms()
                 outputs.append(format_status_event(self.status))
@@ -992,15 +1154,11 @@ class VisionSidecarSession:
             active = bool(cmd.get("active", False))
             reason = cmd.get("reason")
             with self._lock:
-                self.fsm.set_game_guard(active)
-                self.status.game_guard_paused = active
-                self.status.game_guard_reason = (
+                self._manual_game_guard_active = active
+                self._manual_game_guard_reason = (
                     str(reason) if active and reason is not None else None
                 )
-                if active:
-                    self.status.active_gesture = "none"
-                    self.status.pinch_frozen = False
-                self._sync_state()
+                self._recompute_game_guard_locked()
                 self.status.updated_at_ms = now_ms()
                 outputs.append(format_status_event(self.status))
             return outputs
@@ -1033,8 +1191,16 @@ class VisionSidecarSession:
                         recoverable=True,
                     )
                 ]
+            if self.game_guard_detector is not None:
+                self._poll_auto_game_guard()
             with self._lock:
                 result = self.fsm.step(frame)
+                self.os_controller.apply_step_result(
+                    result,
+                    config=self.config,
+                    muted=self.status.muted,
+                    game_guard_paused=self.status.game_guard_paused,
+                )
                 if self._last_frame_ms is not None and frame.timestamp_ms > self._last_frame_ms:
                     dt_s = (frame.timestamp_ms - self._last_frame_ms) / 1000.0
                     self.status.fps = round(min(120.0, 1.0 / dt_s), 1)
@@ -1046,6 +1212,7 @@ class VisionSidecarSession:
                 self.status.pinch_frozen = result.pinch_frozen
                 self.status.face_guard_suppressed = result.face_guard_suppressed
                 self.status.updated_at_ms = frame.timestamp_ms
+                self._sync_state()
                 for event in result.events:
                     self.status.last_event_at_ms = event.timestamp_ms
                     outputs.append(format_gesture_event(event))

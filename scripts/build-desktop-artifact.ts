@@ -1070,7 +1070,15 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
 export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 160;
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 const WINDOWS_VISION_RESOURCES = "services/vision-v2";
-const WINDOWS_VISION_FILES = ["runner.py", "protocol.py", "gesture_fsm.py", "filters.py"] as const;
+const WINDOWS_VISION_FILES = [
+  "runner.py",
+  "protocol.py",
+  "gesture_fsm.py",
+  "filters.py",
+  "game_guard.py",
+  "win32_control.py",
+  "setup_venv.py",
+] as const;
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {
     from: WINDOWS_SERVER_RESOURCE_SOURCE_DIR,

@@ -302,9 +302,10 @@ class VisionConfig:
     window_fling_velocity_threshold: float = 1.8
     face_guard_enabled: bool = True
     game_guard_enabled: bool = True
+    auto_game_guard: bool = True
     game_guard_override: bool = False
     game_guard_denylist: list[str] = field(default_factory=list)
-    os_control_enabled: bool = True
+    os_control_enabled: bool = False
     bindings: list[GestureBinding] = field(
         default_factory=lambda: list(DEFAULT_LUNAX_GESTURE_BINDINGS)
     )
@@ -335,6 +336,7 @@ class VisionConfig:
             "windowFlingVelocityThreshold": self.window_fling_velocity_threshold,
             "faceGuardEnabled": self.face_guard_enabled,
             "gameGuardEnabled": self.game_guard_enabled,
+            "autoGameGuard": self.auto_game_guard,
             "gameGuardOverride": self.game_guard_override,
             "gameGuardDenylist": list(self.game_guard_denylist),
             "osControlEnabled": self.os_control_enabled,
@@ -425,6 +427,8 @@ class VisionConfig:
             cfg.face_guard_enabled = bool(raw["faceGuardEnabled"])
         if "gameGuardEnabled" in raw:
             cfg.game_guard_enabled = bool(raw["gameGuardEnabled"])
+        if "autoGameGuard" in raw:
+            cfg.auto_game_guard = bool(raw["autoGameGuard"])
         if "gameGuardOverride" in raw:
             cfg.game_guard_override = bool(raw["gameGuardOverride"])
         if "gameGuardDenylist" in raw:
@@ -595,6 +599,9 @@ class VisionStatusSnapshot:
     camera_available: bool = False
     mediapipe_available: bool = False
     sidecar_connected: bool = True
+    os_control_enabled: bool = False
+    auto_game_guard: bool = True
+    venv_path: str | None = None
     pointer: PointerCoordinate | None = None
     last_error: str | None = None
     last_event_at_ms: int | None = None
@@ -616,6 +623,9 @@ class VisionStatusSnapshot:
             "cameraAvailable": self.camera_available,
             "mediapipeAvailable": self.mediapipe_available,
             "sidecarConnected": self.sidecar_connected,
+            "osControlEnabled": self.os_control_enabled,
+            "autoGameGuard": self.auto_game_guard,
+            "venvPath": self.venv_path,
             "pointer": self.pointer.to_dict() if self.pointer is not None else None,
             "lastError": self.last_error,
             "lastEventAtMs": self.last_event_at_ms,
@@ -673,6 +683,7 @@ def format_pong_event(
     timestamp_ms: int | None = None,
     camera_available: bool | None = None,
     mediapipe_available: bool | None = None,
+    venv_path: str | None = None,
 ) -> str:
     payload: dict[str, Any] = {
         "type": "pong",
@@ -684,4 +695,6 @@ def format_pong_event(
         payload["cameraAvailable"] = camera_available
     if mediapipe_available is not None:
         payload["mediapipeAvailable"] = mediapipe_available
+    if venv_path is not None:
+        payload["venvPath"] = venv_path
     return dumps_ndjson(payload)

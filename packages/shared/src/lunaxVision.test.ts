@@ -136,6 +136,8 @@ describe("lunaxVision schemas and defaults", () => {
   it("validates default config, bindings, status snapshot, frame input, and sidecar messages", () => {
     const config = decodeConfig(DEFAULT_LUNAX_VISION_CONFIG);
     expect(config.handMode).toBe("two_hand");
+    expect(config.osControlEnabled).toBe(false);
+    expect(config.autoGameGuard).toBe(true);
     expect(config.pinchEnterThreshold).toBeLessThan(config.pinchExitThreshold);
     expect(DEFAULT_LUNAX_GESTURE_BINDINGS.length).toBeGreaterThanOrEqual(14);
 
@@ -151,6 +153,9 @@ describe("lunaxVision schemas and defaults", () => {
     const status = decodeStatus(createInitialVisionStatusSnapshot(config, 1_700_000_000_000));
     expect(status.state).toBe("stopped");
     expect(status.fps).toBe(0);
+    expect(status.osControlEnabled).toBe(false);
+    expect(status.autoGameGuard).toBe(true);
+    expect(status.venvPath).toBeNull();
 
     const frame = decodeFrame({
       timestampMs: 1000,
@@ -182,13 +187,46 @@ describe("lunaxVision schemas and defaults", () => {
     expect(sidecarPong.type).toBe("pong");
   });
 
+  it("decodes legacy config and status snapshots with backward-compatible defaults", () => {
+    const {
+      autoGameGuard: _agg,
+      osControlEnabled: _os,
+      ...legacyConfig
+    } = DEFAULT_LUNAX_VISION_CONFIG;
+    const decodedLegacyConfig = decodeConfig(legacyConfig);
+    expect(decodedLegacyConfig.autoGameGuard).toBe(true);
+    expect(decodedLegacyConfig.osControlEnabled).toBe(false);
+
+    const {
+      osControlEnabled: _statusOs,
+      autoGameGuard: _statusAgg,
+      venvPath: _statusVenv,
+      ...legacyStatus
+    } = createInitialVisionStatusSnapshot(DEFAULT_LUNAX_VISION_CONFIG, 1_700_000_000_000);
+    const decodedLegacyStatus = decodeStatus(legacyStatus);
+    expect(decodedLegacyStatus.osControlEnabled).toBe(false);
+    expect(decodedLegacyStatus.autoGameGuard).toBe(true);
+    expect(decodedLegacyStatus.venvPath).toBeNull();
+
+    const richStatus = decodeStatus({
+      ...createInitialVisionStatusSnapshot(
+        { handMode: "two_hand", osControlEnabled: true, autoGameGuard: true },
+        1_700_000_000_500,
+        "C:\\Users\\Osman\\.lunax\\vision-venv",
+      ),
+      state: "paused_game_guard",
+      gameGuardPaused: true,
+      gameGuardReason: "fullscreen:cs2.exe",
+    });
+    expect(richStatus.osControlEnabled).toBe(true);
+    expect(richStatus.autoGameGuard).toBe(true);
+    expect(richStatus.gameGuardReason).toBe("fullscreen:cs2.exe");
+    expect(richStatus.venvPath).toBe("C:\\Users\\Osman\\.lunax\\vision-venv");
+  });
+
   it("rejects out-of-range config and gesture binding values", () => {
-    expect(() =>
-      decodeConfig({ ...DEFAULT_LUNAX_VISION_CONFIG, cameraIndex: -1 }),
-    ).toThrow();
-    expect(() =>
-      decodeConfig({ ...DEFAULT_LUNAX_VISION_CONFIG, targetFps: 0 }),
-    ).toThrow();
+    expect(() => decodeConfig({ ...DEFAULT_LUNAX_VISION_CONFIG, cameraIndex: -1 })).toThrow();
+    expect(() => decodeConfig({ ...DEFAULT_LUNAX_VISION_CONFIG, targetFps: 0 })).toThrow();
     expect(() =>
       decodeConfig({ ...DEFAULT_LUNAX_VISION_CONFIG, minDetectionConfidence: 1.5 }),
     ).toThrow();

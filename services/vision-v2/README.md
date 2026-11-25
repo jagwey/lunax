@@ -7,15 +7,18 @@ Eski tek dosyalı `legacy/vision_service.py` servisinin yerini alan, determinist
 - `protocol.py`: `packages/shared/src/lunaxVision.ts` ile birebir camelCase JSON sözleşmesi (`VisionConfig`, `VisionStatusSnapshot`, `GestureDispatchEvent`, stdin komutları ve stdout olayları).
 - `filters.py`: Saf Python `OneEuroFilter1D` adaptif filtresi, 3B avuç ölçeği (`compute_palm_scale`), yüz/çene koruması (`is_hand_near_face_guard`) ve el pozu sınıflandırıcısı.
 - `gesture_fsm.py`: Deterministik `LunaxGestureFsm` (çimdik anında imleç sabitleme + histerezis, debriyaj yumruk beklemesi, iki parmak kaydırma/savurma bekleme süreleri, pencere yakalama + monitöre savurma ivmesi, yüz/oyun/sessiz korumaları).
-- `runner.py`: Stdio NDJSON döngüsü, canlı OpenCV + MediaPipe (`HandLandmarker` / `solutions.hands`) arka plan yakalama iş parçacığı, `--probe` donanım/paket/model yoklaması ve `--simulate-stdin` test modu.
+- `win32_control.py`: Saf `ctypes` Win32 `SendInput` ve pencere yönetimi yürütücüsü (kenar boşluklu normalizasyon + ölü bölge, sol/sağ/çift tık, sürükle-bırak, dikey kaydırma, pencere sürükleme/yaslama/monitöre savurma, `dry_run` test modu ve katı güvenlik kapıları).
+- `game_guard.py`: Windows ön plan tam ekran/çerçevesiz pencere ve çalışan oyun/OBS/yayın süreci (`obs64.exe`, `cs2.exe`, `VALORANT-Win64-Shipping.exe`, `League of Legends.exe`, `eldenring.exe` vb.) otomatik koruma algılayıcısı (~1 Hz).
+- `setup_venv.py`: Bağımsız `~/.lunax/vision-venv` çalışma ortamı kurucusu (`uv` / `python -m venv`, `opencv-python-headless`, `mediapipe`, `numpy` ve `~/.lunax/models/*.task` doğrulaması).
+- `runner.py`: Stdio NDJSON döngüsü, canlı OpenCV + MediaPipe (`HandLandmarker` / `solutions.hands`) arka plan yakalama iş parçacığı, Win32 uzamsal kontrol + ~1 Hz otomatik Oyun/OBS koruması, `--probe` donanım/paket/model yoklaması ve `--simulate-stdin` test modu.
 - `test_vision_v2.py`: Standart kütüphane `unittest` test paketi.
 
 ## Kurulum
 
-Çekirdek protokol, filtreler, jest FSM ve testler harici bağımlılık olmadan doğrudan Python 3.11+ ile çalışır. Gerçek kamera ve el iskeleti takibi için opsiyonel paketler (ve MediaPipe Tasks 0.10+/1.x kullanılıyorsa `hand_landmarker.task` modeli) kurulmalıdır:
+Çekirdek protokol, filtreler, jest FSM ve testler harici bağımlılık olmadan doğrudan Python 3.11+ ile çalışır. Bağımsız `~/.lunax/vision-venv` çalışma ortamını kurmak ve modelleri `~/.lunax/models/` altında doğrulamak için:
 
 ```bash
-pip install opencv-python mediapipe
+python services/vision-v2/setup_venv.py
 ```
 
 Model arama sırası: `LUNAX_VISION_HAND_MODEL`, `services/vision-v2/models/hand_landmarker.task`, `~/.lunax/models/hand_landmarker.task` ve `~/Lunax/dashboard/vendor/mediapipe/hand_landmarker.task`.

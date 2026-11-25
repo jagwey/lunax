@@ -59,7 +59,7 @@
     "testflight": {
       "extends": "production",
       "env": {
-        "LUNAX_MOBILE_VERSION": "4.2.0"
+        "LUNAX_MOBILE_VERSION": "4.3.0"
       }
     },
     "production": {

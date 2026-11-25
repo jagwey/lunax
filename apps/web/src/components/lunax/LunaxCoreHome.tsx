@@ -76,6 +76,11 @@ import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { useLunaxHomeMode, type LunaxHomeMode } from "./lunaxModePreference";
 import {
+  LunaxControlCenterTabs,
+  type LunaxControlCenterInitialData,
+} from "./LunaxControlCenterTabs";
+import { LunaxVoiceHud, type LunaxVoiceLoopStatus } from "./LunaxVoiceHud";
+import {
   useLunaxVisionStatus,
   visionBadgeVariant,
   visionStateSummaryCopy,
@@ -715,9 +720,13 @@ function LunaxNeuralNetworkCanvas({
 
 export function LunaxCoreHome({
   initialVisionStatus,
+  initialVoiceStatus,
+  initialControlCenterData,
   onDeleteThread,
 }: {
   readonly initialVisionStatus?: LunaxVisionStatusSnapshot;
+  readonly initialVoiceStatus?: LunaxVoiceLoopStatus;
+  readonly initialControlCenterData?: LunaxControlCenterInitialData;
   readonly onDeleteThread?: (
     target: ScopedThreadRef,
     title: string,
@@ -1426,6 +1435,13 @@ export function LunaxCoreHome({
                   )}
                 </div>
 
+                <LunaxVoiceHud
+                  variant="card"
+                  {...(initialVoiceStatus !== undefined
+                    ? { initialStatus: initialVoiceStatus }
+                    : {})}
+                />
+
                 <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -1511,6 +1527,12 @@ export function LunaxCoreHome({
                 </div>
               </div>
             </section>
+
+            <LunaxControlCenterTabs
+              {...(initialControlCenterData !== undefined
+                ? { initialData: initialControlCenterData }
+                : {})}
+            />
           </WorkspacePageContainer>
         </ScrollArea>
       </div>

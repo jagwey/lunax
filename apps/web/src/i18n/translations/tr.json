@@ -454,7 +454,7 @@
   "a9f007eb65870525": "Lunax Connect, {host} tüneline ulaşamadı",
   "e67eb5158ce94934": "{host} üzerindeki Lunax bu cihazı kabul etmedi",
   "b13c7e1dd12b4d49": "{host} üzerindeki Lunax yanıt vermedi",
-  "5d11910833c27d35": "{host} üzerinde Ayarlar > Paylaşım ve erişim bölümünü denetleyin veya `t3 connect status` komutunu çalıştırın.",
+  "827b1861530fec35": "{host} üzerinde Ayarlar > Paylaşım ve erişim bölümünü denetleyin veya `lunax connect status` komutunu çalıştırın.",
   "d6c701c07bf410cb": "Bu cihazı internete bağlayın. Lunax kendiliğinden yeniden bağlanır.",
   "17087d446df445a5": "Bir süre bekleyin. Lunax kendiliğinden yeniden dener.",
   "4165d7b9dc59a804": "Beklemeye devam ederse bu cihazda Lunax'ı yeniden yükleyin veya yeniden başlatın.",
@@ -3202,10 +3202,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "(bu sayfayı açan bilgisayarda)"
-      ]
+      "c": [" ", "(bu sayfayı açan bilgisayarda)"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3217,10 +3214,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· bunu çalıştıran herkes bu erişimi alır"
-      ]
+      "c": [" ", "· bunu çalıştıran herkes bu erişimi alır"]
     }
   ],
   "c54cc9c75db9dc58": "Yalnızca az önce başlattığınız bir oturum açmayı onaylayın.",
@@ -5993,6 +5987,103 @@
   "1d1268c1a332a292": "Bu konudan bağlantıyı kaldır",
   "882a7614e3caa566": "Bu konuya bağla",
   "bdb2f1444e74c895": "Sorunu bir konuya bağla",
+  "59b521ba113b40dc": "Hafıza API'si şu an yanıt vermiyor (HTTP {status}).",
+  "6c95a6a96d062dde": "Rutinler API'si şu an yanıt vermiyor (HTTP {status}).",
+  "639b6580f3cce8a1": "Kota devri API'si şu an yanıt vermiyor (HTTP {status}).",
+  "a89f9fc045dd0b5a": "Mesh API'si şu an yanıt vermiyor (HTTP {status}).",
+  "e679ca493ebeb49d": "OS MCP API'si şu an yanıt vermiyor (HTTP {status}).",
+  "ef52ba28dfc5dd61": "Sunucu kontrol merkezi uç noktasına ulaşılamadı.",
+  "cb448d0192e08b86": "Hafıza kaydı eklenemedi.",
+  "b3de8367af14a572": "Hafıza kaydı silinemedi.",
+  "b13f229a93527d89": "Rutin çalıştırılamadı.",
+  "5ccc68604150b294": "Rutin durumu güncellenemedi.",
+  "707d3ad84c1ae2b1": "Onay kararı kaydedilemedi.",
+  "b01ec2cede906d15": "Kota devri politikası güncellenemedi.",
+  "34c1430befea0bde": "Tailscale Serve güncellenemedi.",
+  "45e1fae46eed3851": "Güvenlik duvarı kuralı kontrol edilemedi.",
+  "7fa27f5edc150ce4": "OS MCP izin politikası güncellenemedi.",
+  "5d61cfb77e6700d4": "Kontrol merkezi sekmeleri",
+  "15a9085f98002505": "Kontrol merkezini yenile",
+  "153347b8d61e4952": "Hafızada ara",
+  "e3e0cd0c98234748": "Anı veya tercih ara…",
+  "6f483597bd31d01b": "Yeni hafıza kaydı",
+  "b5c3f7d10b9f4255": "Yeni kalıcı bilgi ekle…",
+  "e563a480873acf7c": "Hafıza kaydını sil",
+  "b6010de6d71e47b3": "{scope} izin kapsamını değiştir ({mode})",
+  "b7d2ccecb0d1a1ca": "Lunax Kontrol Merkezi",
+  "f2fcacd27e44b044": "Hafıza",
+  "a41a4ffef581901f": "Rutinler",
+  "9472f888adee2dc1": "Kota Devri",
+  "9a89f16d2cd9e75c": "Ağ & Mesh",
+  "462b868cf0c9101a": "OS MCP",
+  "30cbcaeb33250fbc": "Ara",
+  "b50317f9f8051550": "Ekle",
+  "45678e3796ccc967": "Henüz kayıtlı epizodik hafıza bulunmuyor.",
+  "99631566b42175f2": [
+    "Bekleyen Onaylar (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ")"
+  ],
+  "a3a540e9c52b30a6": "Onayla",
+  "a53fb7e08801a125": "Reddet",
+  "09aec0d5cf1335c8": "Aktif",
+  "d8cd68190c817e15": "Duraklatıldı",
+  "b0915600b49798a0": "Çalıştır",
+  "e1006f61a2689a49": "Duraklat",
+  "6d944938318f954e": "Aç",
+  "a0a7d9c970e196d4": "Tanımlı proaktif rutin bulunmuyor.",
+  "e609ba0f4aa2de2d": "Otomatik Sağlayıcı Kota Devri",
+  "6f811b34634d911a": "Kapalı",
+  "c868f7057f9e29a7": [
+    "Bekleme: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " dk"
+  ],
+  "4231883e243a2330": "Kota Devrini Kapat",
+  "f46b2f8655d53814": "Kota Devrini Aç",
+  "bdeb7dd2c32f08a9": "Bekleme Sürelerini Temizle",
+  "f65a34354a201806": "Beklemede",
+  "0458867657caac9e": "Temizle",
+  "b58470f999b6838c": "Hazır",
+  "e5de9b5542fdbdc6": "Tanımlı kota devri zinciri bulunmuyor.",
+  "5f98c24c5d4d8e1d": "Kota devri politikası henüz yüklenmedi.",
+  "ecd6bf077835c21d": "Yerel mDNS",
+  "da25e3898cc99726": "Yayında",
+  "54e40905f2f744f3": "Yerel IP bulunamadı",
+  "a540c7f42f99c90c": "Tailscale Serve",
+  "0b752e230fd82775": "HTTPS Açık",
+  "6454d6b232bef13f": "HTTPS adresi yok",
+  "accdb6a67accec54": "Tailscale Serve Kapat",
+  "b02d11c1e27709d0": "Tailscale Serve Aç",
+  "7ddceac3670c6617": "Güvenlik Duvarı",
+  "78c6d085084c2c80": [
+    "TCP ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " Açık"
+  ],
+  "4a7b7379d6724195": "TCP 3888 Açık",
+  "6e03368c013ca6a2": "Kontrol Gerekli",
+  "462c8f51a84a4334": "Özel ağda TCP 3888 erişimi",
+  "03414c7009437177": "Kuralı Doğrula",
+  "7f0d759bc377ad9d": "Eşleştirme Bağlantısı",
+  "8022f4517d15b971": "Yönetici PowerShell Komutu",
+  "e51ff5319cc72ade": "Mesh durum verisi henüz yüklenmedi.",
+  "c5b54905fe23b8f0": "Yerel OS & Android MCP Araçları",
+  "5c0ec2a399d88657": "OS MCP araç listesi yüklenmedi.",
+  "0373727d0a81e790": "Değişmez Denetim Kaydı",
+  "1db716358d6a165d": "Henüz OS MCP çağrı kaydı yok.",
   "d2f09225e688d6fb": "Lunax Core",
   "e0e6c9cdeca781a5": "Vision v2",
   "421a2a38a81685ca": "Çalışıyor",
@@ -6075,7 +6166,6 @@
   "ed349b489bc8729a": "Proje ekleyin",
   "24e9cde4a2541372": "Etkin",
   "e2799c7f23261498": "Susturuldu",
-  "6f811b34634d911a": "Kapalı",
   "37a9efe9a9a1bbf6": "Kısıtlı",
   "62fa8bba1e2e50e7": "Çevrimdışı",
   "6897c75a1309473f": "Kamera & El Kontrolü (Vision v2)",
@@ -6202,13 +6292,33 @@
   "7a1e3f4c780d2814": "El kontrol profili",
   "36f68e42951c69b7": "Yumuşatma",
   "912eddbc530cfa99": "İmleç hassasiyeti",
-  "3969658b8d1f3e82": "Oyun ve OBS koruması",
+  "c712caba14758c65": "OS uzamsal kontrol (Win32)",
+  "47427e2fb8987136": "Otomatik oyun ve OBS koruması",
   "cdea89663b6a6264": "Lunax Vision v2: Kamera & El Kontrol Merkezi",
+  "01ba6422c48dad91": [
+    "Oyun/OBS Koruması Duraklatıldı: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "e642ecf140796f00": "Oyun/OBS Koruması Duraklatıldı",
   "16c37c320bc92847": "Lunax Ana Ekrana Dön",
   "a73d02d0e0f72369": "Kodlama Alanına Geç",
   "3fbf5b7a2502bd1c": "/api/lunax/vision/status uç noktasına ulaşılamıyor. Kamera akışı kapalıdır; yapay FPS veya sahte el algılama verisi gösterilmez.",
   "db1e3d1bc45a4a8e": "Vision v2 arka ucu kısıtlı modda yanıt verdi. Kamera izinlerini veya servis günlüklerini kontrol edin.",
   "edf22c9f55c64ffb": "Vision v2 servisi erişilebilir ancak el takibi şu anda durduruldu. Başlat ile oturumu açabilirsiniz.",
+  "e9a3233ad30bf637": [
+    "Otomatik Oyun/OBS koruması etkin (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "). Tam ekran oyun veya yayın yakalama sonlandığında OS girişleri otomatik devam eder."
+  ],
+  "3e56c401ab447395": "Otomatik Oyun/OBS koruması etkin. Tam ekran oyun veya yayın yakalama sonlandığında OS girişleri otomatik devam eder.",
   "7c54793d7b648f5d": "Gizlilik susturma etkin. Kamera takibi ve el hareketleri geçici olarak askıya alındı.",
   "ec0abdba19f326a8": "Vision v2 etkin. El hareketleri seçili profil ve güvenlik eşikleriyle izleniyor.",
   "7a3adbac7768bb58": "Kamera & Güvenlik Kontrolleri",
@@ -6222,6 +6332,22 @@
   "45a6a3c5db91660c": "Servis Durumu",
   "1a71ce7fea5d0b47": "Durduruldu",
   "a22e4fe503a0be8f": "Aktif Hareket",
+  "2e08d47d59e81593": "Python Çalışma Ortamı",
+  "6407398177a6ceb1": "Venv Algılandı",
+  "040ac223708ad3b6": "Kurulum Gerekli",
+  "dba94fe108b8483d": "Win32 OS Kontrolü Açık",
+  "3b115f93c3613da4": "Salt İzleme (Güvenli)",
+  "a64012b68ab1c8e1": "MediaPipe hazır",
+  "317066667df9e486": "MediaPipe doğrulanmadı",
+  "80810fb98b025047": "Bağlantı bekleniyor",
+  "42d1c5ea495d0a01": [
+    "Kurulum: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "b21e9d5249734a8a": "El Profili & Hassasiyet Ayarları",
   "b7f886f5d70c1dd5": "Tek El Ergonomik",
   "5cda9fe4e7e5ecec": "Tek baskın el ile imleç, tıklama, kaydırma ve radyal menü.",
@@ -6229,7 +6355,10 @@
   "6333acb32185522d": "Baskın el hassas imleç, yardımcı el debriyaj ve pencere yönetimi.",
   "aeb012ab6d159402": "Yumuşatma (Titreme Sönümleme)",
   "cd3676b7d059f6b1": "İmleç Hassasiyeti",
-  "0becf1e1dcdb6964": "Tam ekran oyun veya yayın yakalamada hareketleri otomatik korur.",
+  "3a609a8caa90664b": "OS Uzamsal Kontrol (Win32)",
+  "30e9efe4c29b9082": "İmleç, tıklama, kaydırma ve pencere yönetimini Windows üzerinde uygular (varsayılan güvenli kapalı).",
+  "5f075527a5f4e194": "Otomatik Oyun/OBS Koruması",
+  "c3cbff4695313ffc": "Tam ekran oyun veya aktif OBS yakalamada hareketleri otomatik duraklatır ve çıkınca devam eder.",
   "f4d6ce23510cec34": "El Hareketi Sözlüğü & Komut Atamaları",
   "8308cebd00bb51e3": [
     {
@@ -6244,6 +6373,43 @@
   "07cf5b2dc2030f2d": "Sistem Etkisi",
   "cd7be0fe895015e8": "Profil",
   "76144898b2aa6c34": "Güvenlik / Koruma",
+  "2abe007944bbe746": "Dinliyor",
+  "0cfed73813c76354": "Konuşuyor",
+  "8a8a50ac6a79dee8": "Hata",
+  "22fdba9310915d4e": "Çevrimdışı",
+  "2d72214f0242c6d4": "Windows SAPI",
+  "0dd75ecebee956c4": "macOS Say",
+  "332b4da800baa270": "eSpeak NG",
+  "983c6c8d3acf42b1": "eSpeak",
+  "edd8cd6eec785821": "Speech Dispatcher",
+  "843562833b288d0e": "Web Speech",
+  "3181115a287e3e5a": "Tarayıcı konuşma tanıma API'si bu ortamda kullanılamıyor.",
+  "3b7ed586dc51351b": "Ses tanıma hatası: {code}",
+  "6974aa72249f9073": "Yerel ses sentezi başlatılamadı.",
+  "51c9d7fb1bab01e9": "Lunax Ses Döngüsünü Aç ({hotkey})",
+  "3b2930a83adf51a0": "Ses panelini küçült",
+  "87156fee97d23f81": "Yerel sesle oku",
+  "08b12df61b4467d8": "Yerel TTS testi için metin yaz…",
+  "e7edfd616f77ffab": "Ses Döngüsü",
+  "9310ad062e46126f": "Yerel Ses Döngüsü",
+  "2a860a4c5b0d8329": "Dinlemeyi Durdur",
+  "f39e2adc9cdb98af": "Dinlemeye Başla",
+  "def88bdabf2c741d": "Kes (Barge-In)",
+  "a52507bce413b42e": "Sürekli VAD: Açık",
+  "f8778e7bb0406b4e": "Sürekli VAD: Kapalı",
+  "1dc5b5d94f5bff46": "El Uyandırma: Açık",
+  "57034797ff8214eb": "El Uyandırma: Kapalı",
+  "4d741313d17b8b62": [
+    "Kesinti: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "a365785a9a9777c9": "Canlı Transkript",
+  "c7d2dff4c5f92542": "Konuşuluyor:",
+  "29b4680efe1d413e": "Seslendir",
   "9d35f9835027f16f": "poke.com/integrations/new adresini açın.",
   "923fa46dd4dae4bf": "URL'yi yapıştırın ve entegrasyonu ekleyin.",
   "d6eea48b28bd3315": "Claude içinde Customize, ardından Connectors bölümünü açın.",

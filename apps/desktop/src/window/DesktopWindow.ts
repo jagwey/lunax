@@ -25,6 +25,7 @@ import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import {
+  LUNAX_VOICE_WAKE_CHANNEL,
   MENU_ACTION_CHANNEL,
   QUIT_SHORTCUT_CHANNEL,
   SNAP_SHOT_EVENT_CHANNEL,
@@ -123,6 +124,12 @@ export type DesktopWindowError =
 export type MainWindowZoomDirection = "in" | "out" | "reset";
 export type MainWindowContentsCommand = "reload" | "forceReload" | "toggleDevTools";
 
+export interface DesktopVoiceWakeEvent {
+  readonly source: "global-hotkey";
+  readonly accelerator: string;
+  readonly triggeredAt: string;
+}
+
 export class DesktopWindow extends Context.Service<
   DesktopWindow,
   {
@@ -142,6 +149,9 @@ export class DesktopWindow extends Context.Service<
     ) => Effect.Effect<void, DesktopWindowError>;
     readonly dispatchSnapShotEvent: (
       event: DesktopSnapShotEvent,
+    ) => Effect.Effect<void, DesktopWindowError>;
+    readonly dispatchVoiceWakeEvent: (
+      event: DesktopVoiceWakeEvent,
     ) => Effect.Effect<void, DesktopWindowError>;
     // Electron zoom roles target focused guests; zoomMain must always target the app.
     readonly zoomMain: (direction: MainWindowZoomDirection) => Effect.Effect<void>;
@@ -1246,6 +1256,13 @@ export const make = Effect.gen(function* () {
       yield* dispatchRendererEvent(SNAP_SHOT_EVENT_CHANNEL, event, {
         reveal: event.type === "started",
       });
+    }),
+    dispatchVoiceWakeEvent: Effect.fn("desktop.window.dispatchVoiceWakeEvent")(function* (event) {
+      yield* Effect.annotateCurrentSpan({
+        source: event.source,
+        accelerator: event.accelerator,
+      });
+      yield* dispatchRendererEvent(LUNAX_VOICE_WAKE_CHANNEL, event, { reveal: true });
     }),
     zoomMain: Effect.fn("desktop.window.zoomMain")(function* (direction) {
       yield* Effect.annotateCurrentSpan({ direction });
