@@ -13,6 +13,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
+import { useLunaxHomeMode } from "../lunax/lunaxModePreference";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
   navigateHistory,
@@ -339,11 +340,62 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   );
 });
 
+function SidebarLunaxQuickBar() {
+  const navigate = useNavigate();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const [homeMode] = useLunaxHomeMode();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const jarvisActive = pathname === "/lunax" || (homeMode === "lunax" && pathname === "/");
+  const visionActive = pathname === "/vision";
+
+  const closeMobile = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-2 gap-1.5 px-2 pt-1 pb-1">
+      <Button
+        type="button"
+        size="xs"
+        variant={jarvisActive ? "default" : "outline"}
+        className="justify-start"
+        onClick={() => {
+          closeMobile();
+          void navigate({ to: "/lunax" });
+        }}
+      >
+        <NetworkIcon className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">
+          <T>Jarvis Paneli</T>
+        </span>
+      </Button>
+      <Button
+        type="button"
+        size="xs"
+        variant={visionActive ? "default" : "outline"}
+        className="justify-start"
+        onClick={() => {
+          closeMobile();
+          void navigate({ to: "/vision" });
+        }}
+      >
+        <HandIcon className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">
+          <T>Kamera &amp; El</T>
+        </span>
+      </Button>
+    </div>
+  );
+}
+
 export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
   return (
     <SidebarFooter>
       <SidebarProviderUpdatePill />
       <SidebarUpdateArchitectureWarning />
+      <SidebarLunaxQuickBar />
       <SidebarUtilityMenu />
     </SidebarFooter>
   );

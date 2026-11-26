@@ -61,6 +61,27 @@ const handleGetStatus = Effect.fn("lunaxVision.http.getStatus")(function* () {
   return jsonOk(snapshot);
 });
 
+const handleGetFrame = Effect.fn("lunaxVision.http.getFrame")(function* () {
+  const vision = yield* LunaxVisionService.LunaxVisionService;
+  const frame = yield* vision.getLatestFrame;
+  if (frame === null) {
+    return jsonOk({
+      available: false,
+      frameDataUrl: null,
+      width: null,
+      height: null,
+      timestampMs: null,
+    });
+  }
+  return jsonOk({
+    available: true,
+    frameDataUrl: `data:image/jpeg;base64,${frame.jpegBase64}`,
+    width: frame.width,
+    height: frame.height,
+    timestampMs: frame.timestampMs,
+  });
+});
+
 const handleGetConfig = Effect.fn("lunaxVision.http.getConfig")(function* () {
   const vision = yield* LunaxVisionService.LunaxVisionService;
   return yield* vision.getConfig.pipe(
@@ -239,6 +260,12 @@ export const handleLunaxVisionHttpRequest = Effect.fn("lunaxVision.http.handleRe
           ? yield* handleGetStatus()
           : jsonError(405, "method_not_allowed", "Use GET for /status.", { allow: "GET" }),
       );
+    case "/frame":
+      return Option.some(
+        method === "GET"
+          ? yield* handleGetFrame()
+          : jsonError(405, "method_not_allowed", "Use GET for /frame.", { allow: "GET" }),
+      );
     case "/config":
       if (method === "GET") return Option.some(yield* handleGetConfig());
       if (method === "POST") return Option.some(yield* handlePostConfig(request));
@@ -321,6 +348,7 @@ export const makeLunaxVisionRoutes = <E = never, R = never>(
 
       return Layer.mergeAll(
         HttpRouter.add("GET", `${LUNAX_VISION_ROUTE_PREFIX}/status`, read(handleGetStatus())),
+        HttpRouter.add("GET", `${LUNAX_VISION_ROUTE_PREFIX}/frame`, read(handleGetFrame())),
         HttpRouter.add("GET", `${LUNAX_VISION_ROUTE_PREFIX}/config`, read(handleGetConfig())),
         HttpRouter.add(
           "POST",

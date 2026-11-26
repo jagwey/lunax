@@ -991,3 +991,68 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
       }),
   );
 });
+
+// The HTTP router web handler runs on its own live-clock runtime, so frame freshness needs live time.
+it.live("serves /api/lunax/vision/frame while active and clears frame on mute or stop", () =>
+  Effect.gen(function* () {
+    const mock = yield* makeMockSidecar({ autoEmitRunningOnStart: true });
+    const visionLayer = makeVisionTestLayer({ sidecarLauncher: mock.launcher });
+    const appLayer = layerLunaxVisionRoutes.pipe(
+      Layer.provide(visionLayer),
+      Layer.provide(NodeServices.layer),
+    );
+    const { handler, dispose } = HttpRouter.toWebHandler(appLayer, { disableLogger: true });
+    try {
+      const startRes = yield* Effect.promise(() =>
+        handler(new Request("http://localhost/api/lunax/vision/start", { method: "POST" })),
+      );
+      expect(startRes.status).toBe(200);
+
+      yield* mock.emitLine(
+        JSON.stringify({
+          type: "frame",
+          jpegBase64: "AAAA",
+          width: 480,
+          height: 360,
+          timestampMs: 1_700_000_000_000,
+        }),
+      );
+
+      const frameRes = yield* Effect.promise(() =>
+        handler(new Request("http://localhost/api/lunax/vision/frame")),
+      );
+      expect(frameRes.status).toBe(200);
+      const frameJson = (yield* Effect.promise(() => frameRes.json())) as {
+        available: boolean;
+        frameDataUrl: string | null;
+        width: number | null;
+        height: number | null;
+      };
+      expect(frameJson.available).toBe(true);
+      expect(frameJson.frameDataUrl).toBe("data:image/jpeg;base64,AAAA");
+      expect(frameJson.width).toBe(480);
+      expect(frameJson.height).toBe(360);
+
+      yield* Effect.promise(() =>
+        handler(
+          new Request("http://localhost/api/lunax/vision/mute", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ muted: true }),
+          }),
+        ),
+      );
+      const mutedFrameRes = yield* Effect.promise(() =>
+        handler(new Request("http://localhost/api/lunax/vision/frame")),
+      );
+      const mutedJson = (yield* Effect.promise(() => mutedFrameRes.json())) as {
+        available: boolean;
+        frameDataUrl: string | null;
+      };
+      expect(mutedJson.available).toBe(false);
+      expect(mutedJson.frameDataUrl).toBeNull();
+    } finally {
+      yield* Effect.promise(() => dispose());
+    }
+  }).pipe(Effect.provide(NodeServices.layer)),
+);

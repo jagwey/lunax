@@ -677,6 +677,24 @@ def format_error_event(
     )
 
 
+def format_frame_event(
+    jpeg_base64: str,
+    width: int,
+    height: int,
+    *,
+    timestamp_ms: int | None = None,
+) -> str:
+    return dumps_ndjson(
+        {
+            "type": "frame",
+            "jpegBase64": jpeg_base64,
+            "width": int(width),
+            "height": int(height),
+            "timestampMs": timestamp_ms if timestamp_ms is not None else now_ms(),
+        }
+    )
+
+
 def format_pong_event(
     *,
     req_id: str | None = None,

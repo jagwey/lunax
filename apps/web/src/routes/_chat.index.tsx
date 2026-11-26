@@ -6,6 +6,8 @@ import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isElectron } from "../env";
+import { LunaxCoreHome } from "../components/lunax/LunaxCoreHome";
+import { useLunaxHomeMode } from "../components/lunax/lunaxModePreference";
 import { NoProjectsHero } from "../components/NoProjectsHero";
 import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { Button } from "../components/ui/button";
@@ -23,12 +25,31 @@ import {
 import { useEnvironments } from "../state/environments";
 
 function ChatIndexRouteView() {
+  const gt = useGT();
   const { authGateState } = Route.useRouteContext();
   const { environments, isReady } = useEnvironments();
+  const [homeMode] = useLunaxHomeMode();
 
   if (authGateState.status === "hosted-static") {
     if (!isReady) return null;
     if (environments.length === 0) return <HostedEmptyState />;
+  }
+
+  if (homeMode === "lunax") {
+    const contentArea = workspaceAreaProps(
+      "home",
+      1,
+      gt("Lunax Sinir Ağı", { $context: "the Lunax neural home screen" }),
+    );
+    return (
+      <SidebarInset
+        {...contentArea}
+        role="main"
+        className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
+      >
+        <LunaxCoreHome />
+      </SidebarInset>
+    );
   }
 
   return <IndexDraftLanding />;

@@ -3,6 +3,7 @@ import { Outlet, createFileRoute, redirect, useMatches } from "@tanstack/react-r
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { LunaxVoiceHud } from "../components/lunax/LunaxVoiceHud";
+import { useLunaxHomeMode } from "../components/lunax/lunaxModePreference";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { SidebarInset } from "../components/ui/sidebar";
 import { resolveThreadRouteTarget } from "../threadRoutes";
@@ -13,8 +14,12 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
+  const [homeMode] = useLunaxHomeMode();
   const onLunaxHome = useMatches({
-    select: (matches) => matches.some((match) => match.pathname === "/lunax"),
+    select: (matches) =>
+      matches.some(
+        (match) => match.pathname === "/lunax" || (homeMode === "lunax" && match.pathname === "/"),
+      ),
   });
   return (
     <>

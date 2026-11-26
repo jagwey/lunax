@@ -6,6 +6,7 @@ import {
   AlertTriangleIcon,
   ArrowLeftIcon,
   CameraIcon,
+  CameraOffIcon,
   Code2Icon,
   EyeOffIcon,
   Gamepad2Icon,
@@ -17,10 +18,11 @@ import {
   SlidersHorizontalIcon,
   SquareIcon,
   TerminalIcon,
+  VideoIcon,
   WifiOffIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { isElectron } from "../../env";
@@ -80,7 +82,50 @@ const MAX_SMOOTHING = 100;
 const MIN_SENSITIVITY = 50;
 const MAX_SENSITIVITY = 250;
 const VISION_POLL_INTERVAL_MS = 5_000;
+const VISION_FRAME_POLL_INTERVAL_MS = 140;
 const VISION_SETTINGS_STORAGE_KEY = "lunax.vision_v2_prefs";
+
+export interface LunaxVisionFrameSnapshot {
+  readonly available: boolean;
+  readonly frameDataUrl: string | null;
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly timestampMs: number | null;
+}
+
+async function fetchLunaxVisionFrame(
+  httpBaseUrl: string | null,
+  signal?: AbortSignal,
+): Promise<LunaxVisionFrameSnapshot | null> {
+  if (typeof fetch !== "function") {
+    return null;
+  }
+  const url = resolveLunaxVisionUrl(httpBaseUrl, "/api/lunax/vision/frame");
+  try {
+    const response = await lunaxFetchUrl(url, {
+      method: "GET",
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!payload) {
+      return null;
+    }
+    const available = payload.available === true;
+    const frameDataUrl = typeof payload.frameDataUrl === "string" ? payload.frameDataUrl : null;
+    return {
+      available: available && frameDataUrl !== null,
+      frameDataUrl,
+      width: typeof payload.width === "number" ? payload.width : null,
+      height: typeof payload.height === "number" ? payload.height : null,
+      timestampMs: typeof payload.timestampMs === "number" ? payload.timestampMs : null,
+    };
+  } catch {
+    return null;
+  }
+}
 
 interface LocalVisionPreferences {
   readonly profile: LunaxVisionHandProfile;
@@ -588,6 +633,119 @@ export function LunaxVisionPanel({
     readonly tone: "info" | "warning" | "error" | "success";
     readonly message: string;
   } | null>(null);
+  const [liveFrame, setLiveFrame] = useState<{
+    readonly frameDataUrl: string;
+    readonly width: number | null;
+    readonly height: number | null;
+  } | null>(null);
+  const [browserPreviewActive, setBrowserPreviewActive] = useState(false);
+  const [browserPreviewError, setBrowserPreviewError] = useState<string | null>(null);
+  const browserVideoRef = useRef<HTMLVideoElement | null>(null);
+  const browserStreamRef = useRef<MediaStream | null>(null);
+
+  const stopBrowserPreview = () => {
+    const stream = browserStreamRef.current;
+    if (stream !== null) {
+      for (const track of stream.getTracks()) {
+        track.stop();
+      }
+      browserStreamRef.current = null;
+    }
+    if (browserVideoRef.current !== null) {
+      browserVideoRef.current.srcObject = null;
+    }
+    setBrowserPreviewActive(false);
+  };
+
+  const startBrowserPreview = async () => {
+    setBrowserPreviewError(null);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setBrowserPreviewError(gt("Bu ortamda tarayıcı kamerası API'si kullanılamıyor."));
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false,
+      });
+      browserStreamRef.current = stream;
+      setBrowserPreviewActive(true);
+      if (browserVideoRef.current !== null) {
+        browserVideoRef.current.srcObject = stream;
+        void browserVideoRef.current.play().catch(() => {});
+      }
+    } catch (error) {
+      setBrowserPreviewError(
+        error instanceof Error
+          ? error.message
+          : gt("Kamera izni verilmedi veya cihaz başka bir uygulama tarafından kullanılıyor."),
+      );
+    }
+  };
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Attaches an active local camera MediaStream to the preview <video> element and releases tracks on unmount.
+  useEffect(() => {
+    if (browserPreviewActive && browserVideoRef.current && browserStreamRef.current) {
+      browserVideoRef.current.srcObject = browserStreamRef.current;
+      void browserVideoRef.current.play().catch(() => {});
+    }
+  }, [browserPreviewActive]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Releases browser camera stream tracks cleanly on unmount so hardware camera LED turns off.
+  useEffect(() => {
+    return () => {
+      const stream = browserStreamRef.current;
+      if (stream !== null) {
+        for (const track of stream.getTracks()) {
+          track.stop();
+        }
+        browserStreamRef.current = null;
+      }
+    };
+  }, []);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Polls /api/lunax/vision/frame while Vision v2 is actively tracking and unmuted to render live camera + hand skeleton feed.
+  useEffect(() => {
+    if (initialStatusOverride !== undefined || status.state !== "active" || status.privacyMuted) {
+      return;
+    }
+    let disposed = false;
+    let inFlight = false;
+    let activeController: AbortController | null = null;
+
+    const pullFrame = () => {
+      if (disposed || inFlight) return;
+      inFlight = true;
+      const controller = new AbortController();
+      activeController = controller;
+      void fetchLunaxVisionFrame(httpBaseUrl, controller.signal)
+        .then((next) => {
+          if (disposed || controller.signal.aborted) return;
+          if (next?.available && next.frameDataUrl) {
+            setLiveFrame({
+              frameDataUrl: next.frameDataUrl,
+              width: next.width,
+              height: next.height,
+            });
+          } else {
+            setLiveFrame(null);
+          }
+        })
+        .finally(() => {
+          inFlight = false;
+        });
+    };
+
+    pullFrame();
+    const timer = window.setInterval(pullFrame, VISION_FRAME_POLL_INTERVAL_MS);
+    return () => {
+      disposed = true;
+      activeController?.abort();
+      window.clearInterval(timer);
+    };
+  }, [httpBaseUrl, initialStatusOverride, status.privacyMuted, status.state]);
+
+  const displayedLiveFrame = status.state === "active" && !status.privacyMuted ? liveFrame : null;
 
   const effectiveProfile =
     status.state === "active" || status.state === "muted" || status.state === "stopped"
@@ -621,6 +779,9 @@ export function LunaxVisionPanel({
     successMessage: string,
     parseResponseAsStatus = true,
   ) => {
+    if (actionId === "start" || actionId === "stop" || actionId === "estop") {
+      stopBrowserPreview();
+    }
     setCommandPending(actionId);
     setActionFeedback(null);
     const url = resolveLunaxVisionUrl(httpBaseUrl, endpointPath);
@@ -847,6 +1008,195 @@ export function LunaxVisionPanel({
                 )}
               </AlertDescription>
             </Alert>
+
+            {/* Live camera + hand skeleton HUD preview */}
+            <section className="flex flex-col gap-3 rounded-2xl border border-primary/25 bg-card p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <VideoIcon className="size-4 text-primary" aria-hidden />
+                  <div>
+                    <h2 className="text-sm font-semibold text-foreground">
+                      <T>Canlı Kamera &amp; El İskeleti Önizlemesi</T>
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      <T>
+                        El noktalarını, pinç kilidini ve kamera açınızı gerçek zamanlı olarak
+                        buradan izleyin.
+                      </T>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {displayedLiveFrame ? (
+                    <Badge variant="success" size="sm">
+                      {status.fps !== null ? (
+                        <T>
+                          CANLI · <Var>{status.fps}</Var> FPS
+                        </T>
+                      ) : (
+                        <T>CANLI KAMERA</T>
+                      )}
+                    </Badge>
+                  ) : browserPreviewActive ? (
+                    <Badge variant="default" size="sm">
+                      <T>Tarayıcı Testi Açık</T>
+                    </Badge>
+                  ) : status.privacyMuted ? (
+                    <Badge variant="warning" size="sm">
+                      <T>Gizlilik Kilidi</T>
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" size="sm">
+                      <T>Kamera Beklemede</T>
+                    </Badge>
+                  )}
+
+                  {browserPreviewActive ? (
+                    <Button size="xs" variant="outline" onClick={stopBrowserPreview}>
+                      <CameraOffIcon />
+                      <T>Testi Kapat</T>
+                    </Button>
+                  ) : status.state !== "active" ? (
+                    <Button size="xs" variant="outline" onClick={() => void startBrowserPreview()}>
+                      <CameraIcon />
+                      <T>Tarayıcı Kamera Testi</T>
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="relative mx-auto aspect-video w-full max-w-3xl overflow-hidden rounded-xl border border-primary/25 bg-background">
+                {displayedLiveFrame ? (
+                  <>
+                    <img
+                      src={displayedLiveFrame.frameDataUrl}
+                      alt={gt("Lunax Vision v2 canlı kamera ve el iskeleti önizlemesi")}
+                      className="size-full object-contain"
+                    />
+                    <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                      <Badge variant="destructive" size="sm">
+                        <T>CANLI · EL İSKELETİ</T>
+                      </Badge>
+                      {status.activeGesture ? (
+                        <Badge variant="secondary" size="sm">
+                          {status.activeGesture}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  </>
+                ) : browserPreviewActive ? (
+                  <>
+                    <video
+                      ref={browserVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="size-full -scale-x-100 object-contain"
+                    />
+                    <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                      <Badge variant="default" size="sm">
+                        <T>YEREL KAMERA TESTİ</T>
+                      </Badge>
+                      <span className="rounded-md bg-card/85 px-2 py-0.5 text-2xs text-muted-foreground">
+                        <T>El kontrolü için Başlat&apos;a basın</T>
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
+                    <span className="inline-flex size-12 items-center justify-center rounded-2xl border border-border bg-card text-primary">
+                      {status.privacyMuted ? (
+                        <EyeOffIcon className="size-6" aria-hidden />
+                      ) : (
+                        <CameraIcon className="size-6" aria-hidden />
+                      )}
+                    </span>
+                    <div className="max-w-md space-y-1">
+                      <p className="text-sm font-medium text-foreground">
+                        {status.privacyMuted ? (
+                          <T>Gizlilik Susturma Etkin: Kamera Görüntüsü Kapatıldı</T>
+                        ) : status.state === "active" ? (
+                          <T>Kamera karesi alınıyor…</T>
+                        ) : (
+                          <T>Kamera Önizlemesi Kapalı</T>
+                        )}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {status.privacyMuted ? (
+                          <T>
+                            Gizlilik nedeniyle tüm görüntüler durduruldu. Devam etmek için
+                            Susturmayı Kaldır&apos;a basın.
+                          </T>
+                        ) : status.state === "active" ? (
+                          <T>
+                            Vision v2 yan servisinden ilk canlı kare ve MediaPipe el iskeleti
+                            bekleniyor.
+                          </T>
+                        ) : (
+                          <T>
+                            Kamerayı açıp el hareketleriyle kontrolü görmek için Başlat&apos;a basın
+                            veya hızlı Tarayıcı Kamera Testi&apos;ni kullanın.
+                          </T>
+                        )}
+                      </p>
+                    </div>
+                    {status.state !== "active" && !status.privacyMuted ? (
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <Button
+                          size="sm"
+                          disabled={commandPending !== null}
+                          onClick={() =>
+                            void postVisionCommand(
+                              "start",
+                              "/api/lunax/vision/start",
+                              null,
+                              gt("Vision v2 başlatma isteği gönderildi."),
+                            )
+                          }
+                        >
+                          <PlayIcon />
+                          <T>Kamerayı Aç &amp; Vision Başlat</T>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void startBrowserPreview()}
+                        >
+                          <VideoIcon />
+                          <T>Sadece Kamerayı Gör (Test)</T>
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-2 left-2 size-4 border-t-2 border-l-2 border-primary/70"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-2 right-2 size-4 border-t-2 border-r-2 border-primary/70"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-2 left-2 size-4 border-b-2 border-l-2 border-primary/70"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2 bottom-2 size-4 border-r-2 border-b-2 border-primary/70"
+                />
+              </div>
+
+              {browserPreviewError ? (
+                <p
+                  role="status"
+                  className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                >
+                  {browserPreviewError}
+                </p>
+              ) : null}
+            </section>
 
             {/* Primary controls & real telemetry */}
             <section className="grid gap-5 lg:grid-cols-12">

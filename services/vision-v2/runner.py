@@ -12,6 +12,7 @@ Design guarantees:
 from __future__ import annotations
 
 import argparse
+import base64
 from collections import deque
 import json
 import os
@@ -36,6 +37,7 @@ from protocol import (
     VisionConfig,
     VisionStatusSnapshot,
     format_error_event,
+    format_frame_event,
     format_gesture_event,
     format_pong_event,
     format_status_event,
@@ -46,8 +48,32 @@ from win32_control import Win32SpatialController
 
 _MAX_CONSECUTIVE_READ_FAILURES = 15
 _STATUS_EMIT_INTERVAL_SEC = 0.1
+_PREVIEW_EMIT_INTERVAL_SEC = 0.12
 _FACE_DETECT_STRIDE = 3
 _AUTO_GAME_GUARD_POLL_INTERVAL_SEC = 1.0
+_HAND_SKELETON_CONNECTIONS: tuple[tuple[int, int], ...] = (
+    (0, 1),
+    (1, 2),
+    (2, 3),
+    (3, 4),
+    (0, 5),
+    (5, 6),
+    (6, 7),
+    (7, 8),
+    (5, 9),
+    (9, 10),
+    (10, 11),
+    (11, 12),
+    (9, 13),
+    (13, 14),
+    (14, 15),
+    (15, 16),
+    (13, 17),
+    (0, 17),
+    (17, 18),
+    (18, 19),
+    (19, 20),
+)
 
 
 def detect_runtime_venv_path() -> str | None:
@@ -302,6 +328,7 @@ class OpenCVMediaPipeFrameSource:
         self._face_landmarker: Any = None
         self._haar_face_cascade: Any = None
         self._cap: Any = None
+        self._latest_bgr: Any = None
 
         try:
             api = cv2.CAP_DSHOW if os.name == "nt" else cv2.CAP_ANY
@@ -459,6 +486,7 @@ class OpenCVMediaPipeFrameSource:
             return None
 
         self._consecutive_failures = 0
+        self._latest_bgr = bgr
         rgb = self._cv2.cvtColor(bgr, self._cv2.COLOR_BGR2RGB)
         ts_ms = max(now_ms(), self._last_ts_ms + 1)
         self._last_ts_ms = ts_ms
@@ -527,12 +555,74 @@ class OpenCVMediaPipeFrameSource:
         self._hand_landmarker = None
         self._hands_solution = None
         self._face_landmarker = None
+        self._latest_bgr = None
         if self._cap is not None:
             try:
                 self._cap.release()
             except Exception:
                 pass
             self._cap = None
+
+    def render_preview_jpeg(
+        self,
+        frame_input: HandFrameInput,
+        *,
+        mirror_x: bool,
+        max_width: int = 480,
+        quality: int = 68,
+    ) -> tuple[str, int, int] | None:
+        bgr = self._latest_bgr
+        if self._closed or bgr is None:
+            return None
+        h, w = bgr.shape[:2]
+        if h <= 0 or w <= 0:
+            return None
+        scale = min(1.0, float(max_width) / float(w))
+        out_w = max(2, int(round(w * scale)))
+        out_h = max(2, int(round(h * scale)))
+        canvas = self._cv2.resize(bgr, (out_w, out_h))
+        if mirror_x:
+            canvas = self._cv2.flip(canvas, 1)
+
+        def map_x(nx: float) -> int:
+            vx = 1.0 - nx if mirror_x else nx
+            return max(0, min(out_w - 1, int(round(vx * out_w))))
+
+        def map_y(ny: float) -> int:
+            return max(0, min(out_h - 1, int(round(ny * out_h))))
+
+        if frame_input.face_box is not None:
+            fb = frame_input.face_box
+            fx1, fx2 = map_x(fb.x1), map_x(fb.x2)
+            fy1, fy2 = map_y(fb.y1), map_y(fb.y2)
+            self._cv2.rectangle(
+                canvas,
+                (min(fx1, fx2), min(fy1, fy2)),
+                (max(fx1, fx2), max(fy1, fy2)),
+                (120, 120, 140),
+                1,
+            )
+
+        for hand in frame_input.hands:
+            pts = [(map_x(lm.x), map_y(lm.y)) for lm in hand.landmarks]
+            for start_idx, end_idx in _HAND_SKELETON_CONNECTIONS:
+                if start_idx < len(pts) and end_idx < len(pts):
+                    self._cv2.line(canvas, pts[start_idx], pts[end_idx], (68, 42, 232), 2)
+            for idx, pt in enumerate(pts):
+                if idx in (4, 8):
+                    self._cv2.circle(canvas, pt, 5, (68, 42, 232), -1)
+                    self._cv2.circle(canvas, pt, 5, (255, 255, 255), 1)
+                else:
+                    self._cv2.circle(canvas, pt, 3, (255, 255, 255), -1)
+                    self._cv2.circle(canvas, pt, 3, (68, 42, 232), 1)
+
+        ok, encoded = self._cv2.imencode(
+            ".jpg", canvas, [int(self._cv2.IMWRITE_JPEG_QUALITY), int(quality)]
+        )
+        if not ok or encoded is None:
+            return None
+        b64 = base64.b64encode(encoded.tobytes()).decode("ascii")
+        return b64, out_w, out_h
 
 
 class VisionSidecarSession:
@@ -714,6 +804,7 @@ class VisionSidecarSession:
     def _capture_loop(self, source: FrameSource, stop_event: threading.Event) -> None:
         fps_samples: deque[float] = deque(maxlen=30)
         last_status_emit = 0.0
+        last_preview_emit = 0.0
         prev_summary: tuple[object, ...] | None = None
 
         try:
@@ -799,6 +890,29 @@ class VisionSidecarSession:
                         last_status_emit = now_mono
 
                     target_fps = max(1, int(self.config.target_fps))
+                    should_emit_preview = (
+                        not self.status.muted
+                        and (now_mono - last_preview_emit) >= _PREVIEW_EMIT_INTERVAL_SEC
+                        and hasattr(source, "render_preview_jpeg")
+                    )
+                    preview_mirror_x = self.config.mirror_x
+
+                if should_emit_preview:
+                    preview = source.render_preview_jpeg(  # type: ignore[attr-defined]
+                        frame,
+                        mirror_x=preview_mirror_x,
+                    )
+                    if preview is not None:
+                        b64, out_w, out_h = preview
+                        lines_to_emit.append(
+                            format_frame_event(
+                                b64,
+                                out_w,
+                                out_h,
+                                timestamp_ms=frame.timestamp_ms,
+                            )
+                        )
+                        last_preview_emit = now_mono
 
                 if lines_to_emit:
                     self._emit_async(lines_to_emit)

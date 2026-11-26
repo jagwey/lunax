@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
 
 export const LUNAX_HOME_MODE_STORAGE_KEY = "lunax.home_mode";
+const JARVIS_DEFAULT_MIGRATED_KEY = "lunax:jarvis-home-v44-migrated";
 
 export type LunaxHomeMode = "lunax" | "coding";
 
-export const DEFAULT_LUNAX_HOME_MODE: LunaxHomeMode = "coding";
+export const DEFAULT_LUNAX_HOME_MODE: LunaxHomeMode = "lunax";
 
 const HOME_MODE_CHANGE_EVENT = "lunax:home-mode-change";
 
@@ -51,6 +52,13 @@ export function getLunaxHomeMode(): LunaxHomeMode {
   }
   try {
     const raw = storage.getItem(LUNAX_HOME_MODE_STORAGE_KEY);
+    if (storage.getItem(JARVIS_DEFAULT_MIGRATED_KEY) !== "1") {
+      storage.setItem(JARVIS_DEFAULT_MIGRATED_KEY, "1");
+      if (raw === null || raw.trim() === "coding" || raw.trim() === '"coding"') {
+        storage.setItem(LUNAX_HOME_MODE_STORAGE_KEY, DEFAULT_LUNAX_HOME_MODE);
+        return DEFAULT_LUNAX_HOME_MODE;
+      }
+    }
     if (raw === null) return DEFAULT_LUNAX_HOME_MODE;
     return parseLunaxHomeMode(raw);
   } catch {
@@ -70,6 +78,7 @@ export function setLunaxHomeMode(mode: LunaxHomeMode): void {
   const storage = resolveStorage();
   if (storage !== null) {
     try {
+      storage.setItem(JARVIS_DEFAULT_MIGRATED_KEY, "1");
       storage.setItem(LUNAX_HOME_MODE_STORAGE_KEY, normalized);
     } catch {
       // Storage may be unavailable in private browsing or restricted hosts.

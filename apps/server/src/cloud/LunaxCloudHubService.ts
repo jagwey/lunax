@@ -354,6 +354,7 @@ async function postHubJson(
 class CloudflareTunnelRunner {
   private readonly serverPort: number;
   private readonly platform: NodeJS.Platform;
+  private readonly onTunnelUrl?: (url: string) => void;
   private shouldRun = false;
   private disposed = false;
   private child: NodeChildProcess.ChildProcess | null = null;
@@ -365,10 +366,18 @@ class CloudflareTunnelRunner {
   public tunnelUrl: string | null = null;
   public lastError: string | null = null;
 
-  constructor(serverPort: number, platform: NodeJS.Platform, initialEnabled: boolean) {
+  constructor(
+    serverPort: number,
+    platform: NodeJS.Platform,
+    initialEnabled: boolean,
+    onTunnelUrl?: (url: string) => void,
+  ) {
     this.serverPort = serverPort;
     this.platform = platform;
     this.shouldRun = initialEnabled;
+    if (onTunnelUrl) {
+      this.onTunnelUrl = onTunnelUrl;
+    }
   }
 
   private resolveWaiters(url: string | null) {
@@ -455,11 +464,15 @@ class CloudflareTunnelRunner {
       const handleChunk = (chunk: Buffer) => {
         const foundUrl = extractTryCloudflareUrl(chunk.toString("utf8"));
         if (foundUrl) {
+          const isNewUrl = this.tunnelUrl !== foundUrl;
           this.restartAttempt = 0;
           this.tunnelState = "running";
           this.tunnelUrl = foundUrl;
           this.lastError = null;
           this.resolveWaiters(foundUrl);
+          if (isNewUrl) {
+            this.onTunnelUrl?.(foundUrl);
+          }
         }
       };
 
@@ -563,7 +576,22 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     error: null,
   });
 
-  const runner = new CloudflareTunnelRunner(serverPort, platform, initialPersisted.autoStartTunnel);
+  const heartbeatWakeResolvers = new Set<() => void>();
+  const wakeHeartbeat = () => {
+    for (const resolve of heartbeatWakeResolvers) {
+      resolve();
+    }
+    heartbeatWakeResolvers.clear();
+  };
+
+  const runner = new CloudflareTunnelRunner(
+    serverPort,
+    platform,
+    initialPersisted.autoStartTunnel,
+    () => {
+      wakeHeartbeat();
+    },
+  );
   const pendingOAuthStates = new Map<
     string,
     { readonly hubUrl: string; readonly expiresAtMs: number }
@@ -865,6 +893,10 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
           (err) => new LunaxCloudHubError({ code: "pairing_failed", detail: String(err) }),
         ),
       );
+    const cfg = yield* Ref.get(configRef);
+    if (cfg.hostId && cfg.hostToken) {
+      wakeHeartbeat();
+    }
     const pairingUrl = `${tunnelUrl}#token=${issued.credential}`;
     return {
       pairingUrl,
@@ -961,10 +993,24 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     });
   }
 
+  const waitForNextHeartbeat = Effect.raceFirst(
+    Effect.callback<void>((resume) => {
+      const done = () => {
+        heartbeatWakeResolvers.delete(done);
+        resume(Effect.void);
+      };
+      heartbeatWakeResolvers.add(done);
+      return Effect.sync(() => {
+        heartbeatWakeResolvers.delete(done);
+      });
+    }),
+    Effect.sleep(Duration.millis(HEARTBEAT_INTERVAL_MS)),
+  );
+
   const heartbeatFiber = autoStartEnabled
     ? yield* Effect.forever(
         Effect.gen(function* () {
-          yield* Effect.sleep(Duration.millis(HEARTBEAT_INTERVAL_MS));
+          yield* waitForNextHeartbeat;
           const cfg = yield* Ref.get(configRef);
           if (cfg.hostId && cfg.hostToken) {
             yield* performHeartbeat.pipe(
@@ -978,6 +1024,7 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
   yield* Effect.addFinalizer(() =>
     Effect.gen(function* () {
       runner.dispose();
+      wakeHeartbeat();
       if (heartbeatFiber) {
         yield* Fiber.interrupt(heartbeatFiber);
       }

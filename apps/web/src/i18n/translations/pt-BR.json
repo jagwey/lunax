@@ -3023,10 +3023,10 @@
   "5e4a0e56a0788d86": "Conteúdo gravado depois",
   "6d5a8b471a561b9d": "Explorador de Arquivos",
   "83a174f9e78fe2f1": "Arquivos",
+  "8fb7b067b33298a3": "Lunax Sinir Ağı",
   "9fee8d9244661fdf": "Início",
   "a1c2e064ead9e88d": "Não foi possível iniciar uma nova thread",
   "c9f0735ef91f895b": "O projeto continua disponível. Tente abrir o rascunho novamente.",
-  "8fb7b067b33298a3": "Lunax Sinir Ağı",
   "b3036052b23a9f21": "Não foi possível abrir o link",
   "d504f8f37caf6483": "Reconecte {label} para configurar os provedores.",
   "c8380bf9638c2156": "Conecte um ambiente para configurar os provedores.",
@@ -6170,6 +6170,10 @@
   "c75b88b620271931": "Canlı sistem telemetrisi",
   "56a71b966ea49ab2": "{title} oturumunu sil",
   "3053795caa974230": "Vision durumunu yenile",
+  "19af763680be133d": "Çekirdek & Aktif Ajan",
+  "8ba060eaa378682f": "Onay / Dikkat",
+  "d1d52f2826af7046": "Optik Vision",
+  "6030a944cc51a0b0": "Oturuma gitmek için düğüme tıklayın",
   "e0ff5f0bf231e363": "Lunax Core",
   "257b1a0be1106849": "Sinir Ağı",
   "0bdba2938d10bb78": "Lunax Ana Ekran",
@@ -6237,6 +6241,35 @@
   "88998b0b7c168da0": "Temalar, sağlayıcılar ve kısayollar",
   "56e589c40d4c1500": "Kullanım",
   "d1c520e6af62e929": "Oturum ve sağlayıcı limitleri",
+  "e4ee1dd6f516becd": "Alt Ajan & Koordinatör Akışı",
+  "8a16e279e24d233c": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " aktif alt ajan"
+  ],
+  "b8a046e22da4e93d": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " arka plan görevi"
+  ],
+  "8f4f80ef7895cb97": "Alt Ajan",
+  "fa6b91b496c31336": "İş Akışı",
+  "b4cf02038b508847": "Koordinatör",
+  "7fc6f9929936534b": [
+    "Üst koordinatör: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "5b94e27284e3104d": "Şu an çalışan alt ajan veya arka plan görevi yok. Çok ajanlı bir görev başlattığınızda koordinatörler ve alt ajanlar burada canlı izlenir.",
   "2a18481c9d06fed1": "Son & Çalışan Oturumlar",
   "80c3baffd7b5d34e": [
     {
@@ -6254,8 +6287,6 @@
     },
     " çalışan"
   ],
-  "8f4f80ef7895cb97": "Alt Ajan",
-  "fa6b91b496c31336": "İş Akışı",
   "11fa8f9fbddce4fa": [
     {
       "i": 1,
@@ -6266,7 +6297,17 @@
   ],
   "041d5e541bfb18a6": "Sil",
   "6f2a2090b7574085": "Henüz açık veya çalışan oturum bulunmuyor.",
-  "57a3d21749a12d42": "Aktif Projeler",
+  "9c0b8c46053531bb": "Aktif Projeler & Çalışma Alanları",
+  "b8b7ba2190293f07": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " oturum"
+  ],
+  "12f1f6532dbe32c5": "Yeni Oturum",
+  "2749c6fdba1abc0d": "Komut Hedefle",
   "27c342c94aca7cfe": "Kayıtlı proje yok.",
   "c30e81a4de133c27": "Bağlı Ortamlar",
   "a97b21f7fd0e8e96": [
@@ -6342,12 +6383,15 @@
   "ed8416d1f7ea5c4f": "Vision v2 durduruldu",
   "39600ff0c6131fee": "Vision v2 kısıtlı / kamera hatası",
   "33dc9c7d7ef13da2": "Kamera servisi çevrimdışı / kapalı",
+  "b3749957512ad495": "Bu ortamda tarayıcı kamerası API'si kullanılamıyor.",
+  "381c84709b1c303d": "Kamera izni verilmedi veya cihaz başka bir uygulama tarafından kullanılıyor.",
   "0d040bf349946b59": "Vision v2 servisi yanıt vermedi (HTTP {code}). Arka uç servisi çevrimdışı veya kısıtlı olabilir.",
   "bdaaef579b30c037": "Vision v2 arka uç servisine bağlanılamadı. Servis çevrimdışı / kapalı görünüyor; yerel tercihler korundu.",
   "1a59ea1a8c928be6": "Vision v2 yapılandırması güncellendi.",
   "35205b2efbd8d80a": "Ayar tercihi yerel olarak kaydedildi; Vision v2 servisi açıldığında uygulanır.",
   "d3cac4875de21029": "Lunax Vision v2 Kamera ve El Kontrol Merkezi",
   "749f03dc592a429e": "Vision v2 gezinme",
+  "488ebdfe1dcb29e1": "Lunax Vision v2 canlı kamera ve el iskeleti önizlemesi",
   "83b8917e1581d466": "Vision v2 başlatma isteği gönderildi.",
   "9e47c887990d4f2f": "Vision v2 durdurma isteği gönderildi.",
   "c46bceadbf205b5e": "Gizlilik susturma kaldırıldı.",
@@ -6385,6 +6429,34 @@
   "3e56c401ab447395": "Otomatik Oyun/OBS koruması etkin. Tam ekran oyun veya yayın yakalama sonlandığında OS girişleri otomatik devam eder.",
   "7c54793d7b648f5d": "Gizlilik susturma etkin. Kamera takibi ve el hareketleri geçici olarak askıya alındı.",
   "ec0abdba19f326a8": "Vision v2 etkin. El hareketleri seçili profil ve güvenlik eşikleriyle izleniyor.",
+  "78143ebedd6fc9df": "Canlı Kamera & El İskeleti Önizlemesi",
+  "9865af5496fedb3e": "El noktalarını, pinç kilidini ve kamera açınızı gerçek zamanlı olarak buradan izleyin.",
+  "e5807b6c91849945": [
+    "CANLI · ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " FPS"
+  ],
+  "22476aac469d8c0d": "CANLI KAMERA",
+  "fa077d2c24f1ed77": "Tarayıcı Testi Açık",
+  "6b9da863e1f78a60": "Gizlilik Kilidi",
+  "c88c46237a408095": "Kamera Beklemede",
+  "4c015b3bf49ad6ea": "Testi Kapat",
+  "94a5299f8315a9c1": "Tarayıcı Kamera Testi",
+  "462c845ef4c262f2": "CANLI · EL İSKELETİ",
+  "3c4438e1ca7ae0bb": "YEREL KAMERA TESTİ",
+  "9eb58f848b65ad20": "El kontrolü için Başlat'a basın",
+  "b156c7c3d1a35f53": "Gizlilik Susturma Etkin: Kamera Görüntüsü Kapatıldı",
+  "1b3a57fd4e6090d6": "Kamera karesi alınıyor…",
+  "2853f504b85c45c1": "Kamera Önizlemesi Kapalı",
+  "93689de07cce7e20": "Gizlilik nedeniyle tüm görüntüler durduruldu. Devam etmek için Susturmayı Kaldır'a basın.",
+  "1c090de73ab08ef4": "Vision v2 yan servisinden ilk canlı kare ve MediaPipe el iskeleti bekleniyor.",
+  "fd7da13f5cafca33": "Kamerayı açıp el hareketleriyle kontrolü görmek için Başlat'a basın veya hızlı Tarayıcı Kamera Testi'ni kullanın.",
+  "f25efad58efa6982": "Kamerayı Aç & Vision Başlat",
+  "b86a1799d8b95c4d": "Sadece Kamerayı Gör (Test)",
   "7a3adbac7768bb58": "Kamera & Güvenlik Kontrolleri",
   "516ca17bbeba33f1": "Vision v2 motorunu başlatın, durdurun veya gizlilik kilidine alın.",
   "26b52248d28c1437": "Başlat",
@@ -12527,6 +12599,8 @@
   "9d2fc1003e82feb1": "Uso",
   "3efc754d1e181e67": "Lunax Sinir Ağı",
   "9d5a7ad8e1d72b52": "Vision v2 (Kamera & El)",
+  "9b83c347ff177cb5": "Jarvis Paneli",
+  "5b7a7f13c50c937b": "Kamera & El",
   "20283eb1dd6119f9": "{count, plural, one {{count} anexo} other {{count} anexos}}",
   "ffedb03b620f97a9": "Rascunho não enviado",
   "90a349d827d1dcf5": "Descartar rascunho",

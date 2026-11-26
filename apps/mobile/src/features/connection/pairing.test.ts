@@ -30,6 +30,9 @@ describe("buildPairingUrl", () => {
     expect(buildPairingUrl("remote.example.com", "pairing-token")).toBe(
       "https://remote.example.com/#token=pairing-token",
     );
+    expect(buildPairingUrl("  demo-pc.trycloudflare.com ", " G2W6 GANP VLRH ")).toBe(
+      "https://demo-pc.trycloudflare.com/#token=G2W6GANPVLRH",
+    );
   });
 
   it("preserves an explicit scheme for an IP address or localhost", () => {

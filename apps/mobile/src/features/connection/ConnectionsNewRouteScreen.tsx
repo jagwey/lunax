@@ -140,9 +140,25 @@ function PairingForm({
   const pairingConnectionError = submitError ?? autoConnect.error;
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const screenFocused = useIsFocused();
+  const autoCameraRequestedRef = useRef(false);
   const [scannerLocked, setScannerLocked] = useState(false);
   // A good scan parks the camera so it can't re-read the code over later edits.
   const [scanComplete, setScanComplete] = useState(false);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Request camera permission automatically when Add Environment opens so the QR preview is immediately visible.
+  useEffect(() => {
+    if (
+      !screenFocused ||
+      autoCameraRequestedRef.current ||
+      cameraPermission === null ||
+      cameraPermission.granted ||
+      !cameraPermission.canAskAgain
+    ) {
+      return;
+    }
+    autoCameraRequestedRef.current = true;
+    void requestCameraPermission();
+  }, [cameraPermission, requestCameraPermission, screenFocused]);
   const [discoveredServers, setDiscoveredServers] = useState<ReadonlyArray<DiscoveredLunaxServer>>(
     [],
   );
@@ -238,6 +254,7 @@ function PairingForm({
   const handleScanPress = async () => {
     const permission = await requestCameraPermission();
     if (permission.granted) {
+      setScannerLocked(false);
       setScanComplete(false);
       return;
     }
@@ -266,6 +283,16 @@ function PairingForm({
       setCodeInput(code);
       onChangeConnectionPairingUrl(pairingUrl);
       setScanComplete(true);
+      if (host.trim().length > 0 && code.trim().length > 0) {
+        const targetUrl = buildPairingUrl(host, code);
+        void connectWithPairingUrl(targetUrl).then((outcome) => {
+          if (!outcome.ok) {
+            setScanComplete(false);
+            setScannerLocked(false);
+          }
+        });
+        return;
+      }
       setScannerLocked(false);
     } catch (error) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -350,11 +377,27 @@ function PairingForm({
 
           <PairingScanCard
             cameraActive={cameraPermission?.granted === true && screenFocused && !scanComplete}
+            connecting={connecting}
+            scanComplete={scanComplete}
             onScan={handleQrScan}
             onScanPress={() => {
               void handleScanPress();
             }}
           />
+
+          {pairingConnectionError ? (
+            <View
+              collapsable={false}
+              className="rounded-[18px] border border-danger-foreground bg-grouped-card px-4 py-3"
+            >
+              <Text
+                accessibilityLiveRegion="polite"
+                className="text-sm font-t3-medium leading-normal text-danger-foreground"
+              >
+                {pairingConnectionError}
+              </Text>
+            </View>
+          ) : null}
 
           <NearbyLunaxSection
             servers={discoveredServers}
@@ -420,13 +463,15 @@ function PairingForm({
   );
 }
 
-const SCAN_CARD_HEIGHT = 250;
-const SCAN_RETICLE_SIZE = 150;
-const SCAN_RETICLE_TOP = 36;
+const SCAN_CARD_HEIGHT = 268;
+const SCAN_RETICLE_SIZE = 164;
+const SCAN_RETICLE_TOP = 34;
 const SCAN_RETICLE_RADIUS = 28;
 
 function PairingScanCard(props: {
   readonly cameraActive: boolean;
+  readonly connecting: boolean;
+  readonly scanComplete: boolean;
   readonly onScan: (result: { readonly data: string }) => void;
   readonly onScanPress: () => void;
 }) {
@@ -436,7 +481,7 @@ function PairingScanCard(props: {
     <Pressable
       accessibilityRole={props.cameraActive ? undefined : "button"}
       accessibilityLabel={props.cameraActive ? undefined : gt("Scan QR code")}
-      disabled={props.cameraActive}
+      disabled={props.cameraActive || props.connecting}
       onPress={props.onScanPress}
       className={cn(
         "overflow-hidden rounded-[26px] border-continuous",
@@ -488,7 +533,13 @@ function PairingScanCard(props: {
             width: SCAN_RETICLE_SIZE,
           }}
         >
-          {props.cameraActive ? null : (
+          {props.connecting ? (
+            <Text
+              className={cn("font-t3-semibold text-sm", light ? "text-black/85" : "text-white/95")}
+            >
+              <T>Connecting to PC…</T>
+            </Text>
+          ) : props.cameraActive ? null : (
             <>
               <SymbolView
                 name="qrcode.viewfinder"
@@ -500,15 +551,25 @@ function PairingScanCard(props: {
               <Text
                 className={cn("font-t3-medium text-sm", light ? "text-black/70" : "text-white/80")}
               >
-                <T>Tap to scan</T>
+                {props.scanComplete ? <T>Tap to scan again</T> : <T>Tap to scan</T>}
               </Text>
             </>
           )}
         </View>
-        <Text className={cn("text-center text-sm", light ? "text-black/70" : "text-white/80")}>
-          {gt("Scan the code from {command} or desktop Connections settings", {
-            command: "lunax pair",
-          })}
+        <Text
+          className={cn(
+            "text-center text-sm",
+            props.cameraActive ? "font-t3-medium" : undefined,
+            light ? "text-black/80" : "text-white/90",
+          )}
+        >
+          {props.cameraActive ? (
+            <T>Camera open · Align QR code</T>
+          ) : (
+            gt("Scan the code from {command} or desktop Connections settings", {
+              command: "lunax pair",
+            })
+          )}
         </Text>
       </View>
     </Pressable>

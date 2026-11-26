@@ -30,6 +30,7 @@ from protocol import (
     PointerCoordinate,
     TrackedHandInput,
     VisionConfig,
+    format_frame_event,
 )
 from runner import ProbeResult, VisionSidecarSession
 from setup_venv import provision_vision_venv, venv_python_path
@@ -1051,6 +1052,15 @@ class TestSetupVenv(unittest.TestCase):
                 report["models"]["hand_landmarker.task"]["sizeBytes"], len(b"hand-model-bytes")
             )
             self.assertEqual(report["errors"], [])
+
+    def test_format_frame_event_serializes_ndjson(self) -> None:
+        raw = format_frame_event("Zm9v", 480, 360, timestamp_ms=123456)
+        payload = json.loads(raw)
+        self.assertEqual(payload["type"], "frame")
+        self.assertEqual(payload["jpegBase64"], "Zm9v")
+        self.assertEqual(payload["width"], 480)
+        self.assertEqual(payload["height"], 360)
+        self.assertEqual(payload["timestampMs"], 123456)
 
 
 if __name__ == "__main__":

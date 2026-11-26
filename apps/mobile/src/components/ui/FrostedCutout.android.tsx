@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path, Rect } from "react-native-svg";
 
 import type { FrostedCutoutProps } from "./FrostedCutout.types";
 
@@ -28,8 +28,19 @@ export function FrostedCutout(props: FrostedCutoutProps) {
           <Path
             d={`M0,0 H${width} V${height} H0 Z ${hole}`}
             fill={props.appearance === "light" ? "#ffffff" : "#000000"}
-            fillOpacity={0.55}
+            fillOpacity={0.3}
             fillRule="evenodd"
+          />
+          <Rect
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            rx={r}
+            ry={r}
+            fill="none"
+            stroke={props.appearance === "light" ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.55)"}
+            strokeWidth={1.5}
           />
         </Svg>
       ) : null}

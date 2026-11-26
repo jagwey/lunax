@@ -26,6 +26,7 @@ import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   ActivityIcon,
   ArrowRightIcon,
+  BotIcon,
   ChartNoAxesColumnIcon,
   ChevronRightIcon,
   Code2Icon,
@@ -33,6 +34,7 @@ import {
   FolderGit2Icon,
   GitBranchIcon,
   HandIcon,
+  LayersIcon,
   MessageSquareDashedIcon,
   NetworkIcon,
   PlusIcon,
@@ -63,6 +65,7 @@ import {
   sortScopedProjectsForSidebar,
   type SidebarThreadStatus,
 } from "../Sidebar.logic";
+import { LunaxCloudWelcomeSection } from "../onboarding/LunaxCloudWelcomeSection";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -468,18 +471,18 @@ function LunaxArcCore({
           }
           [data-lunax-ring="outer"] {
             transform-origin: 100px 100px;
-            animation: ${isEnergized ? "lunax-arc-cw 18s steps(36) infinite" : "none"};
+            animation: ${isEnergized ? "lunax-arc-cw 14s linear infinite" : "lunax-arc-cw 36s linear infinite"};
           }
           [data-lunax-ring="mid"] {
             transform-origin: 100px 100px;
-            animation: ${isEnergized ? "lunax-arc-ccw 12s steps(24) infinite" : "none"};
+            animation: ${isEnergized ? "lunax-arc-ccw 9s linear infinite" : "none"};
           }
           [data-lunax-ring="inner"] {
             transform-origin: 100px 100px;
-            animation: ${isEnergized ? "lunax-arc-cw 8s steps(20) infinite" : "none"};
+            animation: ${isEnergized ? "lunax-arc-cw 6s linear infinite" : "none"};
           }
           [data-lunax-ring="halo"] {
-            animation: ${isEnergized ? "lunax-core-pulse 2.4s steps(8) infinite" : "none"};
+            animation: ${isEnergized ? "lunax-core-pulse 2.2s ease-in-out infinite" : "none"};
           }
           @media (prefers-reduced-motion: reduce) {
             [data-lunax-ring="outer"],
@@ -567,23 +570,12 @@ function LunaxArcCore({
           stroke="var(--border)"
           strokeWidth="1.25"
         />
-
-        <g transform="translate(76 76) scale(0.75)">
-          <path
-            d="M 47.6 17.2 A 23 23 0 1 0 47.6 46.8 A 18.5 18.5 0 1 1 47.6 17.2 Z"
-            fill="var(--primary)"
-          />
-          <path
-            d="M 38.5 13.8 A 20.5 20.5 0 0 1 50.8 45.2 A 23 23 0 0 0 38.5 13.8 Z"
-            fill="var(--primary)"
-            opacity="0.85"
-          />
-          <path
-            d="M 35 18.5 Q 35.9 30.7 45.5 32 Q 35.9 33.3 35 45.5 Q 34.1 33.3 24.5 32 Q 34.1 30.7 35 18.5 Z"
-            fill="var(--foreground)"
-          />
-        </g>
       </svg>
+      <img
+        src="/lunax-logo-transparent.png"
+        alt="Lunax"
+        className="pointer-events-none absolute size-11 object-contain"
+      />
     </div>
   );
 }
@@ -635,6 +627,49 @@ function LunaxNeuralNetworkCanvas({
             }
           }
         `}</style>
+
+        <circle
+          cx="360"
+          cy="165"
+          r="58"
+          stroke="var(--border)"
+          strokeOpacity="0.28"
+          strokeDasharray="3 6"
+        />
+        <circle
+          cx="360"
+          cy="165"
+          r="118"
+          stroke="var(--border)"
+          strokeOpacity="0.24"
+          strokeDasharray="4 8"
+        />
+        <circle
+          cx="360"
+          cy="165"
+          r="178"
+          stroke="var(--border)"
+          strokeOpacity="0.18"
+          strokeDasharray="2 8"
+        />
+        <line
+          x1="20"
+          y1="165"
+          x2="700"
+          y2="165"
+          stroke="var(--border)"
+          strokeOpacity="0.18"
+          strokeDasharray="2 6"
+        />
+        <line
+          x1="360"
+          y1="12"
+          x2="360"
+          y2="318"
+          stroke="var(--border)"
+          strokeOpacity="0.18"
+          strokeDasharray="2 6"
+        />
 
         {graph.edges.map((edge) => (
           <g key={edge.id} data-neural-edge={edge.id}>
@@ -713,6 +748,29 @@ function LunaxNeuralNetworkCanvas({
           );
         })}
       </svg>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-2 pt-2 text-2xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-primary" />
+            <T>Çekirdek &amp; Aktif Ajan</T>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-warning" />
+            <T>Onay / Dikkat</T>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-success" />
+            <T>Optik Vision</T>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-muted-foreground" />
+            <T>Beklemede</T>
+          </span>
+        </div>
+        <span className="hidden sm:inline">
+          <T>Oturuma gitmek için düğüme tıklayın</T>
+        </span>
+      </div>
     </div>
   );
 }
@@ -781,6 +839,34 @@ export function LunaxCoreHome({
   const runningThreads = nonArchivedThreads.filter((thread) =>
     threadRuntimeIsActive(thread.runtime),
   );
+  const subagentThreads = nonArchivedThreads.filter(
+    (thread) =>
+      resolveNeuralThreadKind(thread) !== "thread" || thread.pendingBackgroundTasks.length > 0,
+  );
+  const runningSubagents = subagentThreads.filter((thread) =>
+    threadRuntimeIsActive(thread.runtime),
+  );
+  const totalBackgroundTasks = nonArchivedThreads.reduce(
+    (sum, thread) => sum + thread.pendingBackgroundTasks.length,
+    0,
+  );
+  const threadTitleByScopedKey = new Map(
+    nonArchivedThreads.map((thread) => [`${thread.environmentId}:${thread.id}`, thread.title]),
+  );
+  const agentStreamThreads = [...nonArchivedThreads]
+    .filter(
+      (thread) =>
+        resolveNeuralThreadKind(thread) !== "thread" ||
+        thread.pendingBackgroundTasks.length > 0 ||
+        threadRuntimeIsActive(thread.runtime),
+    )
+    .sort((left, right) => {
+      const leftActive = threadRuntimeIsActive(left.runtime) ? 1 : 0;
+      const rightActive = threadRuntimeIsActive(right.runtime) ? 1 : 0;
+      if (leftActive !== rightActive) return rightActive - leftActive;
+      return right.updatedAt.localeCompare(left.updatedAt);
+    })
+    .slice(0, 6);
   const prioritizedThreads = [...nonArchivedThreads]
     .sort((left, right) => {
       const leftActive = threadRuntimeIsActive(left.runtime) ? 1 : 0;
@@ -1230,159 +1316,315 @@ export function LunaxCoreHome({
               aria-label={gt("Canlı sistem telemetrisi")}
               className="grid gap-5 lg:grid-cols-12"
             >
-              <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:col-span-7">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <TerminalIcon className="size-4 text-primary" aria-hidden />
-                    <h2 className="text-sm font-semibold text-foreground">
-                      <T>Son &amp; Çalışan Oturumlar</T>
-                    </h2>
+              <div className="flex flex-col gap-4 lg:col-span-7">
+                <div className="flex flex-col gap-3 rounded-2xl border border-primary/25 bg-card p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <BotIcon className="size-4 text-primary" aria-hidden />
+                      <h2 className="text-sm font-semibold text-foreground">
+                        <T>Alt Ajan &amp; Koordinatör Akışı</T>
+                      </h2>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge
+                        variant={runningSubagents.length > 0 ? "default" : "secondary"}
+                        size="sm"
+                      >
+                        <T>
+                          <Var>{runningSubagents.length}</Var> aktif alt ajan
+                        </T>
+                      </Badge>
+                      <Badge variant="outline" size="sm">
+                        <T>
+                          <Var>{totalBackgroundTasks}</Var> arka plan görevi
+                        </T>
+                      </Badge>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <Badge variant="outline" size="sm">
+
+                  {agentStreamThreads.length > 0 ? (
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                      {agentStreamThreads.map((agentThread) => {
+                        const agentStatus = resolveSidebarThreadStatus(agentThread);
+                        const agentPill = threadStatusCopy(agentStatus);
+                        const kind = resolveNeuralThreadKind(agentThread);
+                        const parentId = resolveParentThreadId(agentThread);
+                        const parentEnvId =
+                          agentThread.delegatedFrom?.environmentId ?? agentThread.environmentId;
+                        const parentTitle = parentId
+                          ? threadTitleByScopedKey.get(`${parentEnvId}:${parentId}`)
+                          : undefined;
+                        const projTitle = projectTitleByKey.get(
+                          `${agentThread.environmentId}:${agentThread.projectId}`,
+                        );
+                        return (
+                          <li key={`agent:${agentThread.environmentId}:${agentThread.id}`}>
+                            <button
+                              type="button"
+                              onClick={() => openThread(agentThread.environmentId, agentThread.id)}
+                              className="flex w-full flex-col gap-1.5 rounded-xl border border-border/80 bg-background/70 p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate text-xs font-semibold text-foreground">
+                                  {agentThread.title}
+                                </span>
+                                <Badge variant={agentPill.variant} size="sm">
+                                  {resolveMsg(agentPill.label)}
+                                </Badge>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5 text-2xs text-muted-foreground">
+                                <Badge variant="outline" size="sm">
+                                  {kind === "subagent" ? (
+                                    <T>Alt Ajan</T>
+                                  ) : kind === "job" ? (
+                                    <T>İş Akışı</T>
+                                  ) : (
+                                    <T>Koordinatör</T>
+                                  )}
+                                </Badge>
+                                <span className="truncate font-mono">
+                                  {agentThread.modelSelection.model}
+                                </span>
+                                {projTitle ? <span className="truncate">· {projTitle}</span> : null}
+                              </div>
+                              {parentTitle ? (
+                                <div className="truncate text-2xs text-muted-foreground">
+                                  <T>
+                                    Üst koordinatör: <Var>{parentTitle}</Var>
+                                  </T>
+                                </div>
+                              ) : null}
+                              {agentThread.pendingBackgroundTasks.length > 0 ? (
+                                <div className="truncate font-mono text-2xs text-primary">
+                                  {agentThread.pendingBackgroundTasks[0]?.description ??
+                                    agentThread.pendingBackgroundTasks[0]?.command ??
+                                    agentThread.pendingBackgroundTasks[0]?.taskId}
+                                </div>
+                              ) : null}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-border/80 bg-background/40 px-4 py-4 text-xs text-muted-foreground">
                       <T>
-                        <Var>{selectableProjects.length}</Var> proje
+                        Şu an çalışan alt ajan veya arka plan görevi yok. Çok ajanlı bir görev
+                        başlattığınızda koordinatörler ve alt ajanlar burada canlı izlenir.
                       </T>
-                    </Badge>
-                    <Badge variant={runningThreads.length > 0 ? "default" : "secondary"} size="sm">
-                      <T>
-                        <Var>{runningThreads.length}</Var> çalışan
-                      </T>
-                    </Badge>
-                  </div>
+                    </div>
+                  )}
                 </div>
 
-                {prioritizedThreads.length > 0 ? (
-                  <ul className="flex flex-col divide-y divide-border/70 rounded-xl border border-border/80 bg-background/50">
-                    {prioritizedThreads.map((thread) => {
-                      const status = resolveSidebarThreadStatus(thread);
-                      const pill = threadStatusCopy(status);
-                      const nodeKind = resolveNeuralThreadKind(thread);
-                      const projectTitle = projectTitleByKey.get(
-                        `${thread.environmentId}:${thread.projectId}`,
-                      );
-                      const threadKey = scopedThreadKey(
-                        scopeThreadRef(thread.environmentId, thread.id),
-                      );
-                      const isDeleting = pendingDeleteKeys.has(threadKey);
-                      return (
-                        <li
-                          key={threadKey}
-                          className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-3.5"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => openThread(thread.environmentId, thread.id)}
-                            className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg text-left transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <TerminalIcon className="size-4 text-primary" aria-hidden />
+                      <h2 className="text-sm font-semibold text-foreground">
+                        <T>Son &amp; Çalışan Oturumlar</T>
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="outline" size="sm">
+                        <T>
+                          <Var>{selectableProjects.length}</Var> proje
+                        </T>
+                      </Badge>
+                      <Badge
+                        variant={runningThreads.length > 0 ? "default" : "secondary"}
+                        size="sm"
+                      >
+                        <T>
+                          <Var>{runningThreads.length}</Var> çalışan
+                        </T>
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {prioritizedThreads.length > 0 ? (
+                    <ul className="flex flex-col divide-y divide-border/70 rounded-xl border border-border/80 bg-background/50">
+                      {prioritizedThreads.map((thread) => {
+                        const status = resolveSidebarThreadStatus(thread);
+                        const pill = threadStatusCopy(status);
+                        const nodeKind = resolveNeuralThreadKind(thread);
+                        const projectTitle = projectTitleByKey.get(
+                          `${thread.environmentId}:${thread.projectId}`,
+                        );
+                        const threadKey = scopedThreadKey(
+                          scopeThreadRef(thread.environmentId, thread.id),
+                        );
+                        const isDeleting = pendingDeleteKeys.has(threadKey);
+                        return (
+                          <li
+                            key={threadKey}
+                            className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-3.5"
                           >
-                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                              <div className="flex min-w-0 items-center gap-1.5">
-                                <span className="truncate text-sm font-medium text-foreground">
-                                  {thread.title}
+                            <button
+                              type="button"
+                              onClick={() => openThread(thread.environmentId, thread.id)}
+                              className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg text-left transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                            >
+                              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                  <span className="truncate text-sm font-medium text-foreground">
+                                    {thread.title}
+                                  </span>
+                                  {nodeKind === "subagent" ? (
+                                    <Badge variant="secondary" size="sm">
+                                      <T>Alt Ajan</T>
+                                    </Badge>
+                                  ) : nodeKind === "job" ? (
+                                    <Badge variant="secondary" size="sm">
+                                      <T>İş Akışı</T>
+                                    </Badge>
+                                  ) : null}
+                                </div>
+                                <span className="flex flex-wrap items-center gap-2 truncate text-xs text-muted-foreground">
+                                  {projectTitle ? (
+                                    <span className="truncate">{projectTitle}</span>
+                                  ) : null}
+                                  {thread.branch ? (
+                                    <span className="inline-flex items-center gap-0.5 truncate font-mono text-2xs">
+                                      <GitBranchIcon className="size-3" aria-hidden />
+                                      {thread.branch}
+                                    </span>
+                                  ) : null}
+                                  {thread.pendingBackgroundTasks.length > 0 ? (
+                                    <span className="truncate text-2xs text-primary">
+                                      <T>
+                                        <Var>{thread.pendingBackgroundTasks.length}</Var> alt görev
+                                      </T>
+                                    </span>
+                                  ) : null}
                                 </span>
-                                {nodeKind === "subagent" ? (
-                                  <Badge variant="secondary" size="sm">
-                                    <T>Alt Ajan</T>
-                                  </Badge>
-                                ) : nodeKind === "job" ? (
-                                  <Badge variant="secondary" size="sm">
-                                    <T>İş Akışı</T>
-                                  </Badge>
-                                ) : null}
                               </div>
-                              <span className="flex flex-wrap items-center gap-2 truncate text-xs text-muted-foreground">
-                                {projectTitle ? (
-                                  <span className="truncate">{projectTitle}</span>
-                                ) : null}
-                                {thread.branch ? (
-                                  <span className="inline-flex items-center gap-0.5 truncate font-mono text-2xs">
-                                    <GitBranchIcon className="size-3" aria-hidden />
-                                    {thread.branch}
-                                  </span>
-                                ) : null}
-                                {thread.pendingBackgroundTasks.length > 0 ? (
-                                  <span className="truncate text-2xs text-primary">
-                                    <T>
-                                      <Var>{thread.pendingBackgroundTasks.length}</Var> alt görev
-                                    </T>
-                                  </span>
-                                ) : null}
-                              </span>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <Badge variant={pill.variant} size="sm">
-                                {resolveMsg(pill.label)}
-                              </Badge>
-                              <ChevronRightIcon
-                                className="hidden size-3.5 text-muted-foreground sm:inline"
-                                aria-hidden
-                              />
-                            </div>
-                          </button>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <Badge variant={pill.variant} size="sm">
+                                  {resolveMsg(pill.label)}
+                                </Badge>
+                                <ChevronRightIcon
+                                  className="hidden size-3.5 text-muted-foreground sm:inline"
+                                  aria-hidden
+                                />
+                              </div>
+                            </button>
 
-                          <Button
-                            size="xs"
-                            variant="ghost-destructive"
-                            aria-label={gt("{title} oturumunu sil", { title: thread.title })}
-                            disabled={isDeleting}
-                            onClick={() => void handleDeleteThread(thread)}
-                          >
-                            <Trash2Icon />
-                            <T>Sil</T>
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <div className="rounded-xl border border-dashed border-border/80 bg-background/40 px-4 py-6 text-center text-xs text-muted-foreground">
-                    <T>Henüz açık veya çalışan oturum bulunmuyor.</T>
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-2 pt-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                      <FolderGit2Icon className="size-3.5" aria-hidden />
-                      <span>
-                        <T>Aktif Projeler</T>
-                      </span>
-                    </div>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => openCommandPalette({ open: "add-project" })}
-                    >
-                      <PlusIcon />
-                      <T>Proje Ekle</T>
-                    </Button>
-                  </div>
-                  {selectableProjects.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {selectableProjects.slice(0, 6).map((project) => (
-                        <Button
-                          key={projectKeyOf(project)}
-                          size="xs"
-                          variant={
-                            selectedProject !== null &&
-                            projectKeyOf(project) === projectKeyOf(selectedProject)
-                              ? "secondary"
-                              : "outline"
-                          }
-                          onClick={() =>
-                            void handleNewThread(scopeProjectRef(project.environmentId, project.id))
-                          }
-                        >
-                          <FolderGit2Icon />
-                          <span>{project.title}</span>
-                        </Button>
-                      ))}
-                    </div>
+                            <Button
+                              size="xs"
+                              variant="ghost-destructive"
+                              aria-label={gt("{title} oturumunu sil", { title: thread.title })}
+                              disabled={isDeleting}
+                              onClick={() => void handleDeleteThread(thread)}
+                            >
+                              <Trash2Icon />
+                              <T>Sil</T>
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   ) : (
-                    <p className="text-xs text-muted-foreground">
-                      <T>Kayıtlı proje yok.</T>
-                    </p>
+                    <div className="rounded-xl border border-dashed border-border/80 bg-background/40 px-4 py-6 text-center text-xs text-muted-foreground">
+                      <T>Henüz açık veya çalışan oturum bulunmuyor.</T>
+                    </div>
                   )}
+
+                  <div className="flex flex-col gap-2.5 pt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <LayersIcon className="size-3.5 text-primary" aria-hidden />
+                        <span>
+                          <T>Aktif Projeler &amp; Çalışma Alanları</T>
+                        </span>
+                      </div>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => openCommandPalette({ open: "add-project" })}
+                      >
+                        <PlusIcon />
+                        <T>Proje Ekle</T>
+                      </Button>
+                    </div>
+                    {selectableProjects.length > 0 ? (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {selectableProjects.slice(0, 6).map((project) => {
+                          const pKey = projectKeyOf(project);
+                          const pThreads = nonArchivedThreads.filter(
+                            (thread) =>
+                              thread.environmentId === project.environmentId &&
+                              thread.projectId === project.id,
+                          );
+                          const pRunning = pThreads.filter((thread) =>
+                            threadRuntimeIsActive(thread.runtime),
+                          ).length;
+                          const isSelected =
+                            selectedProject !== null && projectKeyOf(selectedProject) === pKey;
+                          return (
+                            <div
+                              key={pKey}
+                              className={`flex flex-col gap-2 rounded-xl border p-3 transition-colors ${
+                                isSelected
+                                  ? "border-primary/50 bg-primary/5"
+                                  : "border-border/80 bg-background/60"
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                                    <FolderGit2Icon
+                                      className="size-3.5 shrink-0 text-primary"
+                                      aria-hidden
+                                    />
+                                    <span className="truncate">{project.title}</span>
+                                  </div>
+                                  <div className="mt-0.5 truncate font-mono text-2xs text-muted-foreground">
+                                    {project.workspaceRoot}
+                                  </div>
+                                </div>
+                                <Badge variant={pRunning > 0 ? "default" : "outline"} size="sm">
+                                  {pRunning > 0 ? (
+                                    <T>
+                                      <Var>{pRunning}</Var> çalışan
+                                    </T>
+                                  ) : (
+                                    <T>
+                                      <Var>{pThreads.length}</Var> oturum
+                                    </T>
+                                  )}
+                                </Badge>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Button
+                                  size="xs"
+                                  variant={isSelected ? "secondary" : "outline"}
+                                  onClick={() =>
+                                    void handleNewThread(
+                                      scopeProjectRef(project.environmentId, project.id),
+                                    )
+                                  }
+                                >
+                                  <PlusIcon />
+                                  <T>Yeni Oturum</T>
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  onClick={() => setSelectedProjectKey(pKey)}
+                                >
+                                  <T>Komut Hedefle</T>
+                                </Button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        <T>Kayıtlı proje yok.</T>
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1530,6 +1772,12 @@ export function LunaxCoreHome({
                 </div>
               </div>
             </section>
+
+            {primaryEnvironmentId !== null ? (
+              <section className="rounded-2xl border border-border bg-card px-4 sm:px-6">
+                <LunaxCloudWelcomeSection environmentId={primaryEnvironmentId} />
+              </section>
+            ) : null}
 
             <LunaxControlCenterTabs
               {...(initialControlCenterData !== undefined

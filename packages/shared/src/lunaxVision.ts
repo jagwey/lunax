@@ -274,6 +274,13 @@ export const VisionSidecarMessage = Schema.Union([
     timestampMs: Schema.optionalKey(Schema.Number),
   }),
   Schema.Struct({
+    type: Schema.Literal("frame"),
+    jpegBase64: Schema.String,
+    width: PositiveFinite,
+    height: PositiveFinite,
+    timestampMs: Schema.Number,
+  }),
+  Schema.Struct({
     type: Schema.Literal("pong"),
     id: Schema.optionalKey(Schema.String),
     timestampMs: Schema.Number,

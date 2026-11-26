@@ -90,9 +90,18 @@ export interface LunaxVisionServiceOptions {
   readonly sidecarLauncher?: VisionSidecarLauncher | undefined;
 }
 
+export interface VisionLatestFrame {
+  readonly jpegBase64: string;
+  readonly width: number;
+  readonly height: number;
+  readonly timestampMs: number;
+  readonly receivedAtMs: number;
+}
+
 export interface LunaxVisionServiceShape {
   readonly configPath: string;
   readonly getStatus: Effect.Effect<VisionStatusSnapshot>;
+  readonly getLatestFrame: Effect.Effect<VisionLatestFrame | null>;
   readonly getConfig: Effect.Effect<VisionConfig, LunaxVisionError>;
   readonly updateConfig: (
     patch: VisionConfigPatch,
@@ -468,6 +477,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
     pendingMute: null,
     pendingGameGuard: null,
   });
+  const latestFrameRef = yield* Ref.make<VisionLatestFrame | null>(null);
   const activeSidecarRef = yield* Ref.make<ActiveSidecar | null>(null);
   const writeSemaphore = yield* Semaphore.make(1);
   const lifecycleSemaphore = yield* Semaphore.make(1);
@@ -507,6 +517,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
 
   const closeActiveSidecar = Effect.fn("lunaxVision.closeActiveSidecar")(function* () {
     const active = yield* Ref.getAndSet(activeSidecarRef, null);
+    yield* Ref.set(latestFrameRef, null);
     yield* Ref.update(runtimeStateRef, (state) => ({
       ...state,
       pendingMute: null,
@@ -524,6 +535,26 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
   const getStatus: Effect.Effect<VisionStatusSnapshot> = Ref.get(runtimeStateRef).pipe(
     Effect.map((state) => state.snapshot),
   );
+
+  const getLatestFrame: Effect.Effect<VisionLatestFrame | null> = Effect.gen(function* () {
+    const state = yield* Ref.get(runtimeStateRef);
+    if (
+      state.snapshot.muted ||
+      state.snapshot.state === "stopped" ||
+      state.snapshot.state === "error"
+    ) {
+      return null;
+    }
+    const frame = yield* Ref.get(latestFrameRef);
+    if (frame === null) {
+      return null;
+    }
+    const currentNow = yield* Clock.currentTimeMillis;
+    if (currentNow - frame.receivedAtMs > 5_000) {
+      return null;
+    }
+    return frame;
+  });
 
   const getConfig: Effect.Effect<VisionConfig, LunaxVisionError> = Ref.get(configRef);
 
@@ -658,6 +689,19 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
         yield* publishEvent({ type: "status", snapshot: nextSnapshot });
         break;
       }
+      case "frame": {
+        const current = yield* Ref.get(runtimeStateRef);
+        if (!current.snapshot.muted && current.snapshot.state !== "stopped") {
+          yield* Ref.set(latestFrameRef, {
+            jpegBase64: message.jpegBase64,
+            width: message.width,
+            height: message.height,
+            timestampMs: message.timestampMs,
+            receivedAtMs: ts,
+          });
+        }
+        break;
+      }
       case "pong": {
         const nextSnapshot = yield* Ref.modify(runtimeStateRef, (state) => {
           const current = state.snapshot;
@@ -784,6 +828,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
             if (!shouldProcessExit) {
               return;
             }
+            yield* Ref.set(latestFrameRef, null);
             const exitTs = yield* Clock.currentTimeMillis;
             const next = yield* Ref.modify(runtimeStateRef, (state) => {
               const current = state.snapshot;
@@ -949,6 +994,9 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
     return yield* lifecycleSemaphore.withPermits(1)(
       Effect.gen(function* () {
         const ts = yield* Clock.currentTimeMillis;
+        if (muted) {
+          yield* Ref.set(latestFrameRef, null);
+        }
         const active = yield* Ref.get(activeSidecarRef);
         const nextSnapshot = yield* Ref.modify(runtimeStateRef, (state) => {
           const current = state.snapshot;
@@ -1072,6 +1120,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
   return LunaxVisionService.of({
     configPath,
     getStatus,
+    getLatestFrame,
     getConfig,
     updateConfig,
     start,

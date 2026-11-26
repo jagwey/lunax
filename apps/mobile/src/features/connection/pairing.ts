@@ -13,7 +13,11 @@ function isLocalHttpHost(host: string): boolean {
       .replace(/\.$/, "")
       .toLowerCase();
     if (hostname.includes(":")) return true;
-    if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local")) {
+    if (
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname.endsWith(".local")
+    ) {
       return true;
     }
 
@@ -37,7 +41,7 @@ export class PairingQrPayloadEmptyError extends Schema.TaggedError<PairingQrPayl
 }
 
 export function normalizeServerAddressUrl(host: string): string {
-  const trimmed = host.trim();
+  const trimmed = host.trim().replace(/\s+/g, "");
   if (!trimmed) return "";
 
   try {
@@ -51,8 +55,8 @@ export function normalizeServerAddressUrl(host: string): string {
 }
 
 export function buildPairingUrl(host: string, code: string): string {
-  const h = host.trim();
-  const c = code.trim();
+  const h = host.trim().replace(/\s+/g, "");
+  const c = code.trim().replace(/\s+/g, "");
   if (!h) return "";
   if (!c) return h;
 

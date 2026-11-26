@@ -221,31 +221,33 @@ afterEach(() => {
 });
 
 describe("lunaxModePreference", () => {
-  it("defaults to coding and persists switches under lunax.home_mode", () => {
-    expect(getLunaxHomeMode()).toBe("coding");
-    expect(storage.getItem(LUNAX_HOME_MODE_STORAGE_KEY)).toBeNull();
+  it("defaults to lunax Jarvis view and persists switches under lunax.home_mode", () => {
+    expect(DEFAULT_LUNAX_HOME_MODE).toBe("lunax");
+    expect(getLunaxHomeMode()).toBe("lunax");
+    expect(storage.getItem(LUNAX_HOME_MODE_STORAGE_KEY)).toBe("lunax");
 
     const notified = vi.fn();
     const unsubscribe = subscribeLunaxHomeMode(notified);
 
-    setLunaxHomeMode("lunax");
-    expect(getLunaxHomeMode()).toBe("lunax");
-    expect(storage.getItem(LUNAX_HOME_MODE_STORAGE_KEY)).toBe("lunax");
-    expect(notified).toHaveBeenCalledTimes(1);
-
     setLunaxHomeMode("coding");
     expect(getLunaxHomeMode()).toBe("coding");
     expect(storage.getItem(LUNAX_HOME_MODE_STORAGE_KEY)).toBe("coding");
+    expect(notified).toHaveBeenCalledTimes(1);
+
+    setLunaxHomeMode("lunax");
+    expect(getLunaxHomeMode()).toBe("lunax");
+    expect(storage.getItem(LUNAX_HOME_MODE_STORAGE_KEY)).toBe("lunax");
     expect(notified).toHaveBeenCalledTimes(2);
 
     unsubscribe();
   });
 
-  it("falls back safely to coding on corrupt or unknown stored values", () => {
+  it("falls back safely to lunax on corrupt or unknown stored values", () => {
     storage.setItem(LUNAX_HOME_MODE_STORAGE_KEY, "unexpected-mode");
-    expect(getLunaxHomeMode()).toBe("coding");
+    expect(getLunaxHomeMode()).toBe("lunax");
     expect(parseLunaxHomeMode('"lunax"')).toBe("lunax");
-    expect(parseLunaxHomeMode(null)).toBe("coding");
+    expect(parseLunaxHomeMode('"coding"')).toBe("coding");
+    expect(parseLunaxHomeMode(null)).toBe("lunax");
   });
 });
 
@@ -392,6 +394,8 @@ describe("LunaxCoreHome & Neural Network Topology", () => {
     expect(html).toContain("1 / 2 bağlı");
     expect(html).toContain("Kamera servisi çevrimdışı / kapalı");
     expect(html).toContain("Kamera &amp; El Kontrolü (Vision v2)");
+    expect(html).toContain("Alt Ajan &amp; Koordinatör Akışı");
+    expect(html).toContain("Aktif Projeler &amp; Çalışma Alanları");
     expect(html).toContain("Varsayılan açılış");
     expect(html).toContain("data-lunax-neural-graph");
     expect(html).toContain('data-neural-node="thread:env-local:thread-running"');
@@ -537,6 +541,8 @@ describe("LunaxVisionPanel & Vision v2 status normalization", () => {
     const offlineHtml = renderMarkup(
       <LunaxVisionPanel initialStatusOverride={createOfflineVisionStatus(null, 404)} />,
     );
+    expect(offlineHtml).toContain("Canlı Kamera &amp; El İskeleti Önizlemesi");
+    expect(offlineHtml).toContain("Kamerayı Aç &amp; Vision Başlat");
     expect(offlineHtml).toContain("Kamera servisi çevrimdışı / kapalı");
     expect(offlineHtml).toContain("Başlat");
     expect(offlineHtml).toContain("Durdur");

@@ -6,6 +6,7 @@ import * as Option from "effect/Option";
 
 import { NoProjectsHero } from "../components/NoProjectsHero";
 import { WelcomePage } from "../components/onboarding/WelcomePage";
+import { getLunaxHomeMode } from "../components/lunax/lunaxModePreference";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useEnvironments, usePrimaryEnvironmentId } from "../state/environments";
 
@@ -49,6 +50,10 @@ function WelcomeRouteView() {
       environmentId={environmentId}
       onDone={async (projectRef) => {
         setDismissed(true);
+        if (getLunaxHomeMode() === "lunax") {
+          await navigate({ to: "/", replace: true });
+          return;
+        }
         if (projectRef !== undefined) {
           await openNewThread(projectRef, { replace: true }).catch(() =>
             navigate({ to: "/", replace: true }),
