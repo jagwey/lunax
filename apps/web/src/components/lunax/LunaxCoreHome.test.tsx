@@ -33,6 +33,7 @@ const mockState = vi.hoisted(() => ({
   navigate: vi.fn(),
   handleNewThread: vi.fn(),
   openCommandPalette: vi.fn(),
+  openScratchProject: vi.fn(),
   startScratchThread: vi.fn(),
   confirmAndDeleteThread: vi.fn(),
 }));
@@ -65,6 +66,7 @@ vi.mock("../../hooks/useHandleNewThread", () => ({
 vi.mock("../../hooks/useScratchProject", () => ({
   useScratchProject: () => ({
     scratchEnvironmentId: () => mockState.scratchEnvironmentId,
+    openScratchProject: mockState.openScratchProject,
     startScratchThread: mockState.startScratchThread,
   }),
 }));
@@ -87,7 +89,8 @@ import {
   setLunaxHomeMode,
   subscribeLunaxHomeMode,
 } from "./lunaxModePreference";
-import { buildLunaxNeuralNetwork, LunaxCoreHome } from "./LunaxCoreHome";
+import { LunaxCoreHome } from "./LunaxCoreHome";
+import { buildLunaxNeuralNetwork } from "./LunaxNeuralNetwork";
 import {
   createOfflineVisionStatus,
   fetchLunaxVisionStatus,
@@ -212,6 +215,7 @@ beforeEach(() => {
   mockState.navigate.mockReset();
   mockState.handleNewThread.mockReset();
   mockState.openCommandPalette.mockReset();
+  mockState.openScratchProject.mockReset();
   mockState.startScratchThread.mockReset();
   mockState.confirmAndDeleteThread.mockReset();
 });
@@ -221,7 +225,7 @@ afterEach(() => {
 });
 
 describe("lunaxModePreference", () => {
-  it("defaults to lunax Jarvis view and persists switches under lunax.home_mode", () => {
+  it("defaults to lunax core view and persists switches under lunax.home_mode", () => {
     expect(DEFAULT_LUNAX_HOME_MODE).toBe("lunax");
     expect(getLunaxHomeMode()).toBe("lunax");
     expect(storage.getItem(LUNAX_HOME_MODE_STORAGE_KEY)).toBe("lunax");
@@ -252,15 +256,25 @@ describe("lunaxModePreference", () => {
 });
 
 describe("LunaxCoreHome & Neural Network Topology", () => {
-  it("builds connected neural nodes from actual projects, parent threads, subagents, and background tasks without mock nodes", () => {
-    const emptyGraph = buildLunaxNeuralNetwork({
-      projects: [],
-      threads: [],
-      visionState: "offline",
-    });
-    expect(emptyGraph.nodes.map((node) => node.id)).toEqual(["core:lunax", "sensor:vision-v2"]);
-    expect(emptyGraph.edges).toHaveLength(1);
+  it("builds a core + sensor + agent graph from real threads and subsystem readings without mock nodes", () => {
+    const sensorIds = [
+      "sensor:vision-v2",
+      "sensor:voice",
+      "sensor:os",
+      "sensor:hardware",
+      "sensor:cloud",
+      "sensor:routines",
+      "sensor:memory",
+    ];
+    const emptyGraph = buildLunaxNeuralNetwork({ threads: [] });
+    expect(emptyGraph.nodes.map((node) => node.id)).toEqual(["core:lunax", ...sensorIds]);
+    expect(emptyGraph.edges).toHaveLength(sensorIds.length);
+    expect(emptyGraph.agentCount).toBe(0);
+    expect(emptyGraph.sensorOnlineCount).toBe(0);
     expect(emptyGraph.activeNodeCount).toBe(0);
+    expect(
+      emptyGraph.nodes.filter((node) => node.kind === "sensor").map((node) => node.state),
+    ).toEqual(sensorIds.map(() => "offline"));
 
     const envId = EnvironmentId.make("env-local");
     const projectId = ProjectId.make("proj-1");
@@ -268,8 +282,24 @@ describe("LunaxCoreHome & Neural Network Topology", () => {
     const subagentThreadId = ThreadId.make("thread-subagent");
 
     const populatedGraph = buildLunaxNeuralNetwork({
-      projects: [makeProject({ environmentId: envId, id: projectId, title: "Lunax Studio" })],
+      projectTitleByKey: new Map([[`${envId}:${projectId}`, "Lunax Studio"]]),
+      sensors: {
+        vision: {
+          ...createOfflineVisionStatus(),
+          state: "active",
+          fps: 24,
+          presenceState: "present",
+        },
+        os: { toolCount: 5, pendingApprovals: 1 },
+        memory: { count: 25, capped: true },
+      },
       threads: [
+        makeThread({
+          environmentId: envId,
+          id: ThreadId.make("thread-idle"),
+          projectId,
+          title: "Eski sohbet",
+        }),
         makeThread({
           environmentId: envId,
           id: parentThreadId,
@@ -307,17 +337,31 @@ describe("LunaxCoreHome & Neural Network Topology", () => {
           },
         }),
       ],
-      visionState: "active",
     });
 
     expect(populatedGraph.nodes.map((node) => node.id)).toEqual([
       "core:lunax",
-      "sensor:vision-v2",
-      "project:env-local:proj-1",
+      ...sensorIds,
       "thread:env-local:thread-parent",
       "thread:env-local:thread-subagent",
       "task:env-local:thread-parent:bg-1",
     ]);
+    expect(populatedGraph.agentCount).toBe(2);
+    expect(populatedGraph.sensorOnlineCount).toBe(3);
+
+    const nodeById = new Map(populatedGraph.nodes.map((node) => [node.id, node]));
+    const parentNode = nodeById.get("thread:env-local:thread-parent");
+    expect(parentNode?.kind).toBe("agent");
+    expect(parentNode?.state).toBe("working");
+    expect(parentNode?.provider).toBe("Claude");
+    expect(parentNode?.projectTitle).toBe("Lunax Studio");
+    expect(parentNode?.activity).toEqual({ kind: "raw", value: "Birim test koşusu" });
+    expect(nodeById.get("thread:env-local:thread-subagent")?.kind).toBe("subagent");
+    expect(nodeById.get("sensor:vision-v2")?.state).toBe("working");
+    expect(nodeById.get("sensor:vision-v2")?.metric).toEqual({ kind: "raw", value: "24 FPS" });
+    expect(nodeById.get("sensor:os")?.state).toBe("approval");
+    expect(nodeById.get("core:lunax")?.state).toBe("working");
+
     expect(
       populatedGraph.edges.some(
         (edge) =>
@@ -332,6 +376,11 @@ describe("LunaxCoreHome & Neural Network Topology", () => {
           edge.fromId === "thread:env-local:thread-parent" &&
           edge.toId === "task:env-local:thread-parent:bg-1" &&
           edge.active,
+      ),
+    ).toBe(true);
+    expect(
+      populatedGraph.edges.some(
+        (edge) => edge.fromId === "core:lunax" && edge.toId === "sensor:vision-v2" && edge.active,
       ),
     ).toBe(true);
   });
@@ -424,7 +473,17 @@ describe("LunaxCoreHome & Neural Network Topology", () => {
 
     expect(getLunaxHomeMode()).toBe("lunax");
     expect(html).toContain("Lunax Ana Ekran");
-    expect(html).toContain("Doğrudan Kodlama");
+    expect(html).toContain("Normal Sohbet");
+    expect(html).toContain("Sohbet &amp; Komut Ekranı");
+  });
+
+  it("renders projectless chat & command target when zero projects exist but scratch workspace is available", () => {
+    mockState.scratchEnvironmentId = EnvironmentId.make("env-local");
+    const html = renderMarkup(<LunaxCoreHome initialVisionStatus={createOfflineVisionStatus()} />);
+
+    expect(html).toContain("Genel Sohbet &amp; Komut (Projesiz)");
+    expect(html).toContain("Bir kodlama görevi veya komut yazın...");
+    expect(html).toContain("Sohbet Ekranı");
   });
 
   it("renders subagent and background task indicators with Turkish Sil controls on session rows", () => {

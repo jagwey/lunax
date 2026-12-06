@@ -1,6 +1,8 @@
+import { encodeSpeechPcmRequest } from "@t3tools/shared/speech";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   HandIcon,
+  HeadphonesIcon,
   KeyboardIcon,
   MicIcon,
   MicOffIcon,
@@ -21,6 +23,20 @@ import { Input } from "../ui/input";
 
 const LUNAX_VOICE_WAKE_EVENT = "lunax:voice-wake" as const;
 export const LUNAX_VOICE_HOTKEY_LABEL = "Ctrl+Shift+Space" as const;
+const AUTO_SPEAK_STORAGE_KEY = "lunax.voice_auto_speak_replies";
+const MIC_ENERGY_BAR_IDS = [
+  "energy-0",
+  "energy-1",
+  "energy-2",
+  "energy-3",
+  "energy-4",
+  "energy-5",
+  "energy-6",
+  "energy-7",
+] as const;
+const MIC_ENERGY_BAR_COUNT = MIC_ENERGY_BAR_IDS.length;
+const IDLE_ENERGY_BARS: readonly number[] = [12, 16, 20, 24, 24, 20, 16, 12];
+const SPEECH_FALLBACK_ERROR_CODES = new Set(["network", "not-allowed", "service-not-allowed"]);
 
 export type LunaxVoiceLoopPhase = "idle" | "listening" | "speaking" | "error" | "offline";
 export type LunaxVoiceWakeSource =
@@ -29,6 +45,14 @@ export type LunaxVoiceWakeSource =
   | "vision-gesture"
   | "button"
   | "barge-in";
+
+export interface LunaxForegroundWindowContext {
+  readonly title: string | null;
+  readonly appName: string | null;
+  readonly pid: number | null;
+  readonly processPath: string | null;
+  readonly blockedByPrivacy: boolean;
+}
 
 export interface LunaxVoiceLoopStatus {
   readonly state: "idle" | "speaking" | "error" | "offline";
@@ -41,16 +65,20 @@ export interface LunaxVoiceLoopStatus {
   readonly interruptedCount: number;
   readonly spokenCount: number;
   readonly lastError: string | null;
+  readonly autoSpeakReplies?: boolean;
 }
 
 export interface LunaxVoiceWakeBridgePayload {
   readonly source: string;
   readonly accelerator: string;
   readonly triggeredAt: string;
+  readonly foregroundWindow?: LunaxForegroundWindowContext | null;
 }
 
-interface LunaxVoiceBridgeGlobal {
+export interface LunaxVoiceBridgeGlobal {
   readonly onVoiceWake?: (listener: (payload: LunaxVoiceWakeBridgePayload) => void) => () => void;
+  readonly dismissHud?: () => void;
+  readonly openMainWindow?: () => void;
 }
 
 interface BrowserSpeechRecognitionResultItem {
@@ -82,17 +110,28 @@ interface BrowserSpeechRecognition {
 
 type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognition;
 
-const VISION_WAKE_GESTURES = new Set([
-  "open_palm",
-  "open_palm_wake",
-  "pinch",
-  "pinch_click",
-  "pinch_drag",
-  "radial_menu",
-  "voice_wake",
-]);
+// Air-mouse pinch/click/drag gestures are intentionally excluded so clicking never toggles the mic.
+const VISION_WAKE_GESTURES = new Set(["open_palm", "open_palm_wake", "radial_menu", "voice_wake"]);
 
 const EXTERNAL_WAKE_DEDUPE_MS = 180;
+
+function readStoredAutoSpeakReplies(): boolean {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return false;
+    return window.localStorage.getItem(AUTO_SPEAK_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function saveStoredAutoSpeakReplies(enabled: boolean): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(AUTO_SPEAK_STORAGE_KEY, enabled ? "true" : "false");
+  } catch {
+    // Ignore storage errors in restricted environments.
+  }
+}
 
 export function createOfflineVoiceLoopStatus(): LunaxVoiceLoopStatus {
   return {
@@ -106,6 +145,7 @@ export function createOfflineVoiceLoopStatus(): LunaxVoiceLoopStatus {
     interruptedCount: 0,
     spokenCount: 0,
     lastError: null,
+    autoSpeakReplies: false,
   };
 }
 
@@ -136,6 +176,9 @@ export function normalizeVoiceLoopStatus(raw: unknown): LunaxVoiceLoopStatus {
     spokenCount:
       typeof obj.spokenCount === "number" && Number.isFinite(obj.spokenCount) ? obj.spokenCount : 0,
     lastError: typeof obj.lastError === "string" ? obj.lastError : null,
+    ...(typeof obj.autoSpeakReplies === "boolean"
+      ? { autoSpeakReplies: obj.autoSpeakReplies }
+      : {}),
   };
 }
 
@@ -239,6 +282,43 @@ export async function fetchVoiceLoopStatus(baseUrl: string | null): Promise<Luna
   }
 }
 
+export async function updateVoiceLoopConfig(
+  baseUrl: string | null,
+  patch: { readonly autoSpeakReplies: boolean },
+): Promise<{
+  readonly ok: boolean;
+  readonly synced: boolean;
+  readonly autoSpeakReplies: boolean;
+}> {
+  saveStoredAutoSpeakReplies(patch.autoSpeakReplies);
+  try {
+    const response = await lunaxFetch(baseUrl, "/api/voice/config", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (!response.ok) {
+      return {
+        ok: response.status === 404,
+        synced: false,
+        autoSpeakReplies: patch.autoSpeakReplies,
+      };
+    }
+    const data: unknown = await response.json().catch(() => null);
+    const syncedValue =
+      typeof data === "object" &&
+      data !== null &&
+      "autoSpeakReplies" in data &&
+      typeof (data as { autoSpeakReplies?: unknown }).autoSpeakReplies === "boolean"
+        ? (data as { autoSpeakReplies: boolean }).autoSpeakReplies
+        : patch.autoSpeakReplies;
+    saveStoredAutoSpeakReplies(syncedValue);
+    return { ok: true, synced: true, autoSpeakReplies: syncedValue };
+  } catch {
+    return { ok: false, synced: false, autoSpeakReplies: patch.autoSpeakReplies };
+  }
+}
+
 export async function speakVoiceLoop(
   baseUrl: string | null,
   text: string,
@@ -306,6 +386,126 @@ export async function interruptVoiceLoop(
   } catch {
     return { ok: false, interrupted: false, status: null };
   }
+}
+
+function downsampleTo16kInt16Pcm(samples: Float32Array, inputSampleRate: number): Uint8Array {
+  const targetRate = 16_000;
+  const ratio = inputSampleRate / targetRate;
+  const outputLength = Math.max(1, Math.floor(samples.length / ratio));
+  const buffer = new ArrayBuffer(outputLength * 2);
+  const view = new DataView(buffer);
+  for (let i = 0; i < outputLength; i += 1) {
+    const sourceIndex = Math.min(samples.length - 1, Math.floor(i * ratio));
+    const sample = Math.max(-1, Math.min(1, samples[sourceIndex] ?? 0));
+    view.setInt16(i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+  }
+  return new Uint8Array(buffer);
+}
+
+async function decodeBlobTo16kPcm(blob: Blob): Promise<Uint8Array | null> {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  const audioContext = new AudioCtx();
+  try {
+    const arrayBuffer = await blob.arrayBuffer();
+    const audioBuffer = await audioContext.decodeAudioData(arrayBuffer.slice(0));
+    const channelData = audioBuffer.getChannelData(0);
+    return downsampleTo16kInt16Pcm(channelData, audioBuffer.sampleRate);
+  } catch {
+    return null;
+  } finally {
+    await audioContext.close().catch(() => undefined);
+  }
+}
+
+async function transcribeVoiceAudio(
+  baseUrl: string | null,
+  input: {
+    readonly blob?: Blob;
+    readonly pcm?: Uint8Array;
+    readonly lang?: string;
+  },
+): Promise<{ readonly ok: boolean; readonly text: string | null; readonly error: string | null }> {
+  const languageCode = (input.lang ?? "tr").split("-")[0]?.toLowerCase() || "auto";
+  const pcm = input.pcm ?? (input.blob ? await decodeBlobTo16kPcm(input.blob) : null);
+
+  if (pcm && pcm.byteLength > 0) {
+    try {
+      const payload = encodeSpeechPcmRequest(pcm, {
+        speechLanguage: languageCode,
+        speechTranslateToEnglish: false,
+        speechCustomWords: [],
+        speechHints: [],
+        speechRemoveFillerWords: false,
+        speechSilenceFiltering: false,
+      });
+      const response = await lunaxFetch(baseUrl, "/api/voice/transcribe", {
+        method: "POST",
+        headers: { "content-type": "application/octet-stream" },
+        body: payload,
+      });
+      if (response.ok) {
+        const data: unknown = await response.json().catch(() => null);
+        const text =
+          typeof data === "object" &&
+          data !== null &&
+          "text" in data &&
+          typeof (data as { text?: unknown }).text === "string"
+            ? (data as { text: string }).text.trim()
+            : "";
+        return { ok: true, text: text.length > 0 ? text : null, error: null };
+      }
+    } catch {
+      // Fall through to /api/speech/transcribe fallback.
+    }
+  }
+
+  if (input.blob) {
+    try {
+      const form = new FormData();
+      form.append("audio", input.blob, "lunax-voice.webm");
+      form.append("lang", input.lang ?? "tr-TR");
+      const response = await lunaxFetch(baseUrl, "/api/speech/transcribe", {
+        method: "POST",
+        body: form,
+      });
+      if (response.ok) {
+        const data: unknown = await response.json().catch(() => null);
+        const text =
+          typeof data === "object" &&
+          data !== null &&
+          "text" in data &&
+          typeof (data as { text?: unknown }).text === "string"
+            ? (data as { text: string }).text.trim()
+            : "";
+        return { ok: true, text: text.length > 0 ? text : null, error: null };
+      }
+    } catch {
+      // Fall through to structured error.
+    }
+  }
+
+  return { ok: false, text: null, error: "transcribe_unavailable" };
+}
+
+function computeAnalyserBars(bins: Uint8Array, barCount: number): number[] {
+  if (bins.length === 0) return [...IDLE_ENERGY_BARS];
+  const step = Math.max(1, Math.floor(bins.length / barCount));
+  const bars: number[] = [];
+  for (let i = 0; i < barCount; i += 1) {
+    let sum = 0;
+    const start = i * step;
+    const end = Math.min(bins.length, start + step);
+    for (let j = start; j < end; j += 1) {
+      sum += bins[j] ?? 0;
+    }
+    const avg = sum / Math.max(1, end - start);
+    bars.push(Math.max(12, Math.min(100, Math.round((avg / 255) * 100))));
+  }
+  return bars;
 }
 
 function stopBrowserSpeechSynthesis(): void {
@@ -380,6 +580,7 @@ export interface LunaxVoiceHudProps {
   readonly hidden?: boolean;
   readonly initialStatus?: LunaxVoiceLoopStatus;
   readonly onTranscriptCommitted?: (transcript: string) => void;
+  readonly onWakePayload?: (payload: LunaxVoiceWakeBridgePayload) => void;
 }
 
 export function LunaxVoiceHud({
@@ -387,6 +588,7 @@ export function LunaxVoiceHud({
   hidden = false,
   initialStatus,
   onTranscriptCommitted,
+  onWakePayload,
 }: LunaxVoiceHudProps) {
   const gt = useGT();
   const resolveMsg = useMessages();
@@ -397,16 +599,27 @@ export function LunaxVoiceHud({
     () => initialStatus ?? createOfflineVoiceLoopStatus(),
   );
   const [listening, setListening] = useState(false);
+  const [transcribingFallback, setTranscribingFallback] = useState(false);
   const [continuousVad, setContinuousVad] = useState(true);
   const [visionWakeEnabled, setVisionWakeEnabled] = useState(true);
+  const [autoSpeakReplies, setAutoSpeakReplies] = useState<boolean>(
+    () => initialStatus?.autoSpeakReplies ?? readStoredAutoSpeakReplies(),
+  );
   const [expanded, setExpanded] = useState(variant === "card");
   const [transcript, setTranscript] = useState("");
   const [speakDraft, setSpeakDraft] = useState("");
   const [lastWakeSource, setLastWakeSource] = useState<LunaxVoiceWakeSource | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [browserSpeaking, setBrowserSpeaking] = useState(false);
+  const [micEnergyBars, setMicEnergyBars] = useState<readonly number[]>(IDLE_ENERGY_BARS);
 
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRafRef = useRef<number | null>(null);
+  const speechFallbackActiveRef = useRef(false);
   const listeningRef = useRef(false);
   const lastExternalWakeAtRef = useRef(0);
   const isSpeakingNow = status.state === "speaking" || browserSpeaking;
@@ -414,6 +627,9 @@ export function LunaxVoiceHud({
   const refreshStatus = async () => {
     const next = await fetchVoiceLoopStatus(httpBaseUrl);
     setStatus(next);
+    if (typeof next.autoSpeakReplies === "boolean") {
+      setAutoSpeakReplies(next.autoSpeakReplies);
+    }
   };
 
   const triggerBargeIn = async (reason: string) => {
@@ -436,6 +652,134 @@ export function LunaxVoiceHud({
     }
   };
 
+  const stopMicAnalyser = () => {
+    if (analyserRafRef.current !== null) {
+      window.cancelAnimationFrame(analyserRafRef.current);
+      analyserRafRef.current = null;
+    }
+    const ctx = audioContextRef.current;
+    audioContextRef.current = null;
+    if (ctx) {
+      void ctx.close().catch(() => undefined);
+    }
+    const stream = micStreamRef.current;
+    micStreamRef.current = null;
+    if (stream) {
+      for (const track of stream.getTracks()) {
+        track.stop();
+      }
+    }
+    setMicEnergyBars(IDLE_ENERGY_BARS);
+  };
+
+  const startMicAnalyser = async (): Promise<MediaStream | null> => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      return null;
+    }
+    try {
+      const stream =
+        micStreamRef.current ??
+        (await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+          video: false,
+        }));
+      if (!listeningRef.current) {
+        for (const track of stream.getTracks()) {
+          track.stop();
+        }
+        return null;
+      }
+      micStreamRef.current = stream;
+
+      const AudioCtx =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx && !audioContextRef.current) {
+        const audioContext = new AudioCtx();
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.72;
+        source.connect(analyser);
+        audioContextRef.current = audioContext;
+
+        const bins = new Uint8Array(analyser.frequencyBinCount);
+        let lastFrameAt = 0;
+        const sampleEnergy = (now: number) => {
+          if (!listeningRef.current || audioContextRef.current !== audioContext) return;
+          if (now - lastFrameAt >= 55) {
+            lastFrameAt = now;
+            analyser.getByteFrequencyData(bins);
+            setMicEnergyBars(computeAnalyserBars(bins, MIC_ENERGY_BAR_COUNT));
+          }
+          analyserRafRef.current = window.requestAnimationFrame(sampleEnergy);
+        };
+        analyserRafRef.current = window.requestAnimationFrame(sampleEnergy);
+      }
+      return stream;
+    } catch {
+      return null;
+    }
+  };
+
+  const startMediaRecorderFallback = async () => {
+    speechFallbackActiveRef.current = true;
+    const stream = await startMicAnalyser();
+    if (!stream || !listeningRef.current) {
+      listeningRef.current = false;
+      setListening(false);
+      setLocalError(gt("Mikrofon erişimi veya yerel ses yakalama başlatılamadı."));
+      return;
+    }
+    if (typeof MediaRecorder === "undefined") {
+      stopMicAnalyser();
+      listeningRef.current = false;
+      setListening(false);
+      setLocalError(gt("Bu ortamda ses kaydı desteklenmiyor."));
+      return;
+    }
+    try {
+      recordedChunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunksRef.current.push(event.data);
+        }
+      };
+      recorder.onstop = () => {
+        const chunks = recordedChunksRef.current;
+        recordedChunksRef.current = [];
+        mediaRecorderRef.current = null;
+        stopMicAnalyser();
+        if (chunks.length === 0) return;
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        const lang =
+          typeof navigator !== "undefined" && navigator.language ? navigator.language : "tr-TR";
+        setTranscribingFallback(true);
+        void transcribeVoiceAudio(httpBaseUrl, { blob, lang })
+          .then((result) => {
+            if (result.ok && result.text) {
+              setLocalError(null);
+              setTranscript(result.text);
+              onTranscriptCommitted?.(result.text);
+            } else if (!result.ok) {
+              setLocalError(gt("Yerel ses tanıma servisi yanıt vermedi."));
+            }
+          })
+          .finally(() => {
+            setTranscribingFallback(false);
+          });
+      };
+      recorder.start();
+    } catch (cause) {
+      stopMicAnalyser();
+      listeningRef.current = false;
+      setListening(false);
+      setLocalError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
   const stopListening = () => {
     listeningRef.current = false;
     setListening(false);
@@ -449,6 +793,16 @@ export function LunaxVoiceHud({
         // Ignore stop errors if already ended.
       }
     }
+    const activeRecorder = mediaRecorderRef.current;
+    if (activeRecorder && activeRecorder.state !== "inactive") {
+      try {
+        activeRecorder.stop();
+        return;
+      } catch {
+        mediaRecorderRef.current = null;
+      }
+    }
+    stopMicAnalyser();
   };
 
   function startListening(source: LunaxVoiceWakeSource) {
@@ -461,13 +815,15 @@ export function LunaxVoiceHud({
       void triggerBargeIn(`barge-in:${source}`);
     }
 
-    const RecognitionCtor = getSpeechRecognitionCtor();
-    if (!RecognitionCtor) {
-      setLocalError(gt("Tarayıcı konuşma tanıma API'si bu ortamda kullanılamıyor."));
+    if (recognitionRef.current || mediaRecorderRef.current) {
       return;
     }
 
-    if (recognitionRef.current) {
+    const RecognitionCtor = speechFallbackActiveRef.current ? null : getSpeechRecognitionCtor();
+    if (!RecognitionCtor) {
+      listeningRef.current = true;
+      setListening(true);
+      void startMediaRecorderFallback();
       return;
     }
 
@@ -510,13 +866,26 @@ export function LunaxVoiceHud({
 
       recognition.onerror = (event) => {
         const code = event.error ?? "unknown";
+        if (SPEECH_FALLBACK_ERROR_CODES.has(code)) {
+          recognitionRef.current = null;
+          try {
+            recognition.onend = null;
+            recognition.abort();
+          } catch {
+            // Ignore abort errors during fallback switch.
+          }
+          if (listeningRef.current) {
+            void startMediaRecorderFallback();
+          }
+          return;
+        }
         if (code !== "aborted" && code !== "no-speech") {
-          setLocalError(gt("Ses tanıma hatası: {code}", { code }));
+          setLocalError(gt("Ses tanıma hatası oluştu."));
         }
       };
 
       recognition.onend = () => {
-        if (listeningRef.current && continuousVad) {
+        if (listeningRef.current && continuousVad && !speechFallbackActiveRef.current) {
           window.setTimeout(() => {
             if (!listeningRef.current || recognitionRef.current !== recognition) return;
             try {
@@ -525,24 +894,27 @@ export function LunaxVoiceHud({
               recognitionRef.current = null;
               listeningRef.current = false;
               setListening(false);
+              stopMicAnalyser();
             }
           }, 220);
-        } else {
+        } else if (!speechFallbackActiveRef.current) {
           recognitionRef.current = null;
           listeningRef.current = false;
           setListening(false);
+          stopMicAnalyser();
         }
       };
 
       recognitionRef.current = recognition;
       listeningRef.current = true;
       setListening(true);
+      void startMicAnalyser();
       recognition.start();
-    } catch (cause) {
+    } catch {
       recognitionRef.current = null;
-      listeningRef.current = false;
-      setListening(false);
-      setLocalError(cause instanceof Error ? cause.message : String(cause));
+      listeningRef.current = true;
+      setListening(true);
+      void startMediaRecorderFallback();
     }
   }
 
@@ -564,14 +936,19 @@ export function LunaxVoiceHud({
     startListening(source);
   };
 
-  const onExternalWake = useEffectEvent((source: LunaxVoiceWakeSource) => {
-    const now = Date.now();
-    if (now - lastExternalWakeAtRef.current < EXTERNAL_WAKE_DEDUPE_MS) {
-      return;
-    }
-    lastExternalWakeAtRef.current = now;
-    handleWakeSignal(source);
-  });
+  const onExternalWake = useEffectEvent(
+    (source: LunaxVoiceWakeSource, payload?: LunaxVoiceWakeBridgePayload) => {
+      if (payload) {
+        onWakePayload?.(payload);
+      }
+      const now = Date.now();
+      if (now - lastExternalWakeAtRef.current < EXTERNAL_WAKE_DEDUPE_MS) {
+        return;
+      }
+      lastExternalWakeAtRef.current = now;
+      handleWakeSignal(source);
+    },
+  );
 
   const onRefreshFromSse = useEffectEvent(() => {
     void refreshStatus();
@@ -580,6 +957,13 @@ export function LunaxVoiceHud({
   const onUnmountCleanup = useEffectEvent(() => {
     stopListening();
   });
+
+  const handleToggleAutoSpeakReplies = async () => {
+    const nextValue = !autoSpeakReplies;
+    setAutoSpeakReplies(nextValue);
+    const result = await updateVoiceLoopConfig(httpBaseUrl, { autoSpeakReplies: nextValue });
+    setAutoSpeakReplies(result.autoSpeakReplies);
+  };
 
   const handleSpeakSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -621,7 +1005,12 @@ export function LunaxVoiceHud({
     if (hidden || initialStatus !== undefined) return;
     let cancelled = false;
     void fetchVoiceLoopStatus(httpBaseUrl).then((next) => {
-      if (!cancelled) setStatus(next);
+      if (!cancelled) {
+        setStatus(next);
+        if (typeof next.autoSpeakReplies === "boolean") {
+          setAutoSpeakReplies(next.autoSpeakReplies);
+        }
+      }
     });
 
     if (typeof EventSource === "undefined") {
@@ -640,7 +1029,11 @@ export function LunaxVoiceHud({
         if (typeof parsed === "object" && parsed !== null && "type" in parsed) {
           const ev = parsed as { type?: unknown; snapshot?: unknown };
           if (ev.type === "status" && ev.snapshot) {
-            setStatus(normalizeVoiceLoopStatus(ev.snapshot));
+            const normalized = normalizeVoiceLoopStatus(ev.snapshot);
+            setStatus(normalized);
+            if (typeof normalized.autoSpeakReplies === "boolean") {
+              setAutoSpeakReplies(normalized.autoSpeakReplies);
+            }
           } else if (ev.type === "completed" || ev.type === "interrupted") {
             onRefreshFromSse();
           }
@@ -663,7 +1056,13 @@ export function LunaxVoiceHud({
   useEffect(() => {
     if (hidden || typeof window === "undefined") return;
 
-    const handleDomWake = () => onExternalWake("global-hotkey");
+    const handleDomWake = (event: Event) => {
+      const detail =
+        event instanceof CustomEvent && typeof event.detail === "object" && event.detail !== null
+          ? (event.detail as LunaxVoiceWakeBridgePayload)
+          : undefined;
+      onExternalWake("global-hotkey", detail);
+    };
     const handleKeydown = (event: KeyboardEvent) => {
       if (isVoiceWakeKeydown(event)) {
         event.preventDefault();
@@ -676,8 +1075,8 @@ export function LunaxVoiceHud({
 
     const bridge = (window as unknown as { lunaxVoiceBridge?: LunaxVoiceBridgeGlobal })
       .lunaxVoiceBridge;
-    const unsubscribeBridge = bridge?.onVoiceWake?.(() => {
-      onExternalWake("global-hotkey");
+    const unsubscribeBridge = bridge?.onVoiceWake?.((payload) => {
+      onExternalWake("global-hotkey", payload);
     });
 
     return () => {
@@ -687,7 +1086,7 @@ export function LunaxVoiceHud({
     };
   }, [hidden]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- bridges Vision v2 SSE open_palm_wake / pinch gestures to wake/barge-in the voice loop
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- bridges Vision v2 SSE open_palm_wake / radial_menu gestures to wake/barge-in the voice loop
   useEffect(() => {
     if (
       hidden ||
@@ -749,7 +1148,7 @@ export function LunaxVoiceHud({
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          aria-label={gt("Lunax Ses Döngüsünü Aç ({hotkey})", { hotkey: LUNAX_VOICE_HOTKEY_LABEL })}
+          aria-label={gt("Lunax Ses Döngüsünü Aç")}
           className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-lg backdrop-blur transition-colors hover:border-primary/50 hover:bg-accent"
         >
           <MicIcon className="size-3.5 text-primary" aria-hidden />
@@ -846,7 +1245,41 @@ export function LunaxVoiceHud({
           <HandIcon aria-hidden />
           {visionWakeEnabled ? <T>El Uyandırma: Açık</T> : <T>El Uyandırma: Kapalı</T>}
         </Button>
+
+        <Button
+          size="sm"
+          variant={autoSpeakReplies ? "secondary" : "outline"}
+          onClick={() => void handleToggleAutoSpeakReplies()}
+        >
+          <HeadphonesIcon aria-hidden />
+          {autoSpeakReplies ? <T>Hibrit Sesli Yanıt: Açık</T> : <T>Hibrit Sesli Yanıt: Kapalı</T>}
+        </Button>
       </div>
+
+      {listening ? (
+        <div
+          data-voice-energy-meter="true"
+          aria-label={gt("Mikrofon ses seviyesi")}
+          className="flex h-7 items-end gap-1 rounded-xl border border-primary/25 bg-primary/5 px-3 py-1.5"
+        >
+          {MIC_ENERGY_BAR_IDS.map((barId, barIndex) => {
+            const level = micEnergyBars[barIndex] ?? 12;
+            return (
+              <span
+                key={barId}
+                className="flex-1 rounded-full bg-primary transition-all duration-75"
+                style={{ height: `${Math.max(12, Math.min(100, level))}%` }}
+              />
+            );
+          })}
+        </div>
+      ) : null}
+
+      {transcribingFallback ? (
+        <div className="rounded-xl border border-border/70 bg-background/60 px-3 py-1.5 text-2xs text-muted-foreground">
+          <T>Yerel ses kaydı yazıya çevriliyor…</T>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
         <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/60 px-2 py-0.5 font-mono">

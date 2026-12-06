@@ -2,9 +2,12 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Scope from "effect/Scope";
 import * as Electron from "electron";
 
+import * as DesktopScreenContextService from "../context/DesktopScreenContextService.ts";
+import * as DesktopAmbientHudWindow from "../window/DesktopAmbientHudWindow.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
 
@@ -83,15 +86,36 @@ export const make = Effect.fn("desktop.voiceWakeHotkey.make")(function* (
     function* () {
       const services = yield* Effect.context<never>();
       const runFork = Effect.runForkWith(services);
+      const screenContextOption = yield* Effect.serviceOption(
+        DesktopScreenContextService.DesktopScreenContextService,
+      );
+      const ambientHudOption = yield* Effect.serviceOption(
+        DesktopAmbientHudWindow.DesktopAmbientHudWindow,
+      );
 
       const triggerWake = () => {
-        const event: DesktopWindow.DesktopVoiceWakeEvent = {
-          source: "global-hotkey",
-          accelerator,
-          triggeredAt: nowIso(),
-        };
         runFork(
-          desktopWindow.dispatchVoiceWakeEvent(event).pipe(
+          Effect.gen(function* () {
+            const foregroundWindow = Option.isSome(screenContextOption)
+              ? yield* screenContextOption.value.captureForegroundSummary
+              : undefined;
+            const event: DesktopWindow.DesktopVoiceWakeEvent = {
+              source: "global-hotkey",
+              accelerator,
+              triggeredAt: nowIso(),
+              ...(foregroundWindow !== undefined ? { foregroundWindow } : {}),
+            };
+
+            if (Option.isSome(ambientHudOption)) {
+              const wasVisible = yield* ambientHudOption.value.isVisible;
+              const shown = yield* ambientHudOption.value.toggleWithContext(event);
+              if (wasVisible || shown) {
+                return;
+              }
+            }
+
+            yield* desktopWindow.dispatchVoiceWakeEvent(event);
+          }).pipe(
             Effect.catch((error) =>
               logWarning("failed to deliver voice wake event to renderer", {
                 accelerator,

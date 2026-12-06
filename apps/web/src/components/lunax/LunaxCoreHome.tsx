@@ -12,7 +12,6 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import {
   threadRuntimeIsActive,
-  type EnvironmentProject,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import {
@@ -29,13 +28,13 @@ import {
   BotIcon,
   ChartNoAxesColumnIcon,
   ChevronRightIcon,
-  Code2Icon,
   CpuIcon,
   FolderGit2Icon,
   GitBranchIcon,
   HandIcon,
   LayersIcon,
   MessageSquareDashedIcon,
+  MessageSquareIcon,
   NetworkIcon,
   PlusIcon,
   SendIcon,
@@ -81,6 +80,13 @@ import {
   LunaxControlCenterTabs,
   type LunaxControlCenterInitialData,
 } from "./LunaxControlCenterTabs";
+import {
+  buildLunaxNeuralNetwork,
+  LunaxNeuralNetworkCanvas,
+  resolveNeuralThreadKind,
+  resolveParentThreadId,
+  useLunaxSensorReadings,
+} from "./LunaxNeuralNetwork";
 import { LunaxVoiceHud, type LunaxVoiceLoopStatus } from "./LunaxVoiceHud";
 import {
   useLunaxVisionStatus,
@@ -95,288 +101,13 @@ const MANAGER_ARGON = {
   model: "gemini-4-argon",
 };
 
+const SCRATCH_TARGET_KEY = "__lunax_scratch__";
+
 const ARC_TICKS = Array.from({ length: 24 }, (_, index) => {
   const angleDeg = index * 15;
   const isMajor = index % 6 === 0;
   return { id: `tick-${angleDeg}`, angleDeg, isMajor };
 });
-
-export type LunaxNeuralNodeKind = "core" | "vision" | "project" | "thread" | "subagent" | "job";
-
-export interface LunaxNeuralNode {
-  readonly id: string;
-  readonly kind: LunaxNeuralNodeKind;
-  readonly label: string;
-  readonly status: SidebarThreadStatus;
-  readonly active: boolean;
-  readonly x: number;
-  readonly y: number;
-  readonly r: number;
-  readonly environmentId: EnvironmentId | null;
-  readonly threadId: ThreadId | null;
-  readonly subtitle: string | null;
-}
-
-export interface LunaxNeuralEdge {
-  readonly id: string;
-  readonly fromId: string;
-  readonly toId: string;
-  readonly x1: number;
-  readonly y1: number;
-  readonly x2: number;
-  readonly y2: number;
-  readonly active: boolean;
-  readonly secondary?: boolean;
-}
-
-export interface LunaxNeuralGraph {
-  readonly nodes: ReadonlyArray<LunaxNeuralNode>;
-  readonly edges: ReadonlyArray<LunaxNeuralEdge>;
-  readonly activeNodeCount: number;
-}
-
-function clampCoord(value: number, min: number, max: number): number {
-  return Math.round(Math.min(max, Math.max(min, value)));
-}
-
-function truncateGraphLabel(text: string, maxChars: number): string {
-  const clean = text.trim();
-  if (clean.length <= maxChars) return clean;
-  return `${clean.slice(0, maxChars - 1)}…`;
-}
-
-function resolveNeuralThreadKind(thread: EnvironmentThreadShell): "thread" | "subagent" | "job" {
-  if (thread.lineage.relationshipToParent === "subagent" || thread.delegatedFrom != null) {
-    return "subagent";
-  }
-  if (thread.lineage.workflowStep === true || thread.workflowRun != null) {
-    return "job";
-  }
-  return "thread";
-}
-
-function resolveParentThreadId(thread: EnvironmentThreadShell): ThreadId | null {
-  if (thread.lineage.parentThreadId != null) return thread.lineage.parentThreadId;
-  if (thread.delegatedFrom != null) return thread.delegatedFrom.threadId;
-  if (thread.forkedFrom?.type === "run") return thread.forkedFrom.threadId;
-  return null;
-}
-
-function resolveProjectAggregateStatus(
-  projectThreads: ReadonlyArray<EnvironmentThreadShell>,
-): SidebarThreadStatus {
-  let hasWaiting = false;
-  for (const thread of projectThreads) {
-    const status = resolveSidebarThreadStatus(thread);
-    if (status === "working" || status === "preparing") return "working";
-    if (status === "approval" || status === "input" || status === "request") return status;
-    if (status === "failed" || status === "limited") return status;
-    if (status === "waiting") hasWaiting = true;
-  }
-  return hasWaiting ? "waiting" : "ready";
-}
-
-export function buildLunaxNeuralNetwork(input: {
-  readonly projects: ReadonlyArray<EnvironmentProject>;
-  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
-  readonly visionState: LunaxVisionConnectionState;
-}): LunaxNeuralGraph {
-  const centerX = 360;
-  const centerY = 165;
-  const nodes: LunaxNeuralNode[] = [];
-  const edges: LunaxNeuralEdge[] = [];
-  const nodeById = new Map<string, LunaxNeuralNode>();
-
-  const registerNode = (node: LunaxNeuralNode) => {
-    nodes.push(node);
-    nodeById.set(node.id, node);
-    return node;
-  };
-
-  const connectNodes = (
-    id: string,
-    from: LunaxNeuralNode,
-    to: LunaxNeuralNode,
-    active: boolean,
-    secondary = false,
-  ) => {
-    edges.push({
-      id,
-      fromId: from.id,
-      toId: to.id,
-      x1: from.x,
-      y1: from.y,
-      x2: to.x,
-      y2: to.y,
-      active,
-      ...(secondary ? { secondary: true } : {}),
-    });
-  };
-
-  const runningCount = input.threads.filter((thread) =>
-    threadRuntimeIsActive(thread.runtime),
-  ).length;
-  const coreActive = runningCount > 0 || input.visionState === "active";
-  const coreNode = registerNode({
-    id: "core:lunax",
-    kind: "core",
-    label: msg("Lunax Core"),
-    status: runningCount > 0 ? "working" : "ready",
-    active: coreActive,
-    x: centerX,
-    y: centerY,
-    r: 22,
-    environmentId: null,
-    threadId: null,
-    subtitle: "LUNAX",
-  });
-
-  const visionNodeStatus: SidebarThreadStatus =
-    input.visionState === "active"
-      ? "working"
-      : input.visionState === "muted"
-        ? "approval"
-        : input.visionState === "degraded"
-          ? "failed"
-          : "ready";
-  const visionNode = registerNode({
-    id: "sensor:vision-v2",
-    kind: "vision",
-    label: msg("Vision v2"),
-    status: visionNodeStatus,
-    active: input.visionState === "active",
-    x: centerX,
-    y: 44,
-    r: 13,
-    environmentId: null,
-    threadId: null,
-    subtitle: input.visionState,
-  });
-  connectNodes("edge:core->vision", coreNode, visionNode, input.visionState === "active");
-
-  const projectSlice = input.projects.slice(0, 4);
-  const projectAngles = [-145, -35, 145, 35];
-  for (const [index, project] of projectSlice.entries()) {
-    const angleRad = ((projectAngles[index] ?? index * 90) * Math.PI) / 180;
-    const px = clampCoord(centerX + Math.cos(angleRad) * 128, 76, 644);
-    const py = clampCoord(centerY + Math.sin(angleRad) * 78, 52, 278);
-    const projectThreads = input.threads.filter(
-      (thread) => thread.environmentId === project.environmentId && thread.projectId === project.id,
-    );
-    const projectStatus = resolveProjectAggregateStatus(projectThreads);
-    const projectActive = projectThreads.some((thread) => threadRuntimeIsActive(thread.runtime));
-    const pNode = registerNode({
-      id: `project:${project.environmentId}:${project.id}`,
-      kind: "project",
-      label: truncateGraphLabel(project.title, 18),
-      status: projectStatus,
-      active: projectActive,
-      x: px,
-      y: py,
-      r: 14,
-      environmentId: project.environmentId,
-      threadId: null,
-      subtitle: null,
-    });
-    connectNodes(`edge:core->${pNode.id}`, coreNode, pNode, projectActive);
-  }
-
-  const threadSlice = input.threads.slice(0, 8);
-  const threadAngles = [-165, -15, 165, 15, -118, -62, 118, 62];
-  const threadNodes: Array<{
-    readonly thread: EnvironmentThreadShell;
-    readonly node: LunaxNeuralNode;
-  }> = [];
-
-  for (const [index, thread] of threadSlice.entries()) {
-    const angleRad = ((threadAngles[index] ?? index * 45) * Math.PI) / 180;
-    const radiusX = index < 4 ? 255 : 225;
-    const radiusY = index < 4 ? 112 : 124;
-    const tx = clampCoord(centerX + Math.cos(angleRad) * radiusX, 58, 662);
-    const ty = clampCoord(centerY + Math.sin(angleRad) * radiusY, 38, 294);
-    const status = resolveSidebarThreadStatus(thread);
-    const active = threadRuntimeIsActive(thread.runtime);
-    const kind = resolveNeuralThreadKind(thread);
-    const tNode = registerNode({
-      id: `thread:${thread.environmentId}:${thread.id}`,
-      kind,
-      label: truncateGraphLabel(thread.title, 22),
-      status,
-      active,
-      x: tx,
-      y: ty,
-      r: kind === "subagent" || kind === "job" ? 12 : 14,
-      environmentId: thread.environmentId,
-      threadId: thread.id,
-      subtitle: thread.branch ?? thread.modelSelection.model,
-    });
-    threadNodes.push({ thread, node: tNode });
-  }
-
-  for (const { thread, node } of threadNodes) {
-    const parentThreadId = resolveParentThreadId(thread);
-    const parentEnvId = thread.delegatedFrom?.environmentId ?? thread.environmentId;
-    const parentThreadNode =
-      parentThreadId !== null
-        ? (nodeById.get(`thread:${parentEnvId}:${parentThreadId}`) ??
-          nodeById.get(`thread:${thread.environmentId}:${parentThreadId}`))
-        : undefined;
-    const projectNode = nodeById.get(`project:${thread.environmentId}:${thread.projectId}`);
-    const anchor = parentThreadNode ?? projectNode ?? coreNode;
-    connectNodes(`edge:${anchor.id}->${node.id}`, anchor, node, node.active || anchor.active);
-  }
-
-  // Connect concurrently active threads that share a project or root lineage.
-  for (let i = 0; i < threadNodes.length; i += 1) {
-    const left = threadNodes[i]!;
-    if (!left.node.active) continue;
-    for (let j = i + 1; j < threadNodes.length; j += 1) {
-      const right = threadNodes[j]!;
-      if (!right.node.active) continue;
-      const sameProject =
-        left.thread.environmentId === right.thread.environmentId &&
-        left.thread.projectId === right.thread.projectId;
-      const sameRoot = left.thread.lineage.rootThreadId === right.thread.lineage.rootThreadId;
-      if (sameProject || sameRoot) {
-        connectNodes(
-          `edge:synapse:${left.node.id}<->${right.node.id}`,
-          left.node,
-          right.node,
-          true,
-          true,
-        );
-      }
-    }
-  }
-
-  let backgroundTaskNodeCount = 0;
-  for (const [threadIndex, { thread, node: ownerNode }] of threadNodes.entries()) {
-    for (const [taskIndex, bgTask] of thread.pendingBackgroundTasks.entries()) {
-      if (backgroundTaskNodeCount >= 4) break;
-      backgroundTaskNodeCount += 1;
-      const offsetAngle = ((threadIndex * 55 + taskIndex * 40 - 25) * Math.PI) / 180;
-      const bx = clampCoord(ownerNode.x + Math.cos(offsetAngle) * 58, 42, 678);
-      const by = clampCoord(ownerNode.y + Math.sin(offsetAngle) * 44, 28, 306);
-      const taskNode = registerNode({
-        id: `task:${thread.environmentId}:${thread.id}:${bgTask.taskId}`,
-        kind: "job",
-        label: truncateGraphLabel(bgTask.description ?? bgTask.command ?? bgTask.taskId, 18),
-        status: "working",
-        active: true,
-        x: bx,
-        y: by,
-        r: 9,
-        environmentId: thread.environmentId,
-        threadId: thread.id,
-        subtitle: bgTask.kind,
-      });
-      connectNodes(`edge:${ownerNode.id}->${taskNode.id}`, ownerNode, taskNode, true);
-    }
-  }
-
-  const activeNodeCount = nodes.filter((node) => node.active).length;
-  return { nodes, edges, activeNodeCount };
-}
 
 function threadStatusCopy(status: SidebarThreadStatus): {
   readonly label: string;
@@ -398,26 +129,6 @@ function threadStatusCopy(status: SidebarThreadStatus): {
       return { label: msg("Beklemede"), variant: "secondary" };
     case "ready":
       return { label: msg("Hazır"), variant: "outline" };
-  }
-}
-
-function neuralNodeStrokeColor(node: LunaxNeuralNode): string {
-  if (node.kind === "core") return "var(--primary)";
-  switch (node.status) {
-    case "working":
-    case "preparing":
-      return node.kind === "vision" ? "var(--success)" : "var(--primary)";
-    case "approval":
-    case "input":
-    case "request":
-      return "var(--warning)";
-    case "failed":
-    case "limited":
-      return "var(--error)";
-    case "waiting":
-      return "var(--muted-foreground)";
-    case "ready":
-      return "var(--border)";
   }
 }
 
@@ -580,201 +291,6 @@ function LunaxArcCore({
   );
 }
 
-function LunaxNeuralNetworkCanvas({
-  graph,
-  onSelectThread,
-}: {
-  readonly graph: LunaxNeuralGraph;
-  readonly onSelectThread: (environmentId: EnvironmentId, threadId: ThreadId) => void;
-}) {
-  const gt = useGT();
-  const isEnergized = graph.activeNodeCount > 0;
-
-  return (
-    <div
-      data-lunax-neural-graph
-      className="relative w-full overflow-hidden rounded-xl border border-border/80 bg-background/60 p-2 sm:p-3"
-    >
-      <svg
-        role="img"
-        aria-label={gt("Canlı ajan sinir ağı: {nodes} düğüm, {edges} bağlantı", {
-          nodes: graph.nodes.length,
-          edges: graph.edges.length,
-        })}
-        viewBox="0 0 720 330"
-        fill="none"
-        className="h-52 w-full sm:h-64"
-      >
-        <style>{`
-          @keyframes lunax-neural-flow {
-            from { stroke-dashoffset: 24; }
-            to { stroke-dashoffset: 0; }
-          }
-          @keyframes lunax-node-pulse {
-            0%, 100% { opacity: 0.25; }
-            50% { opacity: 0.75; }
-          }
-          [data-neural-pulse="active"] {
-            animation: ${isEnergized ? "lunax-neural-flow 1.8s steps(12) infinite" : "none"};
-          }
-          [data-neural-halo="active"] {
-            animation: ${isEnergized ? "lunax-node-pulse 2.2s steps(8) infinite" : "none"};
-          }
-          @media (prefers-reduced-motion: reduce) {
-            [data-neural-pulse="active"],
-            [data-neural-halo="active"] {
-              animation: none !important;
-            }
-          }
-        `}</style>
-
-        <circle
-          cx="360"
-          cy="165"
-          r="58"
-          stroke="var(--border)"
-          strokeOpacity="0.28"
-          strokeDasharray="3 6"
-        />
-        <circle
-          cx="360"
-          cy="165"
-          r="118"
-          stroke="var(--border)"
-          strokeOpacity="0.24"
-          strokeDasharray="4 8"
-        />
-        <circle
-          cx="360"
-          cy="165"
-          r="178"
-          stroke="var(--border)"
-          strokeOpacity="0.18"
-          strokeDasharray="2 8"
-        />
-        <line
-          x1="20"
-          y1="165"
-          x2="700"
-          y2="165"
-          stroke="var(--border)"
-          strokeOpacity="0.18"
-          strokeDasharray="2 6"
-        />
-        <line
-          x1="360"
-          y1="12"
-          x2="360"
-          y2="318"
-          stroke="var(--border)"
-          strokeOpacity="0.18"
-          strokeDasharray="2 6"
-        />
-
-        {graph.edges.map((edge) => (
-          <g key={edge.id} data-neural-edge={edge.id}>
-            <line
-              x1={edge.x1}
-              y1={edge.y1}
-              x2={edge.x2}
-              y2={edge.y2}
-              stroke={edge.active ? "var(--primary)" : "var(--border)"}
-              strokeOpacity={edge.secondary ? "0.35" : edge.active ? "0.45" : "0.65"}
-              strokeWidth={edge.secondary ? "1" : "1.5"}
-              strokeDasharray={edge.secondary ? "4 6" : undefined}
-            />
-            {edge.active ? (
-              <line
-                x1={edge.x1}
-                y1={edge.y1}
-                x2={edge.x2}
-                y2={edge.y2}
-                stroke="var(--primary)"
-                strokeOpacity="0.95"
-                strokeWidth="2"
-                strokeDasharray="6 18"
-                strokeLinecap="round"
-                data-neural-pulse="active"
-              />
-            ) : null}
-          </g>
-        ))}
-
-        {graph.nodes.map((node) => {
-          const stroke = neuralNodeStrokeColor(node);
-          const clickable = node.environmentId !== null && node.threadId !== null;
-          return (
-            <g
-              key={node.id}
-              data-neural-node={node.id}
-              data-node-kind={node.kind}
-              data-node-status={node.status}
-              transform={`translate(${node.x} ${node.y})`}
-              className={clickable ? "cursor-pointer" : undefined}
-              onClick={
-                clickable ? () => onSelectThread(node.environmentId!, node.threadId!) : undefined
-              }
-            >
-              {node.active ? (
-                <circle
-                  r={node.r + 7}
-                  fill="none"
-                  stroke={stroke}
-                  strokeWidth="1.5"
-                  strokeOpacity="0.55"
-                  data-neural-halo="active"
-                />
-              ) : null}
-              <circle
-                r={node.r}
-                fill="var(--card)"
-                stroke={stroke}
-                strokeWidth={node.kind === "core" ? "2.5" : node.active ? "2" : "1.5"}
-              />
-              <circle
-                r={node.kind === "core" ? 6 : node.active ? 4.5 : 3}
-                fill={node.active || node.kind === "core" ? stroke : "var(--muted-foreground)"}
-              />
-              <text
-                y={node.r + 13}
-                textAnchor="middle"
-                fill="var(--foreground)"
-                fontSize="10"
-                fontWeight={node.active || node.kind === "core" ? "600" : "500"}
-              >
-                {node.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-2 pt-2 text-2xs text-muted-foreground">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-primary" />
-            <T>Çekirdek &amp; Aktif Ajan</T>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-warning" />
-            <T>Onay / Dikkat</T>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-success" />
-            <T>Optik Vision</T>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-muted-foreground" />
-            <T>Beklemede</T>
-          </span>
-        </div>
-        <span className="hidden sm:inline">
-          <T>Oturuma gitmek için düğüme tıklayın</T>
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export function LunaxCoreHome({
   initialVisionStatus,
   initialVoiceStatus,
@@ -799,7 +315,7 @@ export function LunaxCoreHome({
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const handleNewThread = useNewThreadHandler();
-  const { scratchEnvironmentId, startScratchThread } = useScratchProject();
+  const { scratchEnvironmentId, openScratchProject, startScratchThread } = useScratchProject();
   const { confirmAndDeleteThread } = useThreadActions();
   const {
     status: visionStatus,
@@ -810,6 +326,15 @@ export function LunaxCoreHome({
   const [selectedProjectKey, setSelectedProjectKey] = useState<string | null>(null);
   const [commandText, setCommandText] = useState("");
   const [launching, setLaunching] = useState(false);
+  const [pendingControlCenterApprovals, setPendingControlCenterApprovals] = useState(() => {
+    const routinePending = (initialControlCenterData?.approvals ?? []).filter(
+      (item) => item.status === "pending",
+    ).length;
+    const osPending = (initialControlCenterData?.osApprovals ?? []).filter(
+      (item) => item.status === "pending",
+    ).length;
+    return routinePending + osPending;
+  });
   const pendingDeletesRef = useRef(new Set<string>());
   const [pendingDeleteKeys, setPendingDeleteKeys] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -830,6 +355,15 @@ export function LunaxCoreHome({
     selectableProjects.find((project) => projectKeyOf(project) === selectedProjectKey) ??
     selectableProjects[0] ??
     null;
+  const scratchTargetEnvironmentId = scratchEnvironmentId(primaryEnvironmentId);
+  const resolvedTargetKey =
+    selectedProjectKey === SCRATCH_TARGET_KEY && scratchTargetEnvironmentId !== null
+      ? SCRATCH_TARGET_KEY
+      : selectedProject !== null
+        ? projectKeyOf(selectedProject)
+        : scratchTargetEnvironmentId !== null
+          ? SCRATCH_TARGET_KEY
+          : null;
 
   const projectTitleByKey = new Map(
     projects.map((project) => [projectKeyOf(project), project.title]),
@@ -841,7 +375,7 @@ export function LunaxCoreHome({
   );
   const subagentThreads = nonArchivedThreads.filter(
     (thread) =>
-      resolveNeuralThreadKind(thread) !== "thread" || thread.pendingBackgroundTasks.length > 0,
+      resolveNeuralThreadKind(thread) !== "agent" || thread.pendingBackgroundTasks.length > 0,
   );
   const runningSubagents = subagentThreads.filter((thread) =>
     threadRuntimeIsActive(thread.runtime),
@@ -856,7 +390,7 @@ export function LunaxCoreHome({
   const agentStreamThreads = [...nonArchivedThreads]
     .filter(
       (thread) =>
-        resolveNeuralThreadKind(thread) !== "thread" ||
+        resolveNeuralThreadKind(thread) !== "agent" ||
         thread.pendingBackgroundTasks.length > 0 ||
         threadRuntimeIsActive(thread.runtime),
     )
@@ -876,10 +410,14 @@ export function LunaxCoreHome({
     })
     .slice(0, 8);
 
+  const sensorReadings = useLunaxSensorReadings({
+    ...(initialControlCenterData !== undefined ? { initialControlCenterData } : {}),
+    ...(initialVoiceStatus !== undefined ? { initialVoiceStatus } : {}),
+  });
   const neuralGraph = buildLunaxNeuralNetwork({
-    projects: selectableProjects,
-    threads: prioritizedThreads,
-    visionState: visionStatus.state,
+    threads: nonArchivedThreads,
+    sensors: { ...sensorReadings, vision: visionStatus },
+    projectTitleByKey,
   });
 
   const latestThread = prioritizedThreads[0] ?? null;
@@ -887,7 +425,6 @@ export function LunaxCoreHome({
   const connectedEnvironmentsCount = environments.filter((environment) =>
     connectedSet.has(environment.environmentId),
   ).length;
-  const scratchTargetEnvironmentId = scratchEnvironmentId(primaryEnvironmentId);
 
   const openThread = (environmentId: EnvironmentId, threadId: ThreadId) => {
     void navigate({
@@ -897,14 +434,22 @@ export function LunaxCoreHome({
   };
 
   const launchCodingWorkspace = async (prompt?: string, useManager = false) => {
-    if (selectedProject === null) {
+    if (resolvedTargetKey === null) {
+      openCommandPalette({ open: "add-project" });
+      return;
+    }
+    const targetEnvironmentId =
+      resolvedTargetKey === SCRATCH_TARGET_KEY
+        ? scratchTargetEnvironmentId
+        : (selectedProject?.environmentId ?? null);
+    if (targetEnvironmentId === null) {
       openCommandPalette({ open: "add-project" });
       return;
     }
     if (useManager) {
       const provider = appAtomRegistry
         .get(environmentServerConfigsAtom)
-        .get(selectedProject.environmentId)
+        .get(targetEnvironmentId)
         ?.providers.find(({ instanceId }) => instanceId === MANAGER_ARGON.instanceId);
       if (!provider?.enabled || !provider.models.some(({ slug }) => slug === MANAGER_ARGON.model)) {
         toastManager.add({
@@ -916,10 +461,23 @@ export function LunaxCoreHome({
       }
     }
     setLaunching(true);
+    const targetProjectRef =
+      resolvedTargetKey === SCRATCH_TARGET_KEY
+        ? await (async () => {
+            const scratch = await openScratchProject(targetEnvironmentId);
+            return scratch ? scopeProjectRef(scratch.environmentId, scratch.id) : null;
+          })()
+        : selectedProject !== null
+          ? scopeProjectRef(selectedProject.environmentId, selectedProject.id)
+          : null;
+    if (targetProjectRef === null) {
+      setLaunching(false);
+      return;
+    }
     const trimmed = prompt?.trim();
     const result = await settlePromise(() =>
       handleNewThread(
-        scopeProjectRef(selectedProject.environmentId, selectedProject.id),
+        targetProjectRef,
         useManager
           ? { ...(trimmed ? { prompt: trimmed } : {}), modelSelection: MANAGER_ARGON }
           : trimmed
@@ -939,18 +497,13 @@ export function LunaxCoreHome({
     void launchCodingWorkspace(commandText);
   };
 
-  const handleCodingHubClick = () => {
-    if (latestThread !== null) {
-      openThread(latestThread.environmentId, latestThread.id);
-      return;
-    }
-    void launchCodingWorkspace();
-  };
-
   const handleHomeModeChange = (nextValues: readonly string[]) => {
     const next = nextValues[0];
     if (next === "lunax" || next === "coding") {
       setHomeMode(next satisfies LunaxHomeMode);
+      if (next === "coding") {
+        void navigate({ to: "/chat" });
+      }
     }
   };
 
@@ -988,6 +541,17 @@ export function LunaxCoreHome({
   };
 
   const visionStatusLabel = resolveMsg(visionStateSummaryCopy(visionStatus.state));
+  const pendingThreadApprovals = nonArchivedThreads.filter(
+    (thread) => thread.hasPendingApprovals,
+  ).length;
+  const totalPendingApprovals = pendingControlCenterApprovals + pendingThreadApprovals;
+
+  const scrollToControlCenter = () => {
+    if (typeof document === "undefined") return;
+    document
+      .querySelector("[data-lunax-control-center]")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
@@ -1007,6 +571,21 @@ export function LunaxCoreHome({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {totalPendingApprovals > 0 ? (
+            <button
+              type="button"
+              data-lunax-home-pending-approvals="true"
+              onClick={scrollToControlCenter}
+              className="inline-flex items-center gap-1.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <Badge variant="warning" size="sm">
+                <T>
+                  <Var>{totalPendingApprovals}</Var> bekleyen onay
+                </T>
+              </Badge>
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={() => void navigate({ to: "/vision" })}
@@ -1026,7 +605,7 @@ export function LunaxCoreHome({
               <T>Lunax Ana Ekran</T>
             </Toggle>
             <Toggle value="coding">
-              <T>Doğrudan Kodlama</T>
+              <T>Normal Sohbet</T>
             </Toggle>
           </ToggleGroup>
         </div>
@@ -1082,18 +661,22 @@ export function LunaxCoreHome({
                     </h2>
                   </div>
 
-                  {selectableProjects.length > 0 && selectedProject !== null ? (
+                  {resolvedTargetKey !== null ? (
                     <form onSubmit={handleCommandSubmit} className="flex flex-col gap-2.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <div className="w-full sm:w-64">
                           <Select
-                            value={projectKeyOf(selectedProject)}
+                            value={resolvedTargetKey}
                             onValueChange={(value) => {
                               if (value !== null) setSelectedProjectKey(value);
                             }}
                           >
                             <SelectTrigger size="sm" aria-label={gt("Hedef proje seçimi")}>
-                              <SelectValue>{selectedProject.title}</SelectValue>
+                              <SelectValue>
+                                {resolvedTargetKey === SCRATCH_TARGET_KEY
+                                  ? gt("Genel Sohbet & Komut (Projesiz)")
+                                  : selectedProject?.title}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectPopup>
                               {selectableProjects.map((project) => (
@@ -1104,11 +687,18 @@ export function LunaxCoreHome({
                                   {project.title}
                                 </SelectItem>
                               ))}
+                              {scratchTargetEnvironmentId !== null ? (
+                                <SelectItem key={SCRATCH_TARGET_KEY} value={SCRATCH_TARGET_KEY}>
+                                  <T>Genel Sohbet &amp; Komut (Projesiz)</T>
+                                </SelectItem>
+                              ) : null}
                             </SelectPopup>
                           </Select>
                         </div>
                         <span className="truncate font-mono text-2xs text-muted-foreground">
-                          {selectedProject.workspaceRoot}
+                          {resolvedTargetKey === SCRATCH_TARGET_KEY
+                            ? gt("Proje gerektirmez, doğrudan sohbet & komut oturumu açılır.")
+                            : selectedProject?.workspaceRoot}
                         </span>
                       </div>
 
@@ -1133,6 +723,14 @@ export function LunaxCoreHome({
                         >
                           <CpuIcon />
                           <T>Yönetici Argon</T>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => void navigate({ to: "/chat" })}
+                        >
+                          <MessageSquareIcon />
+                          <T>Sohbet Ekranı</T>
                         </Button>
                       </div>
                     </form>
@@ -1174,18 +772,33 @@ export function LunaxCoreHome({
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline" size="sm">
-                      <T>
-                        <Var>{neuralGraph.nodes.length}</Var> düğüm
-                      </T>
+                    <Badge variant="outline" size="sm" data-lunax-neural-agent-badge>
+                      {neuralGraph.subagentCount > 0 ? (
+                        gt("{agents} ajan · {subagents} alt ajan", {
+                          agents: neuralGraph.rootAgentCount,
+                          subagents: neuralGraph.subagentCount,
+                        })
+                      ) : (
+                        <T>
+                          <Var>{neuralGraph.agentCount}</Var> ajan
+                        </T>
+                      )}
                     </Badge>
                     <Badge variant="outline" size="sm">
                       <T>
-                        <Var>{neuralGraph.edges.length}</Var> bağlantı
+                        <Var>{neuralGraph.sensorOnlineCount}</Var> /{" "}
+                        <Var>{neuralGraph.sensorCount}</Var> sensör çevrimiçi
                       </T>
                     </Badge>
                   </div>
                 </div>
+                <p className="text-xs text-muted-foreground" data-lunax-neural-explainer>
+                  <T>
+                    Ortadaki düğüm Lunax çekirdeği. İç halka ses, kamera, bellek gibi servisler; dış
+                    halka şu an çalışan ajanlar ve alt görevleri. Çizgiler aralarındaki canlı veri
+                    akışını gösterir.
+                  </T>
+                </p>
                 <LunaxNeuralNetworkCanvas graph={neuralGraph} onSelectThread={openThread} />
               </div>
             </section>
@@ -1197,12 +810,12 @@ export function LunaxCoreHome({
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <button
                   type="button"
-                  onClick={handleCodingHubClick}
+                  onClick={() => void navigate({ to: "/chat" })}
                   className="group flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors outline-none hover:border-primary/40 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <Code2Icon className="size-4" aria-hidden />
+                      <MessageSquareIcon className="size-4" aria-hidden />
                     </span>
                     <ArrowRightIcon
                       className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
@@ -1211,19 +824,15 @@ export function LunaxCoreHome({
                   </div>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-sm font-semibold text-foreground">
-                      <T>Kodlama Alanı</T>
+                      <T>Sohbet &amp; Komut Ekranı</T>
                     </span>
                     <span className="line-clamp-1 text-xs text-muted-foreground">
                       {latestThread !== null ? (
                         <T>
-                          Son oturum: <Var>{latestThread.title}</Var>
-                        </T>
-                      ) : selectedProject !== null ? (
-                        <T>
-                          <Var>{selectedProject.title}</Var>
+                          Normal sohbet, hızlı komutlar · Son: <Var>{latestThread.title}</Var>
                         </T>
                       ) : (
-                        <T>Proje ekleyin</T>
+                        <T>Normal sohbet, hızlı komutlar ve kodlama alanı</T>
                       )}
                     </span>
                   </div>
@@ -1685,6 +1294,9 @@ export function LunaxCoreHome({
                   {...(initialVoiceStatus !== undefined
                     ? { initialStatus: initialVoiceStatus }
                     : {})}
+                  onTranscriptCommitted={(transcript) =>
+                    void launchCodingWorkspace(transcript, true)
+                  }
                 />
 
                 <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -1764,9 +1376,12 @@ export function LunaxCoreHome({
                     <Button
                       size="sm"
                       variant={homeMode === "coding" ? "default" : "outline"}
-                      onClick={() => setHomeMode("coding")}
+                      onClick={() => {
+                        setHomeMode("coding");
+                        void navigate({ to: "/chat" });
+                      }}
                     >
-                      <T>Doğrudan Kodlama</T>
+                      <T>Normal Sohbet</T>
                     </Button>
                   </div>
                 </div>
@@ -1783,6 +1398,7 @@ export function LunaxCoreHome({
               {...(initialControlCenterData !== undefined
                 ? { initialData: initialControlCenterData }
                 : {})}
+              onPendingApprovalsCountChange={setPendingControlCenterApprovals}
             />
           </WorkspacePageContainer>
         </ScrollArea>

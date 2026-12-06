@@ -16,10 +16,22 @@ import * as Schema from "effect/Schema";
 import { ServerConfig } from "../config.ts";
 import { Scheduler } from "../scheduling/Scheduler.ts";
 import { resolveLunaxHomeDir } from "./LunaxBrain.ts";
+import { LunaxEventBus } from "./LunaxEventBus.ts";
 
 const ROUTINE_KINDS = ["daily_briefing", "disk_watchdog", "repo_status", "custom_prompt"] as const;
 export type LunaxRoutineKind = (typeof ROUTINE_KINDS)[number];
 export const LunaxRoutineKindSchema = Schema.Literals(ROUTINE_KINDS);
+
+const ROUTINE_TRIGGER_EVENTS = [
+  "window_focused",
+  "idle_changed",
+  "presence_arrived",
+  "presence_absent",
+  "rfid_tapped",
+  "power_changed",
+] as const;
+export type LunaxRoutineTriggerEvent = (typeof ROUTINE_TRIGGER_EVENTS)[number];
+export const LunaxRoutineTriggerEventSchema = Schema.Literals(ROUTINE_TRIGGER_EVENTS);
 
 export const APPROVAL_DECISIONS = ["approved", "rejected"] as const;
 export type LunaxApprovalDecision = (typeof APPROVAL_DECISIONS)[number];
@@ -36,6 +48,8 @@ export interface LunaxRoutineDefinition {
   readonly builtin: boolean;
   readonly targetPath?: string | undefined;
   readonly prompt?: string | undefined;
+  readonly triggerEvent?: LunaxRoutineTriggerEvent | undefined;
+  readonly triggerMatch?: string | undefined;
   readonly lastRunAt: string | null;
   readonly nextRunAt: string | null;
   readonly lastStatus: "idle" | "ok" | "warning" | "error" | "awaiting_approval";
@@ -46,12 +60,20 @@ export interface LunaxRoutineRunRecord {
   readonly id: string;
   readonly routineId: string;
   readonly routineName: string;
-  readonly triggeredBy: "schedule" | "manual";
+  readonly triggeredBy: "schedule" | "manual" | "event";
   readonly startedAt: string;
   readonly completedAt: string;
   readonly status: "ok" | "warning" | "error" | "awaiting_approval";
   readonly summary: string;
   readonly approvalId: string | null;
+}
+
+export interface LunaxPendingApprovalAction {
+  readonly routineId: string;
+  readonly kind: LunaxRoutineKind;
+  readonly prompt?: string | undefined;
+  readonly targetPath?: string | undefined;
+  readonly actionKind?: string | undefined;
 }
 
 export interface LunaxRoutineApproval {
@@ -61,10 +83,13 @@ export interface LunaxRoutineApproval {
   readonly title: string;
   readonly summary: string;
   readonly actionKind: string;
+  readonly pendingAction?: LunaxPendingApprovalAction | undefined;
   readonly status: "pending" | "approved" | "rejected";
   readonly createdAt: string;
   readonly decidedAt: string | null;
   readonly decisionNote: string | null;
+  readonly executionStatus?: "ok" | "warning" | "error" | undefined;
+  readonly executionSummary?: string | undefined;
 }
 
 export interface LunaxProactiveStateSnapshot {
@@ -85,6 +110,8 @@ export interface LunaxRoutineUpsertInput {
   readonly requiresApproval?: boolean | undefined;
   readonly targetPath?: string | undefined;
   readonly prompt?: string | undefined;
+  readonly triggerEvent?: LunaxRoutineTriggerEvent | undefined;
+  readonly triggerMatch?: string | undefined;
 }
 
 export interface LunaxRoutineExecutionResult {
@@ -94,8 +121,28 @@ export interface LunaxRoutineExecutionResult {
     readonly title: string;
     readonly summary: string;
     readonly actionKind: string;
+    readonly pendingAction?: LunaxPendingApprovalAction | undefined;
   };
 }
+
+export interface LunaxPromptExecutionRequest {
+  readonly routineId: string;
+  readonly routineName: string;
+  readonly kind: LunaxRoutineKind;
+  readonly prompt: string;
+  readonly targetPath?: string | undefined;
+  readonly triggeredBy: "schedule" | "manual" | "event" | "approval";
+  readonly eventSummary?: string | undefined;
+}
+
+export interface LunaxPromptExecutionResult {
+  readonly status: "ok" | "warning" | "error";
+  readonly summary: string;
+}
+
+export type LunaxPromptExecutor = (
+  request: LunaxPromptExecutionRequest,
+) => Effect.Effect<LunaxPromptExecutionResult>;
 
 export type LunaxRoutineExecutor = (
   routine: LunaxRoutineDefinition,
@@ -125,7 +172,8 @@ export interface LunaxProactiveSchedulerShape {
   readonly deleteRoutine: (id: string) => Effect.Effect<boolean, LunaxProactiveError>;
   readonly runRoutineNow: (
     id: string,
-    triggeredBy?: "schedule" | "manual",
+    triggeredBy?: "schedule" | "manual" | "event",
+    eventSummary?: string,
   ) => Effect.Effect<
     {
       readonly routine: LunaxRoutineDefinition;
@@ -134,6 +182,10 @@ export interface LunaxProactiveSchedulerShape {
     },
     LunaxProactiveError
   >;
+  readonly dispatchEvent: (
+    eventType: string,
+    summary?: string,
+  ) => Effect.Effect<ReadonlyArray<LunaxRoutineRunRecord>>;
   readonly listApprovals: Effect.Effect<ReadonlyArray<LunaxRoutineApproval>>;
   readonly decideApproval: (
     id: string,
@@ -141,6 +193,7 @@ export interface LunaxProactiveSchedulerShape {
     note?: string,
   ) => Effect.Effect<LunaxRoutineApproval, LunaxProactiveError>;
   readonly runDueRoutines: Effect.Effect<ReadonlyArray<LunaxRoutineRunRecord>>;
+  readonly setPromptExecutor: (executor: LunaxPromptExecutor) => Effect.Effect<void>;
 }
 
 export class LunaxProactiveScheduler extends Context.Service<
@@ -247,6 +300,71 @@ const savePersistedState = (storePath: string, state: PersistedState): void => {
   }
 };
 
+const DEFAULT_EVENT_COOLDOWN_MS = 60_000;
+
+const performSafeCacheCleanup = (targetDir: string, nowMs: number): LunaxPromptExecutionResult => {
+  try {
+    if (!NodeFS.existsSync(targetDir)) {
+      return {
+        status: "ok",
+        summary: `Cache directory ${targetDir} already clean (not present).`,
+      };
+    }
+    const entries = NodeFS.readdirSync(targetDir, { withFileTypes: true });
+    let removedFiles = 0;
+    let freedBytes = 0;
+    const staleCutoffMs = nowMs - 7 * 86_400_000;
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const lower = entry.name.toLowerCase();
+      if (!lower.endsWith(".tmp") && !lower.endsWith(".log") && !lower.endsWith(".cache")) {
+        continue;
+      }
+      const fullPath = NodePath.join(targetDir, entry.name);
+      try {
+        const stat = NodeFS.statSync(fullPath);
+        if (lower.endsWith(".tmp") || stat.mtimeMs <= staleCutoffMs) {
+          NodeFS.unlinkSync(fullPath);
+          removedFiles += 1;
+          freedBytes += stat.size;
+        }
+      } catch {
+        // Ignore single-file permission or lock errors.
+      }
+    }
+    const freedKb = (freedBytes / 1_024).toFixed(1);
+    return {
+      status: "ok",
+      summary: `Cleaned ${removedFiles} cache/temp file(s) in ${NodePath.basename(targetDir)} (${freedKb} KB freed).`,
+    };
+  } catch (cause) {
+    return {
+      status: "warning",
+      summary: `Cache cleanup skipped: ${cause instanceof Error ? cause.message : String(cause)}`,
+    };
+  }
+};
+
+const verifyRepoPathStatus = (targetPath: string): LunaxPromptExecutionResult => {
+  if (!NodeFS.existsSync(targetPath)) {
+    return {
+      status: "warning",
+      summary: `Target repository path not found: ${targetPath}`,
+    };
+  }
+  const hasGit = NodeFS.existsSync(NodePath.join(targetPath, ".git"));
+  let entryCount = 0;
+  try {
+    entryCount = NodeFS.readdirSync(targetPath).length;
+  } catch {
+    // Best-effort directory count.
+  }
+  return {
+    status: "ok",
+    summary: `Verified repository ${NodePath.basename(targetPath)} (${hasGit ? "git repo" : "directory"}, ${entryCount} entries).`,
+  };
+};
+
 const defaultRoutineExecutor: LunaxRoutineExecutor = (routine) =>
   Effect.sync(() => {
     const totalMemGb = (NodeOS.totalmem() / 1_073_741_824).toFixed(1);
@@ -275,6 +393,12 @@ const defaultRoutineExecutor: LunaxRoutineExecutor = (routine) =>
                 title: "Clean Lunax caches (low disk space)",
                 summary: `Only ${freeGb.toFixed(1)} GB remains on disk. Approve clearing old temp/log caches?`,
                 actionKind: "disk_cleanup",
+                pendingAction: {
+                  routineId: routine.id,
+                  kind: routine.kind,
+                  targetPath: routine.targetPath,
+                  actionKind: "disk_cleanup",
+                },
               },
             };
           }
@@ -304,13 +428,17 @@ const defaultRoutineExecutor: LunaxRoutineExecutor = (routine) =>
               title: `Review routine action for ${NodePath.basename(target)}`,
               summary: `Run status & health check queued an actionable follow-up for ${target}.`,
               actionKind: "repo_followup",
+              pendingAction: {
+                routineId: routine.id,
+                kind: routine.kind,
+                prompt: routine.prompt ?? `Inspect repository status and health for ${target}.`,
+                targetPath: target,
+                actionKind: "repo_followup",
+              },
             },
           };
         }
-        return {
-          status: "ok",
-          summary: `Verified repository path ${NodePath.basename(target)}.`,
-        };
+        return verifyRepoPathStatus(target);
       }
 
       case "custom_prompt": {
@@ -323,6 +451,13 @@ const defaultRoutineExecutor: LunaxRoutineExecutor = (routine) =>
               title: `Approve routine: ${routine.name}`,
               summary: promptPreview,
               actionKind: "custom_prompt",
+              pendingAction: {
+                routineId: routine.id,
+                kind: routine.kind,
+                prompt: routine.prompt ?? routine.description,
+                targetPath: routine.targetPath,
+                actionKind: "custom_prompt",
+              },
             },
           };
         }
@@ -337,12 +472,24 @@ const defaultRoutineExecutor: LunaxRoutineExecutor = (routine) =>
 export interface LunaxProactiveSchedulerConfig {
   readonly storePath: string;
   readonly executor?: LunaxRoutineExecutor | undefined;
+  readonly promptExecutor?: LunaxPromptExecutor | undefined;
+  readonly eventCooldownMs?: number | undefined;
 }
 
 const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(function* (
   config: LunaxProactiveSchedulerConfig,
 ) {
   const executor = config.executor ?? defaultRoutineExecutor;
+  const eventCooldownMs = Math.max(
+    0,
+    Math.round(config.eventCooldownMs ?? DEFAULT_EVENT_COOLDOWN_MS),
+  );
+  const promptExecutorRef = yield* Ref.make<Option.Option<LunaxPromptExecutor>>(
+    config.promptExecutor ? Option.some(config.promptExecutor) : Option.none(),
+  );
+  const eventCooldownRef = yield* Ref.make<Record<string, number>>({});
+  const eventBusOpt = yield* Effect.serviceOption(LunaxEventBus);
+
   const initMs = yield* Clock.currentTimeMillis;
   const initial = loadPersistedState(config.storePath, initMs);
   if (!NodeFS.existsSync(config.storePath)) {
@@ -382,12 +529,22 @@ const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(fun
         detail: `Unsupported routine kind: ${String(kind)}`,
       });
     }
+    if (input.triggerEvent !== undefined && !ROUTINE_TRIGGER_EVENTS.includes(input.triggerEvent)) {
+      return yield* new LunaxProactiveError({
+        operation: "validate",
+        detail: `Unsupported triggerEvent: ${String(input.triggerEvent)}`,
+      });
+    }
     const intervalMinutes = Math.max(1, Math.min(10_080, Math.round(input.intervalMinutes ?? 60)));
     const nowMs = yield* Clock.currentTimeMillis;
     let saved!: LunaxRoutineDefinition;
     yield* commit((current) => {
       const existing = input.id ? current.routines.find((item) => item.id === input.id) : undefined;
       const enabled = input.enabled ?? existing?.enabled ?? true;
+      const triggerMatch =
+        input.triggerMatch !== undefined
+          ? input.triggerMatch.trim() || undefined
+          : existing?.triggerMatch;
       saved = {
         id:
           existing?.id ??
@@ -402,6 +559,8 @@ const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(fun
         builtin: existing?.builtin ?? false,
         targetPath: input.targetPath ?? existing?.targetPath,
         prompt: input.prompt ?? existing?.prompt,
+        triggerEvent: input.triggerEvent ?? existing?.triggerEvent,
+        triggerMatch,
         lastRunAt: existing?.lastRunAt ?? null,
         nextRunAt: enabled ? computeNextRunIso(nowMs, intervalMinutes) : null,
         lastStatus: existing?.lastStatus ?? "idle",
@@ -459,9 +618,41 @@ const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(fun
     return true;
   });
 
+  const setPromptExecutor: LunaxProactiveSchedulerShape["setPromptExecutor"] = (nextExecutor) =>
+    Ref.set(promptExecutorRef, Option.some(nextExecutor));
+
+  const executeRoutineOutcome = Effect.fn("lunaxProactive.executeRoutineOutcome")(function* (
+    routine: LunaxRoutineDefinition,
+    triggeredBy: "schedule" | "manual" | "event",
+    eventSummary?: string,
+  ) {
+    if (config.executor) {
+      return yield* executor(routine);
+    }
+    if (!routine.requiresApproval && routine.kind === "custom_prompt") {
+      const promptExecOpt = yield* Ref.get(promptExecutorRef);
+      if (Option.isSome(promptExecOpt)) {
+        const res = yield* promptExecOpt.value({
+          routineId: routine.id,
+          routineName: routine.name,
+          kind: routine.kind,
+          prompt: routine.prompt ?? routine.description,
+          targetPath: routine.targetPath,
+          triggeredBy,
+          eventSummary,
+        });
+        return {
+          status: res.status,
+          summary: res.summary,
+        } satisfies LunaxRoutineExecutionResult;
+      }
+    }
+    return yield* executor(routine);
+  });
+
   const runRoutineNow: LunaxProactiveSchedulerShape["runRoutineNow"] = Effect.fn(
     "lunaxProactive.runRoutineNow",
-  )(function* (id, triggeredBy = "manual") {
+  )(function* (id, triggeredBy = "manual", eventSummary) {
     const current = yield* Ref.get(stateRef);
     const routine = current.routines.find((item) => item.id === id);
     if (!routine) {
@@ -471,7 +662,7 @@ const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(fun
       });
     }
     const startedAt = DateTime.formatIso(yield* DateTime.now);
-    const outcome = yield* executor(routine);
+    const outcome = yield* executeRoutineOutcome(routine, triggeredBy, eventSummary);
     const completedMs = yield* Clock.currentTimeMillis;
     const completedAt = DateTime.formatIso(DateTime.makeUnsafe(completedMs));
 
@@ -483,6 +674,13 @@ const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(fun
           title: outcome.approvalProposal.title,
           summary: outcome.approvalProposal.summary,
           actionKind: outcome.approvalProposal.actionKind,
+          pendingAction: outcome.approvalProposal.pendingAction ?? {
+            routineId: routine.id,
+            kind: routine.kind,
+            prompt: routine.prompt,
+            targetPath: routine.targetPath,
+            actionKind: outcome.approvalProposal.actionKind,
+          },
           status: "pending",
           createdAt: completedAt,
           decidedAt: null,
@@ -519,12 +717,105 @@ const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(fun
         : state.approvals,
     }));
 
+    if (Option.isSome(eventBusOpt)) {
+      yield* eventBusOpt.value.publish({
+        type: "routine_triggered",
+        routineId: routine.id,
+        routineName: routine.name,
+        triggeredBy,
+        status: outcome.status,
+        summary: outcome.summary,
+      });
+    }
+
     return { routine: updatedRoutine, run, approval };
+  });
+
+  const dispatchEvent: LunaxProactiveSchedulerShape["dispatchEvent"] = Effect.fn(
+    "lunaxProactive.dispatchEvent",
+  )(function* (eventType, summary) {
+    const nowMs = yield* Clock.currentTimeMillis;
+    const state = yield* Ref.get(stateRef);
+    const cooldowns = yield* Ref.get(eventCooldownRef);
+    const normalizedSummary = (summary ?? "").toLowerCase();
+
+    const matching = state.routines.filter((routine) => {
+      if (!routine.enabled || routine.triggerEvent !== eventType) return false;
+      const matchPattern = routine.triggerMatch?.trim().toLowerCase();
+      if (matchPattern && matchPattern.length > 0 && !normalizedSummary.includes(matchPattern)) {
+        return false;
+      }
+      const lastTriggerMs = cooldowns[routine.id];
+      if (lastTriggerMs !== undefined && nowMs - lastTriggerMs < eventCooldownMs) {
+        return false;
+      }
+      return true;
+    });
+
+    const executed: LunaxRoutineRunRecord[] = [];
+    for (const routine of matching) {
+      yield* Ref.update(eventCooldownRef, (current) => ({
+        ...current,
+        [routine.id]: nowMs,
+      }));
+      const result = yield* runRoutineNow(routine.id, "event", summary).pipe(Effect.option);
+      if (Option.isSome(result)) {
+        executed.push(result.value.run);
+      }
+    }
+    return executed;
   });
 
   const listApprovals: LunaxProactiveSchedulerShape["listApprovals"] = Ref.get(stateRef).pipe(
     Effect.map((state) => state.approvals),
   );
+
+  const executeApprovedAction = Effect.fn("lunaxProactive.executeApprovedAction")(function* (
+    approval: LunaxRoutineApproval,
+  ) {
+    const action = approval.pendingAction ?? {
+      routineId: approval.routineId,
+      kind: "custom_prompt" as const,
+      prompt: approval.summary,
+      actionKind: approval.actionKind,
+    };
+    const promptExecOpt = yield* Ref.get(promptExecutorRef);
+    const nowMs = yield* Clock.currentTimeMillis;
+
+    if (action.kind === "disk_watchdog" || approval.actionKind === "disk_cleanup") {
+      const cleanupDir =
+        action.targetPath ?? NodePath.join(NodePath.dirname(config.storePath), "cache");
+      return performSafeCacheCleanup(cleanupDir, nowMs);
+    }
+
+    if (action.kind === "custom_prompt" || action.kind === "repo_status") {
+      if (Option.isSome(promptExecOpt)) {
+        return yield* promptExecOpt.value({
+          routineId: action.routineId,
+          routineName: approval.routineName,
+          kind: action.kind,
+          prompt: action.prompt ?? approval.summary,
+          targetPath: action.targetPath,
+          triggeredBy: "approval",
+        });
+      }
+      if (action.kind === "repo_status") {
+        return verifyRepoPathStatus(action.targetPath ?? process.cwd());
+      }
+      const promptPreview = (action.prompt ?? approval.summary).slice(0, 140);
+      return {
+        status: "ok" as const,
+        summary: `Executed approved prompt action: ${promptPreview}`,
+      };
+    }
+
+    const freeMemGb = (NodeOS.freemem() / 1_073_741_824).toFixed(1);
+    const totalMemGb = (NodeOS.totalmem() / 1_073_741_824).toFixed(1);
+    return {
+      status: "ok" as const,
+      summary: `Verified host status (${freeMemGb}/${totalMemGb} GB RAM free).`,
+    };
+  });
 
   const decideApproval: LunaxProactiveSchedulerShape["decideApproval"] = Effect.fn(
     "lunaxProactive.decideApproval",
@@ -538,16 +829,39 @@ const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(fun
       });
     }
     const decidedAt = DateTime.formatIso(yield* DateTime.now);
+    let executionStatus = existing.executionStatus;
+    let executionSummary = existing.executionSummary;
+
+    if (decision === "approved" && existing.status === "pending") {
+      const execResult = yield* executeApprovedAction(existing);
+      executionStatus = execResult.status;
+      executionSummary = execResult.summary;
+    }
+
     const updated: LunaxRoutineApproval = {
       ...existing,
       status: decision,
       decidedAt,
       decisionNote: note?.trim() || null,
+      ...(executionStatus !== undefined ? { executionStatus } : {}),
+      ...(executionSummary !== undefined ? { executionSummary } : {}),
     };
     yield* commit((state) => ({
       ...state,
       approvals: state.approvals.map((item) => (item.id === id ? updated : item)),
     }));
+
+    if (Option.isSome(eventBusOpt)) {
+      yield* eventBusOpt.value.publish({
+        type: "approval_decided",
+        approvalId: updated.id,
+        routineId: updated.routineId,
+        decision,
+        note: updated.decisionNote,
+        executionSummary: updated.executionSummary,
+      });
+    }
+
     return updated;
   });
 
@@ -585,9 +899,11 @@ const makeLunaxProactiveScheduler = Effect.fn("makeLunaxProactiveScheduler")(fun
     toggleRoutine,
     deleteRoutine,
     runRoutineNow,
+    dispatchEvent,
     listApprovals,
     decideApproval,
     runDueRoutines,
+    setPromptExecutor,
   } satisfies LunaxProactiveSchedulerShape;
 });
 

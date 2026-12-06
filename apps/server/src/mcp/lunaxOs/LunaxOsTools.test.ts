@@ -1,15 +1,20 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
+import * as ProcessRunner from "../../processRunner.ts";
 import {
   LunaxOsCommandError,
   executeLunaxOsTool,
+  makeProcessRunnerAdapter,
   parseAdbBatteryOutput,
   parseAdbDevicesOutput,
   parseAdbPowerOutput,
+  resolveLunaxOsBinaryPath,
   type LunaxOsAndroidStatusResult,
   type LunaxOsCommandRequest,
   type LunaxOsCommandResult,
@@ -566,5 +571,222 @@ it.layer(NodeServices.layer)("LunaxOsTools", (it) => {
         });
         expect(locked).toEqual({ ok: true, action: "lock_screen" });
       }),
+  );
+
+  it.effect("dispatches native lunax-os subcommands when nativeBinaryPath is configured", () =>
+    Effect.gen(function* () {
+      const seen: Array<LunaxOsCommandRequest> = [];
+      const fakeBin = "C:\\lunax\\lunax-os.exe";
+      const runner: LunaxOsCommandRunner = {
+        run: (req) => {
+          seen.push(req);
+          const sub = req.args[0];
+          if (sub === "list-windows") {
+            return Effect.succeed(
+              okResult(
+                JSON.stringify([
+                  {
+                    hwnd: 4242,
+                    pid: 777,
+                    processName: "Code",
+                    title: "Lunax Native - VS Code",
+                    className: "Chrome_WidgetWin_1",
+                    isActive: true,
+                    isMinimized: false,
+                    bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+                  },
+                ]),
+              ),
+            );
+          }
+          if (sub === "active-window") {
+            return Effect.succeed(
+              okResult(
+                JSON.stringify({
+                  activeWindow: {
+                    hwnd: 4242,
+                    pid: 777,
+                    processName: "Code",
+                    title: "Lunax Native - VS Code",
+                    className: "Chrome_WidgetWin_1",
+                    isActive: true,
+                    isMinimized: false,
+                    bounds: { x: 10, y: 20, width: 1200, height: 800 },
+                  },
+                }),
+              ),
+            );
+          }
+          if (sub === "focus-window") {
+            return Effect.succeed(
+              okResult(
+                JSON.stringify({
+                  focused: true,
+                  matched: true,
+                  window: {
+                    hwnd: 4242,
+                    pid: 777,
+                    processName: "Code",
+                    title: "Lunax Native - VS Code",
+                    className: "Chrome_WidgetWin_1",
+                    isActive: true,
+                    isMinimized: false,
+                    bounds: { x: 10, y: 20, width: 1200, height: 800 },
+                  },
+                  reason: "Window brought to foreground.",
+                }),
+              ),
+            );
+          }
+          if (sub === "clipboard-get") {
+            return Effect.succeed(
+              okResult(JSON.stringify({ text: "hello native", length: 12, truncated: false })),
+            );
+          }
+          if (sub === "clipboard-set" || sub === "media-key") {
+            return Effect.succeed(okResult("ok"));
+          }
+          if (sub === "battery") {
+            return Effect.succeed(
+              okResult(
+                JSON.stringify({
+                  hasBattery: true,
+                  acPowerConnected: true,
+                  status: "charging",
+                  chargePercent: 91,
+                  batterySaverEnabled: false,
+                  estimatedRemainingSeconds: null,
+                  fullLifetimeSeconds: null,
+                }),
+              ),
+            );
+          }
+          if (sub === "app-launch") {
+            return Effect.succeed(
+              okResult(JSON.stringify({ launched: true, target: "notepad.exe", pid: 4321 })),
+            );
+          }
+          if (sub === "power-control") {
+            return Effect.succeed(okResult(JSON.stringify({ executed: true, action: "lock" })));
+          }
+          return Effect.succeed(okResult(""));
+        },
+      };
+
+      const ctx = makeContext(runner, { nativeBinaryPath: fakeBin });
+
+      const listed = (yield* executeLunaxOsTool(ctx, "lunax_list_windows", {})) as {
+        windows: Array<{ handle: number; pid: number }>;
+      };
+      expect(listed.windows[0]).toMatchObject({ handle: 4242, pid: 777 });
+
+      const active = (yield* executeLunaxOsTool(ctx, "lunax_active_window", {})) as {
+        active: boolean;
+        window: { handle: number; bounds: { width: number } } | null;
+      };
+      expect(active.active).toBe(true);
+      expect(active.window?.handle).toBe(4242);
+      expect(active.window?.bounds.width).toBe(1200);
+
+      const focused = (yield* executeLunaxOsTool(ctx, "lunax_focus_window", {
+        title: "VS Code",
+      })) as { focused: boolean; window: { handle: number } | null };
+      expect(focused.focused).toBe(true);
+      expect(focused.window?.handle).toBe(4242);
+
+      const clip = (yield* executeLunaxOsTool(ctx, "lunax_clipboard_get", {})) as {
+        text: string;
+        truncated: boolean;
+      };
+      expect(clip.text).toBe("hello native");
+      expect(clip.truncated).toBe(false);
+
+      yield* executeLunaxOsTool(ctx, "lunax_clipboard_set", { text: "native-write" });
+      yield* executeLunaxOsTool(ctx, "lunax_media_audio", { action: "mute" });
+
+      const sys = (yield* executeLunaxOsTool(ctx, "lunax_system_status", {})) as {
+        battery: { present: boolean; percent: number | null; charging: boolean | null };
+      };
+      expect(sys.battery).toMatchObject({ present: true, percent: 91, charging: true });
+
+      const launched = yield* executeLunaxOsTool(ctx, "lunax_app_launch", {
+        app: "notepad.exe",
+        args: ["demo.txt"],
+      });
+      expect(launched).toEqual({ launched: true, app: "notepad.exe", pid: 4321 });
+
+      const locked = yield* executeLunaxOsTool(ctx, "lunax_power_control", {
+        action: "lock_screen",
+      });
+      expect(locked).toEqual({ ok: true, action: "lock_screen" });
+
+      expect(seen.every((r) => r.command === fakeBin)).toBe(true);
+      expect(seen.map((r) => r.args[0])).toEqual([
+        "list-windows",
+        "active-window",
+        "focus-window",
+        "clipboard-get",
+        "clipboard-set",
+        "media-key",
+        "battery",
+        "app-launch",
+        "power-control",
+      ]);
+      expect(JSON.parse(seen[5]?.stdin ?? "{}")).toEqual({ vkCode: 0xad, steps: 1 });
+      expect(JSON.parse(seen[8]?.stdin ?? "{}")).toEqual({ action: "lock" });
+    }),
+  );
+
+  it.effect(
+    "executes list-windows, active-window, and battery against compiled lunax-os.exe on Windows",
+    () =>
+      Effect.gen(function* () {
+        const platform = yield* HostProcess.Platform;
+        if (platform !== "win32") return;
+
+        const cwd = yield* HostProcess.WorkingDirectory;
+        const binPath = yield* resolveLunaxOsBinaryPath(cwd);
+        expect(binPath).toBeTruthy();
+
+        const processRunner = yield* ProcessRunner.ProcessRunner;
+        const ctx = makeContext(makeProcessRunnerAdapter(processRunner), {
+          nativeBinaryPath: binPath,
+          defaultTimeoutMs: 10_000,
+        });
+
+        const listRes = (yield* executeLunaxOsTool(ctx, "lunax_list_windows", {
+          maxResults: 25,
+        })) as {
+          count: number;
+          totalVisible: number;
+          windows: ReadonlyArray<{ pid: number; handle: number; title: string }>;
+        };
+        expect(listRes.totalVisible).toBeGreaterThanOrEqual(listRes.count);
+        expect(Array.isArray(listRes.windows)).toBe(true);
+
+        const activeRes = (yield* executeLunaxOsTool(ctx, "lunax_active_window", {})) as {
+          active: boolean;
+          window: { handle: number; bounds: { width: number; height: number } } | null;
+        };
+        expect(typeof activeRes.active).toBe("boolean");
+        if (activeRes.window) {
+          expect(activeRes.window.handle).not.toBe(0);
+        }
+
+        const sysRes = (yield* executeLunaxOsTool(ctx, "lunax_system_status", {
+          includeBattery: true,
+        })) as {
+          battery: {
+            present: boolean;
+            percent: number | null;
+            charging: boolean | null;
+            status: string;
+          } | null;
+        };
+        expect(sysRes.battery).not.toBeNull();
+        expect(["not_present", "charging", "full", "discharging"]).toContain(
+          sysRes.battery?.status,
+        );
+      }).pipe(Effect.provide(ProcessRunner.layer.pipe(Layer.provide(NodeServices.layer)))),
   );
 });

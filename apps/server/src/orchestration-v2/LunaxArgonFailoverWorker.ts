@@ -1,3 +1,5 @@
+import type { OrchestrationV2Run, OrchestrationV2ThreadProjection } from "@t3tools/contracts";
+import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -19,6 +21,30 @@ import {
 } from "./LunaxProviderFailover.ts";
 import { ProjectionStoreV2 } from "./ProjectionStore.ts";
 import { ThreadManagementService } from "./ThreadManagementService.ts";
+
+function buildFailoverRecallQuery(
+  projection: OrchestrationV2ThreadProjection,
+  failedRun: OrchestrationV2Run,
+): string {
+  const parts: string[] = [];
+  const title = projection.thread.title.trim();
+  if (title.length > 0) parts.push(title);
+
+  const runMessage =
+    projection.messages.find((msg) => msg.id === failedRun.userMessageId) ??
+    [...projection.messages].reverse().find((msg) => msg.role === "user");
+  const promptText = runMessage?.text.trim();
+  if (promptText && promptText.length > 0) {
+    parts.push(promptText.slice(0, 360));
+  }
+
+  const failureReason = latestRootProviderFailure(failedRun, projection.turnItems)?.message?.trim();
+  if (failureReason && failureReason.length > 0) {
+    parts.push(failureReason.slice(0, 160));
+  }
+
+  return parts.join(" ").trim().slice(0, 600);
+}
 
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -57,15 +83,6 @@ export const layer = Layer.effectDiscard(
         const brain = yield* readLunaxBrain(brainPath);
         if (brain === null) return;
 
-        const memorySummary = Option.isSome(memoryStoreOpt)
-          ? formatMemoriesForPrompt(
-              yield* memoryStoreOpt.value
-                .recallForPrompt("failover active task plan", { limit: 4, maxChars: 1_000 })
-                .pipe(Effect.orElseSucceed(() => [])),
-              1_000,
-            )
-          : "";
-
         for (const thread of eligible) {
           if (thread.argonFailoverRuntimeMode === undefined || thread.latestRunId === null)
             continue;
@@ -93,6 +110,16 @@ export const layer = Layer.effectDiscard(
                   failedRun.providerInstanceId,
                   "quota_exhausted",
                 );
+                const recallQuery = buildFailoverRecallQuery(projection.value, failedRun);
+                const memorySummary =
+                  Option.isSome(memoryStoreOpt) && recallQuery.length > 0
+                    ? formatMemoriesForPrompt(
+                        yield* memoryStoreOpt.value
+                          .recallForPrompt(recallQuery, { limit: 4, maxChars: 1_000 })
+                          .pipe(Effect.orElseSucceed(() => [])),
+                        1_000,
+                      )
+                    : "";
                 const command = buildProviderFailoverCommand({
                   threadId: thread.id,
                   runId: thread.latestRunId,

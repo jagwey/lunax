@@ -9,7 +9,13 @@ import * as Layer from "effect/Layer";
 import { HttpRouter } from "effect/http";
 
 import { makeLunaxMemoryRoutes } from "./LunaxMemoryHttpRoutes.ts";
-import { LunaxMemoryStore, formatMemoriesForPrompt, layerFromConfig } from "./LunaxMemoryStore.ts";
+import {
+  LunaxMemoryStore,
+  buildFtsMatchQuery,
+  formatMemoriesForPrompt,
+  layerFromConfig,
+  lexicalSemanticScore,
+} from "./LunaxMemoryStore.ts";
 
 const makeTempDir = () => NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "lunax-memory-test-"));
 
@@ -193,5 +199,105 @@ describe("LunaxMemoryStore", () => {
         Effect.promise(() => dispose()).pipe(Effect.ensuring(Effect.sync(() => cleanupDir(dir)))),
       );
     }),
+  );
+
+  it.effect(
+    "filters Turkish/English stop-words, matches Turkish inflections via hybrid RRF, and supersedes stale topic memories",
+    () =>
+      Effect.gen(function* () {
+        // Stop-word filtering
+        const fts = buildFtsMatchQuery("bir ve bu için the and for veritabanı migration");
+        assert.isNotNull(fts);
+        assert.isFalse(fts!.includes('"bir"'));
+        assert.isFalse(fts!.includes('"the"'));
+        assert.isTrue(fts!.includes('"veritabanı"*'));
+        assert.isTrue(fts!.includes('"migration"*'));
+        assert.isNull(buildFtsMatchQuery("bir ve bu the and is are"));
+
+        // Deterministic lexical semantic score matches Turkish inflections
+        const inflectionScore = lexicalSemanticScore(
+          "veritabanında hangi şema kullanılıyor?",
+          "PostgreSQL veritabanı şeması WAL modu ile çalışır.",
+        );
+        const unrelatedScore = lexicalSemanticScore(
+          "veritabanında hangi şema kullanılıyor?",
+          "ESP32 RFID kart okuyucu baud hızı 115200.",
+        );
+        assert.isAbove(inflectionScore, 0.3);
+        assert.isAbove(inflectionScore, unrelatedScore * 2);
+
+        const dir = makeTempDir();
+        const dbPath = NodePath.join(dir, "hybrid-memory.sqlite");
+
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const store = yield* LunaxMemoryStore;
+
+            const dbMem = yield* store.upsert({
+              kind: "decision",
+              title: "Veritabanı tercihi",
+              content: "Uygulama veritabanı olarak SQLite FTS5 kullanılacak.",
+              tags: ["db", "storage"],
+              topicKey: "database-engine",
+              importance: 0.85,
+            });
+            assert.isTrue(dbMem.created);
+            assert.equal(dbMem.record.topicKey, "database-engine");
+
+            yield* store.upsert({
+              kind: "fact",
+              title: "Hardware serial rate",
+              content: "Arduino serial link uses 115200 baud over USB.",
+              tags: ["hardware"],
+              importance: 0.9,
+            });
+
+            // Recall with Turkish inflected query ("veritabanında") hits "veritabanı" first via RRF
+            const recalled = yield* store.recallForPrompt(
+              "Bu projede veritabanında ne kullanıyoruz?",
+              { limit: 2, maxChars: 1_200 },
+            );
+            assert.isAtLeast(recalled.length, 1);
+            assert.equal(recalled[0]?.id, dbMem.record.id);
+
+            // topicKey replaces stale decision in place without creating a contradictory duplicate
+            const updatedDb = yield* store.upsert({
+              kind: "decision",
+              title: "Veritabanı tercihi (güncel)",
+              content: "Uygulama veritabanı artık PostgreSQL 17 kullanıyor.",
+              tags: ["postgres"],
+              topicKey: "database-engine",
+              importance: 0.92,
+            });
+            assert.isFalse(updatedDb.created);
+            assert.equal(updatedDb.record.id, dbMem.record.id);
+            assert.include(updatedDb.record.content, "PostgreSQL 17");
+            assert.notInclude(updatedDb.record.content, "SQLite");
+
+            // supersedesId removes an old contradicted memory cleanly
+            const oldPref = yield* store.upsert({
+              kind: "preference",
+              title: "Editor theme",
+              content: "Use light theme by default.",
+              importance: 0.7,
+            });
+            const newPref = yield* store.upsert({
+              kind: "preference",
+              title: "Editor theme",
+              content: "Always use dark OLED theme.",
+              supersedesId: oldPref.record.id,
+              importance: 0.9,
+            });
+            assert.isTrue(newPref.created);
+            assert.notEqual(newPref.record.id, oldPref.record.id);
+
+            const allPrefs = yield* store.list({ kind: "preference" });
+            assert.equal(allPrefs.length, 1);
+            assert.equal(allPrefs[0]?.id, newPref.record.id);
+          }).pipe(Effect.provide(layerFromConfig({ dbPath, brainPath: null }))),
+        );
+
+        cleanupDir(dir);
+      }),
   );
 });

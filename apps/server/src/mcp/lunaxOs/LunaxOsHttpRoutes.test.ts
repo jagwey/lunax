@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -11,6 +11,7 @@ import {
   layerLunaxOsMcpRoutes,
   makeLunaxOsMcpRoutes,
 } from "./LunaxOsHttpRoutes.ts";
+import * as LunaxApprovalBroker from "./LunaxApprovalBroker.ts";
 import * as LunaxOsMcpServer from "./LunaxOsMcpServer.ts";
 import type { LunaxOsAuditQueryResult, LunaxOsPolicy } from "./LunaxOsPolicy.ts";
 import type {
@@ -87,6 +88,8 @@ it.layer(NodeServices.layer)("LunaxOsHttpRoutes & LunaxOsMcpServer", (it) => {
           platform: "win32",
           runner,
           metricsProvider,
+          // Legacy mock compatibility: this test exercises the raw `approved` flag path.
+          allowUnverifiedApprovedFlag: true,
         });
         const appLayer = layerLunaxOsMcpRoutes.pipe(
           Layer.provide(serverLayer),
@@ -422,5 +425,174 @@ it.layer(NodeServices.layer)("LunaxOsHttpRoutes & LunaxOsMcpServer", (it) => {
         yield* Effect.promise(() => dispose());
       }
     }),
+  );
+});
+
+describe("LunaxOsHttpRoutes approval gate", () => {
+  // Live clock: the web handler runs its own runtime, so broker timestamps must agree with it.
+  it.live(
+    "rejects raw approved:true in production mode and requires a broker-verified, args-bound, single-use ticket",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "lunax-os-gate-" });
+        const { executedCommands, runner, metricsProvider } = makeTestDeps();
+
+        // One shared broker instance: the test creates approvals, the routes/server verify them.
+        const broker = yield* LunaxApprovalBroker.makeLunaxApprovalBroker({
+          secret: "gate-secret",
+        });
+        const brokerLayer = Layer.succeed(LunaxApprovalBroker.LunaxApprovalBroker, broker);
+        const appLayer = makeLunaxOsMcpRoutes().pipe(
+          Layer.provide(
+            LunaxOsMcpServer.layerWithOptions({
+              baseDir: tempDir,
+              platform: "win32",
+              runner,
+              metricsProvider,
+            }),
+          ),
+          Layer.provide(brokerLayer),
+          Layer.provide(NodeServices.layer),
+        );
+        const { handler, dispose } = HttpRouter.toWebHandler(appLayer, { disableLogger: true });
+        const invoke = (body: unknown) =>
+          Effect.promise(async () => {
+            const res = await handler(
+              new Request("http://localhost/api/lunax/os-mcp/invoke", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify(body),
+              }),
+            );
+            return {
+              status: res.status,
+              body: (await res.json()) as LunaxOsMcpServer.LunaxOsMcpToolCallResult,
+            };
+          });
+        const post = (url: string, body: unknown) =>
+          Effect.promise(async () => {
+            const res = await handler(
+              new Request(url, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify(body),
+              }),
+            );
+            return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+          });
+
+        try {
+          const args = { text: "hello-gate" };
+          const before = executedCommands.length;
+
+          // Raw approved:true alone is NOT trusted.
+          const raw = yield* invoke({ tool: "lunax_clipboard_set", args, approved: true });
+          expect(raw.status).toBe(403);
+          expect(raw.body.reason).toBe("approval_required");
+
+          // Forged ticket is rejected.
+          const forged = yield* invoke({
+            tool: "lunax_clipboard_set",
+            args,
+            approvalToken: `apr_fake.4102444800000.${"ab".repeat(32)}`,
+          });
+          expect(forged.status).toBe(403);
+          expect(forged.body.reason).toBe("approval_token_invalid");
+          expect(executedCommands.length).toBe(before);
+
+          // Create a pending approval through the broker, list it over HTTP, approve it over HTTP.
+          const pending = yield* broker.createPendingApproval({
+            tool: "lunax_clipboard_set",
+            scope: "clipboard_write",
+            argsSummary: LunaxApprovalBroker.summarizeApprovalArgs("lunax_clipboard_set", args),
+            threadId: "thread-1",
+            source: "test",
+          });
+
+          const listRes = yield* Effect.promise(async () => {
+            const res = await handler(
+              new Request("http://localhost/api/lunax/os-mcp/approvals?status=pending"),
+            );
+            return {
+              status: res.status,
+              body: (await res.json()) as {
+                approvals: Array<LunaxApprovalBroker.LunaxApprovalRecord>;
+              },
+            };
+          });
+          expect(listRes.status).toBe(200);
+          expect(listRes.body.approvals.map((a) => a.id)).toEqual([pending.id]);
+          expect(JSON.stringify(listRes.body)).not.toContain("hello-gate");
+
+          const decideRes = yield* post(
+            `http://localhost/api/lunax/os-mcp/approvals/${encodeURIComponent(pending.id)}/decide`,
+            { decision: "approved", note: "ok" },
+          );
+          expect(decideRes.status).toBe(200);
+          const token = decideRes.body.token as string;
+          expect(typeof token).toBe("string");
+
+          // Deciding twice conflicts; unknown ids 404; bad payload 400.
+          const again = yield* post(
+            `http://localhost/api/lunax/os-mcp/approvals/${pending.id}/decide`,
+            { decision: "rejected" },
+          );
+          expect(again.status).toBe(409);
+          const missing = yield* post(
+            "http://localhost/api/lunax/os-mcp/approvals/apr_missing/decide",
+            { decision: "approved" },
+          );
+          expect(missing.status).toBe(404);
+          const badBody = yield* post(
+            `http://localhost/api/lunax/os-mcp/approvals/${pending.id}/decide`,
+            { decision: "maybe" },
+          );
+          expect(badBody.status).toBe(400);
+
+          // Ticket bound to args: different args are rejected (and do not consume the ticket).
+          const wrongArgs = yield* invoke({
+            tool: "lunax_clipboard_set",
+            args: { text: "something-else" },
+            approvalToken: token,
+            threadId: "thread-1",
+          });
+          expect(wrongArgs.status).toBe(403);
+          expect(wrongArgs.body.reason).toBe("approval_token_invalid");
+
+          // Ticket bound to thread.
+          const wrongThread = yield* invoke({
+            tool: "lunax_clipboard_set",
+            args,
+            approvalToken: token,
+            threadId: "thread-2",
+          });
+          expect(wrongThread.status).toBe(403);
+
+          // Correct binding succeeds once.
+          const ok = yield* invoke({
+            tool: "lunax_clipboard_set",
+            args,
+            approvalToken: token,
+            threadId: "thread-1",
+          });
+          expect(ok.status).toBe(200);
+          expect(ok.body.reason).toBe("approved_once");
+          expect(executedCommands.length).toBe(before + 1);
+
+          // Replay of the same ticket is rejected.
+          const replay = yield* invoke({
+            tool: "lunax_clipboard_set",
+            args,
+            approvalToken: token,
+            threadId: "thread-1",
+          });
+          expect(replay.status).toBe(403);
+          expect(replay.body.reason).toBe("approval_token_invalid");
+          expect(executedCommands.length).toBe(before + 1);
+        } finally {
+          yield* Effect.promise(() => dispose());
+        }
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

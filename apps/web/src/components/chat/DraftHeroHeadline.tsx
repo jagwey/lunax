@@ -3,8 +3,16 @@ import { composerDraftHasUserContent, useComposerDraftStore } from "~/composerDr
 import { resolveEnvironmentMachineKind, type ScopedProjectRef } from "@t3tools/contracts";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
+import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, Var } from "gt-react";
-import { FolderPlusIcon } from "lucide-react";
+import {
+  BugIcon,
+  FolderPlusIcon,
+  ListChecksIcon,
+  NetworkIcon,
+  ScanSearchIcon,
+  TerminalIcon,
+} from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
@@ -44,7 +52,8 @@ import {
   useComboboxFilter,
 } from "../ui/combobox";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-import { InlineButton } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Button, InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
 import { TriageDraftHero } from "./TriageDraftHero";
@@ -68,6 +77,7 @@ export function DraftHeroHeadline({
   activeProjectTitle,
 }: DraftHeroHeadlineProps) {
   const gt = useGT();
+  const navigate = useNavigate();
   const projects = useProjects();
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -80,6 +90,20 @@ export function DraftHeroHeadline({
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
   );
+  const hasDraftContent = useComposerDraftStore((store) =>
+    draftId ? composerDraftHasUserContent(store.getComposerDraft(draftId)) : false,
+  );
+  const applyQuickCommand = (promptText: string) => {
+    if (!draftId) return;
+    useComposerDraftStore.getState().setPrompt(draftId, promptText);
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLElement>('[data-chat-composer-stack="true"] [contenteditable="true"]')
+          ?.focus();
+      });
+    }
+  };
   const openAddProject = () => openCommandPalette({ open: "add-project" });
   const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
   const openProjectDraft = useNewThreadHandler();
@@ -359,6 +383,23 @@ export function DraftHeroHeadline({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
+      <div className="pointer-events-auto mb-2.5 flex flex-wrap items-center justify-center gap-2">
+        <span className="inline-flex size-7 items-center justify-center rounded-lg border border-primary/30 bg-card/90 shadow-xs">
+          <img src="/lunax-logo-transparent.png" alt="Lunax" className="size-4 object-contain" />
+        </span>
+        <Badge variant="outline" size="sm">
+          <T>Lunax Sohbet &amp; Komut</T>
+        </Badge>
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          onClick={() => void navigate({ to: "/lunax" })}
+        >
+          <NetworkIcon />
+          <T>Lunax Paneli</T>
+        </Button>
+      </div>
       {hasResolvedProject && !isScratchDraft ? (
         <DraftHeroProjectHeading projectName={activeProjectTitle ?? gt("Choose a project")}>
           {projectSelector}
@@ -381,6 +422,54 @@ export function DraftHeroHeadline({
           {isScratchDraft ? projectSelector : orStartWithoutProject}
         </p>
       )}
+      {!hasDraftContent && draftId !== null ? (
+        <div className="pointer-events-auto mt-3 hidden flex-wrap items-center justify-center gap-1.5 [@media(min-height:42rem)]:flex">
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() =>
+              applyQuickCommand(
+                gt("Bu projenin mevcut durumunu, son değişiklikleri ve olası sorunları analiz et."),
+              )
+            }
+          >
+            <ScanSearchIcon />
+            <T>Proje analizi</T>
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() =>
+              applyQuickCommand(
+                gt("Testleri ve tip kontrollerini çalıştırıp varsa hataları bul ve düzelt."),
+              )
+            }
+          >
+            <BugIcon />
+            <T>Hata ayıkla &amp; test et</T>
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => applyQuickCommand("/plan ")}
+          >
+            <ListChecksIcon />
+            <T>Özellik planla (/plan)</T>
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => applyQuickCommand(gt("Sistem durumunu kontrol et ve şu komutu yürüt: "))}
+          >
+            <TerminalIcon />
+            <T>Komut çalıştır</T>
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

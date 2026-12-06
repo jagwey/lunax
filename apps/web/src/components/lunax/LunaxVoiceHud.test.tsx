@@ -5,16 +5,43 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 initializeGT({ defaultLocale: "en", locales: ["en"] });
 
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
+}));
+
+vi.mock("../../state/entities", () => ({
+  useProjects: () => [],
+  useVisibleThreadShells: () => [],
+}));
+
 vi.mock("../../state/environments", () => ({
   usePrimaryEnvironmentId: () => null,
   useEnvironmentHttpBaseUrl: () => null,
 }));
 
+vi.mock("../../hooks/useHandleNewThread", () => ({
+  useNewThreadHandler: () => vi.fn(),
+}));
+
+vi.mock("../../hooks/useScratchProject", () => ({
+  useScratchProject: () => ({
+    scratchEnvironmentId: () => null,
+    openScratchProject: vi.fn(),
+    startScratchThread: vi.fn(),
+  }),
+}));
+
+import {
+  formatForegroundAppSummary,
+  isAmbientHudLocation,
+  LunaxAmbientHud,
+} from "./LunaxAmbientHud";
 import {
   LunaxControlCenterTabs,
   normalizeFailoverResponse,
   normalizeMemoryResponse,
   normalizeMeshResponse,
+  normalizeOsApprovalsResponse,
   normalizeOsAuditResponse,
   normalizeOsToolsResponse,
   normalizeRoutinesResponse,
@@ -30,7 +57,9 @@ import {
   LunaxVoiceHud,
   normalizeVoiceLoopStatus,
   speakVoiceLoop,
+  updateVoiceLoopConfig,
 } from "./LunaxVoiceHud";
+import { LunaxVisionPanel, normalizeLunaxVisionStatus } from "./LunaxVisionPanel";
 
 function renderMarkup(node: ReactNode): string {
   return renderToStaticMarkup(
@@ -66,11 +95,14 @@ describe("LunaxVoiceHud pure helpers & HTTP client", () => {
     ).toBe(false);
   });
 
-  it("matches Vision open_palm_wake and pinch wake gestures accurately while ignoring suppressed or end phases", () => {
+  it("matches Vision open_palm_wake gestures while excluding air-mouse pinch gestures and suppressed/end phases", () => {
     expect(isVisionWakeGesture("open_palm")).toBe(true);
     expect(isVisionWakeGesture("open_palm_wake")).toBe(true);
-    expect(isVisionWakeGesture("pinch")).toBe(true);
-    expect(isVisionWakeGesture("pinch_click")).toBe(true);
+    expect(isVisionWakeGesture("radial_menu")).toBe(true);
+    expect(isVisionWakeGesture("voice_wake")).toBe(true);
+    expect(isVisionWakeGesture("pinch")).toBe(false);
+    expect(isVisionWakeGesture("pinch_click")).toBe(false);
+    expect(isVisionWakeGesture("pinch_drag")).toBe(false);
     expect(isVisionWakeGesture("none")).toBe(false);
     expect(isVisionWakeGesture(null)).toBe(false);
 
@@ -92,9 +124,30 @@ describe("LunaxVoiceHud pure helpers & HTTP client", () => {
         event: { gesture: "open_palm_wake", phase: "trigger", suppressedBy: "game_guard" },
       }),
     ).toBeNull();
-    expect(extractVisionWakeGesture({ type: "gesture", gesture: "pinch_click" })).toBe(
-      "pinch_click",
+    expect(extractVisionWakeGesture({ type: "gesture", gesture: "pinch_click" })).toBeNull();
+    expect(extractVisionWakeGesture({ type: "gesture", gesture: "pinch_drag" })).toBeNull();
+  });
+
+  it("syncs autoSpeakReplies via POST /api/voice/config and falls back gracefully on 404", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(JSON.stringify({ autoSpeakReplies: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
     );
+    const synced = await updateVoiceLoopConfig("http://127.0.0.1:3888", {
+      autoSpeakReplies: true,
+    });
+    expect(synced).toEqual({ ok: true, synced: true, autoSpeakReplies: true });
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(null, { status: 404 })));
+    const fallback = await updateVoiceLoopConfig("http://127.0.0.1:3888", {
+      autoSpeakReplies: false,
+    });
+    expect(fallback).toEqual({ ok: true, synced: false, autoSpeakReplies: false });
   });
 
   it("normalizes voice-loop status and handles offline HTTP failures honestly", async () => {
@@ -192,6 +245,7 @@ describe("LunaxVoiceHud pure helpers & HTTP client", () => {
     expect(cardHtml).toContain("Konuşuyor");
     expect(cardHtml).toContain("Windows SAPI");
     expect(cardHtml).toContain("Kes (Barge-In)");
+    expect(cardHtml).toContain("Hibrit Sesli Yanıt");
     expect(cardHtml).toContain(LUNAX_VOICE_HOTKEY_LABEL);
     expect(cardHtml).toContain("Sistem kontrolü tamamlandı");
 
@@ -421,5 +475,130 @@ describe("LunaxControlCenterTabs normalizers & rendering", () => {
     );
     expect(mcpHtml).toContain("lunax_android_status");
     expect(mcpHtml).toContain("Değişmez Denetim Kaydı");
+  });
+
+  it("surfaces combined OS-MCP and Routine pending approvals banner in Control Center", () => {
+    const osApprovals = normalizeOsApprovalsResponse({
+      approvals: [
+        {
+          id: "os-ap-1",
+          tool: "lunax_power_lock",
+          summary: "Windows oturumunu kilitle",
+          status: "pending",
+        },
+      ],
+    });
+    expect(osApprovals).toHaveLength(1);
+
+    const html = renderMarkup(
+      <LunaxControlCenterTabs
+        initialTab="os-mcp"
+        initialData={{
+          approvals: [
+            {
+              id: "r-ap-1",
+              routineName: "CI Kontrolü",
+              summary: "Testleri yeniden çalıştır",
+              status: "pending",
+              createdAt: null,
+            },
+          ],
+          osApprovals,
+          osTools: [],
+          osAudit: [],
+        }}
+      />,
+    );
+    expect(html).toContain('data-control-center-pending-approvals="true"');
+    expect(html).toContain("Bekleyen Onay (2)");
+    expect(html).toContain("Bekleyen OS MCP Onayları (1)");
+    expect(html).toContain("lunax_power_lock");
+  });
+});
+
+describe("LunaxAmbientHud & Vision auto-lock controls", () => {
+  it("detects ?lunaxHud=1 and renders foreground app pill, privacy guard, and pending approvals", () => {
+    expect(isAmbientHudLocation("?lunaxHud=1")).toBe(true);
+    expect(isAmbientHudLocation("?foo=bar&lunaxHud=1")).toBe(true);
+    expect(isAmbientHudLocation("?lunaxHud=0")).toBe(false);
+    expect(isAmbientHudLocation("")).toBe(false);
+
+    expect(
+      formatForegroundAppSummary({
+        title: "Vault - 1Password",
+        appName: "1Password.exe",
+        pid: 123,
+        processPath: null,
+        blockedByPrivacy: true,
+      }),
+    ).toBeNull();
+
+    const html = renderMarkup(
+      <LunaxAmbientHud
+        initialForegroundWindow={{
+          title: "LunaxVoiceHud.tsx - Visual Studio Code",
+          appName: "Code.exe",
+          pid: 4242,
+          processPath: "C:\\VSCode\\Code.exe",
+          blockedByPrivacy: false,
+        }}
+        initialApprovals={[
+          {
+            id: "os-1",
+            source: "os-mcp",
+            label: "lunax_window_focus",
+            summary: "VS Code penceresine odaklan",
+          },
+        ]}
+        initialVoiceStatus={createOfflineVoiceLoopStatus()}
+      />,
+    );
+
+    expect(html).toContain('data-lunax-ambient-hud="true"');
+    expect(html).toContain("Lunax Spotlight");
+    expect(html).toContain("Code.exe");
+    expect(html).toContain("Ana Pencerede Aç");
+    expect(html).toContain("Bekleyen Onay (1)");
+    expect(html).toContain("lunax_window_focus");
+
+    const privateHtml = renderMarkup(
+      <LunaxAmbientHud
+        initialForegroundWindow={{
+          title: null,
+          appName: null,
+          pid: null,
+          processPath: null,
+          blockedByPrivacy: true,
+        }}
+        initialApprovals={[]}
+        initialVoiceStatus={createOfflineVoiceLoopStatus()}
+      />,
+    );
+    expect(privateHtml).toContain("Gizli Pencere Korundu");
+  });
+
+  it("normalizes and renders autoLockOnDeparture and live presenceState badge in LunaxVisionPanel", () => {
+    const presentStatus = normalizeLunaxVisionStatus({
+      state: "active",
+      autoLockOnDeparture: true,
+      presenceState: "present",
+    });
+    expect(presentStatus.autoLockOnDeparture).toBe(true);
+    expect(presentStatus.presenceState).toBe("present");
+
+    const awayStatus = normalizeLunaxVisionStatus({
+      state: "active",
+      auto_lock_on_departure: false,
+      presence_state: "away",
+    });
+    expect(awayStatus.autoLockOnDeparture).toBe(false);
+    expect(awayStatus.presenceState).toBe("away");
+
+    const presentHtml = renderMarkup(<LunaxVisionPanel initialStatusOverride={presentStatus} />);
+    expect(presentHtml).toContain("Masadan Kalkınca PC Otomatik Kilitle");
+    expect(presentHtml).toContain("Masada");
+
+    const awayHtml = renderMarkup(<LunaxVisionPanel initialStatusOverride={awayStatus} />);
+    expect(awayHtml).toContain("Uzakta");
   });
 });

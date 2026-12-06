@@ -34,6 +34,7 @@ import { OtlpTracer, OtlpSerialization } from "effect/observability";
 
 import * as ServerConfig from "./config.ts";
 import { makeLunaxCloudHubRoutes } from "./cloud/LunaxCloudHubHttpRoutes.ts";
+import { makeLunaxHardwareRoutes } from "./hardware/LunaxHardwareHttpRoutes.ts";
 import { makeLunaxOsMcpRoutes } from "./mcp/lunaxOs/LunaxOsHttpRoutes.ts";
 import { makeLunaxMeshRoutes } from "./network/LunaxMeshHttpRoutes.ts";
 import { makeLunaxMemoryRoutes } from "./orchestration-v2/LunaxMemoryHttpRoutes.ts";
@@ -429,6 +430,14 @@ export const layerLunaxMeshRoutes = makeLunaxMeshRoutes({
 
 /** `/api/lunax/cloud/*`: Cloudflare Quick Tunnel, GitHub Cloud Hub link, and signed bridge mint. */
 export const layerLunaxCloudHubRoutes = makeLunaxCloudHubRoutes({
+  authorize: (scope) =>
+    authenticateRawRouteWithScope(
+      scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,
+    ),
+});
+
+/** `/api/lunax/hardware/*`: ESP32-S3 / Arduino serial bridge, LED/servo/IR/RFID control, and telemetry. */
+export const layerLunaxHardwareRoutes = makeLunaxHardwareRoutes({
   authorize: (scope) =>
     authenticateRawRouteWithScope(
       scope === "read" ? AuthOrchestrationReadScope : AuthOrchestrationOperateScope,

@@ -1,26 +1,76 @@
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { Outlet, createFileRoute, redirect, useMatches } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
+import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
+import { isAmbientHudLocation, LunaxAmbientHud } from "../components/lunax/LunaxAmbientHud";
 import { LunaxVoiceHud } from "../components/lunax/LunaxVoiceHud";
 import { useLunaxHomeMode } from "../components/lunax/lunaxModePreference";
+import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
+import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { SidebarInset } from "../components/ui/sidebar";
-import { resolveThreadRouteTarget } from "../threadRoutes";
-import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
-import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
+import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { useScratchProject } from "../hooks/useScratchProject";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
+import { useProjects, useVisibleThreadShells } from "../state/entities";
+import { usePrimaryEnvironmentId } from "../state/environments";
+import { resolveThreadRouteTarget } from "../threadRoutes";
 
 function ChatRouteLayout() {
+  const ambientHudMode = isAmbientHudLocation();
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
   const [homeMode] = useLunaxHomeMode();
+  const projects = useProjects();
+  const threads = useVisibleThreadShells();
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const handleNewThread = useNewThreadHandler();
+  const { scratchEnvironmentId, openScratchProject } = useScratchProject();
   const onLunaxHome = useMatches({
     select: (matches) =>
       matches.some(
         (match) => match.pathname === "/lunax" || (homeMode === "lunax" && match.pathname === "/"),
       ),
   });
+
+  if (ambientHudMode) {
+    return <LunaxAmbientHud />;
+  }
+
+  const handleVoiceTranscript = async (transcript: string) => {
+    const trimmed = transcript.trim();
+    if (trimmed.length === 0) return;
+
+    const nonArchivedProjects = sortScopedProjectsForSidebar(
+      projects.filter((project) => project.archivedAt == null),
+      threads,
+      "updated_at",
+    );
+    const preferredProject =
+      nonArchivedProjects.find((project) => project.isScratch !== true) ??
+      nonArchivedProjects[0] ??
+      null;
+
+    if (preferredProject !== null) {
+      await handleNewThread(scopeProjectRef(preferredProject.environmentId, preferredProject.id), {
+        prompt: trimmed,
+      });
+      return;
+    }
+
+    const scratchEnvId = scratchEnvironmentId(primaryEnvironmentId);
+    if (scratchEnvId !== null) {
+      const scratch = await openScratchProject(scratchEnvId);
+      if (scratch) {
+        await handleNewThread(scopeProjectRef(scratch.environmentId, scratch.id), {
+          prompt: trimmed,
+        });
+      }
+    }
+  };
+
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen ? (
@@ -35,7 +85,11 @@ function ChatRouteLayout() {
       )}
       {modalOpen ? <Outlet /> : null}
       <GlobalVoiceInputIndicator hidden={modalOpen} />
-      <LunaxVoiceHud variant="floating" hidden={modalOpen || onLunaxHome} />
+      <LunaxVoiceHud
+        variant="floating"
+        hidden={modalOpen || onLunaxHome}
+        onTranscriptCommitted={(transcript) => void handleVoiceTranscript(transcript)}
+      />
     </>
   );
 }

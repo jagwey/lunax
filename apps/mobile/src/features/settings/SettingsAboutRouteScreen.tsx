@@ -5,11 +5,12 @@ import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
+import { ListActionRow } from "../../components/ui/ListActionRow";
 import { useDeadlinePassed } from "../../lib/clock";
 import {
   type AppUpdateCheckState,
@@ -17,6 +18,12 @@ import {
   registerHiddenUpdateTap,
   runAppUpdateCheck,
 } from "../updates/app-updates";
+import {
+  type GitHubApkUpdateState,
+  isGitHubApkUpdateCheckAvailable,
+  resolveInstalledMobileVersion,
+  runGitHubApkUpdateCheck,
+} from "../updates/github-apk-updates";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -43,7 +50,7 @@ export function SettingsAboutRouteScreen() {
 function AppSettingsSection() {
   const gt = useGT();
   const [checkState, setCheckState] = useState<{
-    readonly state: AppUpdateCheckState;
+    readonly state: AppUpdateCheckState | GitHubApkUpdateState;
     // "Up to date" is a confirmation that fades back to idle.
     readonly settledUntil: number | null;
   }>({ state: "idle", settledUntil: null });
@@ -53,7 +60,7 @@ function AppSettingsSection() {
   const updateInFlight = useRef(false);
   const hiddenUpdateTapCount = useRef(0);
 
-  const version = Constants.expoConfig?.version ?? "0.0.0";
+  const version = resolveInstalledMobileVersion();
   // Match app.config.ts's production fallback to avoid mislabeling builds as development.
   const variant = (Constants.expoConfig?.extra?.appVariant as string | undefined) ?? "production";
   const variantLabel = variant === "production" ? "" : capitalize(variant);
@@ -62,6 +69,10 @@ function AppSettingsSection() {
   const versionWithBuild = build ? `${version} (${build})` : version;
   const versionLabel = variantLabel ? `${versionWithBuild} · ${variantLabel}` : versionWithBuild;
   const updateCheckAvailable = isAppUpdateCheckAvailable();
+  const androidApkUpdateAvailable =
+    !updateCheckAvailable &&
+    Platform.OS === "android" &&
+    isGitHubApkUpdateCheckAvailable({ allowDev: true });
   const busy =
     updateState === "checking" || updateState === "downloading" || updateState === "restarting";
 
@@ -71,21 +82,36 @@ function AppSettingsSection() {
     updateInFlight.current = true;
     // Failures arrive through onFailure; the settled result only matters for unlocking.
     await settlePromise(() =>
-      runAppUpdateCheck({
-        applyMode: "immediate",
-        onFailure: (message) => Dialog.alert(gt("Update failed"), message),
-        onStateChange: (state) =>
-          setCheckState({
-            state,
-            settledUntil: state === "current" ? Date.now() + 3000 : null,
+      androidApkUpdateAvailable
+        ? runGitHubApkUpdateCheck({
+            manual: true,
+            onFailure: (message) => Dialog.alert(gt("Update failed"), message),
+            onStateChange: (state) =>
+              setCheckState({
+                state,
+                settledUntil: state === "current" ? Date.now() + 3000 : null,
+              }),
+          })
+        : runAppUpdateCheck({
+            applyMode: "immediate",
+            onFailure: (message) => Dialog.alert(gt("Update failed"), message),
+            onStateChange: (state) =>
+              setCheckState({
+                state,
+                settledUntil: state === "current" ? Date.now() + 3000 : null,
+              }),
           }),
-      }),
     );
     updateInFlight.current = false;
   }
 
   function handleVersionPress() {
-    if (!updateCheckAvailable || updateInFlight.current) return;
+    if (updateInFlight.current) return;
+    if (androidApkUpdateAvailable) {
+      void checkForUpdate();
+      return;
+    }
+    if (!updateCheckAvailable) return;
     const tap = registerHiddenUpdateTap(hiddenUpdateTapCount.current);
     hiddenUpdateTapCount.current = tap.nextCount;
     if (tap.shouldCheck) {
@@ -141,10 +167,22 @@ function AppSettingsSection() {
         target="SettingsOpenSourceLicenses"
       />
       <SettingsRow icon="doc.text" label={gt("Legal")} fullScreenTarget="SettingsLegal" />
-      {updateCheckAvailable ? (
+      {androidApkUpdateAvailable ? (
+        <ListActionRow
+          icon="arrow.clockwise"
+          label={gt("Check for updates")}
+          detail={statusLabel ?? undefined}
+          loading={updateState === "checking"}
+          disabled={busy}
+          onPress={() => {
+            void checkForUpdate();
+          }}
+        />
+      ) : null}
+      {updateCheckAvailable || androidApkUpdateAvailable ? (
         <Pressable
           accessibilityLabel={gt("Version {version}", { version: versionLabel })}
-          accessibilityRole="text"
+          accessibilityRole={androidApkUpdateAvailable ? "button" : "text"}
           disabled={busy}
           onPress={handleVersionPress}
         >

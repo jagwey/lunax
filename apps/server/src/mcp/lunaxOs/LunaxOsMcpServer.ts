@@ -12,6 +12,11 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ServerConfig from "../../config.ts";
 import * as ProcessRunner from "../../processRunner.ts";
 import {
+  LunaxApprovalBroker,
+  summarizeApprovalArgs,
+  type LunaxApprovalBrokerShape,
+} from "./LunaxApprovalBroker.ts";
+import {
   evaluateLunaxOsPermission,
   getEnabledScopes,
   makeLunaxOsPolicyStore,
@@ -31,6 +36,7 @@ import {
   defaultSystemMetricsProvider,
   executeLunaxOsTool,
   makeProcessRunnerAdapter,
+  resolveLunaxOsBinaryPath,
   type LunaxOsCommandRunner,
   type LunaxOsSystemMetricsProvider,
   type LunaxOsToolDescriptor,
@@ -49,7 +55,15 @@ export interface LunaxOsListToolsResult {
 }
 
 export interface LunaxOsToolCallOptions {
+  /**
+   * Legacy client-asserted approval. Ignored unless the server was built with
+   * `allowUnverifiedApprovedFlag: true` (tests/mocks only).
+   */
   readonly approved?: boolean | undefined;
+  /** Broker-issued HMAC ticket bound to (tool, args, threadId). Single use. */
+  readonly approvalToken?: string | undefined;
+  /** Thread the ticket was issued for; must match the ticket binding. */
+  readonly threadId?: string | null | undefined;
   readonly caller?: string | undefined;
 }
 
@@ -84,6 +98,14 @@ export interface LunaxOsMcpServerOptions {
   readonly platform?: NodeJS.Platform | undefined;
   readonly runner?: LunaxOsCommandRunner | undefined;
   readonly metricsProvider?: LunaxOsSystemMetricsProvider | undefined;
+  readonly nativeBinaryPath?: string | null | undefined;
+  /**
+   * Trust a raw `approved: true` call option. Defaults to `false`: approval-gated scopes then
+   * require a ticket verified by `LunaxApprovalBroker`. Enable only for tests/mocks.
+   */
+  readonly allowUnverifiedApprovedFlag?: boolean | undefined;
+  /** Explicit broker; otherwise an optional `LunaxApprovalBroker` from context is used. */
+  readonly approvalBroker?: LunaxApprovalBrokerShape | undefined;
 }
 
 export interface LunaxOsMcpServerShape {
@@ -121,6 +143,10 @@ const makeLunaxOsMcpServer = Effect.fn("lunaxOs.mcp.make")(function* (
   const serverConfigOption = yield* Effect.serviceOption(ServerConfig.ServerConfig);
   const processRunnerOption = yield* Effect.serviceOption(ProcessRunner.ProcessRunner);
   const hostPlatform = yield* HostProcess.Platform;
+  const brokerOption = yield* Effect.serviceOption(LunaxApprovalBroker);
+  const approvalBroker: LunaxApprovalBrokerShape | undefined =
+    options.approvalBroker ?? (Option.isSome(brokerOption) ? brokerOption.value : undefined);
+  const allowUnverifiedApprovedFlag = options.allowUnverifiedApprovedFlag === true;
 
   const baseDir =
     options.baseDir ??
@@ -154,6 +180,20 @@ const makeLunaxOsMcpServer = Effect.fn("lunaxOs.mcp.make")(function* (
 
   const platform: NodeJS.Platform = options.platform ?? hostPlatform;
   const metricsProvider = options.metricsProvider ?? defaultSystemMetricsProvider;
+  const cwd = Option.isSome(serverConfigOption)
+    ? serverConfigOption.value.cwd
+    : yield* HostProcess.WorkingDirectory;
+  const resourceMonitorPath = Option.isSome(serverConfigOption)
+    ? serverConfigOption.value.resourceMonitorPath
+    : undefined;
+  const nativeBinaryPath: string | null =
+    options.nativeBinaryPath === null
+      ? null
+      : typeof options.nativeBinaryPath === "string" && options.nativeBinaryPath.trim().length > 0
+        ? options.nativeBinaryPath.trim()
+        : platform === "win32"
+          ? ((yield* resolveLunaxOsBinaryPath(cwd, undefined, resourceMonitorPath)) ?? null)
+          : null;
   let artifactSequence = 0;
 
   const listTools: Effect.Effect<LunaxOsListToolsResult, LunaxOsPolicyError> = store.getPolicy.pipe(
@@ -257,16 +297,38 @@ const makeLunaxOsMcpServer = Effect.fn("lunaxOs.mcp.make")(function* (
     }
 
     const policy = policyResult.success;
-    const evaluation = evaluateLunaxOsPermission(policy, descriptor.scope, {
-      approved: callOptions?.approved,
-    });
+    let approved = false;
+    let tokenRejected = false;
+    if (policy.scopes[descriptor.scope] === "approval") {
+      const token = callOptions?.approvalToken?.trim();
+      if (token && approvalBroker) {
+        approved = yield* approvalBroker.verifyTicket({
+          token,
+          tool: descriptor.name,
+          argsSummary: summarizeApprovalArgs(descriptor.name, normalizedArgs),
+          threadId: callOptions?.threadId,
+        });
+        tokenRejected = !approved;
+      } else if (token) {
+        tokenRejected = true;
+      } else if (allowUnverifiedApprovedFlag && callOptions?.approved === true) {
+        approved = true;
+      }
+    }
+    const baseEvaluation = evaluateLunaxOsPermission(policy, descriptor.scope, { approved });
+    const evaluation: typeof baseEvaluation =
+      tokenRejected && baseEvaluation.decision === "deny"
+        ? { ...baseEvaluation, reason: "approval_token_invalid" }
+        : baseEvaluation;
 
     if (evaluation.decision === "deny") {
       const durationMs = (yield* Clock.currentTimeMillis) - startedAt;
       const message =
         evaluation.reason === "approval_required"
-          ? `Permission scope '${descriptor.scope}' requires explicit approval before invoking '${descriptor.name}'.`
-          : `Permission scope '${descriptor.scope}' is denied by policy for '${descriptor.name}'.`;
+          ? `Permission scope '${descriptor.scope}' requires a verified approval ticket before invoking '${descriptor.name}'.`
+          : evaluation.reason === "approval_token_invalid"
+            ? `Approval ticket for '${descriptor.name}' is invalid, expired, already used, or bound to different arguments.`
+            : `Permission scope '${descriptor.scope}' is denied by policy for '${descriptor.name}'.`;
       const auditId = yield* recordAuditBestEffort({
         tool: descriptor.name,
         scope: descriptor.scope,
@@ -301,6 +363,7 @@ const makeLunaxOsMcpServer = Effect.fn("lunaxOs.mcp.make")(function* (
         artifactDir,
         maxClipboardChars: policy.maxClipboardChars,
         defaultTimeoutMs: policy.defaultTimeoutMs,
+        nativeBinaryPath,
         nextSequence: () => {
           artifactSequence += 1;
           return artifactSequence;

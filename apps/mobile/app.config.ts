@@ -244,7 +244,7 @@ const config: ExpoConfig = {
   slug: "lunax",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.LUNAX_MOBILE_VERSION ?? repoEnv.T3CODE_MOBILE_VERSION ?? "4.4.0",
+  version: repoEnv.LUNAX_MOBILE_VERSION ?? repoEnv.T3CODE_MOBILE_VERSION ?? "4.5.0",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -307,7 +307,7 @@ const config: ExpoConfig = {
   android: {
     icon: variant.assets.appIcon,
     package: variant.androidPackage,
-    versionCode: 5,
+    versionCode: 6,
     ...(androidGoogleServicesFile ? { googleServicesFile: androidGoogleServicesFile } : {}),
     adaptiveIcon: {
       backgroundColor: variant.assets.androidAdaptiveBackgroundColor,

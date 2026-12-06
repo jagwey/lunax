@@ -1,5 +1,6 @@
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
@@ -19,7 +20,9 @@ import * as DesktopClerk from "./DesktopClerk.ts";
 import * as DesktopCliShim from "./DesktopCliShim.ts";
 import * as DesktopCliCommand from "./DesktopCliCommand.ts";
 import * as DesktopApplicationMenu from "../window/DesktopApplicationMenu.ts";
+import * as DesktopAmbientHudWindow from "../window/DesktopAmbientHudWindow.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
+import * as DesktopScreenContextService from "../context/DesktopScreenContextService.ts";
 import * as PreviewPasskeys from "../preview/Passkeys.ts";
 import * as DesktopBackendManager from "../backend/DesktopBackendManager.ts";
 import * as DesktopBackendPool from "../backend/DesktopBackendPool.ts";
@@ -37,6 +40,7 @@ import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopShellEnvironment from "../shell/DesktopShellEnvironment.ts";
 import * as DesktopStartupRecovery from "./DesktopStartupRecovery.ts";
 import * as DesktopState from "./DesktopState.ts";
+import * as DesktopTray from "./DesktopTray.ts";
 import * as DesktopVoiceWakeHotkey from "./DesktopVoiceWakeHotkey.ts";
 import * as DesktopRemoteUpdates from "../updates/DesktopRemoteUpdates.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
@@ -311,6 +315,9 @@ const bootstrap = Effect.fn("desktop.bootstrap")(function* (backendStarted: bool
   const desktopSettings = yield* DesktopAppSettings.DesktopAppSettings;
   const desktopWindow = yield* DesktopWindow.DesktopWindow;
   const snapShot = yield* DesktopSnapShot.DesktopSnapShot;
+  const screenContext = yield* DesktopScreenContextService.DesktopScreenContextService;
+  const ambientHud = yield* DesktopAmbientHudWindow.DesktopAmbientHudWindow;
+  const desktopTray = yield* DesktopTray.DesktopTray;
   const voiceWakeHotkey = yield* DesktopVoiceWakeHotkey.DesktopVoiceWakeHotkey;
   const appActivation = yield* DesktopAppActivation.DesktopAppActivation;
   const settings = yield* desktopSettings.get;
@@ -323,6 +330,24 @@ const bootstrap = Effect.fn("desktop.bootstrap")(function* (backendStarted: bool
   }
 
   yield* snapShot.initialize;
+  const triggerTraySpotlight = Effect.fn("desktop.app.traySpotlight")(function* () {
+    const foregroundWindow = yield* screenContext.captureForegroundSummary;
+    const payload: DesktopWindow.DesktopVoiceWakeEvent = {
+      source: "global-hotkey",
+      accelerator: DesktopVoiceWakeHotkey.LUNAX_VOICE_WAKE_ACCELERATOR,
+      triggeredAt: DateTime.formatIso(DateTime.nowUnsafe()),
+      foregroundWindow,
+    };
+    const wasVisible = yield* ambientHud.isVisible;
+    const shown = yield* ambientHud.toggleWithContext(payload);
+    if (!wasVisible && !shown) {
+      yield* desktopWindow.dispatchVoiceWakeEvent(payload).pipe(Effect.ignoreCause);
+    }
+  });
+  yield* desktopTray.initialize({
+    onSpotlight: triggerTraySpotlight,
+  });
+  yield* ambientHud.prewarm;
   yield* voiceWakeHotkey.register;
   // Only the user's own login shell PATH shows every t3 a new terminal runs; a fresh install has
   // no cached one. Without it, the command is left to Settings.
@@ -455,6 +480,9 @@ const scopedProgram = Effect.scoped(
 
     const shutdown = yield* DesktopShutdown.DesktopShutdown;
     const rendererHistory = yield* DesktopRendererHistory.DesktopRendererHistory;
+    const screenContext = yield* DesktopScreenContextService.make();
+    const ambientHud = yield* DesktopAmbientHudWindow.make;
+    const desktopTray = yield* DesktopTray.make();
 
     yield* Effect.addFinalizer(() =>
       // Quit can outrun layer finalizers; stop pooled backends here so they receive SIGTERM before OS teardown.
@@ -465,7 +493,11 @@ const scopedProgram = Effect.scoped(
       ),
     );
 
-    yield* startup;
+    yield* startup.pipe(
+      Effect.provideService(DesktopScreenContextService.DesktopScreenContextService, screenContext),
+      Effect.provideService(DesktopAmbientHudWindow.DesktopAmbientHudWindow, ambientHud),
+      Effect.provideService(DesktopTray.DesktopTray, desktopTray),
+    );
     yield* shutdown.awaitRequest;
   }),
 );

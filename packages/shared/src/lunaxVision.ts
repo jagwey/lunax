@@ -55,6 +55,9 @@ export const GestureSuppressionReason = Schema.Literals([
 ]);
 export type GestureSuppressionReason = typeof GestureSuppressionReason.Type;
 
+export const VisionPresenceState = Schema.Literals(["unknown", "present", "away_grace", "absent"]);
+export type VisionPresenceState = typeof VisionPresenceState.Type;
+
 const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const NonNegativeFinite = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
 const PositiveFinite = Schema.Finite.check(Schema.isGreaterThan(0));
@@ -108,6 +111,7 @@ export const VisionConfig = Schema.Struct({
   gameGuardOverride: Schema.Boolean,
   gameGuardDenylist: Schema.Array(Schema.String),
   osControlEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  autoLockOnDeparture: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   bindings: Schema.Array(GestureBinding),
 });
 export type VisionConfig = typeof VisionConfig.Type;
@@ -141,6 +145,7 @@ export const VisionConfigPatch = Schema.Struct({
   gameGuardOverride: Schema.optionalKey(Schema.Boolean),
   gameGuardDenylist: Schema.optionalKey(Schema.Array(Schema.String)),
   osControlEnabled: Schema.optionalKey(Schema.Boolean),
+  autoLockOnDeparture: Schema.optionalKey(Schema.Boolean),
   bindings: Schema.optionalKey(Schema.Array(GestureBinding)),
 });
 export type VisionConfigPatch = typeof VisionConfigPatch.Type;
@@ -223,6 +228,8 @@ export const VisionStatusSnapshot = Schema.Struct({
   autoGameGuard: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   venvPath: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   pointer: Schema.NullOr(PointerCoordinate),
+  faceBox: Schema.optionalKey(Schema.NullOr(FaceGuardRegion)),
+  presenceState: Schema.optionalKey(VisionPresenceState),
   lastError: Schema.NullOr(Schema.String),
   lastEventAtMs: Schema.NullOr(Schema.Number),
   updatedAtMs: Schema.Number,
@@ -253,6 +260,12 @@ export const VisionSidecarCommand = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("ping"),
     id: Schema.optionalKey(Schema.String),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("snapshot"),
+    id: Schema.optionalKey(Schema.String),
+    maxWidth: Schema.optionalKey(Schema.Number),
+    quality: Schema.optionalKey(Schema.Number),
   }),
 ]);
 export type VisionSidecarCommand = typeof VisionSidecarCommand.Type;
@@ -287,6 +300,14 @@ export const VisionSidecarMessage = Schema.Union([
     cameraAvailable: Schema.optionalKey(Schema.Boolean),
     mediapipeAvailable: Schema.optionalKey(Schema.Boolean),
     venvPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("snapshot"),
+    id: Schema.optionalKey(Schema.String),
+    jpegBase64: Schema.String,
+    width: Schema.Number,
+    height: Schema.Number,
+    timestampMs: Schema.Number,
   }),
 ]);
 export type VisionSidecarMessage = typeof VisionSidecarMessage.Type;
@@ -490,6 +511,7 @@ export const DEFAULT_LUNAX_VISION_CONFIG: VisionConfig = {
   gameGuardOverride: false,
   gameGuardDenylist: [],
   osControlEnabled: false,
+  autoLockOnDeparture: false,
   bindings: DEFAULT_LUNAX_GESTURE_BINDINGS,
 };
 
@@ -518,6 +540,8 @@ export function createInitialVisionStatusSnapshot(
     autoGameGuard: config.autoGameGuard ?? true,
     venvPath,
     pointer: null,
+    faceBox: null,
+    presenceState: "unknown",
     lastError: null,
     lastEventAtMs: null,
     updatedAtMs,

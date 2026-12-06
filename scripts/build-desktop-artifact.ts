@@ -160,6 +160,18 @@ export function resourceMonitorExecutableName(platform: typeof BuildPlatform.Typ
   return platform === "win" ? "t3-resource-monitor.exe" : "t3-resource-monitor";
 }
 
+export function lunaxHardwareExecutableName(platform: typeof BuildPlatform.Type): string {
+  return platform === "win" ? "lunax-hardware.exe" : "lunax-hardware";
+}
+
+export function lunaxVisionExecutableName(platform: typeof BuildPlatform.Type): string {
+  return platform === "win" ? "lunax-vision.exe" : "lunax-vision";
+}
+
+export function lunaxOsExecutableName(platform: typeof BuildPlatform.Type): string {
+  return platform === "win" ? "lunax-os.exe" : "lunax-os";
+}
+
 const PLATFORM_CONFIG: Record<typeof BuildPlatform.Type, PlatformConfig> = {
   mac: {
     cliFlag: "--mac",
@@ -1069,23 +1081,12 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
 // Baseline is ~67 files; native Windows prepared server compile cache adds ~37 files while catching unpacked node_modules regressions.
 export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 160;
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
-const WINDOWS_VISION_RESOURCES = "services/vision-v2";
-const WINDOWS_VISION_FILES = [
-  "runner.py",
-  "protocol.py",
-  "gesture_fsm.py",
-  "filters.py",
-  "game_guard.py",
-  "win32_control.py",
-  "setup_venv.py",
-] as const;
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {
     from: WINDOWS_SERVER_RESOURCE_SOURCE_DIR,
     to: ".",
     filter: [WINDOWS_SERVER_ASAR_RESOURCE, `${WINDOWS_SERVER_ASAR_RESOURCE}.unpacked/**/*`],
   },
-  { from: WINDOWS_VISION_RESOURCES, to: WINDOWS_VISION_RESOURCES, filter: WINDOWS_VISION_FILES },
 ] as const;
 export const WSL_RUNTIME_ARCHIVE_NAME = "wsl-runtime.tar.gz";
 export const WSL_RUNTIME_ARCHIVE_HASH_NAME = `${WSL_RUNTIME_ARCHIVE_NAME}.sha256`;
@@ -1115,6 +1116,18 @@ export const DESKTOP_EXTRA_RESOURCES = [
   {
     from: "apps/desktop/prod-resources/resource-monitor",
     to: "resource-monitor",
+  },
+  {
+    from: "apps/desktop/prod-resources/lunax-hardware",
+    to: "lunax-hardware",
+  },
+  {
+    from: "apps/desktop/prod-resources/lunax-vision",
+    to: "lunax-vision",
+  },
+  {
+    from: "apps/desktop/prod-resources/lunax-os",
+    to: "lunax-os",
   },
 ] as const;
 export const LINUX_CAPTURE_EXTRA_RESOURCES = [
@@ -2374,25 +2387,29 @@ export const stageLinuxCaptureHelper = Effect.fn("stageLinuxCaptureHelper")(func
   }
 });
 
-export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* (input: {
+const stageRustCargoBinary = Effect.fn("stageRustCargoBinary")(function* (input: {
   readonly repoRoot: string;
   readonly stageResourcesDir: string;
   readonly platform: typeof BuildPlatform.Type;
   readonly arch: typeof BuildArch.Type;
   readonly verbose: boolean;
+  readonly crateDir: string;
+  readonly resourceSubdir: string;
+  readonly executableName: string;
+  readonly label: string;
+  readonly reuseEnvVar?: string;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const manifestPath = path.join(input.repoRoot, "native/resource-monitor/Cargo.toml");
-  const executableName = resourceMonitorExecutableName(input.platform);
+  const manifestPath = path.join(input.repoRoot, input.crateDir, "Cargo.toml");
   const rustTargets = resolveResourceMonitorRustTargets(input.platform, input.arch);
-  const reuseResourceMonitor = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
-    Config.withDefault(false),
-  );
+  const reuseCached = input.reuseEnvVar
+    ? yield* Config.Boolean(input.reuseEnvVar).pipe(Config.withDefault(false))
+    : false;
   const builtBinaries: string[] = [];
 
   for (const rustTarget of rustTargets) {
-    if (!reuseResourceMonitor) {
+    if (!reuseCached) {
       const spawnCommand = yield* resolveSpawnCommand("cargo", [
         "build",
         "--locked",
@@ -2408,7 +2425,7 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
           shell: spawnCommand.shell,
         }),
         {
-          label: `cargo build resource monitor (${rustTarget})`,
+          label: `cargo build ${input.label} (${rustTarget})`,
           verbose: input.verbose,
         },
       );
@@ -2416,10 +2433,11 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
 
     const binaryPath = path.join(
       input.repoRoot,
-      "native/resource-monitor/target",
+      input.crateDir,
+      "target",
       rustTarget,
       "release",
-      executableName,
+      input.executableName,
     );
     if (!(yield* fs.exists(binaryPath))) {
       return yield* new ResourceMonitorBuildOutputMissingError({
@@ -2429,14 +2447,14 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
         arch: input.arch,
       });
     }
-    if (reuseResourceMonitor) {
-      yield* Effect.log(`[desktop-artifact] Reusing cached resource monitor (${rustTarget}).`);
+    if (reuseCached) {
+      yield* Effect.log(`[desktop-artifact] Reusing cached ${input.label} (${rustTarget}).`);
     }
     builtBinaries.push(binaryPath);
   }
 
-  const destinationDirectory = path.join(input.stageResourcesDir, "resource-monitor");
-  const destinationPath = path.join(destinationDirectory, executableName);
+  const destinationDirectory = path.join(input.stageResourcesDir, input.resourceSubdir);
+  const destinationPath = path.join(destinationDirectory, input.executableName);
   yield* fs.remove(destinationDirectory, { recursive: true, force: true }).pipe(Effect.ignore);
   yield* fs.makeDirectory(destinationDirectory, { recursive: true });
 
@@ -2446,7 +2464,7 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
     yield* runCommand(
       ChildProcess.make("lipo", ["-create", ...builtBinaries, "-output", destinationPath]),
       {
-        label: "lipo resource monitor universal binary",
+        label: `lipo ${input.label} universal binary`,
         verbose: input.verbose,
       },
     );
@@ -2455,6 +2473,71 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
   if (input.platform !== "win") {
     yield* fs.chmod(destinationPath, 0o755);
   }
+});
+
+export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* (input: {
+  readonly repoRoot: string;
+  readonly stageResourcesDir: string;
+  readonly platform: typeof BuildPlatform.Type;
+  readonly arch: typeof BuildArch.Type;
+  readonly verbose: boolean;
+}) {
+  yield* stageRustCargoBinary({
+    ...input,
+    crateDir: "native/resource-monitor",
+    resourceSubdir: "resource-monitor",
+    executableName: resourceMonitorExecutableName(input.platform),
+    label: "resource monitor",
+    reuseEnvVar: "T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR",
+  });
+});
+
+export const stageLunaxHardware = Effect.fn("stageLunaxHardware")(function* (input: {
+  readonly repoRoot: string;
+  readonly stageResourcesDir: string;
+  readonly platform: typeof BuildPlatform.Type;
+  readonly arch: typeof BuildArch.Type;
+  readonly verbose: boolean;
+}) {
+  yield* stageRustCargoBinary({
+    ...input,
+    crateDir: "native/lunax-hardware",
+    resourceSubdir: "lunax-hardware",
+    executableName: lunaxHardwareExecutableName(input.platform),
+    label: "lunax hardware bridge",
+  });
+});
+
+export const stageLunaxVision = Effect.fn("stageLunaxVision")(function* (input: {
+  readonly repoRoot: string;
+  readonly stageResourcesDir: string;
+  readonly platform: typeof BuildPlatform.Type;
+  readonly arch: typeof BuildArch.Type;
+  readonly verbose: boolean;
+}) {
+  yield* stageRustCargoBinary({
+    ...input,
+    crateDir: "native/lunax-vision",
+    resourceSubdir: "lunax-vision",
+    executableName: lunaxVisionExecutableName(input.platform),
+    label: "lunax vision engine",
+  });
+});
+
+export const stageLunaxOs = Effect.fn("stageLunaxOs")(function* (input: {
+  readonly repoRoot: string;
+  readonly stageResourcesDir: string;
+  readonly platform: typeof BuildPlatform.Type;
+  readonly arch: typeof BuildArch.Type;
+  readonly verbose: boolean;
+}) {
+  yield* stageRustCargoBinary({
+    ...input,
+    crateDir: "native/lunax-os",
+    resourceSubdir: "lunax-os",
+    executableName: lunaxOsExecutableName(input.platform),
+    label: "lunax os bridge",
+  });
 });
 
 export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (input: {
@@ -3842,16 +3925,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   yield* Effect.log("[desktop-artifact] Staging release app...");
   yield* fs.copy(distDirs.desktopDist, path.join(stageAppDir, "apps/desktop/dist-electron"));
   yield* fs.copy(distDirs.desktopResources, stageResourcesDir);
-  if (options.platform === "win") {
-    const visionResources = path.join(stageAppDir, WINDOWS_VISION_RESOURCES);
-    yield* fs.makeDirectory(visionResources, { recursive: true });
-    for (const file of WINDOWS_VISION_FILES) {
-      yield* fs.copyFile(
-        path.join(repoRoot, WINDOWS_VISION_RESOURCES, file),
-        path.join(visionResources, file),
-      );
-    }
-  }
 
   if (options.platform === "linux") {
     const extensionDir = path.join(stageAppDir, "apps/desktop/gnome-extension");
@@ -3874,6 +3947,27 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     yield* fs.copy(distDirs.serverDist, path.join(stageAppDir, "apps/server/dist"));
   }
   yield* stageResourceMonitor({
+    repoRoot,
+    stageResourcesDir,
+    platform: options.platform,
+    arch: options.arch,
+    verbose: options.verbose,
+  });
+  yield* stageLunaxHardware({
+    repoRoot,
+    stageResourcesDir,
+    platform: options.platform,
+    arch: options.arch,
+    verbose: options.verbose,
+  });
+  yield* stageLunaxVision({
+    repoRoot,
+    stageResourcesDir,
+    platform: options.platform,
+    arch: options.arch,
+    verbose: options.verbose,
+  });
+  yield* stageLunaxOs({
     repoRoot,
     stageResourcesDir,
     platform: options.platform,
