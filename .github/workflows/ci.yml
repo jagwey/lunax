@@ -180,10 +180,14 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Vitest opens one Chromium page per worker and runs every browser test file of
+    # the shard in it, one iframe at a time. The 2-vCPU hosted runner gets a single
+    # worker, so with two shards one renderer served ~130 files and was killed near
+    # the end ("Browser connection was closed"). Four shards halve that load.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
