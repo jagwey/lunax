@@ -82,7 +82,12 @@ export interface LunaxOsPermissionDecision {
   readonly scope: LunaxOsPermissionScope;
   readonly mode: LunaxOsScopeMode;
   readonly decision: LunaxOsAuditDecision;
-  readonly reason: "scope_allowed" | "approved_once" | "approval_required" | "scope_denied";
+  readonly reason:
+    | "scope_allowed"
+    | "approved_once"
+    | "approval_required"
+    | "approval_token_invalid"
+    | "scope_denied";
 }
 
 export class LunaxOsPolicyError extends Schema.TaggedError<LunaxOsPolicyError>()(

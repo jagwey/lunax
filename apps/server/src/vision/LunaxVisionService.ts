@@ -1,6 +1,7 @@
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -29,6 +30,7 @@ import {
   VisionSidecarMessage,
   type VisionBackendState,
   type VisionConfigPatch,
+  type VisionPresenceState,
   type VisionSseEvent,
   type VisionStatusSnapshot,
   createInitialVisionStatusSnapshot,
@@ -36,6 +38,8 @@ import {
 } from "@t3tools/shared/lunaxVision";
 
 const VISION_CONFIG_FILENAME = "vision-v2.json";
+const PRESENCE_AWAY_GRACE_MS = 30_000;
+const PRESENCE_ABSENT_MS = 90_000;
 
 const decodePersistedConfigExit = Schema.decodeUnknownExit(fromLenientJson(VisionConfig));
 const encodeConfigPretty = Schema.encodeUnknownEffect(fromJsonStringPretty(VisionConfig));
@@ -57,6 +61,8 @@ export class LunaxVisionError extends Schema.TaggedError<LunaxVisionError>()("Lu
     "parse_sidecar",
     "spawn_sidecar",
     "send_command",
+    "capture_snapshot",
+    "vision_muted",
   ]),
   detail: Schema.String,
   cause: Schema.optional(Schema.Defect()),
@@ -64,6 +70,20 @@ export class LunaxVisionError extends Schema.TaggedError<LunaxVisionError>()("Lu
   override get message(): string {
     return `Lunax Vision ${this.operation} failed: ${this.detail}`;
   }
+}
+
+export interface VisionSnapshotOptions {
+  readonly maxWidth?: number | undefined;
+  readonly quality?: number | undefined;
+}
+
+export interface VisionSnapshotResult {
+  readonly jpegBase64: string;
+  readonly frameDataUrl: string;
+  readonly mimeType: "image/jpeg";
+  readonly width: number;
+  readonly height: number;
+  readonly timestampMs: number;
 }
 
 export interface VisionSidecarHandle {
@@ -85,9 +105,13 @@ export interface VisionSidecarLauncher {
 
 export interface LunaxVisionServiceOptions {
   readonly configPath?: string | undefined;
-  readonly pythonCommand?: string | undefined;
-  readonly runnerPath?: string | undefined;
+  /** Explicit path to the native `lunax-vision` sidecar binary (overrides discovery). */
+  readonly binaryPath?: string | undefined;
+  /** Extra environment variables for the sidecar process (merged over the inherited env). */
+  readonly binaryEnv?: Readonly<Record<string, string>> | undefined;
   readonly sidecarLauncher?: VisionSidecarLauncher | undefined;
+  /** Invoked once on transition to `absent` when `config.autoLockOnDeparture === true`. */
+  readonly onAutoLock?: (() => Effect.Effect<void>) | undefined;
 }
 
 export interface VisionLatestFrame {
@@ -102,6 +126,9 @@ export interface LunaxVisionServiceShape {
   readonly configPath: string;
   readonly getStatus: Effect.Effect<VisionStatusSnapshot>;
   readonly getLatestFrame: Effect.Effect<VisionLatestFrame | null>;
+  readonly captureSnapshot: (
+    options?: VisionSnapshotOptions,
+  ) => Effect.Effect<VisionSnapshotResult, LunaxVisionError>;
   readonly getConfig: Effect.Effect<VisionConfig, LunaxVisionError>;
   readonly updateConfig: (
     patch: VisionConfigPatch,
@@ -132,52 +159,83 @@ export class LunaxVisionService extends Context.Service<
   static readonly layerTest = (options?: LunaxVisionServiceOptions) => layerWithOptions(options);
 }
 
-export interface ResolveRunnerPathOptions {
+export interface ResolveVisionBinaryPathOptions {
   readonly explicitPath?: string | undefined;
+  readonly resourceMonitorPath?: string | undefined;
   readonly resourcesPath?: string | undefined;
   readonly moduleDir?: string | null | undefined;
 }
 
-export const resolveRunnerScriptPath = Effect.fn("lunaxVision.resolveRunnerScriptPath")(function* (
+const VISION_BINARY_TARGET_TRIPLE = "x86_64-pc-windows-msvc";
+
+const visionBinaryFileName = (platform: NodeJS.Platform): string =>
+  platform === "win32" ? "lunax-vision.exe" : "lunax-vision";
+
+/**
+ * Locates the native Rust `lunax-vision` sidecar binary.
+ * Order: explicit path, `LUNAX_VISION_BINARY_PATH` / `LUNAX_VISION_BINARY`,
+ * `resourceMonitorPath` sibling (`../lunax-vision`), repo cargo target under `cwd`,
+ * packaged Electron `resourcesPath`, then cargo/packaged targets relative to this module (dist layouts).
+ */
+export const resolveVisionBinaryPath = Effect.fn("lunaxVision.resolveVisionBinaryPath")(function* (
   cwd: string,
-  explicitPathOrOptions?: string | ResolveRunnerPathOptions,
+  explicitPathOrOptions?: string | ResolveVisionBinaryPathOptions,
 ) {
   const env = yield* HostProcess.Environment;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const options: ResolveRunnerPathOptions =
+  const platform = yield* HostProcess.Platform;
+  const options: ResolveVisionBinaryPathOptions =
     typeof explicitPathOrOptions === "string"
       ? { explicitPath: explicitPathOrOptions }
       : (explicitPathOrOptions ?? {});
+  const exe = visionBinaryFileName(platform);
   const explicitPath = options.explicitPath?.trim();
-  const envRunnerPath = env.LUNAX_VISION_RUNNER_PATH?.trim();
+  const envBinaryPath = env.LUNAX_VISION_BINARY_PATH?.trim() || env.LUNAX_VISION_BINARY?.trim();
+  const resourceMonitorPath = options.resourceMonitorPath?.trim();
   const resourcesPath =
     options.resourcesPath?.trim() ||
     (process as { readonly resourcesPath?: string }).resourcesPath?.trim();
   const moduleDir = options.moduleDir === undefined ? import.meta.dirname : options.moduleDir;
 
+  const crateTargets = (root: string): ReadonlyArray<string> => [
+    path.resolve(
+      root,
+      "native",
+      "lunax-vision",
+      "target",
+      VISION_BINARY_TARGET_TRIPLE,
+      "release",
+      exe,
+    ),
+    path.resolve(root, "native", "lunax-vision", "target", "release", exe),
+  ];
+
   const rawCandidates: Array<string> = [];
   if (explicitPath) {
     rawCandidates.push(explicitPath);
   }
-  if (envRunnerPath) {
-    rawCandidates.push(envRunnerPath);
+  if (envBinaryPath) {
+    rawCandidates.push(envBinaryPath);
+  }
+  if (resourceMonitorPath) {
+    rawCandidates.push(path.resolve(path.dirname(resourceMonitorPath), "../lunax-vision", exe));
   }
   if (cwd.trim().length > 0) {
-    rawCandidates.push(path.resolve(cwd, "services", "vision-v2", "runner.py"));
+    rawCandidates.push(...crateTargets(cwd));
   }
   if (resourcesPath) {
     rawCandidates.push(
-      path.resolve(resourcesPath, "services", "vision-v2", "runner.py"),
-      path.resolve(resourcesPath, "vision-v2", "runner.py"),
+      path.resolve(resourcesPath, "lunax-vision", exe),
+      path.resolve(resourcesPath, "bin", exe),
+      path.resolve(resourcesPath, exe),
     );
   }
   if (moduleDir) {
-    rawCandidates.push(
-      path.resolve(moduleDir, "../../../../services/vision-v2/runner.py"),
-      path.resolve(moduleDir, "../../../services/vision-v2/runner.py"),
-      path.resolve(moduleDir, "../../services/vision-v2/runner.py"),
-    );
+    for (const up of ["../../../..", "../../..", "../.."]) {
+      const baseDir = path.resolve(moduleDir, up);
+      rawCandidates.push(...crateTargets(baseDir), path.resolve(baseDir, "lunax-vision", exe));
+    }
   }
 
   const seen = new Set<string>();
@@ -194,79 +252,189 @@ export const resolveRunnerScriptPath = Effect.fn("lunaxVision.resolveRunnerScrip
   return undefined;
 });
 
-export interface ResolvePythonOptions {
-  readonly runnerPath?: string | undefined;
-  readonly cwd?: string | undefined;
-}
+/** CLI args for the long-running NDJSON daemon. */
+export const visionDaemonArgs = (cameraIndex: number): ReadonlyArray<string> => [
+  "--camera-index",
+  String(cameraIndex),
+];
 
-export const resolvePythonExecutable = Effect.fn("lunaxVision.resolvePythonExecutable")(function* (
-  explicitCommand?: string,
-  options: ResolvePythonOptions = {},
+/** CLI args for a one-shot environment probe. */
+export const visionProbeArgs = (cameraIndex: number): ReadonlyArray<string> => [
+  "--probe",
+  "--camera-index",
+  String(cameraIndex),
+];
+
+/** CLI args for a one-shot clean webcam snapshot. */
+const visionSnapshotArgs = (
+  cameraIndex: number,
+  maxWidth = 1280,
+  quality = 82,
+): ReadonlyArray<string> => [
+  "--snapshot",
+  "--camera-index",
+  String(cameraIndex),
+  "--max-width",
+  String(maxWidth),
+  "--quality",
+  String(quality),
+];
+
+export const VisionProbeResult = Schema.Struct({
+  cv2Available: Schema.Boolean,
+  mediapipeAvailable: Schema.Boolean,
+  cameraAvailable: Schema.Boolean,
+  cameraIndex: Schema.Number,
+  venvPath: Schema.NullOr(Schema.String),
+  ready: Schema.Boolean,
+  error: Schema.NullOr(Schema.String),
+});
+export type VisionProbeResult = typeof VisionProbeResult.Type;
+
+const decodeProbeLineEffect = Schema.decodeUnknownEffect(Schema.fromJsonString(VisionProbeResult));
+
+const mapSpawnError = (binaryPath: string) => (cause: unknown) =>
+  new LunaxVisionError({
+    operation: "spawn_sidecar",
+    detail: `Failed to spawn native vision sidecar (${binaryPath}).`,
+    cause,
+  });
+
+/** Runs `lunax-vision --probe --camera-index N` and decodes its single JSON line. */
+export const probeVisionBinary = Effect.fn("lunaxVision.probeVisionBinary")(function* (
+  binaryPath: string,
+  cameraIndex: number,
+  extraArgs: ReadonlyArray<string> = [],
 ) {
-  const env = yield* HostProcess.Environment;
-  const fs = yield* FileSystem.FileSystem;
-  const home = yield* HostProcess.HomeDirectory;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const path = yield* Path.Path;
-  const platform = yield* HostProcess.Platform;
-
-  if (explicitCommand && explicitCommand.trim().length > 0) {
-    return explicitCommand.trim();
-  }
-  const envPython = env.LUNAX_VISION_PYTHON?.trim();
-  if (envPython && envPython.length > 0) {
-    return envPython;
-  }
-
-  const venvSubpath =
-    platform === "win32" ? (["Scripts", "python.exe"] as const) : (["bin", "python"] as const);
-  const rawCandidates: Array<string> = [path.join(home, ".lunax", "vision-venv", ...venvSubpath)];
-  if (options.runnerPath && options.runnerPath.trim().length > 0) {
-    rawCandidates.push(path.join(path.dirname(options.runnerPath.trim()), ".venv", ...venvSubpath));
-  }
-  if (options.cwd && options.cwd.trim().length > 0) {
-    rawCandidates.push(
-      path.resolve(options.cwd.trim(), "services", "vision-v2", ".venv", ...venvSubpath),
-    );
-  }
-  rawCandidates.push(
-    path.join(home, ".lunax", ".venv", ...venvSubpath),
-    path.join(home, "Lunax", ".venv", ...venvSubpath),
+  const output = yield* Effect.scoped(
+    Effect.gen(function* () {
+      const child = yield* spawner.spawn(
+        ChildProcess.make(binaryPath, [...visionProbeArgs(cameraIndex), ...extraArgs], {
+          cwd: path.dirname(binaryPath),
+          forceKillAfter: "1 second",
+        }),
+      );
+      const [stdout] = yield* Effect.all(
+        [
+          child.stdout.pipe(Stream.decodeText(), Stream.mkString),
+          child.stderr.pipe(Stream.runDrain),
+          child.exitCode,
+        ],
+        { concurrency: "unbounded" },
+      );
+      return stdout;
+    }),
+  ).pipe(
+    Effect.mapError(mapSpawnError(binaryPath)),
+    Effect.catchDefect((cause) => Effect.fail(mapSpawnError(binaryPath)(cause))),
   );
-
-  const seen = new Set<string>();
-  for (const candidate of rawCandidates) {
-    if (seen.has(candidate)) {
-      continue;
-    }
-    seen.add(candidate);
-    const exists = yield* fs.exists(candidate).pipe(Effect.orElseSucceed(() => false));
-    if (exists) {
-      return candidate;
-    }
-  }
-  return platform === "win32" ? "python" : "python3";
+  const line = output
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l.length > 0);
+  return yield* decodeProbeLineEffect(line ?? "").pipe(
+    Effect.mapError(
+      (cause) =>
+        new LunaxVisionError({
+          operation: "parse_sidecar",
+          detail: "Native vision probe returned malformed JSON.",
+          cause,
+        }),
+    ),
+  );
 });
 
-function extractVenvPathFromPython(
-  pythonExe: string,
-  pathService: Pick<Path.Path, "dirname" | "basename">,
-): string | null {
-  const trimmed = pythonExe.trim();
-  if (trimmed.length === 0 || trimmed === "python" || trimmed === "python3") {
-    return null;
+/** Runs `lunax-vision --snapshot` and decodes its single NDJSON snapshot/error line. */
+const runVisionSnapshotBinary = Effect.fn("lunaxVision.runVisionSnapshotBinary")(function* (
+  binaryPath: string,
+  cameraIndex: number,
+  maxWidth = 1280,
+  quality = 82,
+  binaryEnv?: Readonly<Record<string, string>> | undefined,
+) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const path = yield* Path.Path;
+  const output = yield* Effect.scoped(
+    Effect.gen(function* () {
+      const child = yield* spawner.spawn(
+        ChildProcess.make(binaryPath, [...visionSnapshotArgs(cameraIndex, maxWidth, quality)], {
+          cwd: path.dirname(binaryPath),
+          forceKillAfter: "1 second",
+          ...(binaryEnv ? { env: { ...binaryEnv }, extendEnv: true } : {}),
+        }),
+      );
+      const [stdout] = yield* Effect.all(
+        [
+          child.stdout.pipe(Stream.decodeText(), Stream.mkString),
+          child.stderr.pipe(Stream.runDrain),
+          child.exitCode,
+        ],
+        { concurrency: "unbounded" },
+      );
+      return stdout;
+    }),
+  ).pipe(
+    Effect.mapError(
+      (cause) =>
+        new LunaxVisionError({
+          operation: "capture_snapshot",
+          detail: `Failed to execute one-shot vision snapshot (${binaryPath}).`,
+          cause,
+        }),
+    ),
+    Effect.catchDefect((cause) =>
+      Effect.fail(
+        new LunaxVisionError({
+          operation: "capture_snapshot",
+          detail: `Failed to execute one-shot vision snapshot (${binaryPath}).`,
+          cause,
+        }),
+      ),
+    ),
+  );
+  const line = output
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l.length > 0);
+  const message = yield* decodeSidecarLineEffect(line ?? "").pipe(
+    Effect.mapError(
+      (cause) =>
+        new LunaxVisionError({
+          operation: "parse_sidecar",
+          detail: "Native vision snapshot returned malformed JSON.",
+          cause,
+        }),
+    ),
+  );
+  if (message.type === "snapshot") {
+    return {
+      jpegBase64: message.jpegBase64,
+      frameDataUrl: `data:image/jpeg;base64,${message.jpegBase64}`,
+      mimeType: "image/jpeg" as const,
+      width: message.width,
+      height: message.height,
+      timestampMs: message.timestampMs,
+    } satisfies VisionSnapshotResult;
   }
-  const parent = pathService.dirname(trimmed);
-  const parentName = pathService.basename(parent).toLowerCase();
-  if (parentName === "scripts" || parentName === "bin") {
-    const venvRoot = pathService.dirname(parent);
-    return venvRoot.length > 0 ? venvRoot : trimmed;
+  if (message.type === "error") {
+    return yield* new LunaxVisionError({
+      operation: message.code === "vision_muted" ? "vision_muted" : "capture_snapshot",
+      detail: message.message,
+    });
   }
-  return trimmed;
-}
+  return yield* new LunaxVisionError({
+    operation: "capture_snapshot",
+    detail: `Unexpected sidecar response type '${message.type}' for snapshot.`,
+  });
+});
 
 const makeDefaultSidecarLauncher = Effect.fn("lunaxVision.makeDefaultSidecarLauncher")(function* (
   cwd: string,
-  options: Pick<LunaxVisionServiceOptions, "pythonCommand" | "runnerPath">,
+  options: Pick<LunaxVisionServiceOptions, "binaryPath" | "binaryEnv"> & {
+    readonly resourceMonitorPath?: string | undefined;
+  },
 ): Effect.fn.Return<
   VisionSidecarLauncher,
   never,
@@ -276,55 +444,42 @@ const makeDefaultSidecarLauncher = Effect.fn("lunaxVision.makeDefaultSidecarLaun
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const env = yield* HostProcess.Environment;
-  const home = yield* HostProcess.HomeDirectory;
   const platform = yield* HostProcess.Platform;
 
   return {
     spawn: Effect.fn("lunaxVision.spawnSidecar")(function* (launch) {
-      const runnerPath = yield* resolveRunnerScriptPath(cwd, options.runnerPath).pipe(
-        Effect.provideService(FileSystem.FileSystem, fs),
-        Effect.provideService(Path.Path, path),
-        Effect.provideService(HostProcess.Environment, env),
-      );
-      if (runnerPath === undefined) {
-        return yield* new LunaxVisionError({
-          operation: "spawn_sidecar",
-          detail: "Vision v2 sidecar script (services/vision-v2/runner.py) was not found.",
-        });
-      }
-
-      const pythonExe = yield* resolvePythonExecutable(options.pythonCommand, {
-        runnerPath,
-        cwd,
+      const binaryPath = yield* resolveVisionBinaryPath(cwd, {
+        explicitPath: options.binaryPath,
+        resourceMonitorPath: options.resourceMonitorPath,
       }).pipe(
         Effect.provideService(FileSystem.FileSystem, fs),
         Effect.provideService(Path.Path, path),
         Effect.provideService(HostProcess.Environment, env),
-        Effect.provideService(HostProcess.HomeDirectory, home),
         Effect.provideService(HostProcess.Platform, platform),
       );
+      if (binaryPath === undefined) {
+        return yield* new LunaxVisionError({
+          operation: "spawn_sidecar",
+          detail:
+            "Native vision sidecar (lunax-vision) was not found. Build it with `cargo build --release --target x86_64-pc-windows-msvc --manifest-path native/lunax-vision/Cargo.toml` or set LUNAX_VISION_BINARY.",
+        });
+      }
 
       const child = yield* spawner
         .spawn(
-          ChildProcess.make(pythonExe, ["-u", runnerPath], {
-            cwd: path.dirname(runnerPath),
+          ChildProcess.make(binaryPath, [...visionDaemonArgs(launch.config.cameraIndex)], {
+            cwd: path.dirname(binaryPath),
             forceKillAfter: "1 second",
+            ...(options.binaryEnv ? { env: { ...options.binaryEnv }, extendEnv: true } : {}),
           }),
         )
         .pipe(
-          Effect.mapError(
-            (cause) =>
-              new LunaxVisionError({
-                operation: "spawn_sidecar",
-                detail: `Failed to spawn Python sidecar (${pythonExe}).`,
-                cause,
-              }),
-          ),
+          Effect.mapError(mapSpawnError(binaryPath)),
           Effect.catchDefect((cause) =>
             Effect.fail(
               new LunaxVisionError({
                 operation: "spawn_sidecar",
-                detail: `Python sidecar (${pythonExe}) could not be launched.`,
+                detail: `Native vision sidecar (${binaryPath}) could not be launched.`,
                 cause,
               }),
             ),
@@ -348,7 +503,7 @@ const makeDefaultSidecarLauncher = Effect.fn("lunaxVision.makeDefaultSidecarLaun
         Effect.forkScoped,
       );
 
-      // Always drain stderr so MediaPipe/OpenCV diagnostics can never fill the Windows pipe buffer and deadlock the sidecar.
+      // Always drain stderr so sidecar diagnostics can never fill the Windows pipe buffer and deadlock the sidecar.
       yield* child.stderr.pipe(
         Stream.decodeText(),
         Stream.splitLines,
@@ -365,10 +520,10 @@ const makeDefaultSidecarLauncher = Effect.fn("lunaxVision.makeDefaultSidecarLaun
 
       yield* child.exitCode.pipe(
         Effect.flatMap((code) =>
-          launch.onExit(code === 0 ? null : `Python sidecar exited with code ${code}.`),
+          launch.onExit(code === 0 ? null : `Native vision sidecar exited with code ${code}.`),
         ),
         Effect.catch((cause) =>
-          launch.onExit(`Python sidecar terminated unexpectedly: ${String(cause)}`),
+          launch.onExit(`Native vision sidecar terminated unexpectedly: ${String(cause)}`),
         ),
         Effect.forkScoped,
       );
@@ -414,6 +569,9 @@ interface VisionRuntimeState {
   readonly snapshot: VisionStatusSnapshot;
   readonly pendingMute: boolean | null;
   readonly pendingGameGuard: PendingGameGuardTarget | null;
+  readonly lastPresentClockMs: number | null;
+  readonly lastPresentSnapshotMs: number | null;
+  readonly autoLockFiredForAbsence: boolean;
 }
 
 const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
@@ -422,18 +580,26 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
   const serverConfig = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const env = yield* HostProcess.Environment;
-  const home = yield* HostProcess.HomeDirectory;
-  const platform = yield* HostProcess.Platform;
+  const spawnerOption = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
+  const envOption = yield* Effect.serviceOption(HostProcess.Environment);
+  const platformOption = yield* Effect.serviceOption(HostProcess.Platform);
   const nowMs = yield* Clock.currentTimeMillis;
 
   const configPath = options.configPath ?? path.join(serverConfig.stateDir, VISION_CONFIG_FILENAME);
   const sidecarLauncher =
     options.sidecarLauncher ??
     (yield* makeDefaultSidecarLauncher(serverConfig.cwd, {
-      pythonCommand: options.pythonCommand,
-      runnerPath: options.runnerPath,
+      binaryPath: options.binaryPath,
+      binaryEnv: options.binaryEnv,
+      resourceMonitorPath: serverConfig.resourceMonitorPath,
     }));
+  const initialBinaryPath =
+    options.sidecarLauncher === undefined
+      ? yield* resolveVisionBinaryPath(serverConfig.cwd, {
+          explicitPath: options.binaryPath,
+          resourceMonitorPath: serverConfig.resourceMonitorPath,
+        })
+      : undefined;
 
   const loadInitialConfig = Effect.gen(function* () {
     const exists = yield* fs.exists(configPath).pipe(Effect.orElseSucceed(() => false));
@@ -454,31 +620,22 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
     return DEFAULT_LUNAX_VISION_CONFIG;
   });
 
-  const detectVenvPath = Effect.gen(function* () {
-    const runnerPath = yield* resolveRunnerScriptPath(serverConfig.cwd, options.runnerPath);
-    const pythonExe = yield* resolvePythonExecutable(options.pythonCommand, {
-      runnerPath,
-      cwd: serverConfig.cwd,
-    });
-    return extractVenvPathFromPython(pythonExe, path);
-  }).pipe(
-    Effect.provideService(FileSystem.FileSystem, fs),
-    Effect.provideService(Path.Path, path),
-    Effect.provideService(HostProcess.Environment, env),
-    Effect.provideService(HostProcess.HomeDirectory, home),
-    Effect.provideService(HostProcess.Platform, platform),
-  );
-
   const initialConfig = yield* loadInitialConfig;
-  const initialVenvPath = yield* detectVenvPath;
   const configRef = yield* Ref.make<VisionConfig>(initialConfig);
   const runtimeStateRef = yield* Ref.make<VisionRuntimeState>({
-    snapshot: createInitialVisionStatusSnapshot(initialConfig, nowMs, initialVenvPath),
+    snapshot: createInitialVisionStatusSnapshot(initialConfig, nowMs, initialBinaryPath ?? null),
     pendingMute: null,
     pendingGameGuard: null,
+    lastPresentClockMs: null,
+    lastPresentSnapshotMs: null,
+    autoLockFiredForAbsence: false,
   });
   const latestFrameRef = yield* Ref.make<VisionLatestFrame | null>(null);
   const activeSidecarRef = yield* Ref.make<ActiveSidecar | null>(null);
+  const snapshotSeqRef = yield* Ref.make(0);
+  const pendingSnapshotsRef = yield* Ref.make<
+    ReadonlyMap<string, Deferred.Deferred<VisionSnapshotResult, LunaxVisionError>>
+  >(new Map());
   const writeSemaphore = yield* Semaphore.make(1);
   const lifecycleSemaphore = yield* Semaphore.make(1);
   const eventsPubSub = yield* PubSub.unbounded<VisionSseEvent>();
@@ -515,13 +672,31 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
     );
   });
 
+  const failAllPendingSnapshots = Effect.fn("lunaxVision.failAllPendingSnapshots")(function* (
+    error: LunaxVisionError,
+  ) {
+    const pending = yield* Ref.getAndSet(pendingSnapshotsRef, new Map());
+    for (const deferred of pending.values()) {
+      yield* Deferred.fail(deferred, error).pipe(Effect.ignore);
+    }
+  });
+
   const closeActiveSidecar = Effect.fn("lunaxVision.closeActiveSidecar")(function* () {
     const active = yield* Ref.getAndSet(activeSidecarRef, null);
     yield* Ref.set(latestFrameRef, null);
+    yield* failAllPendingSnapshots(
+      new LunaxVisionError({
+        operation: "capture_snapshot",
+        detail: "Vision sidecar stopped before snapshot completed.",
+      }),
+    );
     yield* Ref.update(runtimeStateRef, (state) => ({
       ...state,
       pendingMute: null,
       pendingGameGuard: null,
+      lastPresentClockMs: null,
+      lastPresentSnapshotMs: null,
+      autoLockFiredForAbsence: false,
     }));
     if (active !== null) {
       yield* Ref.set(active.closedByService, true);
@@ -577,78 +752,139 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
 
     switch (message.type) {
       case "status": {
-        const nextSnapshot = yield* Ref.modify(runtimeStateRef, (state) => {
-          let nextPendingMute = state.pendingMute;
-          let muted: boolean;
-          if (state.pendingMute !== null) {
-            if (message.snapshot.muted === state.pendingMute) {
-              nextPendingMute = null;
-              muted = message.snapshot.muted;
+        const [nextSnapshot, shouldTriggerAutoLock] = yield* Ref.modify(
+          runtimeStateRef,
+          (state) => {
+            let nextPendingMute = state.pendingMute;
+            let muted: boolean;
+            if (state.pendingMute !== null) {
+              if (message.snapshot.muted === state.pendingMute) {
+                nextPendingMute = null;
+                muted = message.snapshot.muted;
+              } else {
+                muted = state.pendingMute;
+              }
             } else {
-              muted = state.pendingMute;
+              muted = message.snapshot.muted;
             }
-          } else {
-            muted = message.snapshot.muted;
-          }
 
-          const incomingReason = message.snapshot.gameGuardPaused
-            ? message.snapshot.gameGuardReason
-            : null;
-          let nextPendingGameGuard = state.pendingGameGuard;
-          let gameGuardPaused: boolean;
-          let gameGuardReason: string | null;
-          if (state.pendingGameGuard !== null) {
-            const matched =
-              message.snapshot.gameGuardPaused === state.pendingGameGuard.paused &&
-              (!state.pendingGameGuard.paused || incomingReason === state.pendingGameGuard.reason);
-            if (matched) {
-              nextPendingGameGuard = null;
+            const incomingReason = message.snapshot.gameGuardPaused
+              ? message.snapshot.gameGuardReason
+              : null;
+            let nextPendingGameGuard = state.pendingGameGuard;
+            let gameGuardPaused: boolean;
+            let gameGuardReason: string | null;
+            if (state.pendingGameGuard !== null) {
+              const matched =
+                message.snapshot.gameGuardPaused === state.pendingGameGuard.paused &&
+                (!state.pendingGameGuard.paused ||
+                  incomingReason === state.pendingGameGuard.reason);
+              if (matched) {
+                nextPendingGameGuard = null;
+                gameGuardPaused = message.snapshot.gameGuardPaused;
+                gameGuardReason = incomingReason;
+              } else {
+                gameGuardPaused = state.pendingGameGuard.paused;
+                gameGuardReason = state.pendingGameGuard.reason;
+              }
+            } else {
               gameGuardPaused = message.snapshot.gameGuardPaused;
               gameGuardReason = incomingReason;
-            } else {
-              gameGuardPaused = state.pendingGameGuard.paused;
-              gameGuardReason = state.pendingGameGuard.reason;
             }
-          } else {
-            gameGuardPaused = message.snapshot.gameGuardPaused;
-            gameGuardReason = incomingReason;
-          }
 
-          const resolvedState: VisionBackendState =
-            message.snapshot.state === "error" ||
-            message.snapshot.state === "stopped" ||
-            message.snapshot.state === "starting"
-              ? message.snapshot.state
-              : muted
-                ? "muted"
-                : gameGuardPaused
-                  ? "paused_game_guard"
-                  : message.snapshot.state === "muted" ||
-                      message.snapshot.state === "paused_game_guard"
-                    ? "running"
-                    : message.snapshot.state;
-          const next: VisionStatusSnapshot = {
-            ...message.snapshot,
-            state: resolvedState,
-            muted,
-            gameGuardPaused,
-            gameGuardReason,
-            venvPath: message.snapshot.venvPath ?? state.snapshot.venvPath,
-            activeGesture: muted || gameGuardPaused ? "none" : message.snapshot.activeGesture,
-            pinchFrozen: muted || gameGuardPaused ? false : message.snapshot.pinchFrozen,
-            sidecarConnected: message.snapshot.sidecarConnected,
-            updatedAtMs: ts,
-          };
-          return [
-            next,
-            {
-              snapshot: next,
-              pendingMute: nextPendingMute,
-              pendingGameGuard: nextPendingGameGuard,
-            },
-          ] as const;
-        });
+            const resolvedState: VisionBackendState =
+              message.snapshot.state === "error" ||
+              message.snapshot.state === "stopped" ||
+              message.snapshot.state === "starting"
+                ? message.snapshot.state
+                : muted
+                  ? "muted"
+                  : gameGuardPaused
+                    ? "paused_game_guard"
+                    : message.snapshot.state === "muted" ||
+                        message.snapshot.state === "paused_game_guard"
+                      ? "running"
+                      : message.snapshot.state;
+
+            const faceBox = muted ? null : (message.snapshot.faceBox ?? null);
+            const hasPresence = !muted && (faceBox !== null || message.snapshot.handCount > 0);
+            let nextPresenceState: VisionPresenceState = state.snapshot.presenceState ?? "unknown";
+            let nextLastPresentClockMs = state.lastPresentClockMs;
+            let nextLastPresentSnapshotMs = state.lastPresentSnapshotMs;
+            let nextAutoLockFired = state.autoLockFiredForAbsence;
+            let triggerAutoLock = false;
+
+            if (resolvedState === "stopped" || resolvedState === "error") {
+              nextPresenceState = "unknown";
+              nextLastPresentClockMs = null;
+              nextLastPresentSnapshotMs = null;
+              nextAutoLockFired = false;
+            } else if (muted) {
+              nextPresenceState = "unknown";
+            } else if (hasPresence) {
+              nextPresenceState = "present";
+              nextLastPresentClockMs = ts;
+              nextLastPresentSnapshotMs = message.snapshot.updatedAtMs;
+              nextAutoLockFired = false;
+            } else if (nextLastPresentClockMs !== null && nextLastPresentSnapshotMs !== null) {
+              const elapsedClockMs = Math.max(0, ts - nextLastPresentClockMs);
+              const elapsedSnapshotMs = Math.max(
+                0,
+                message.snapshot.updatedAtMs - nextLastPresentSnapshotMs,
+              );
+              const emptyElapsedMs = Math.max(elapsedClockMs, elapsedSnapshotMs);
+              if (emptyElapsedMs >= PRESENCE_ABSENT_MS) {
+                nextPresenceState = "absent";
+                if (!nextAutoLockFired) {
+                  nextAutoLockFired = true;
+                  triggerAutoLock = true;
+                }
+              } else if (emptyElapsedMs >= PRESENCE_AWAY_GRACE_MS) {
+                nextPresenceState = "away_grace";
+              } else {
+                nextPresenceState = "present";
+              }
+            } else {
+              nextPresenceState = "unknown";
+            }
+
+            const next: VisionStatusSnapshot = {
+              ...message.snapshot,
+              state: resolvedState,
+              muted,
+              gameGuardPaused,
+              gameGuardReason,
+              venvPath: message.snapshot.venvPath ?? state.snapshot.venvPath,
+              activeGesture: muted || gameGuardPaused ? "none" : message.snapshot.activeGesture,
+              pinchFrozen: muted || gameGuardPaused ? false : message.snapshot.pinchFrozen,
+              faceBox,
+              presenceState: nextPresenceState,
+              sidecarConnected: message.snapshot.sidecarConnected,
+              updatedAtMs: ts,
+            };
+            return [
+              [next, triggerAutoLock] as const,
+              {
+                snapshot: next,
+                pendingMute: nextPendingMute,
+                pendingGameGuard: nextPendingGameGuard,
+                lastPresentClockMs: nextLastPresentClockMs,
+                lastPresentSnapshotMs: nextLastPresentSnapshotMs,
+                autoLockFiredForAbsence: nextAutoLockFired,
+              },
+            ] as const;
+          },
+        );
         yield* publishEvent({ type: "status", snapshot: nextSnapshot });
+        if (shouldTriggerAutoLock && options.onAutoLock !== undefined) {
+          const currentConfig = yield* Ref.get(configRef);
+          if (currentConfig.autoLockOnDeparture) {
+            yield* options.onAutoLock().pipe(
+              Effect.ignore,
+              Effect.catchDefect(() => Effect.void),
+            );
+          }
+        }
         break;
       }
       case "gesture": {
@@ -667,6 +903,15 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
         break;
       }
       case "error": {
+        if (message.code === "snapshot_failed" || message.code === "vision_muted") {
+          yield* failAllPendingSnapshots(
+            new LunaxVisionError({
+              operation: message.code === "vision_muted" ? "vision_muted" : "capture_snapshot",
+              detail: message.message,
+            }),
+          );
+          break;
+        }
         const eventTs = message.timestampMs ?? ts;
         const nextSnapshot = yield* Ref.modify(runtimeStateRef, (state) => {
           const current = state.snapshot;
@@ -699,6 +944,35 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
             timestampMs: message.timestampMs,
             receivedAtMs: ts,
           });
+        }
+        break;
+      }
+      case "snapshot": {
+        const result: VisionSnapshotResult = {
+          jpegBase64: message.jpegBase64,
+          frameDataUrl: `data:image/jpeg;base64,${message.jpegBase64}`,
+          mimeType: "image/jpeg",
+          width: message.width,
+          height: message.height,
+          timestampMs: message.timestampMs,
+        };
+        const deferred = yield* Ref.modify(pendingSnapshotsRef, (map) => {
+          const next = new Map(map);
+          if (message.id !== undefined) {
+            const found = next.get(message.id);
+            next.delete(message.id);
+            return [found, next] as const;
+          }
+          const firstKey = next.keys().next().value;
+          if (firstKey !== undefined) {
+            const found = next.get(firstKey);
+            next.delete(firstKey);
+            return [found, next] as const;
+          }
+          return [undefined, next] as const;
+        });
+        if (deferred !== undefined) {
+          yield* Deferred.succeed(deferred, result).pipe(Effect.ignore);
         }
         break;
       }
@@ -773,7 +1047,6 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
       }
 
       const config = yield* Ref.get(configRef);
-      const detectedVenvPath = yield* detectVenvPath;
       const startTs = yield* Clock.currentTimeMillis;
       const startingSnapshot = yield* Ref.modify(runtimeStateRef, (state) => {
         const next: VisionStatusSnapshot = {
@@ -782,9 +1055,11 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
           handMode: config.handMode,
           osControlEnabled: config.osControlEnabled,
           autoGameGuard: config.autoGameGuard,
-          venvPath: detectedVenvPath ?? state.snapshot.venvPath,
+          venvPath: state.snapshot.venvPath,
           fps: 0,
           handCount: 0,
+          faceBox: null,
+          presenceState: "unknown",
           lastError: null,
           updatedAtMs: startTs,
         };
@@ -794,6 +1069,9 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
             snapshot: next,
             pendingMute: null,
             pendingGameGuard: null,
+            lastPresentClockMs: null,
+            lastPresentSnapshotMs: null,
+            autoLockFiredForAbsence: false,
           },
         ] as const;
       });
@@ -835,7 +1113,14 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
               if (current.state === "stopped" && reason === null) {
                 return [
                   current,
-                  { snapshot: current, pendingMute: null, pendingGameGuard: null },
+                  {
+                    snapshot: current,
+                    pendingMute: null,
+                    pendingGameGuard: null,
+                    lastPresentClockMs: null,
+                    lastPresentSnapshotMs: null,
+                    autoLockFiredForAbsence: false,
+                  },
                 ] as const;
               }
               const updated: VisionStatusSnapshot = {
@@ -849,12 +1134,21 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
                 pinchFrozen: false,
                 activeGesture: "none",
                 pointer: null,
+                faceBox: null,
+                presenceState: "unknown",
                 lastError: reason ?? current.lastError,
                 updatedAtMs: exitTs,
               };
               return [
                 updated,
-                { snapshot: updated, pendingMute: null, pendingGameGuard: null },
+                {
+                  snapshot: updated,
+                  pendingMute: null,
+                  pendingGameGuard: null,
+                  lastPresentClockMs: null,
+                  lastPresentSnapshotMs: null,
+                  autoLockFiredForAbsence: false,
+                },
               ] as const;
             });
             yield* publishEvent({ type: "status", snapshot: next });
@@ -876,10 +1170,22 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
             sidecarConnected: false,
             activeGesture: "none",
             pointer: null,
+            faceBox: null,
+            presenceState: "unknown",
             lastError: spawned.failure.detail,
             updatedAtMs: failTs,
           };
-          return [next, { snapshot: next, pendingMute: null, pendingGameGuard: null }] as const;
+          return [
+            next,
+            {
+              snapshot: next,
+              pendingMute: null,
+              pendingGameGuard: null,
+              lastPresentClockMs: null,
+              lastPresentSnapshotMs: null,
+              autoLockFiredForAbsence: false,
+            },
+          ] as const;
         });
         yield* publishEvent({
           type: "error",
@@ -899,6 +1205,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
         return [
           { muted, gameGuardPaused, gameGuardReason },
           {
+            ...state,
             snapshot: state.snapshot,
             pendingMute: muted ? true : null,
             pendingGameGuard: gameGuardPaused ? { paused: true, reason: gameGuardReason } : null,
@@ -918,10 +1225,22 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
             fps: 0,
             handCount: 0,
             sidecarConnected: false,
+            faceBox: null,
+            presenceState: "unknown",
             lastError: sendResult.failure.detail,
             updatedAtMs: failTs,
           };
-          return [next, { snapshot: next, pendingMute: null, pendingGameGuard: null }] as const;
+          return [
+            next,
+            {
+              snapshot: next,
+              pendingMute: null,
+              pendingGameGuard: null,
+              lastPresentClockMs: null,
+              lastPresentSnapshotMs: null,
+              autoLockFiredForAbsence: false,
+            },
+          ] as const;
         });
         yield* publishEvent({ type: "status", snapshot: failedSnapshot });
         return failedSnapshot;
@@ -981,9 +1300,21 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
           pinchFrozen: false,
           activeGesture: "none",
           pointer: null,
+          faceBox: null,
+          presenceState: "unknown",
           updatedAtMs: ts,
         };
-        return [next, { snapshot: next, pendingMute: null, pendingGameGuard: null }] as const;
+        return [
+          next,
+          {
+            snapshot: next,
+            pendingMute: null,
+            pendingGameGuard: null,
+            lastPresentClockMs: null,
+            lastPresentSnapshotMs: null,
+            autoLockFiredForAbsence: false,
+          },
+        ] as const;
       });
       yield* publishEvent({ type: "status", snapshot: stoppedSnapshot });
       return stoppedSnapshot;
@@ -1010,7 +1341,14 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
             ...current,
             state: nextState,
             muted,
-            ...(muted ? { activeGesture: "none" as const, pinchFrozen: false } : {}),
+            ...(muted
+              ? {
+                  activeGesture: "none" as const,
+                  pinchFrozen: false,
+                  faceBox: null,
+                  presenceState: "unknown" as const,
+                }
+              : {}),
             updatedAtMs: ts,
           };
           return [
@@ -1111,6 +1449,138 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
     return updated.bindings;
   });
 
+  const captureSnapshot = Effect.fn("lunaxVision.captureSnapshot")(function* (
+    snapshotOptions?: VisionSnapshotOptions,
+  ) {
+    const currentState = yield* Ref.get(runtimeStateRef);
+    if (currentState.snapshot.muted) {
+      return yield* new LunaxVisionError({
+        operation: "vision_muted",
+        detail: "Privacy mute is active; webcam snapshot capture is disabled.",
+      });
+    }
+    const maxWidth =
+      snapshotOptions?.maxWidth !== undefined && Number.isFinite(snapshotOptions.maxWidth)
+        ? Math.max(64, Math.min(3840, Math.round(snapshotOptions.maxWidth)))
+        : 1280;
+    const quality =
+      snapshotOptions?.quality !== undefined && Number.isFinite(snapshotOptions.quality)
+        ? Math.max(10, Math.min(100, Math.round(snapshotOptions.quality)))
+        : 82;
+
+    const active = yield* Ref.get(activeSidecarRef);
+    if (active !== null) {
+      const seq = yield* Ref.updateAndGet(snapshotSeqRef, (n) => n + 1);
+      const reqId = `snap_${seq}`;
+      const deferred = yield* Deferred.make<VisionSnapshotResult, LunaxVisionError>();
+      yield* Ref.update(pendingSnapshotsRef, (map) => {
+        const next = new Map(map);
+        next.set(reqId, deferred);
+        return next;
+      });
+      return yield* Effect.gen(function* () {
+        yield* active.handle.send({
+          type: "snapshot",
+          id: reqId,
+          maxWidth,
+          quality,
+        });
+        return yield* Deferred.await(deferred);
+      }).pipe(
+        Effect.ensuring(
+          Ref.update(pendingSnapshotsRef, (map) => {
+            if (!map.has(reqId)) return map;
+            const next = new Map(map);
+            next.delete(reqId);
+            return next;
+          }),
+        ),
+      );
+    }
+
+    const config = yield* Ref.get(configRef);
+    if (options.sidecarLauncher !== undefined && options.binaryPath === undefined) {
+      // Fallback for custom test sidecarLauncher when daemon is stopped.
+      const seq = yield* Ref.updateAndGet(snapshotSeqRef, (n) => n + 1);
+      const reqId = `snap_${seq}`;
+      const deferred = yield* Deferred.make<VisionSnapshotResult, LunaxVisionError>();
+      return yield* Effect.scoped(
+        Effect.gen(function* () {
+          const tempHandle = yield* sidecarLauncher.spawn({
+            config,
+            onLine: (line) =>
+              decodeSidecarLineEffect(line.trim()).pipe(
+                Effect.flatMap((msg) => {
+                  if (msg.type === "snapshot") {
+                    return Deferred.succeed(deferred, {
+                      jpegBase64: msg.jpegBase64,
+                      frameDataUrl: `data:image/jpeg;base64,${msg.jpegBase64}`,
+                      mimeType: "image/jpeg" as const,
+                      width: msg.width,
+                      height: msg.height,
+                      timestampMs: msg.timestampMs,
+                    }).pipe(Effect.asVoid);
+                  }
+                  if (msg.type === "error") {
+                    return Deferred.fail(
+                      deferred,
+                      new LunaxVisionError({
+                        operation:
+                          msg.code === "vision_muted" ? "vision_muted" : "capture_snapshot",
+                        detail: msg.message,
+                      }),
+                    ).pipe(Effect.asVoid);
+                  }
+                  return Effect.void;
+                }),
+                Effect.ignore,
+              ),
+            onExit: () => Effect.void,
+          });
+          yield* tempHandle.send({
+            type: "snapshot",
+            id: reqId,
+            maxWidth,
+            quality,
+          });
+          return yield* Deferred.await(deferred);
+        }),
+      );
+    }
+
+    if (Option.isNone(spawnerOption) || Option.isNone(envOption) || Option.isNone(platformOption)) {
+      return yield* new LunaxVisionError({
+        operation: "capture_snapshot",
+        detail: "ChildProcessSpawner is unavailable for one-shot vision snapshot.",
+      });
+    }
+    const binaryPath = yield* resolveVisionBinaryPath(serverConfig.cwd, {
+      explicitPath: options.binaryPath,
+      resourceMonitorPath: serverConfig.resourceMonitorPath,
+    }).pipe(
+      Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provideService(Path.Path, path),
+      Effect.provideService(HostProcess.Environment, envOption.value),
+      Effect.provideService(HostProcess.Platform, platformOption.value),
+    );
+    if (binaryPath === undefined) {
+      return yield* new LunaxVisionError({
+        operation: "capture_snapshot",
+        detail: "Native vision sidecar (lunax-vision) was not found for snapshot capture.",
+      });
+    }
+    return yield* runVisionSnapshotBinary(
+      binaryPath,
+      config.cameraIndex,
+      maxWidth,
+      quality,
+      options.binaryEnv,
+    ).pipe(
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerOption.value),
+      Effect.provideService(Path.Path, path),
+    );
+  });
+
   const subscribeEvents: Effect.Effect<
     Stream.Stream<VisionSseEvent>,
     never,
@@ -1121,6 +1591,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
     configPath,
     getStatus,
     getLatestFrame,
+    captureSnapshot,
     getConfig,
     updateConfig,
     start,
@@ -1139,4 +1610,5 @@ export function layerWithOptions(options: LunaxVisionServiceOptions = {}) {
   return Layer.effect(LunaxVisionService, makeLunaxVisionService(options));
 }
 
+/** @public */
 export const layer = layerWithOptions();

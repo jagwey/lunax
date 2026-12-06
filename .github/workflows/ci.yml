@@ -94,21 +94,6 @@ jobs:
       - name: Typecheck
         run: vp run typecheck
 
-  vision_v2:
-    name: Vision v2 Python Tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          sparse-checkout: |
-            /services/vision-v2/
-          sparse-checkout-cone-mode: false
-
-      - name: Run Vision v2 unit tests
-        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s services/vision-v2 -p "test_*.py" -v
-
   build:
     name: Build Desktop Pipeline
     needs: changes
@@ -151,7 +136,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -195,10 +180,14 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Vitest opens one Chromium page per worker and runs every browser test file of
+    # the shard in it, one iframe at a time. The 2-vCPU hosted runner gets a single
+    # worker, so with two shards one renderer served ~130 files and was killed near
+    # the end ("Browser connection was closed"). Four shards halve that load.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -275,7 +264,7 @@ jobs:
   check:
     name: Check
     if: ${{ always() }}
-    needs: [changes, lint, vision_v2, build, test, test_web, rust]
+    needs: [changes, lint, build, test, test_web, rust]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

@@ -10,6 +10,12 @@ declare module "vite-plus/test/browser" {
   }
 }
 
+// Every test file runs on the same origin, so localStorage outlives each file. Persisted
+// stores (composer drafts, settings) would otherwise rehydrate what an earlier file left,
+// making a file's result depend on which shard it lands in. Cleared here, before the test
+// file imports any store.
+localStorage.clear();
+
 // Playwright's mouse outlives each test and each file, so whatever the next test mounts
 // under its last position starts hovered. Registered here rather than in render() so tests
 // that mount without it are covered too. Before each test, not after: a timed-out test keeps

@@ -171,10 +171,7 @@ describe("DesktopPreReadyPlatform", () => {
         assert.include(identity.desktopEntry ?? "", "Exec=/Applications/current.AppImage %U");
         assert.include(identity.desktopEntry ?? "", "Name=Lunax");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/lunax;");
-        assert.include(
-          identity.desktopEntry ?? "",
-          "Icon=/xdg/icons/com.jagwey.Lunax.desktop.png",
-        );
+        assert.include(identity.desktopEntry ?? "", "Icon=/xdg/icons/com.jagwey.Lunax.desktop.png");
         assert.equal(
           copyFileSyncMock.mock.calls.length,
           0,

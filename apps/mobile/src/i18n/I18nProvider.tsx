@@ -1,4 +1,4 @@
-import { resolveLocaleSelection } from "@t3tools/client-runtime/locales";
+import { SYSTEM_LANGUAGE, resolveLocaleSelection } from "@t3tools/client-runtime/locales";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { GTProvider, initializeGT, useLocale } from "gt-react-native";
@@ -49,17 +49,29 @@ function readSystemLocales(): ReadonlyArray<string> {
       )?.getNativeLocales() ?? [];
     // On iOS the first entry is NSLocale.currentLocale, whose language is the app's bundle
     // localization (English only), not the user's; preferredLanguages follow it.
-    return Platform.OS === "ios" ? locales.slice(1) : locales;
+    const preferred = Platform.OS === "ios" ? locales.slice(1) : locales;
+    return preferred.length > 0 ? preferred : readIntlLocale();
+  } catch {
+    return readIntlLocale();
+  }
+}
+
+// Fallback when the native module is unavailable: Hermes' Intl reports the device locale.
+function readIntlLocale(): ReadonlyArray<string> {
+  try {
+    const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+    return locale ? [locale] : [];
   } catch {
     return [];
   }
 }
 
+/** Saved language, or "system" (follow the device, e.g. tr-TR opens in Turkish) when never picked. */
 export function useLanguagePreference(): string {
   const preferences = useAtomValue(mobilePreferencesAtom);
   return AsyncResult.isSuccess(preferences)
-    ? (preferences.value.language ?? DEFAULT_LOCALE)
-    : DEFAULT_LOCALE;
+    ? (preferences.value.language ?? SYSTEM_LANGUAGE)
+    : SYSTEM_LANGUAGE;
 }
 
 /** Translates the app into the saved language; "system" follows the device. Mounted once in App. */

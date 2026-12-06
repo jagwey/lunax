@@ -39,6 +39,7 @@ interface MockSidecarRecorder {
 const makeMockSidecar = (options?: {
   readonly failSpawnMessage?: string;
   readonly autoEmitRunningOnStart?: boolean;
+  readonly autoRespondSnapshot?: boolean;
 }) =>
   Effect.gen(function* () {
     const commands = yield* Ref.make<ReadonlyArray<VisionSidecarCommand>>([]);
@@ -86,6 +87,18 @@ const makeMockSidecar = (options?: {
                     updatedAtMs: 1_700_000_000_000,
                   };
                   yield* ctx.onLine(JSON.stringify({ type: "status", snapshot }));
+                }
+                if (command.type === "snapshot" && options?.autoRespondSnapshot) {
+                  yield* ctx.onLine(
+                    JSON.stringify({
+                      type: "snapshot",
+                      id: command.id,
+                      jpegBase64: "CLEAN_JPEG_B64",
+                      width: command.maxWidth ?? 1280,
+                      height: 720,
+                      timestampMs: 1_700_000_000_500,
+                    }),
+                  );
                 }
               }),
             stop: Ref.set(activeOnLineRef, null),
@@ -650,8 +663,9 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "lunax-vision-stderr-" });
-      const fakeRunner = path.join(tempDir, "runner.py");
-      yield* fs.writeFileString(fakeRunner, "# fake runner\n");
+      const fakeBinary = path.join(tempDir, "lunax-vision.exe");
+      yield* fs.writeFileString(fakeBinary, "");
+      const spawnedCommands = yield* Ref.make<ReadonlyArray<unknown>>([]);
 
       const stderrChunksDrained = yield* Ref.make(0);
       const stderrDone = yield* Deferred.make<void>();
@@ -688,33 +702,34 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
         encoder.encode(`INFO: MediaPipe diagnostic line ${idx} ${"x".repeat(512)}\n`),
       );
 
-      const mockSpawner = ChildProcessSpawner.make(() =>
-        Effect.succeed(
-          ChildProcessSpawner.makeHandle({
-            pid: ChildProcessSpawner.ProcessId(4242),
-            exitCode: Deferred.await(exitDeferred),
-            isRunning: Effect.succeed(true),
-            kill: () =>
-              Deferred.succeed(exitDeferred, ChildProcessSpawner.ExitCode(1)).pipe(Effect.asVoid),
-            unref: Effect.succeed(Effect.void),
-            stdin: Sink.drain,
-            stdout: Stream.make(encoder.encode(statusPayload)).pipe(
-              Stream.ensuring(Deferred.succeed(stdoutDone, undefined).pipe(Effect.asVoid)),
-            ),
-            stderr: Stream.fromIterable(stderrChunks).pipe(
-              Stream.tap(() => Ref.update(stderrChunksDrained, (n) => n + 1)),
-              Stream.ensuring(Deferred.succeed(stderrDone, undefined).pipe(Effect.asVoid)),
-            ),
-            all: Stream.empty,
-            getInputFd: () => Sink.drain,
-            getOutputFd: () => Stream.empty,
-          }),
+      const mockSpawner = ChildProcessSpawner.make((command) =>
+        Ref.update(spawnedCommands, (list) => [...list, command]).pipe(
+          Effect.as(
+            ChildProcessSpawner.makeHandle({
+              pid: ChildProcessSpawner.ProcessId(4242),
+              exitCode: Deferred.await(exitDeferred),
+              isRunning: Effect.succeed(true),
+              kill: () =>
+                Deferred.succeed(exitDeferred, ChildProcessSpawner.ExitCode(1)).pipe(Effect.asVoid),
+              unref: Effect.succeed(Effect.void),
+              stdin: Sink.drain,
+              stdout: Stream.make(encoder.encode(statusPayload)).pipe(
+                Stream.ensuring(Deferred.succeed(stdoutDone, undefined).pipe(Effect.asVoid)),
+              ),
+              stderr: Stream.fromIterable(stderrChunks).pipe(
+                Stream.tap(() => Ref.update(stderrChunksDrained, (n) => n + 1)),
+                Stream.ensuring(Deferred.succeed(stderrDone, undefined).pipe(Effect.asVoid)),
+              ),
+              all: Stream.empty,
+              getInputFd: () => Sink.drain,
+              getOutputFd: () => Stream.empty,
+            }),
+          ),
         ),
       );
 
       const testLayer = LunaxVisionService.layerWithOptions({
-        runnerPath: fakeRunner,
-        pythonCommand: "fake-python",
+        binaryPath: fakeBinary,
       }).pipe(
         Layer.provideMerge(
           Layer.fresh(ServerConfig.layerTest(tempDir, { prefix: "lunax-vision-stderr-state-" })),
@@ -728,6 +743,12 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
         yield* Deferred.await(stderrDone);
         yield* Deferred.await(stdoutDone);
         expect(yield* Ref.get(stderrChunksDrained)).toBe(stderrChunks.length);
+        // The native exe is spawned directly (no Python interpreter) with daemon args.
+        const [spawned] = yield* Ref.get(spawnedCommands);
+        expect(spawned).toMatchObject({
+          command: fakeBinary,
+          args: ["--camera-index", "0"],
+        });
 
         const stopped = yield* vision.stop;
         // Resolve child exit with non-zero after intentional stop; status must remain "stopped".
@@ -738,115 +759,130 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
     }),
   );
 
-  it.effect("resolves bundled runner script paths and prefers local/.lunax venvs for Python", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "lunax-vision-paths-" });
-      const emptyCwd = path.join(root, "empty-cwd");
-      yield* fs.makeDirectory(emptyCwd, { recursive: true });
+  it.effect(
+    "resolves the native lunax-vision binary from explicit, env, cwd, resources and dist",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "lunax-vision-paths-" });
+        const emptyCwd = path.join(root, "empty-cwd");
+        yield* fs.makeDirectory(emptyCwd, { recursive: true });
+        const touch = (file: string) =>
+          fs
+            .makeDirectory(path.dirname(file), { recursive: true })
+            .pipe(Effect.andThen(fs.writeFileString(file, "")));
+        const resolveWith = (
+          cwd: string,
+          options: LunaxVisionService.ResolveVisionBinaryPathOptions | string,
+          env: Record<string, string> = {},
+          platform: NodeJS.Platform = "win32",
+        ) =>
+          LunaxVisionService.resolveVisionBinaryPath(cwd, options).pipe(
+            Effect.provideService(HostProcess.Environment, env),
+            Effect.provideService(HostProcess.Platform, platform),
+          );
 
-      // 1) Env LUNAX_VISION_RUNNER_PATH takes precedence.
-      const envRunner = path.join(root, "custom", "runner.py");
-      yield* fs.makeDirectory(path.dirname(envRunner), { recursive: true });
-      yield* fs.writeFileString(envRunner, "# env runner\n");
-      const fromEnv = yield* LunaxVisionService.resolveRunnerScriptPath(emptyCwd, {
-        moduleDir: null,
-      }).pipe(
-        Effect.provideService(HostProcess.Environment, { LUNAX_VISION_RUNNER_PATH: envRunner }),
-      );
-      expect(fromEnv).toBe(envRunner);
+        // Nothing on disk -> undefined (honest "not found").
+        expect(yield* resolveWith(emptyCwd, { moduleDir: null })).toBeUndefined();
 
-      // 2) Packaged Electron resourcesPath/services/vision-v2/runner.py.
-      const resourcesDir = path.join(root, "resources");
-      const resServiceRunner = path.join(resourcesDir, "services", "vision-v2", "runner.py");
-      yield* fs.makeDirectory(path.dirname(resServiceRunner), { recursive: true });
-      yield* fs.writeFileString(resServiceRunner, "# resources runner\n");
-      const fromResources = yield* LunaxVisionService.resolveRunnerScriptPath(emptyCwd, {
-        resourcesPath: resourcesDir,
-        moduleDir: null,
-      }).pipe(Effect.provideService(HostProcess.Environment, {}));
-      expect(fromResources).toBe(resServiceRunner);
+        // 1) Explicit path wins.
+        const explicitExe = path.join(root, "explicit", "lunax-vision.exe");
+        yield* touch(explicitExe);
+        expect(yield* resolveWith(emptyCwd, explicitExe)).toBe(explicitExe);
 
-      // 3) Flat resourcesPath/vision-v2/runner.py fallback.
-      const flatResourcesDir = path.join(root, "resources-flat");
-      const flatRunner = path.join(flatResourcesDir, "vision-v2", "runner.py");
-      yield* fs.makeDirectory(path.dirname(flatRunner), { recursive: true });
-      yield* fs.writeFileString(flatRunner, "# flat resources runner\n");
-      const fromFlatResources = yield* LunaxVisionService.resolveRunnerScriptPath(emptyCwd, {
-        resourcesPath: flatResourcesDir,
-        moduleDir: null,
-      }).pipe(Effect.provideService(HostProcess.Environment, {}));
-      expect(fromFlatResources).toBe(flatRunner);
+        // 2) LUNAX_VISION_BINARY_PATH / LUNAX_VISION_BINARY.
+        const envExe = path.join(root, "custom", "lunax-vision.exe");
+        yield* touch(envExe);
+        expect(
+          yield* resolveWith(emptyCwd, { moduleDir: null }, { LUNAX_VISION_BINARY: envExe }),
+        ).toBe(envExe);
+        const envPathExe = path.join(root, "custom-path", "lunax-vision.exe");
+        yield* touch(envPathExe);
+        expect(
+          yield* resolveWith(
+            emptyCwd,
+            { moduleDir: null },
+            { LUNAX_VISION_BINARY_PATH: envPathExe },
+          ),
+        ).toBe(envPathExe);
 
-      // 4) Dist bundle layout (apps/server/dist -> ../../../services/vision-v2/runner.py).
-      const distRepoRoot = path.join(root, "dist-repo");
-      const distModuleDir = path.join(distRepoRoot, "apps", "server", "dist");
-      const distRunner = path.join(distRepoRoot, "services", "vision-v2", "runner.py");
-      yield* fs.makeDirectory(distModuleDir, { recursive: true });
-      yield* fs.makeDirectory(path.dirname(distRunner), { recursive: true });
-      yield* fs.writeFileString(distRunner, "# dist runner\n");
-      const fromDist = yield* LunaxVisionService.resolveRunnerScriptPath(emptyCwd, {
-        moduleDir: distModuleDir,
-      }).pipe(Effect.provideService(HostProcess.Environment, {}));
-      expect(fromDist).toBe(distRunner);
+        // 2b) resourceMonitorPath sibling (../lunax-vision/lunax-vision.exe).
+        const pkgResDir = path.join(root, "pkg-resources");
+        const pkgMonitorExe = path.join(pkgResDir, "resource-monitor", "t3-resource-monitor.exe");
+        const pkgVisionExe = path.join(pkgResDir, "lunax-vision", "lunax-vision.exe");
+        yield* touch(pkgMonitorExe);
+        yield* touch(pkgVisionExe);
+        expect(
+          yield* resolveWith(emptyCwd, {
+            resourceMonitorPath: pkgMonitorExe,
+            moduleDir: null,
+          }),
+        ).toBe(pkgVisionExe);
 
-      // 5) Python venv precedence: ~/.lunax/vision-venv > local services/vision-v2/.venv > ~/.lunax/.venv > ~/Lunax/.venv.
-      const fakeHome = path.join(root, "home");
-      const legacyVenvPy = path.join(fakeHome, "Lunax", ".venv", "Scripts", "python.exe");
-      const dotLunaxVenvPy = path.join(fakeHome, ".lunax", ".venv", "Scripts", "python.exe");
-      const visionVenvPy = path.join(fakeHome, ".lunax", "vision-venv", "Scripts", "python.exe");
-      const localVenvPy = path.join(path.dirname(distRunner), ".venv", "Scripts", "python.exe");
-      yield* fs.makeDirectory(path.dirname(legacyVenvPy), { recursive: true });
-      yield* fs.writeFileString(legacyVenvPy, "");
+        // 3) Repo cargo target under cwd (msvc triple preferred over host target dir).
+        const repo = path.join(root, "repo");
+        const hostTargetExe = path.join(
+          repo,
+          "native",
+          "lunax-vision",
+          "target",
+          "release",
+          "lunax-vision.exe",
+        );
+        yield* touch(hostTargetExe);
+        expect(yield* resolveWith(repo, { moduleDir: null })).toBe(hostTargetExe);
+        const msvcExe = path.join(
+          repo,
+          "native",
+          "lunax-vision",
+          "target",
+          "x86_64-pc-windows-msvc",
+          "release",
+          "lunax-vision.exe",
+        );
+        yield* touch(msvcExe);
+        expect(yield* resolveWith(repo, { moduleDir: null })).toBe(msvcExe);
 
-      const pyFallbackLegacy = yield* LunaxVisionService.resolvePythonExecutable(undefined, {
-        runnerPath: distRunner,
-        cwd: emptyCwd,
-      }).pipe(
-        Effect.provideService(HostProcess.Environment, {}),
-        Effect.provideService(HostProcess.HomeDirectory, fakeHome),
-        Effect.provideService(HostProcess.Platform, "win32"),
-      );
-      expect(pyFallbackLegacy).toBe(legacyVenvPy);
+        // 4) Packaged Electron resourcesPath/lunax-vision/lunax-vision.exe.
+        const resourcesDir = path.join(root, "resources");
+        const resourcesExe = path.join(resourcesDir, "lunax-vision", "lunax-vision.exe");
+        yield* touch(resourcesExe);
+        expect(yield* resolveWith(emptyCwd, { resourcesPath: resourcesDir, moduleDir: null })).toBe(
+          resourcesExe,
+        );
 
-      yield* fs.makeDirectory(path.dirname(dotLunaxVenvPy), { recursive: true });
-      yield* fs.writeFileString(dotLunaxVenvPy, "");
-      const pyDotLunax = yield* LunaxVisionService.resolvePythonExecutable(undefined, {
-        runnerPath: distRunner,
-        cwd: emptyCwd,
-      }).pipe(
-        Effect.provideService(HostProcess.Environment, {}),
-        Effect.provideService(HostProcess.HomeDirectory, fakeHome),
-        Effect.provideService(HostProcess.Platform, "win32"),
-      );
-      expect(pyDotLunax).toBe(dotLunaxVenvPy);
+        // 5) Dist bundle layout (apps/server/dist -> ../../../native/lunax-vision/target/...).
+        const distRepoRoot = path.join(root, "dist-repo");
+        const distModuleDir = path.join(distRepoRoot, "apps", "server", "dist");
+        const distExe = path.join(
+          distRepoRoot,
+          "native",
+          "lunax-vision",
+          "target",
+          "x86_64-pc-windows-msvc",
+          "release",
+          "lunax-vision.exe",
+        );
+        yield* fs.makeDirectory(distModuleDir, { recursive: true });
+        yield* touch(distExe);
+        expect(yield* resolveWith(emptyCwd, { moduleDir: distModuleDir })).toBe(distExe);
 
-      yield* fs.makeDirectory(path.dirname(localVenvPy), { recursive: true });
-      yield* fs.writeFileString(localVenvPy, "");
-      const pyLocal = yield* LunaxVisionService.resolvePythonExecutable(undefined, {
-        runnerPath: distRunner,
-        cwd: emptyCwd,
-      }).pipe(
-        Effect.provideService(HostProcess.Environment, {}),
-        Effect.provideService(HostProcess.HomeDirectory, fakeHome),
-        Effect.provideService(HostProcess.Platform, "win32"),
-      );
-      expect(pyLocal).toBe(localVenvPy);
+        // 6) Non-Windows hosts look for the extension-less binary name.
+        const linuxExe = path.join(
+          repo,
+          "native",
+          "lunax-vision",
+          "target",
+          "release",
+          "lunax-vision",
+        );
+        yield* touch(linuxExe);
+        expect(yield* resolveWith(repo, { moduleDir: null }, {}, "linux")).toBe(linuxExe);
 
-      // Dedicated ~/.lunax/vision-venv takes highest precedence over all other venvs.
-      yield* fs.makeDirectory(path.dirname(visionVenvPy), { recursive: true });
-      yield* fs.writeFileString(visionVenvPy, "");
-      const pyVisionVenv = yield* LunaxVisionService.resolvePythonExecutable(undefined, {
-        runnerPath: distRunner,
-        cwd: emptyCwd,
-      }).pipe(
-        Effect.provideService(HostProcess.Environment, {}),
-        Effect.provideService(HostProcess.HomeDirectory, fakeHome),
-        Effect.provideService(HostProcess.Platform, "win32"),
-      );
-      expect(pyVisionVenv).toBe(visionVenvPy);
-    }),
+        expect(LunaxVisionService.visionDaemonArgs(2)).toEqual(["--camera-index", "2"]);
+        expect(LunaxVisionService.visionProbeArgs(2)).toEqual(["--probe", "--camera-index", "2"]);
+      }),
   );
 
   it.effect(
@@ -990,6 +1026,224 @@ it.layer(NodeServices.layer)("LunaxVisionService", (it) => {
         }
       }),
   );
+
+  it.effect(
+    "propagates faceBox, tracks Desk Presence FSM (unknown -> present -> away_grace -> absent), and fires onAutoLock only when autoLockOnDeparture is true",
+    () =>
+      Effect.gen(function* () {
+        const mock = yield* makeMockSidecar();
+        const autoLockCalls = yield* Ref.make(0);
+        const makeSnapshot = (overrides: Partial<VisionStatusSnapshot>): VisionStatusSnapshot => ({
+          state: "running",
+          handMode: "two_hand",
+          muted: false,
+          gameGuardPaused: false,
+          gameGuardReason: null,
+          clutchActive: false,
+          faceGuardSuppressed: false,
+          pinchFrozen: false,
+          activeGesture: "none",
+          handCount: 0,
+          fps: 60,
+          cameraAvailable: true,
+          mediapipeAvailable: true,
+          sidecarConnected: true,
+          osControlEnabled: false,
+          autoGameGuard: true,
+          venvPath: null,
+          pointer: null,
+          faceBox: null,
+          lastError: null,
+          lastEventAtMs: null,
+          updatedAtMs: 1_000,
+          ...overrides,
+        });
+
+        yield* Effect.gen(function* () {
+          const vision = yield* LunaxVisionService.LunaxVisionService;
+          const initialConfig = yield* vision.getConfig;
+          expect(initialConfig.autoLockOnDeparture).toBe(false);
+
+          yield* vision.start;
+          expect((yield* vision.getStatus).presenceState).toBe("unknown");
+
+          // Empty frame before anyone is ever seen remains "unknown".
+          yield* mock.emitLine(
+            JSON.stringify({
+              type: "status",
+              snapshot: makeSnapshot({ handCount: 0, faceBox: null, updatedAtMs: 1_000 }),
+            }),
+          );
+          expect((yield* vision.getStatus).presenceState).toBe("unknown");
+
+          // Face detected -> transitions to "present" and exposes faceBox.
+          const detectedFace = { x1: 0.35, y1: 0.2, x2: 0.65, y2: 0.55 };
+          yield* mock.emitLine(
+            JSON.stringify({
+              type: "status",
+              snapshot: makeSnapshot({
+                handCount: 0,
+                faceBox: detectedFace,
+                updatedAtMs: 10_000,
+              }),
+            }),
+          );
+          const presentStatus = yield* vision.getStatus;
+          expect(presentStatus.presenceState).toBe("present");
+          expect(presentStatus.faceBox).toEqual(detectedFace);
+
+          // 20s empty (< 30s) -> stays "present".
+          yield* mock.emitLine(
+            JSON.stringify({
+              type: "status",
+              snapshot: makeSnapshot({ handCount: 0, faceBox: null, updatedAtMs: 30_000 }),
+            }),
+          );
+          expect((yield* vision.getStatus).presenceState).toBe("present");
+
+          // 35s empty (>= 30s, < 90s) -> transitions to "away_grace".
+          yield* mock.emitLine(
+            JSON.stringify({
+              type: "status",
+              snapshot: makeSnapshot({ handCount: 0, faceBox: null, updatedAtMs: 45_000 }),
+            }),
+          );
+          expect((yield* vision.getStatus).presenceState).toBe("away_grace");
+
+          // 95s empty (>= 90s) with autoLockOnDeparture=false -> transitions to "absent", does NOT auto-lock.
+          yield* mock.emitLine(
+            JSON.stringify({
+              type: "status",
+              snapshot: makeSnapshot({ handCount: 0, faceBox: null, updatedAtMs: 105_000 }),
+            }),
+          );
+          expect((yield* vision.getStatus).presenceState).toBe("absent");
+          expect(yield* Ref.get(autoLockCalls)).toBe(0);
+
+          // User returns (hand detected) -> back to "present".
+          yield* mock.emitLine(
+            JSON.stringify({
+              type: "status",
+              snapshot: makeSnapshot({ handCount: 1, faceBox: null, updatedAtMs: 110_000 }),
+            }),
+          );
+          expect((yield* vision.getStatus).presenceState).toBe("present");
+
+          // Enable 1-click autoLockOnDeparture.
+          const updatedCfg = yield* vision.updateConfig({ autoLockOnDeparture: true });
+          expect(updatedCfg.autoLockOnDeparture).toBe(true);
+
+          // User leaves again for 90s+ -> transitions to "absent" and invokes onAutoLock ONCE.
+          yield* mock.emitLine(
+            JSON.stringify({
+              type: "status",
+              snapshot: makeSnapshot({ handCount: 0, faceBox: null, updatedAtMs: 205_000 }),
+            }),
+          );
+          expect((yield* vision.getStatus).presenceState).toBe("absent");
+          expect(yield* Ref.get(autoLockCalls)).toBe(1);
+
+          // Subsequent absent frames must NOT re-trigger onAutoLock.
+          yield* mock.emitLine(
+            JSON.stringify({
+              type: "status",
+              snapshot: makeSnapshot({ handCount: 0, faceBox: null, updatedAtMs: 250_000 }),
+            }),
+          );
+          expect(yield* Ref.get(autoLockCalls)).toBe(1);
+        }).pipe(
+          Effect.provide(
+            makeVisionTestLayer({
+              sidecarLauncher: mock.launcher,
+              onAutoLock: () => Ref.update(autoLockCalls, (n) => n + 1),
+            }),
+          ),
+        );
+      }),
+  );
+
+  it.effect(
+    "captures clean snapshots from active sidecar, one-shot CLI when stopped, and blocks when muted",
+    () =>
+      Effect.gen(function* () {
+        const mock = yield* makeMockSidecar({
+          autoEmitRunningOnStart: true,
+          autoRespondSnapshot: true,
+        });
+        const appLayer = layerLunaxVisionRoutes.pipe(
+          Layer.provide(makeVisionTestLayer({ sidecarLauncher: mock.launcher })),
+          Layer.provide(NodeServices.layer),
+        );
+        const { handler, dispose } = HttpRouter.toWebHandler(appLayer, { disableLogger: true });
+
+        try {
+          // 1) Snapshot while stopped uses fallback / one-shot capture.
+          const stoppedSnapRes = yield* Effect.promise(() =>
+            handler(
+              new Request("http://localhost/api/lunax/vision/snapshot", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ maxWidth: 640, quality: 85 }),
+              }),
+            ),
+          );
+          expect(stoppedSnapRes.status).toBe(200);
+          const stoppedSnapJson = (yield* Effect.promise(() => stoppedSnapRes.json())) as {
+            ok: boolean;
+            jpegBase64: string;
+            frameDataUrl: string;
+            width: number;
+            height: number;
+          };
+          expect(stoppedSnapJson.ok).toBe(true);
+          expect(stoppedSnapJson.jpegBase64).toBe("CLEAN_JPEG_B64");
+          expect(stoppedSnapJson.frameDataUrl).toBe("data:image/jpeg;base64,CLEAN_JPEG_B64");
+          expect(stoppedSnapJson.width).toBe(640);
+
+          // 2) Snapshot while running correlates via Deferred id on active sidecar.
+          yield* Effect.promise(() =>
+            handler(new Request("http://localhost/api/lunax/vision/start", { method: "POST" })),
+          );
+          const activeSnapRes = yield* Effect.promise(() =>
+            handler(
+              new Request("http://localhost/api/lunax/vision/snapshot", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ maxWidth: 960, quality: 90 }),
+              }),
+            ),
+          );
+          expect(activeSnapRes.status).toBe(200);
+          const activeSnapJson = (yield* Effect.promise(() => activeSnapRes.json())) as {
+            ok: boolean;
+            width: number;
+          };
+          expect(activeSnapJson.ok).toBe(true);
+          expect(activeSnapJson.width).toBe(960);
+
+          // 3) Snapshot while privacy-muted returns 409 vision_muted.
+          yield* Effect.promise(() =>
+            handler(
+              new Request("http://localhost/api/lunax/vision/mute", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ muted: true }),
+              }),
+            ),
+          );
+          const mutedSnapRes = yield* Effect.promise(() =>
+            handler(new Request("http://localhost/api/lunax/vision/snapshot", { method: "POST" })),
+          );
+          expect(mutedSnapRes.status).toBe(409);
+          const mutedSnapErr = (yield* Effect.promise(() => mutedSnapRes.json())) as {
+            error: string;
+          };
+          expect(mutedSnapErr.error).toBe("vision_muted");
+        } finally {
+          yield* Effect.promise(() => dispose());
+        }
+      }),
+  );
 });
 
 // The HTTP router web handler runs on its own live-clock runtime, so frame freshness needs live time.
@@ -1055,4 +1309,73 @@ it.live("serves /api/lunax/vision/frame while active and clears frame on mute or
       yield* Effect.promise(() => dispose());
     }
   }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+// Real-exe integration tests spawn the native binary, so they need live time.
+it.live("real lunax-vision exe: --probe reports honest JSON without touching the camera", () =>
+  Effect.gen(function* () {
+    const binaryPath = yield* LunaxVisionService.resolveVisionBinaryPath(process.cwd());
+    if (binaryPath === undefined) {
+      yield* Effect.logWarning("lunax-vision binary not built; skipping real-exe probe test.");
+      return;
+    }
+    const probe = yield* LunaxVisionService.probeVisionBinary(binaryPath, 0, ["--no-camera-check"]);
+    expect(probe.cameraIndex).toBe(0);
+    expect(probe.cameraAvailable).toBe(false);
+    expect(probe.ready).toBe(false);
+    expect(probe.venvPath).toBeNull();
+    expect(typeof probe.mediapipeAvailable).toBe("boolean");
+    // Honesty: when the tracker/capture stack is not usable there must be an error message.
+    if (!probe.cv2Available || !probe.mediapipeAvailable) {
+      expect(probe.error).toEqual(expect.any(String));
+    } else {
+      expect(probe.error).toBeNull();
+    }
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.live(
+  "real lunax-vision exe: daemon start reports honest error with zero FPS when the camera is disabled",
+  () =>
+    Effect.gen(function* () {
+      const binaryPath = yield* LunaxVisionService.resolveVisionBinaryPath(process.cwd());
+      if (binaryPath === undefined) {
+        yield* Effect.logWarning("lunax-vision binary not built; skipping real-exe daemon test.");
+        return;
+      }
+      const fs = yield* FileSystem.FileSystem;
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "lunax-vision-real-exe-" });
+      // Disable the camera in the child so the test is deterministic on any machine.
+      const testLayer = LunaxVisionService.layerWithOptions({
+        binaryPath,
+        binaryEnv: { LUNAX_VISION_DISABLE_CAMERA: "1" },
+      }).pipe(
+        Layer.provideMerge(
+          Layer.fresh(ServerConfig.layerTest(tempDir, { prefix: "lunax-vision-real-exe-state-" })),
+        ),
+      );
+
+      yield* Effect.gen(function* () {
+        const vision = yield* LunaxVisionService.LunaxVisionService;
+        // Subscribe before starting so the sidecar's error status cannot be missed.
+        const events = yield* vision.subscribeEvents;
+        yield* vision.start;
+        const erroredEvent = yield* events.pipe(
+          Stream.filter((event) => event.type === "status" && event.snapshot.state === "error"),
+          Stream.runHead,
+          Effect.timeout("20 seconds"),
+        );
+        assert(Option.isSome(erroredEvent) && erroredEvent.value.type === "status");
+        const errored = erroredEvent.value.snapshot;
+        expect(errored.state).toBe("error");
+        expect(errored.fps).toBe(0);
+        expect(errored.handCount).toBe(0);
+        expect(errored.cameraAvailable).toBe(false);
+        expect(errored.lastError).toContain("LUNAX_VISION_DISABLE_CAMERA=1");
+
+        const stopped = yield* vision.stop;
+        expect(stopped.state).toBe("stopped");
+        expect(stopped.fps).toBe(0);
+      }).pipe(Effect.provide(testLayer));
+    }).pipe(Effect.provide(NodeServices.layer)),
 );

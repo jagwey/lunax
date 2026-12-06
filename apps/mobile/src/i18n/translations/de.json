@@ -1151,7 +1151,7 @@
   "03e5f634468a3f30": "Dieser Link verweist auf einen Pull Request, den Lunax nicht lesen kann.",
   "df1915cc1c939ef9": "Dieser Link enthält keinen Prompt.",
   "4c1fe072d3a2cb18": "Dieser Link verweist auf ein Repository, das Lunax nicht lesen kann.",
-  "207267a58d3542ba": "Wenn du stoppst, sendet {environment} die Aufnahme an OpenRouter. OpenRouter wählt aus, wer dein Modell ausführt. T3 fordert keine Datenspeicherung an; dein OpenRouter-Konto erlaubt möglicherweise eine Speicherung aus Sicherheitsgründen.",
+  "066cadf0a170b58b": "Wenn du stoppst, sendet {environment} die Aufnahme an OpenRouter. OpenRouter wählt aus, wer dein Modell ausführt. Lunax fordert keine Datenspeicherung an; dein OpenRouter-Konto erlaubt möglicherweise eine Speicherung aus Sicherheitsgründen.",
   "81b64c298285297c": "Wenn du stoppst, sendet {environment} deine Aufnahme und Vokabelhinweise, einschließlich Projektnamen, an {provider}.",
   "615ce9f2edf7208f": "Pull Request verknüpfen",
   "4ece383dad280e57": "Pull Requests verknüpfen",

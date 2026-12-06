@@ -10,6 +10,7 @@ import * as LunaxVoiceLoopService from "./LunaxVoiceLoopService.ts";
 
 export const LUNAX_VOICE_SPEAK_PATH = "/api/voice/speak" as const;
 export const LUNAX_VOICE_INTERRUPT_PATH = "/api/voice/interrupt" as const;
+export const LUNAX_VOICE_CONFIG_PATH = "/api/voice/config" as const;
 export const LUNAX_VOICE_LOOP_STATUS_PATH = "/api/voice/loop/status" as const;
 const LUNAX_VOICE_LOOP_EVENTS_PATH = "/api/voice/loop/events" as const;
 
@@ -18,6 +19,9 @@ const decodeSpeakBodyJson = Schema.decodeUnknownEffect(
 );
 const decodeInterruptBodyJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(LunaxVoiceLoopService.VoiceInterruptRequest),
+);
+const decodeVoiceConfigPatchJson = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(LunaxVoiceLoopService.VoiceConfigPatch),
 );
 const encodeVoiceLoopSseJson = Schema.encodeEffect(
   Schema.fromJsonString(LunaxVoiceLoopService.VoiceLoopSseEvent),
@@ -46,6 +50,34 @@ const handleGetLoopStatus = Effect.fn("lunaxVoiceLoop.http.getStatus")(function*
   const voiceLoop = yield* LunaxVoiceLoopService.LunaxVoiceLoopService;
   const snapshot = yield* voiceLoop.getStatus;
   return jsonOk(snapshot);
+});
+
+const handleGetVoiceConfig = Effect.fn("lunaxVoiceLoop.http.getConfig")(function* () {
+  const voiceLoop = yield* LunaxVoiceLoopService.LunaxVoiceLoopService;
+  const snapshot = yield* voiceLoop.getStatus;
+  return jsonOk(snapshot);
+});
+
+const handlePostVoiceConfig = Effect.fn("lunaxVoiceLoop.http.postConfig")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+) {
+  const voiceLoop = yield* LunaxVoiceLoopService.LunaxVoiceLoopService;
+  const raw = yield* readBodyText(request);
+  if (Option.isNone(raw)) {
+    return jsonError(400, "invalid_body", "Could not read request body.");
+  }
+  const parsed = yield* decodeVoiceConfigPatchJson(raw.value).pipe(Effect.result);
+  if (parsed._tag === "Failure") {
+    return jsonError(
+      400,
+      "invalid_config_payload",
+      "Expected JSON body with optional 'ttsMode', 'autoSpeakReplies', 'voice', 'rate', or 'volume'.",
+    );
+  }
+  return yield* voiceLoop.updateConfig(parsed.success).pipe(
+    Effect.map((snapshot) => jsonOk(snapshot)),
+    Effect.catch((error) => Effect.succeed(jsonError(400, error.code, error.message))),
+  );
 });
 
 const handlePostSpeak = Effect.fn("lunaxVoiceLoop.http.postSpeak")(function* (
@@ -149,6 +181,14 @@ export const handleLunaxVoiceLoopHttpRequest = Effect.fn("lunaxVoiceLoop.http.ha
                 allow: "POST",
               }),
         );
+      case LUNAX_VOICE_CONFIG_PATH:
+        if (method === "GET") return Option.some(yield* handleGetVoiceConfig());
+        if (method === "POST") return Option.some(yield* handlePostVoiceConfig(request));
+        return Option.some(
+          jsonError(405, "method_not_allowed", "Use GET or POST for /api/voice/config.", {
+            allow: "GET, POST",
+          }),
+        );
       case LUNAX_VOICE_LOOP_STATUS_PATH:
         return Option.some(
           method === "GET"
@@ -209,6 +249,12 @@ export const makeLunaxVoiceLoopRoutes = <E = never, R = never>(
           "POST",
           LUNAX_VOICE_INTERRUPT_PATH,
           operate(Effect.flatMap(HttpServerRequest.HttpServerRequest, handlePostInterrupt)),
+        ),
+        HttpRouter.add("GET", LUNAX_VOICE_CONFIG_PATH, read(handleGetVoiceConfig())),
+        HttpRouter.add(
+          "POST",
+          LUNAX_VOICE_CONFIG_PATH,
+          operate(Effect.flatMap(HttpServerRequest.HttpServerRequest, handlePostVoiceConfig)),
         ),
         HttpRouter.add("GET", LUNAX_VOICE_LOOP_STATUS_PATH, read(handleGetLoopStatus())),
         HttpRouter.add("GET", LUNAX_VOICE_LOOP_EVENTS_PATH, read(handleGetLoopEvents())),

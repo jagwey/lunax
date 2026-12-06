@@ -573,28 +573,61 @@ contextBridge.exposeInMainWorld("desktopBridge", {
 } satisfies DesktopBridge);
 
 // Safe global voice-wake bridge for `CommandOrControl+Shift+Space` across contextIsolation.
+interface LunaxForegroundWindowPayload {
+  readonly title: string | null;
+  readonly appName: string | null;
+  readonly pid: number | null;
+  readonly processPath: string | null;
+  readonly blockedByPrivacy: boolean;
+}
+
 interface LunaxVoiceWakePayload {
   readonly source: string;
   readonly accelerator: string;
   readonly triggeredAt: string;
+  readonly foregroundWindow?: LunaxForegroundWindowPayload | null;
+}
+
+function isLunaxForegroundWindowPayload(value: unknown): value is LunaxForegroundWindowPayload {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    (candidate.title === null || typeof candidate.title === "string") &&
+    (candidate.appName === null || typeof candidate.appName === "string") &&
+    (candidate.pid === null || typeof candidate.pid === "number") &&
+    (candidate.processPath === null || typeof candidate.processPath === "string") &&
+    typeof candidate.blockedByPrivacy === "boolean"
+  );
 }
 
 function isLunaxVoiceWakePayload(value: unknown): value is LunaxVoiceWakePayload {
   if (typeof value !== "object" || value === null) return false;
-  const candidate = value as { source?: unknown; accelerator?: unknown; triggeredAt?: unknown };
+  const candidate = value as {
+    source?: unknown;
+    accelerator?: unknown;
+    triggeredAt?: unknown;
+    foregroundWindow?: unknown;
+  };
   return (
     typeof candidate.source === "string" &&
     typeof candidate.accelerator === "string" &&
-    typeof candidate.triggeredAt === "string"
+    typeof candidate.triggeredAt === "string" &&
+    (candidate.foregroundWindow === undefined ||
+      candidate.foregroundWindow === null ||
+      isLunaxForegroundWindowPayload(candidate.foregroundWindow))
   );
 }
 
 let voiceWakeBridgeListenerCount = 0;
 
-ipcRenderer.on(IpcChannels.LUNAX_VOICE_WAKE_CHANNEL, () => {
+ipcRenderer.on(IpcChannels.LUNAX_VOICE_WAKE_CHANNEL, (_event, payload: unknown) => {
   // Avoid double-triggering renderers that subscribe via `window.lunaxVoiceBridge.onVoiceWake`.
   if (voiceWakeBridgeListenerCount > 0) return;
-  window.dispatchEvent(new Event("lunax:voice-wake"));
+  window.dispatchEvent(
+    new CustomEvent("lunax:voice-wake", {
+      detail: isLunaxVoiceWakePayload(payload) ? payload : undefined,
+    }),
+  );
 });
 
 contextBridge.exposeInMainWorld("lunaxVoiceBridge", {
@@ -612,5 +645,11 @@ contextBridge.exposeInMainWorld("lunaxVoiceBridge", {
       voiceWakeBridgeListenerCount = Math.max(0, voiceWakeBridgeListenerCount - 1);
       ipcRenderer.removeListener(IpcChannels.LUNAX_VOICE_WAKE_CHANNEL, wrappedListener);
     };
+  },
+  dismissHud: () => {
+    ipcRenderer.send("lunax:ambient-hud-dismiss");
+  },
+  openMainWindow: () => {
+    ipcRenderer.send("lunax:ambient-hud-open-main");
   },
 });

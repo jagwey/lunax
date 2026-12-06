@@ -556,6 +556,93 @@ const PowerActionPayloadSchema = Schema.Struct({
   action: Schema.Literals(["lock_screen", "sleep", "display_off"]),
 });
 
+const NativeWindowEntrySchema = Schema.Struct({
+  hwnd: Schema.Number,
+  pid: Schema.Number,
+  processName: Schema.String,
+  title: Schema.String,
+  className: Schema.String,
+  isActive: Schema.Boolean,
+  isMinimized: Schema.Boolean,
+  bounds: WindowBoundsSchema,
+});
+
+const NativeActiveWindowOutputSchema = Schema.Struct({
+  activeWindow: Schema.NullOr(NativeWindowEntrySchema),
+});
+
+const NativeFocusWindowPayloadSchema = Schema.Struct({
+  hwnd: Schema.optional(Schema.NullOr(Schema.Number)),
+  pid: Schema.optional(Schema.NullOr(Schema.Number)),
+  titleContains: Schema.optional(Schema.NullOr(Schema.String)),
+  processName: Schema.optional(Schema.NullOr(Schema.String)),
+});
+
+const NativeFocusWindowOutputSchema = Schema.Struct({
+  focused: Schema.Boolean,
+  matched: Schema.Boolean,
+  window: Schema.optional(Schema.NullOr(NativeWindowEntrySchema)),
+  reason: Schema.optional(Schema.NullOr(Schema.String)),
+});
+
+const NativeCaptureScreenPayloadSchema = Schema.Struct({
+  monitorIndex: Schema.Number,
+  mode: Schema.Literals(["primary_screen", "active_window"]),
+  maxWidth: Schema.Number,
+  maxHeight: Schema.Number,
+  outputPath: Schema.NullOr(Schema.String),
+});
+
+const NativeCaptureScreenOutputSchema = Schema.Struct({
+  monitorIndex: Schema.Number,
+  monitorCount: Schema.Number,
+  originalWidth: Schema.Number,
+  originalHeight: Schema.Number,
+  width: Schema.Number,
+  height: Schema.Number,
+  byteLength: Schema.optional(Schema.Number),
+  mimeType: Schema.String,
+  savedPath: Schema.NullOr(Schema.String),
+  base64: Schema.NullOr(Schema.String),
+});
+
+const NativeClipboardGetOutputSchema = Schema.Struct({
+  text: Schema.String,
+  length: Schema.Number,
+  truncated: Schema.Boolean,
+});
+
+const NativeMediaKeyPayloadSchema = Schema.Struct({
+  vkCode: Schema.Number,
+  steps: Schema.Number,
+});
+
+const NativeBatteryOutputSchema = Schema.Struct({
+  hasBattery: Schema.Boolean,
+  acPowerConnected: Schema.NullOr(Schema.Boolean),
+  status: Schema.String,
+  chargePercent: Schema.NullOr(Schema.Number),
+  batterySaverEnabled: Schema.Boolean,
+  estimatedRemainingSeconds: Schema.NullOr(Schema.Number),
+  fullLifetimeSeconds: Schema.NullOr(Schema.Number),
+});
+
+const NativeAppLaunchPayloadSchema = Schema.Struct({
+  target: Schema.String,
+  args: Schema.Array(Schema.String),
+  workingDirectory: Schema.NullOr(Schema.String),
+});
+
+const NativeAppLaunchOutputSchema = Schema.Struct({
+  launched: Schema.Boolean,
+  target: Schema.String,
+  pid: Schema.NullOr(Schema.Number),
+});
+
+const NativePowerActionPayloadSchema = Schema.Struct({
+  action: Schema.Literals(["lock", "sleep", "display_off"]),
+});
+
 const decodeWindowListJson = Schema.decodeUnknownExit(
   Schema.fromJsonString(Schema.Union([Schema.Array(WindowInfoSchema), WindowInfoSchema])),
 );
@@ -571,6 +658,28 @@ const decodeCaptureScreenJson = Schema.decodeUnknownExit(
 const decodeBatteryJson = Schema.decodeUnknownExit(Schema.fromJsonString(BatteryOutputSchema));
 const decodeAppLaunchJson = Schema.decodeUnknownExit(Schema.fromJsonString(AppLaunchOutputSchema));
 
+const decodeNativeWindowListJson = Schema.decodeUnknownExit(
+  Schema.fromJsonString(Schema.Array(NativeWindowEntrySchema)),
+);
+const decodeNativeActiveWindowJson = Schema.decodeUnknownExit(
+  Schema.fromJsonString(NativeActiveWindowOutputSchema),
+);
+const decodeNativeFocusWindowJson = Schema.decodeUnknownExit(
+  Schema.fromJsonString(NativeFocusWindowOutputSchema),
+);
+const decodeNativeCaptureScreenJson = Schema.decodeUnknownExit(
+  Schema.fromJsonString(NativeCaptureScreenOutputSchema),
+);
+const decodeNativeClipboardGetJson = Schema.decodeUnknownExit(
+  Schema.fromJsonString(NativeClipboardGetOutputSchema),
+);
+const decodeNativeBatteryJson = Schema.decodeUnknownExit(
+  Schema.fromJsonString(NativeBatteryOutputSchema),
+);
+const decodeNativeAppLaunchJson = Schema.decodeUnknownExit(
+  Schema.fromJsonString(NativeAppLaunchOutputSchema),
+);
+
 const encodeFocusWindowPayload = Schema.encodeUnknownEffect(
   Schema.fromJsonString(FocusWindowPayloadSchema),
 );
@@ -585,6 +694,22 @@ const encodeAppLaunchPayload = Schema.encodeUnknownEffect(
 );
 const encodePowerActionPayload = Schema.encodeUnknownEffect(
   Schema.fromJsonString(PowerActionPayloadSchema),
+);
+
+const encodeNativeFocusWindowPayload = Schema.encodeUnknownEffect(
+  Schema.fromJsonString(NativeFocusWindowPayloadSchema),
+);
+const encodeNativeCaptureScreenPayload = Schema.encodeUnknownEffect(
+  Schema.fromJsonString(NativeCaptureScreenPayloadSchema),
+);
+const encodeNativeMediaKeyPayload = Schema.encodeUnknownEffect(
+  Schema.fromJsonString(NativeMediaKeyPayloadSchema),
+);
+const encodeNativeAppLaunchPayload = Schema.encodeUnknownEffect(
+  Schema.fromJsonString(NativeAppLaunchPayloadSchema),
+);
+const encodeNativePowerActionPayload = Schema.encodeUnknownEffect(
+  Schema.fromJsonString(NativePowerActionPayloadSchema),
 );
 
 const PS_UTF8_HEADER =
@@ -1042,6 +1167,92 @@ export function parseAdbPowerOutput(stdout: string): LunaxOsAndroidScreenInfo {
   return { wakefulness, screenOn };
 }
 
+export const resolveLunaxOsBinaryPath = Effect.fn("lunaxOs.resolveBinaryPath")(function* (
+  cwd: string,
+  explicitPath?: string | undefined,
+  resourceMonitorPath?: string | undefined,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const env = yield* HostProcess.Environment;
+  const platform = yield* HostProcess.Platform;
+  const arch = yield* HostProcess.Architecture;
+
+  const exeName = platform === "win32" ? "lunax-os.exe" : "lunax-os";
+  const platformKey = `${platform}-${arch}`;
+  const rawCandidates: string[] = [];
+
+  if (explicitPath && explicitPath.trim().length > 0) {
+    rawCandidates.push(explicitPath.trim());
+  }
+  const envPath = env.LUNAX_OS_BINARY_PATH?.trim();
+  if (envPath) {
+    rawCandidates.push(envPath);
+  }
+  if (resourceMonitorPath && resourceMonitorPath.trim().length > 0) {
+    rawCandidates.push(
+      path.resolve(path.dirname(resourceMonitorPath.trim()), "../lunax-os", exeName),
+    );
+  }
+  if (cwd.trim().length > 0) {
+    rawCandidates.push(
+      path.resolve(
+        cwd,
+        "native",
+        "lunax-os",
+        "target",
+        "x86_64-pc-windows-msvc",
+        "release",
+        exeName,
+      ),
+      path.resolve(cwd, "native", "lunax-os", "target", "release", exeName),
+      path.resolve(cwd, "native", "lunax-os", "target", "debug", exeName),
+    );
+  }
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
+  if (resourcesPath) {
+    rawCandidates.push(
+      path.resolve(resourcesPath, "lunax-os", platformKey, exeName),
+      path.resolve(resourcesPath, "lunax-os", exeName),
+    );
+  }
+  const moduleDir = import.meta.dirname;
+  if (moduleDir) {
+    rawCandidates.push(
+      path.resolve(
+        moduleDir,
+        "../../../../../native/lunax-os/target/x86_64-pc-windows-msvc/release",
+        exeName,
+      ),
+      path.resolve(
+        moduleDir,
+        "../../../../native/lunax-os/target/x86_64-pc-windows-msvc/release",
+        exeName,
+      ),
+      path.resolve(moduleDir, "../../../../../native/lunax-os/target/release", exeName),
+      path.resolve(moduleDir, "../../../../native/lunax-os/target/release", exeName),
+      path.resolve(moduleDir, "../../../native/lunax-os/target/release", exeName),
+      path.resolve(moduleDir, "../../../../../native/lunax-os/target/debug", exeName),
+      path.resolve(moduleDir, "../../../../native/lunax-os/target/debug", exeName),
+      path.resolve(moduleDir, "../../lunax-os", platformKey, exeName),
+      path.resolve(moduleDir, "../../lunax-os", exeName),
+      path.resolve(moduleDir, "../lunax-os", platformKey, exeName),
+      path.resolve(moduleDir, "../lunax-os", exeName),
+    );
+  }
+
+  const seen = new Set<string>();
+  for (const candidate of rawCandidates) {
+    if (seen.has(candidate)) continue;
+    seen.add(candidate);
+    const exists = yield* fs.exists(candidate).pipe(Effect.orElseSucceed(() => false));
+    if (exists) {
+      return candidate;
+    }
+  }
+  return undefined;
+});
+
 export interface LunaxOsToolExecutionContext {
   readonly runner: LunaxOsCommandRunner;
   readonly platform: NodeJS.Platform;
@@ -1050,6 +1261,12 @@ export interface LunaxOsToolExecutionContext {
   readonly maxClipboardChars: number;
   readonly defaultTimeoutMs: number;
   readonly nextSequence: () => number;
+  readonly nativeBinaryPath?: string | null | undefined;
+}
+
+function getNativeBinaryPath(ctx: LunaxOsToolExecutionContext): string | undefined {
+  const raw = ctx.nativeBinaryPath?.trim();
+  return raw && raw.length > 0 ? raw : undefined;
 }
 
 const requireWindows = (
@@ -1065,6 +1282,58 @@ const requireWindows = (
           detail: `${tool} requires Windows (current platform: ${ctx.platform}).`,
         }),
       );
+
+const runNativeBinary = Effect.fn("lunaxOs.tools.runNativeBinary")(function* (
+  ctx: LunaxOsToolExecutionContext,
+  nativeBinaryPath: string,
+  tool: LunaxOsToolName,
+  subcommand: string,
+  options?: {
+    readonly stdin?: string | undefined;
+    readonly timeoutMs?: number | undefined;
+    readonly maxOutputBytes?: number | undefined;
+  },
+) {
+  const timeoutMs = Math.min(options?.timeoutMs ?? ctx.defaultTimeoutMs, ctx.defaultTimeoutMs);
+  const result = yield* ctx.runner
+    .run({
+      command: nativeBinaryPath,
+      args: [subcommand],
+      timeoutMs,
+      stdin: options?.stdin,
+      maxOutputBytes: options?.maxOutputBytes,
+    })
+    .pipe(
+      Effect.mapError(
+        (err) =>
+          new LunaxOsToolError({
+            code: err.timedOut ? "timeout" : "execution_failed",
+            tool,
+            detail: err.detail,
+            cause: err,
+          }),
+      ),
+    );
+  if (result.timedOut) {
+    return yield* new LunaxOsToolError({
+      code: "timeout",
+      tool,
+      detail: `Command timed out after ${timeoutMs}ms.`,
+    });
+  }
+  if (result.exitCode !== 0) {
+    const stderr = result.stderr.trim();
+    return yield* new LunaxOsToolError({
+      code: "execution_failed",
+      tool,
+      detail:
+        stderr.length > 0
+          ? stderr.slice(0, 400)
+          : `lunax-os ${subcommand} exited with code ${result.exitCode ?? "unknown"}.`,
+    });
+  }
+  return result.stdout;
+});
 
 const runPowerShell = Effect.fn("lunaxOs.tools.runPowerShell")(function* (
   ctx: LunaxOsToolExecutionContext,
@@ -1137,19 +1406,42 @@ const executeListWindows = Effect.fn("lunaxOs.tools.listWindows")(function* (
   const maxResultsRaw = readOptionalInt(args, "maxResults") ?? 50;
   const maxResults = Math.max(1, Math.min(200, maxResultsRaw));
 
-  const stdout = yield* runPowerShell(ctx, "lunax_list_windows", PS_LIST_WINDOWS_SCRIPT);
-  const trimmed = stdout.trim();
+  const nativeBin = getNativeBinaryPath(ctx);
   let windows: ReadonlyArray<LunaxOsWindowInfo> = [];
-  if (trimmed.length > 0) {
-    const decoded = decodeWindowListJson(trimmed);
-    if (Exit.isFailure(decoded)) {
-      return yield* new LunaxOsToolError({
-        code: "execution_failed",
-        tool: "lunax_list_windows",
-        detail: "Failed to parse window list output.",
-      });
+
+  if (nativeBin) {
+    const stdout = yield* runNativeBinary(ctx, nativeBin, "lunax_list_windows", "list-windows");
+    const trimmed = stdout.trim();
+    if (trimmed.length > 0) {
+      const decoded = decodeNativeWindowListJson(trimmed);
+      if (Exit.isFailure(decoded)) {
+        return yield* new LunaxOsToolError({
+          code: "execution_failed",
+          tool: "lunax_list_windows",
+          detail: "Failed to parse window list output.",
+        });
+      }
+      windows = decoded.value.map((w) => ({
+        pid: w.pid,
+        processName: w.processName,
+        title: w.title,
+        handle: w.hwnd,
+      }));
     }
-    windows = Array.isArray(decoded.value) ? decoded.value : [decoded.value];
+  } else {
+    const stdout = yield* runPowerShell(ctx, "lunax_list_windows", PS_LIST_WINDOWS_SCRIPT);
+    const trimmed = stdout.trim();
+    if (trimmed.length > 0) {
+      const decoded = decodeWindowListJson(trimmed);
+      if (Exit.isFailure(decoded)) {
+        return yield* new LunaxOsToolError({
+          code: "execution_failed",
+          tool: "lunax_list_windows",
+          detail: "Failed to parse window list output.",
+        });
+      }
+      windows = Array.isArray(decoded.value) ? decoded.value : [decoded.value];
+    }
   }
 
   const filterLower = filterRaw?.toLowerCase();
@@ -1173,6 +1465,37 @@ const executeActiveWindow = Effect.fn("lunaxOs.tools.activeWindow")(function* (
   ctx: LunaxOsToolExecutionContext,
 ) {
   yield* requireWindows(ctx, "lunax_active_window");
+  const nativeBin = getNativeBinaryPath(ctx);
+  if (nativeBin) {
+    const stdout = yield* runNativeBinary(ctx, nativeBin, "lunax_active_window", "active-window");
+    const trimmed = stdout.trim();
+    if (trimmed.length === 0 || trimmed === "null") {
+      return { active: false, window: null as LunaxOsActiveWindowInfo | null };
+    }
+    const decoded = decodeNativeActiveWindowJson(trimmed);
+    if (Exit.isFailure(decoded)) {
+      return yield* new LunaxOsToolError({
+        code: "execution_failed",
+        tool: "lunax_active_window",
+        detail: "Failed to parse active window output.",
+      });
+    }
+    const active = decoded.value.activeWindow;
+    const window: LunaxOsActiveWindowInfo | null = active
+      ? {
+          pid: active.pid,
+          processName: active.processName,
+          title: active.title,
+          handle: active.hwnd,
+          bounds: active.bounds,
+        }
+      : null;
+    return {
+      active: window !== null,
+      window,
+    };
+  }
+
   const stdout = yield* runPowerShell(ctx, "lunax_active_window", PS_ACTIVE_WINDOW_SCRIPT);
   const trimmed = stdout.trim();
   if (trimmed.length === 0 || trimmed === "null") {
@@ -1213,6 +1536,54 @@ const executeFocusWindow = Effect.fn("lunaxOs.tools.focusWindow")(function* (
       tool: "lunax_focus_window",
       detail: "Provide at least one of 'pid' or non-empty 'title'.",
     });
+  }
+
+  const nativeBin = getNativeBinaryPath(ctx);
+  if (nativeBin) {
+    const stdin = yield* encodeNativeFocusWindowPayload({
+      pid: pid ?? null,
+      titleContains: title && title.length > 0 ? title : null,
+    }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new LunaxOsToolError({
+            code: "validation_error",
+            tool: "lunax_focus_window",
+            detail: "Failed to encode window focus payload.",
+            cause,
+          }),
+      ),
+    );
+    const stdout = yield* runNativeBinary(ctx, nativeBin, "lunax_focus_window", "focus-window", {
+      stdin,
+    });
+    const decoded = decodeNativeFocusWindowJson(stdout.trim());
+    if (Exit.isFailure(decoded)) {
+      return yield* new LunaxOsToolError({
+        code: "execution_failed",
+        tool: "lunax_focus_window",
+        detail: "Failed to parse focus window output.",
+      });
+    }
+    const win = decoded.value.window ?? null;
+    return {
+      focused: decoded.value.focused,
+      window: win
+        ? {
+            pid: win.pid,
+            processName: win.processName,
+            title: win.title,
+            handle: win.hwnd,
+          }
+        : null,
+      message:
+        decoded.value.reason ??
+        (decoded.value.focused
+          ? "Window brought to foreground."
+          : decoded.value.matched
+            ? "SetForegroundWindow returned false."
+            : "No matching visible window found."),
+    };
   }
 
   const stdin = yield* encodeFocusWindowPayload({
@@ -1288,6 +1659,66 @@ const executeCaptureScreen = Effect.fn("lunaxOs.tools.captureScreen")(function* 
     outputPath = path.join(ctx.artifactDir, `screen-${nowMs.toString(36)}-${seq.toString(36)}.png`);
   }
 
+  const nativeBin = getNativeBinaryPath(ctx);
+  if (nativeBin) {
+    const stdin = yield* encodeNativeCaptureScreenPayload({
+      monitorIndex: 0,
+      mode: modeRaw,
+      maxWidth,
+      maxHeight,
+      outputPath,
+    }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new LunaxOsToolError({
+            code: "validation_error",
+            tool: "lunax_capture_screen",
+            detail: "Failed to encode capture payload.",
+            cause,
+          }),
+      ),
+    );
+    const stdout = yield* runNativeBinary(
+      ctx,
+      nativeBin,
+      "lunax_capture_screen",
+      "capture-screen",
+      {
+        stdin,
+        maxOutputBytes: 4 * 1024 * 1024,
+      },
+    );
+    const decoded = decodeNativeCaptureScreenJson(stdout.trim());
+    if (Exit.isFailure(decoded)) {
+      return yield* new LunaxOsToolError({
+        code: "execution_failed",
+        tool: "lunax_capture_screen",
+        detail: "Failed to parse screen capture output.",
+      });
+    }
+    const capture = decoded.value;
+    const byteLength =
+      capture.byteLength ?? (capture.base64 ? Buffer.from(capture.base64, "base64").byteLength : 0);
+    if (outputRaw === "base64" && byteLength > MAX_SCREEN_BASE64_BYTES) {
+      return yield* new LunaxOsToolError({
+        code: "validation_error",
+        tool: "lunax_capture_screen",
+        detail: `Captured PNG (${byteLength} bytes) exceeds inline base64 cap (${MAX_SCREEN_BASE64_BYTES} bytes). Reduce maxWidth/maxHeight or use output='file'.`,
+      });
+    }
+    return {
+      format: "png" as const,
+      mimeType: "image/png" as const,
+      mode: modeRaw,
+      width: capture.width,
+      height: capture.height,
+      byteLength,
+      ...(outputRaw === "file"
+        ? { filePath: capture.savedPath ?? outputPath }
+        : { base64: capture.base64 ?? "" }),
+    };
+  }
+
   const stdin = yield* encodeCaptureScreenPayload({
     mode: modeRaw,
     maxWidth,
@@ -1348,15 +1779,33 @@ const executeClipboardGet = Effect.fn("lunaxOs.tools.clipboardGet")(function* (
     1,
     Math.min(ctx.maxClipboardChars, requested ?? Math.min(16_384, ctx.maxClipboardChars)),
   );
-  const stdout = yield* runPowerShell(ctx, "lunax_clipboard_get", PS_CLIPBOARD_GET_SCRIPT, {
-    timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
-    maxOutputBytes: Math.max(256 * 1024, ctx.maxClipboardChars * 4),
-  });
-  const truncated = stdout.length > maxChars;
+  const nativeBin = getNativeBinaryPath(ctx);
+  let rawText: string;
+  if (nativeBin) {
+    const stdout = yield* runNativeBinary(ctx, nativeBin, "lunax_clipboard_get", "clipboard-get", {
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+      maxOutputBytes: Math.max(256 * 1024, ctx.maxClipboardChars * 4),
+    });
+    const decoded = decodeNativeClipboardGetJson(stdout.trim());
+    if (Exit.isFailure(decoded)) {
+      return yield* new LunaxOsToolError({
+        code: "execution_failed",
+        tool: "lunax_clipboard_get",
+        detail: "Failed to parse clipboard output.",
+      });
+    }
+    rawText = decoded.value.text;
+  } else {
+    rawText = yield* runPowerShell(ctx, "lunax_clipboard_get", PS_CLIPBOARD_GET_SCRIPT, {
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+      maxOutputBytes: Math.max(256 * 1024, ctx.maxClipboardChars * 4),
+    });
+  }
+  const truncated = rawText.length > maxChars;
   return {
-    text: truncated ? stdout.slice(0, maxChars) : stdout,
+    text: truncated ? rawText.slice(0, maxChars) : rawText,
     truncated,
-    originalLength: stdout.length,
+    originalLength: rawText.length,
     maxChars,
   };
 });
@@ -1381,10 +1830,18 @@ const executeClipboardSet = Effect.fn("lunaxOs.tools.clipboardSet")(function* (
       detail: `Clipboard payload (${text.length} chars) exceeds policy limit (${ctx.maxClipboardChars} chars).`,
     });
   }
-  yield* runPowerShell(ctx, "lunax_clipboard_set", PS_CLIPBOARD_SET_SCRIPT, {
-    stdin: text,
-    timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
-  });
+  const nativeBin = getNativeBinaryPath(ctx);
+  if (nativeBin) {
+    yield* runNativeBinary(ctx, nativeBin, "lunax_clipboard_set", "clipboard-set", {
+      stdin: text,
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+    });
+  } else {
+    yield* runPowerShell(ctx, "lunax_clipboard_set", PS_CLIPBOARD_SET_SCRIPT, {
+      stdin: text,
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+    });
+  }
   return {
     written: true,
     charCount: text.length,
@@ -1409,21 +1866,40 @@ const executeMediaAudio = Effect.fn("lunaxOs.tools.mediaAudio")(function* (
   const stepsRaw = readOptionalInt(args, "steps") ?? 1;
   const steps =
     action === "volume_up" || action === "volume_down" ? Math.max(1, Math.min(20, stepsRaw)) : 1;
-  const stdin = yield* encodeMediaKeyPayload({ vk, steps }).pipe(
-    Effect.mapError(
-      (cause) =>
-        new LunaxOsToolError({
-          code: "validation_error",
-          tool: "lunax_media_audio",
-          detail: "Failed to encode media key payload.",
-          cause,
-        }),
-    ),
-  );
-  yield* runPowerShell(ctx, "lunax_media_audio", PS_MEDIA_KEY_SCRIPT, {
-    stdin,
-    timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
-  });
+  const nativeBin = getNativeBinaryPath(ctx);
+  if (nativeBin) {
+    const stdin = yield* encodeNativeMediaKeyPayload({ vkCode: vk, steps }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new LunaxOsToolError({
+            code: "validation_error",
+            tool: "lunax_media_audio",
+            detail: "Failed to encode media key payload.",
+            cause,
+          }),
+      ),
+    );
+    yield* runNativeBinary(ctx, nativeBin, "lunax_media_audio", "media-key", {
+      stdin,
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+    });
+  } else {
+    const stdin = yield* encodeMediaKeyPayload({ vk, steps }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new LunaxOsToolError({
+            code: "validation_error",
+            tool: "lunax_media_audio",
+            detail: "Failed to encode media key payload.",
+            cause,
+          }),
+      ),
+    );
+    yield* runPowerShell(ctx, "lunax_media_audio", PS_MEDIA_KEY_SCRIPT, {
+      stdin,
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+    });
+  }
   return {
     ok: true,
     action,
@@ -1441,13 +1917,32 @@ const executeSystemStatus = Effect.fn("lunaxOs.tools.systemStatus")(function* (
   let battery: LunaxOsBatteryInfo | null = null;
 
   if (includeBattery && ctx.platform === "win32") {
-    const probe = yield* runPowerShell(ctx, "lunax_system_status", PS_BATTERY_SCRIPT, {
-      timeoutMs: Math.min(3_000, ctx.defaultTimeoutMs),
-    }).pipe(Effect.option);
-    if (probe._tag === "Some") {
-      const decoded = decodeBatteryJson(probe.value.trim());
-      if (Exit.isSuccess(decoded) && decoded.value !== null) {
-        battery = decoded.value;
+    const nativeBin = getNativeBinaryPath(ctx);
+    if (nativeBin) {
+      const probe = yield* runNativeBinary(ctx, nativeBin, "lunax_system_status", "battery", {
+        timeoutMs: Math.min(3_000, ctx.defaultTimeoutMs),
+      }).pipe(Effect.option);
+      if (probe._tag === "Some") {
+        const decoded = decodeNativeBatteryJson(probe.value.trim());
+        if (Exit.isSuccess(decoded)) {
+          const b = decoded.value;
+          battery = {
+            present: b.hasBattery,
+            percent: b.chargePercent,
+            charging: b.hasBattery ? b.status === "charging" : null,
+            status: b.status,
+          };
+        }
+      }
+    } else {
+      const probe = yield* runPowerShell(ctx, "lunax_system_status", PS_BATTERY_SCRIPT, {
+        timeoutMs: Math.min(3_000, ctx.defaultTimeoutMs),
+      }).pipe(Effect.option);
+      if (probe._tag === "Some") {
+        const decoded = decodeBatteryJson(probe.value.trim());
+        if (Exit.isSuccess(decoded) && decoded.value !== null) {
+          battery = decoded.value;
+        }
       }
     }
     battery ??= {
@@ -1661,6 +2156,42 @@ const executeAppLaunch = Effect.fn("lunaxOs.tools.appLaunch")(function* (
     }
     parsedArgs.push(...(rawArgs as ReadonlyArray<string>));
   }
+  const nativeBin = getNativeBinaryPath(ctx);
+  if (nativeBin) {
+    const stdin = yield* encodeNativeAppLaunchPayload({
+      target: app,
+      args: parsedArgs,
+      workingDirectory: null,
+    }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new LunaxOsToolError({
+            code: "validation_error",
+            tool: "lunax_app_launch",
+            detail: "Failed to encode app launch payload.",
+            cause,
+          }),
+      ),
+    );
+    const stdout = yield* runNativeBinary(ctx, nativeBin, "lunax_app_launch", "app-launch", {
+      stdin,
+      timeoutMs: Math.min(5_000, ctx.defaultTimeoutMs),
+    });
+    const decoded = decodeNativeAppLaunchJson(stdout.trim());
+    if (Exit.isFailure(decoded)) {
+      return yield* new LunaxOsToolError({
+        code: "execution_failed",
+        tool: "lunax_app_launch",
+        detail: "Failed to parse app launch output.",
+      });
+    }
+    return {
+      launched: decoded.value.launched,
+      app,
+      pid: decoded.value.pid,
+    };
+  }
+
   const stdin = yield* encodeAppLaunchPayload({ app, args: parsedArgs }).pipe(
     Effect.mapError(
       (cause) =>
@@ -1705,21 +2236,42 @@ const executePowerControl = Effect.fn("lunaxOs.tools.powerControl")(function* (
     });
   }
   const typedAction = action as "lock_screen" | "sleep" | "display_off";
-  const stdin = yield* encodePowerActionPayload({ action: typedAction }).pipe(
-    Effect.mapError(
-      (cause) =>
-        new LunaxOsToolError({
-          code: "validation_error",
-          tool: "lunax_power_control",
-          detail: "Failed to encode power action payload.",
-          cause,
-        }),
-    ),
-  );
-  yield* runPowerShell(ctx, "lunax_power_control", PS_POWER_CONTROL_SCRIPT, {
-    stdin,
-    timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
-  });
+  const nativeBin = getNativeBinaryPath(ctx);
+  if (nativeBin) {
+    const nativeAction: "lock" | "sleep" | "display_off" =
+      typedAction === "lock_screen" ? "lock" : typedAction;
+    const stdin = yield* encodeNativePowerActionPayload({ action: nativeAction }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new LunaxOsToolError({
+            code: "validation_error",
+            tool: "lunax_power_control",
+            detail: "Failed to encode power action payload.",
+            cause,
+          }),
+      ),
+    );
+    yield* runNativeBinary(ctx, nativeBin, "lunax_power_control", "power-control", {
+      stdin,
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+    });
+  } else {
+    const stdin = yield* encodePowerActionPayload({ action: typedAction }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new LunaxOsToolError({
+            code: "validation_error",
+            tool: "lunax_power_control",
+            detail: "Failed to encode power action payload.",
+            cause,
+          }),
+      ),
+    );
+    yield* runPowerShell(ctx, "lunax_power_control", PS_POWER_CONTROL_SCRIPT, {
+      stdin,
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+    });
+  }
   return {
     ok: true,
     action: typedAction,

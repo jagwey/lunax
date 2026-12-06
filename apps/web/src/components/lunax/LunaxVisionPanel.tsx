@@ -11,6 +11,7 @@ import {
   EyeOffIcon,
   Gamepad2Icon,
   HandIcon,
+  LockIcon,
   MousePointerClickIcon,
   OctagonXIcon,
   PlayIcon,
@@ -29,6 +30,7 @@ import { isElectron } from "../../env";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { lunaxFetchUrl } from "./LunaxVoiceHud";
+import { LunaxVisionPreviewHud, useCameraPermission } from "./LunaxVisionPreviewHud";
 import { useProjects, useVisibleThreadShells } from "../../state/entities";
 import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "../../state/environments";
 import { sortScopedProjectsForSidebar } from "../Sidebar.logic";
@@ -53,6 +55,7 @@ export type LunaxVisionConnectionState =
   | "offline";
 
 export type LunaxVisionHandProfile = "single_hand" | "two_hand";
+export type LunaxVisionPresenceState = "present" | "away";
 
 export interface LunaxVisionStatusSnapshot {
   readonly state: LunaxVisionConnectionState;
@@ -62,6 +65,8 @@ export interface LunaxVisionStatusSnapshot {
   readonly gameGuardReason: string | null;
   readonly autoGameGuard: boolean | null;
   readonly osControlEnabled: boolean | null;
+  readonly autoLockOnDeparture: boolean | null;
+  readonly presenceState: LunaxVisionPresenceState | null;
   readonly venvPath: string | null;
   readonly mediapipeAvailable: boolean | null;
   readonly sidecarConnected: boolean;
@@ -91,6 +96,49 @@ export interface LunaxVisionFrameSnapshot {
   readonly width: number | null;
   readonly height: number | null;
   readonly timestampMs: number | null;
+  /** Optional object labels from the sidecar, boxes normalized to 0..1 of the frame. */
+  readonly detections?: readonly LunaxVisionDetection[];
+}
+
+export interface LunaxVisionDetection {
+  readonly label: string;
+  readonly confidence: number | null;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+function clampUnit(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+/** Parses `detections` / `objects` from a frame payload; tolerant of missing or malformed entries. */
+export function parseLunaxVisionDetections(raw: unknown): LunaxVisionDetection[] {
+  if (!Array.isArray(raw)) return [];
+  const detections: LunaxVisionDetection[] = [];
+  for (const entry of raw.slice(0, 24)) {
+    const record = readRecord(entry);
+    if (!record) continue;
+    const label = readStringField(record, ["label", "name", "class"]);
+    const box = readRecord(record.box) ?? readRecord(record.bbox) ?? record;
+    const x = readFiniteNumberField(box, ["x", "left"]);
+    const y = readFiniteNumberField(box, ["y", "top"]);
+    const width = readFiniteNumberField(box, ["width", "w"]);
+    const height = readFiniteNumberField(box, ["height", "h"]);
+    if (!label || x === null || y === null || width === null || height === null) continue;
+    if (width <= 0 || height <= 0) continue;
+    const confidence = readFiniteNumberField(record, ["confidence", "score"]);
+    detections.push({
+      label,
+      confidence: confidence === null ? null : clampUnit(confidence),
+      x: clampUnit(x),
+      y: clampUnit(y),
+      width: clampUnit(width),
+      height: clampUnit(height),
+    });
+  }
+  return detections;
 }
 
 async function fetchLunaxVisionFrame(
@@ -121,6 +169,7 @@ async function fetchLunaxVisionFrame(
       width: typeof payload.width === "number" ? payload.width : null,
       height: typeof payload.height === "number" ? payload.height : null,
       timestampMs: typeof payload.timestampMs === "number" ? payload.timestampMs : null,
+      detections: parseLunaxVisionDetections(payload.detections ?? payload.objects),
     };
   } catch {
     return null;
@@ -133,6 +182,7 @@ interface LocalVisionPreferences {
   readonly sensitivity: number;
   readonly gameProtection: boolean;
   readonly osControlEnabled: boolean;
+  readonly autoLockOnDeparture: boolean;
 }
 
 const DEFAULT_LOCAL_VISION_PREFS: LocalVisionPreferences = {
@@ -141,6 +191,7 @@ const DEFAULT_LOCAL_VISION_PREFS: LocalVisionPreferences = {
   sensitivity: DEFAULT_SENSITIVITY,
   gameProtection: true,
   osControlEnabled: false,
+  autoLockOnDeparture: false,
 };
 
 function readLocalVisionPreferences(): LocalVisionPreferences {
@@ -163,7 +214,16 @@ function readLocalVisionPreferences(): LocalVisionPreferences {
       typeof parsed.gameProtection === "boolean" ? parsed.gameProtection : true;
     const osControlEnabled =
       typeof parsed.osControlEnabled === "boolean" ? parsed.osControlEnabled : false;
-    return { profile, smoothing, sensitivity, gameProtection, osControlEnabled };
+    const autoLockOnDeparture =
+      typeof parsed.autoLockOnDeparture === "boolean" ? parsed.autoLockOnDeparture : false;
+    return {
+      profile,
+      smoothing,
+      sensitivity,
+      gameProtection,
+      osControlEnabled,
+      autoLockOnDeparture,
+    };
   } catch {
     return DEFAULT_LOCAL_VISION_PREFS;
   }
@@ -196,6 +256,8 @@ export function createOfflineVisionStatus(
     gameGuardReason: null,
     autoGameGuard: null,
     osControlEnabled: null,
+    autoLockOnDeparture: null,
+    presenceState: null,
     venvPath: null,
     mediapipeAvailable: null,
     sidecarConnected: false,
@@ -293,6 +355,25 @@ export function normalizeLunaxVisionStatus(
     "gameGuardEnabled",
   ]);
   const osControlEnabled = readBooleanField(nested, ["osControlEnabled", "os_control_enabled"]);
+  const autoLockOnDeparture = readBooleanField(nested, [
+    "autoLockOnDeparture",
+    "auto_lock_on_departure",
+  ]);
+  const rawPresenceState = readStringField(nested, [
+    "presenceState",
+    "presence_state",
+    "presence",
+  ])?.toLowerCase();
+  const presenceState: LunaxVisionPresenceState | null =
+    rawPresenceState === "present" ||
+    rawPresenceState === "at_desk" ||
+    rawPresenceState === "masada"
+      ? "present"
+      : rawPresenceState === "away" ||
+          rawPresenceState === "departed" ||
+          rawPresenceState === "uzakta"
+        ? "away"
+        : null;
   const gameProtection =
     autoGameGuard ??
     readBooleanField(nested, [
@@ -379,6 +460,8 @@ export function normalizeLunaxVisionStatus(
     gameGuardReason,
     autoGameGuard,
     osControlEnabled,
+    autoLockOnDeparture,
+    presenceState: state === "offline" ? null : presenceState,
     venvPath,
     mediapipeAvailable,
     sidecarConnected,
@@ -637,11 +720,13 @@ export function LunaxVisionPanel({
     readonly frameDataUrl: string;
     readonly width: number | null;
     readonly height: number | null;
+    readonly detections: readonly LunaxVisionDetection[];
   } | null>(null);
   const [browserPreviewActive, setBrowserPreviewActive] = useState(false);
   const [browserPreviewError, setBrowserPreviewError] = useState<string | null>(null);
   const browserVideoRef = useRef<HTMLVideoElement | null>(null);
   const browserStreamRef = useRef<MediaStream | null>(null);
+  const [cameraPermission, setCameraPermission] = useCameraPermission();
 
   const stopBrowserPreview = () => {
     const stream = browserStreamRef.current;
@@ -675,6 +760,9 @@ export function LunaxVisionPanel({
         void browserVideoRef.current.play().catch(() => {});
       }
     } catch (error) {
+      if (error instanceof Error && error.name === "NotAllowedError") {
+        setCameraPermission("denied");
+      }
       setBrowserPreviewError(
         error instanceof Error
           ? error.message
@@ -726,6 +814,7 @@ export function LunaxVisionPanel({
               frameDataUrl: next.frameDataUrl,
               width: next.width,
               height: next.height,
+              detections: next.detections ?? [],
             });
           } else {
             setLiveFrame(null);
@@ -763,6 +852,10 @@ export function LunaxVisionPanel({
     status.state !== "offline" && status.osControlEnabled !== null
       ? status.osControlEnabled
       : prefs.osControlEnabled;
+  const effectiveAutoLockOnDeparture =
+    status.state !== "offline" && status.autoLockOnDeparture !== null
+      ? status.autoLockOnDeparture
+      : prefs.autoLockOnDeparture;
 
   const activeProjects = projects.filter((project) => project.archivedAt == null);
   const recentProject =
@@ -840,6 +933,7 @@ export function LunaxVisionPanel({
           gameGuardEnabled: next.gameProtection,
           autoGameGuard: next.gameProtection,
           osControlEnabled: next.osControlEnabled,
+          autoLockOnDeparture: next.autoLockOnDeparture,
         },
         gt("Vision v2 yapılandırması güncellendi."),
         false,
@@ -918,6 +1012,15 @@ export function LunaxVisionPanel({
                 ) : (
                   <T>Oyun/OBS Koruması Duraklatıldı</T>
                 )}
+              </Badge>
+            ) : null}
+            {status.presenceState !== null ? (
+              <Badge
+                variant={status.presenceState === "present" ? "success" : "warning"}
+                size="default"
+                data-testid="vision-presence-badge"
+              >
+                {status.presenceState === "present" ? <T>Masada</T> : <T>Uzakta</T>}
               </Badge>
             ) : null}
             <Badge variant={visionBadgeVariant(status.state)} size="default">
@@ -1073,16 +1176,6 @@ export function LunaxVisionPanel({
                       alt={gt("Lunax Vision v2 canlı kamera ve el iskeleti önizlemesi")}
                       className="size-full object-contain"
                     />
-                    <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                      <Badge variant="destructive" size="sm">
-                        <T>CANLI · EL İSKELETİ</T>
-                      </Badge>
-                      {status.activeGesture ? (
-                        <Badge variant="secondary" size="sm">
-                          {status.activeGesture}
-                        </Badge>
-                      ) : null}
-                    </div>
                   </>
                 ) : browserPreviewActive ? (
                   <>
@@ -1093,20 +1186,29 @@ export function LunaxVisionPanel({
                       muted
                       className="size-full -scale-x-100 object-contain"
                     />
-                    <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                      <Badge variant="default" size="sm">
-                        <T>YEREL KAMERA TESTİ</T>
-                      </Badge>
-                      <span className="rounded-md bg-card/85 px-2 py-0.5 text-2xs text-muted-foreground">
-                        <T>El kontrolü için Başlat&apos;a basın</T>
-                      </span>
-                    </div>
+                    <span className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 rounded-md bg-card/85 px-2 py-0.5 text-2xs text-muted-foreground">
+                      <T>El kontrolü için Başlat&apos;a basın</T>
+                    </span>
                   </>
                 ) : (
-                  <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
+                  <div
+                    className="flex size-full flex-col items-center justify-center gap-3 px-6 pt-12 pb-14 text-center"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(color-mix(in srgb, var(--primary) 7%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--primary) 7%, transparent) 1px, transparent 1px)",
+                      backgroundSize: "28px 28px",
+                      backgroundPosition: "center",
+                    }}
+                  >
                     <span className="inline-flex size-12 items-center justify-center rounded-2xl border border-border bg-card text-primary">
                       {status.privacyMuted ? (
                         <EyeOffIcon className="size-6" aria-hidden />
+                      ) : cameraPermission === "denied" ? (
+                        <CameraOffIcon className="size-6 text-destructive" aria-hidden />
+                      ) : status.state === "offline" ? (
+                        <WifiOffIcon className="size-6 text-muted-foreground" aria-hidden />
+                      ) : status.state === "degraded" ? (
+                        <AlertTriangleIcon className="size-6 text-warning" aria-hidden />
                       ) : (
                         <CameraIcon className="size-6" aria-hidden />
                       )}
@@ -1115,8 +1217,16 @@ export function LunaxVisionPanel({
                       <p className="text-sm font-medium text-foreground">
                         {status.privacyMuted ? (
                           <T>Gizlilik Susturma Etkin: Kamera Görüntüsü Kapatıldı</T>
+                        ) : cameraPermission === "denied" ? (
+                          <T>Kamera izni reddedildi</T>
                         ) : status.state === "active" ? (
                           <T>Kamera karesi alınıyor…</T>
+                        ) : status.state === "loading" ? (
+                          <T>Vision v2 durumu okunuyor…</T>
+                        ) : status.state === "offline" ? (
+                          <T>Vision servisi çevrimdışı</T>
+                        ) : status.state === "degraded" ? (
+                          <T>Kamera açılamadı</T>
                         ) : (
                           <T>Kamera Önizlemesi Kapalı</T>
                         )}
@@ -1127,6 +1237,18 @@ export function LunaxVisionPanel({
                             Gizlilik nedeniyle tüm görüntüler durduruldu. Devam etmek için
                             Susturmayı Kaldır&apos;a basın.
                           </T>
+                        ) : cameraPermission === "denied" ? (
+                          <T>
+                            Windows Ayarları &gt; Gizlilik ve güvenlik &gt; Kamera bölümünden
+                            masaüstü uygulamalarına kamera izni verip tekrar deneyin.
+                          </T>
+                        ) : status.state === "offline" ? (
+                          <T>
+                            Lunax sunucusundaki Vision v2 yan servisine ulaşılamıyor. Başlat ile
+                            servisi açmayı deneyin.
+                          </T>
+                        ) : status.state === "degraded" && status.reason ? (
+                          <Var>{status.reason}</Var>
                         ) : status.state === "active" ? (
                           <T>
                             Vision v2 yan servisinden ilk canlı kare ve MediaPipe el iskeleti
@@ -1170,21 +1292,16 @@ export function LunaxVisionPanel({
                   </div>
                 )}
 
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-2 left-2 size-4 border-t-2 border-l-2 border-primary/70"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-2 right-2 size-4 border-t-2 border-r-2 border-primary/70"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-2 left-2 size-4 border-b-2 border-l-2 border-primary/70"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2 bottom-2 size-4 border-r-2 border-b-2 border-primary/70"
+                <LunaxVisionPreviewHud
+                  status={status}
+                  mode={displayedLiveFrame ? "live" : browserPreviewActive ? "browser" : "idle"}
+                  permission={cameraPermission}
+                  detections={displayedLiveFrame?.detections ?? []}
+                  frameAspect={
+                    displayedLiveFrame?.width && displayedLiveFrame.height
+                      ? displayedLiveFrame.width / displayedLiveFrame.height
+                      : null
+                  }
                 />
               </div>
 
@@ -1364,12 +1481,12 @@ export function LunaxVisionPanel({
                   </div>
                 </div>
 
-                {/* Python runtime & OS control status strip */}
+                {/* Native Rust runtime & OS control status strip */}
                 <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-background/70 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-medium text-foreground">
                       <TerminalIcon className="size-3.5 text-primary" aria-hidden />
-                      <T>Python Çalışma Ortamı</T>
+                      <T>Yerel Görüntü Motoru (Rust)</T>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge
@@ -1387,7 +1504,7 @@ export function LunaxVisionPanel({
                         {status.venvPath && status.mediapipeAvailable === true ? (
                           <T>Hazır</T>
                         ) : status.venvPath ? (
-                          <T>Venv Algılandı</T>
+                          <T>Motor Algılandı</T>
                         ) : status.state === "offline" ? (
                           <T>Çevrimdışı</T>
                         ) : (
@@ -1414,7 +1531,7 @@ export function LunaxVisionPanel({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-2xs text-muted-foreground">
                     <span className="truncate font-mono text-foreground/90">
-                      {status.venvPath ?? "~/.lunax/vision-venv"}
+                      {status.venvPath ?? "lunax-vision"}
                     </span>
                     <span>
                       {status.mediapipeAvailable === true ? (
@@ -1426,10 +1543,10 @@ export function LunaxVisionPanel({
                       )}
                     </span>
                   </div>
-                  {status.venvPath === null && status.state !== "offline" ? (
+                  {status.mediapipeAvailable === false && status.state !== "offline" ? (
                     <div className="rounded-md bg-muted/60 px-2.5 py-1.5 font-mono text-2xs text-muted-foreground">
                       <T>
-                        Kurulum: <Var>{"python services/vision-v2/setup_venv.py"}</Var>
+                        Model dizini: <Var>{"~/.lunax/models/hand_landmarker.task"}</Var>
                       </T>
                     </div>
                   ) : null}
@@ -1598,6 +1715,41 @@ export function LunaxVisionPanel({
                       aria-label={gt("Otomatik oyun ve OBS koruması")}
                       checked={effectiveGameProtection}
                       onCheckedChange={(checked) => applyPreferences({ gameProtection: checked })}
+                    />
+                  </div>
+
+                  <div
+                    data-testid="vision-auto-lock-card"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <LockIcon className="size-4 shrink-0 text-primary" aria-hidden />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground">
+                          <T>Masadan Kalkınca PC Otomatik Kilitle</T>
+                          {status.presenceState !== null ? (
+                            <Badge
+                              variant={status.presenceState === "present" ? "success" : "warning"}
+                              size="sm"
+                            >
+                              {status.presenceState === "present" ? <T>Masada</T> : <T>Uzakta</T>}
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <div className="text-2xs text-muted-foreground">
+                          <T>
+                            Kamera masadan ayrıldığınızı algıladığında Windows oturumunu otomatik
+                            olarak kilitler.
+                          </T>
+                        </div>
+                      </div>
+                    </div>
+                    <Switch
+                      aria-label={gt("Masadan kalkınca PC otomatik kilitle")}
+                      checked={effectiveAutoLockOnDeparture}
+                      onCheckedChange={(checked) =>
+                        applyPreferences({ autoLockOnDeparture: checked })
+                      }
                     />
                   </div>
                 </div>

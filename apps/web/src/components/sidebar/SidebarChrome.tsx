@@ -3,6 +3,7 @@ import {
   ArrowRightIcon,
   ChartNoAxesColumnIcon,
   HandIcon,
+  MessageSquareIcon,
   NetworkIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -44,7 +45,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
-import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
+import { isAppModalPage, isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
@@ -280,6 +281,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/lunax" });
   };
 
+  const handleChatHomeClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/chat" });
+  };
+
   const handleBackClick = () => {
     closeMobileSidebar();
     void navigateToMainApp();
@@ -323,6 +329,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             onClick={handleUsageClick}
           />
           <SidebarUtilityItem
+            icon={<MessageSquareIcon />}
+            label={gt("Sohbet & Komut Ekranı")}
+            onClick={handleChatHomeClick}
+          />
+          <SidebarUtilityItem
             icon={<NetworkIcon />}
             label={gt("Lunax Sinir Ağı")}
             onClick={handleLunaxClick}
@@ -347,6 +358,13 @@ function SidebarLunaxQuickBar() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const jarvisActive = pathname === "/lunax" || (homeMode === "lunax" && pathname === "/");
   const visionActive = pathname === "/vision";
+  const chatActive =
+    pathname === "/chat" ||
+    pathname.startsWith("/draft/") ||
+    (!jarvisActive &&
+      !visionActive &&
+      !isSidebarUtilityPage(pathname) &&
+      !isAppModalPage(pathname));
 
   const closeMobile = () => {
     if (isMobile) {
@@ -355,7 +373,22 @@ function SidebarLunaxQuickBar() {
   };
 
   return (
-    <div className="grid grid-cols-2 gap-1.5 px-2 pt-1 pb-1">
+    <div className="grid grid-cols-3 gap-1 px-2 pt-1 pb-1">
+      <Button
+        type="button"
+        size="xs"
+        variant={chatActive ? "default" : "outline"}
+        className="justify-start"
+        onClick={() => {
+          closeMobile();
+          void navigate({ to: "/chat" });
+        }}
+      >
+        <MessageSquareIcon className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">
+          <T>Sohbet</T>
+        </span>
+      </Button>
       <Button
         type="button"
         size="xs"
@@ -368,7 +401,7 @@ function SidebarLunaxQuickBar() {
       >
         <NetworkIcon className="size-3.5 shrink-0" aria-hidden />
         <span className="truncate">
-          <T>Jarvis Paneli</T>
+          <T>Lunax</T>
         </span>
       </Button>
       <Button
@@ -383,7 +416,7 @@ function SidebarLunaxQuickBar() {
       >
         <HandIcon className="size-3.5 shrink-0" aria-hidden />
         <span className="truncate">
-          <T>Kamera &amp; El</T>
+          <T>Kamera</T>
         </span>
       </Button>
     </div>

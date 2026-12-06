@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: "Workspace directory to test, e.g. apps/server or packages/shared. Empty runs all non-server packages + Vision v2."
+        description: "Workspace directory to test, e.g. apps/server or packages/shared. Empty runs all non-server packages."
         type: string
         default: ""
       files:
@@ -54,15 +54,7 @@ jobs:
         if: inputs.package == '' || inputs.package == 'apps/desktop'
         run: vp run --filter "@t3tools/desktop" ensure:electron
 
-      - name: Test Vision v2 (Python)
-        if: inputs.package == '' || inputs.package == 'services/vision-v2'
-        shell: pwsh
-        run: |
-          $env:PYTHONDONTWRITEBYTECODE = "1"
-          python -m unittest discover -s services/vision-v2 -p "test_*.py" -v
-
       - name: Test Workspace
-        if: inputs.package != 'services/vision-v2'
         shell: pwsh
         run: |
           $package = '${{ inputs.package }}'

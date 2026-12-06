@@ -60,11 +60,11 @@
 
 - `LunaxVoiceLoopService` speaks replies with the local OS TTS engine (Windows SAPI, macOS `say`, `espeak-ng` / `espeak` / `spd-say` on Linux) and supports instant **barge-in**: a new utterance or `/api/voice/interrupt` kills the current speech.
 - The desktop app registers the global wake hotkey **`Ctrl+Shift+Space`** (`CommandOrControl+Shift+Space`) through `DesktopVoiceWakeHotkey`.
-- `LunaxVoiceHud` in the web client shows listening / speaking / barge-in state and uses the browser speech recognizer for input.
+- `LunaxVoiceHud` in the web client shows listening / speaking / barge-in state, uses the browser speech recognizer for input, and connects to the Vision SSE stream (`open_palm` / `pinch`) as a hands-free gesture wake bridge.
 
 ### 4. Long-Term Memory
 
-- `LunaxMemoryStore` keeps durable memories in a local SQLite database (`node:sqlite`) with FTS5 full-text search at `~/.lunax/memory.sqlite`.
+- `LunaxMemoryStore` keeps durable memories in a local SQLite database (`node:sqlite`) with FTS5 full-text search at `~/.lunax/memory.sqlite` and injects top-K relevant memories automatically into new threads (bounded by a character budget).
 - Kinds: `preference`, `goal`, `decision`, `fact`, `task`. Sources: `manual`, `brain_seed`, `agent`, `routine`. Entries are deduplicated and capped (4,000 chars content, 180 chars title, 16 tags).
 - On first run it seeds once from `~/.lunax/brain/BRAIN.md` if that file exists.
 
@@ -134,6 +134,7 @@ All `/api/lunax/*` and `/api/voice/*` routes require an authenticated session. `
 | **Windows Desktop**      | `apps/desktop`            | Electron shell wrapping the web client, embedded server runner, tray/shortcuts, voice wake hotkey, native IPC                                                                           |
 | **Android Companion**    | `apps/mobile`             | React Native (`com.jagwey.lunax`) remote controller for threads, approvals, diffs, notifications, and LAN / tailnet discovery                                                           |
 | **Vision v2 Sidecar**    | `services/vision-v2`      | Isolated camera/hand-tracking perception, 3D gesture FSM, Win32 OS control, GameGuard, and NDJSON stdio bridge                                                                          |
+| **Cloud Hub**            | `services/lunax-hub`      | Cloudflare Workers + D1 remote hub (`lunax.kage95.com`) for GitHub OAuth, Primary PC tracking, offline repo/task queue, and Quick Tunnel pairing                                        |
 | **Native Monitor**       | `native/resource-monitor` | Rust sidecar binary for low-overhead CPU/RAM/process telemetry                                                                                                                          |
 | **Shared Packages**      | `packages/*`              | Effect schemas (`contracts`), shared utilities (`shared`), client runtime, provider & forge adapters, SSH/Tailscale                                                                     |
 

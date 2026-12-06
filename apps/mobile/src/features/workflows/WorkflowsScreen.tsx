@@ -232,9 +232,7 @@ function LunaxNeuralCanvas(props: {
           })}
           {props.graph.nodes.map((node) => {
             const stroke =
-              node.kind === "core"
-                ? primaryColor
-                : resolveToneStroke(node.tone, themeVariables);
+              node.kind === "core" ? primaryColor : resolveToneStroke(node.tone, themeVariables);
             return (
               <Circle
                 key={`halo:${node.id}`}
@@ -248,9 +246,7 @@ function LunaxNeuralCanvas(props: {
           })}
           {props.graph.nodes.map((node) => {
             const stroke =
-              node.kind === "core"
-                ? primaryColor
-                : resolveToneStroke(node.tone, themeVariables);
+              node.kind === "core" ? primaryColor : resolveToneStroke(node.tone, themeVariables);
             return (
               <Circle
                 key={node.id}
@@ -442,7 +438,10 @@ function NeuralActivityRow(props: {
         />
         <View className="min-w-0 flex-1 gap-0.5">
           <View className="flex-row items-center gap-2">
-            <Text className="min-w-0 flex-1 font-t3-medium text-sm text-foreground" numberOfLines={1}>
+            <Text
+              className="min-w-0 flex-1 font-t3-medium text-sm text-foreground"
+              numberOfLines={1}
+            >
               {title}
             </Text>
             <View className={cn("rounded-md px-1.5 py-0.5", badgeSurface)}>
@@ -677,11 +676,7 @@ export function WorkflowsScreen() {
             <Text className="font-t3-semibold text-xs uppercase tracking-wider text-foreground-muted">
               <T>Threads</T>
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => selectTab("threads")}
-              hitSlop={8}
-            >
+            <Pressable accessibilityRole="button" onPress={() => selectTab("threads")} hitSlop={8}>
               <Text className="font-t3-medium text-xs text-primary">
                 <T>All</T>
               </Text>

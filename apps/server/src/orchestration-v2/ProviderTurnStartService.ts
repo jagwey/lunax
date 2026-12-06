@@ -1054,20 +1054,26 @@ export const layer: Layer.Layer<
               Effect.provideService(Path.Path, path),
             )
           : null;
+      const alreadyHasMemoryHeader =
+        requestWithOutput.includes("Lunax episodic memory (recalled):") ||
+        requestWithOutput.includes("Lunax episodic memory:");
       const recalledMemories =
-        Option.isSome(memoryStore) &&
-        !isProviderCommand(providerMessage) &&
-        isFirstDeliveredProviderTurn
+        Option.isSome(memoryStore) && !isProviderCommand(providerMessage) && !alreadyHasMemoryHeader
           ? yield* memoryStore.value
               .recallForPrompt(messageText, { limit: 6, maxChars: 1_800 })
               .pipe(Effect.orElseSucceed(() => []))
           : [];
-      const memoryBlock = formatMemoriesForPrompt(recalledMemories, 1_800);
       let userText =
         brain !== null &&
         requestWithOutput.length + brain.length + 100 < PROVIDER_SEND_TURN_MAX_INPUT_CHARS
           ? `${requestWithOutput}\n\nLunax ortak beyin dosyası:\n${brain}`
           : requestWithOutput;
+      const existingLower = userText.toLowerCase();
+      const dedupedMemories = recalledMemories.filter((memory) => {
+        const snippet = memory.content.trim().toLowerCase();
+        return snippet.length > 0 && !existingLower.includes(snippet);
+      });
+      const memoryBlock = formatMemoriesForPrompt(dedupedMemories, 1_800);
       if (
         memoryBlock.length > 0 &&
         userText.length + memoryBlock.length + 80 < PROVIDER_SEND_TURN_MAX_INPUT_CHARS

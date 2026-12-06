@@ -1151,7 +1151,7 @@
   "03e5f634468a3f30": "This link names a pull request Lunax cannot read.",
   "df1915cc1c939ef9": "This link has no prompt.",
   "4c1fe072d3a2cb18": "This link names a repository Lunax cannot read.",
-  "207267a58d3542ba": "After you stop, {environment} sends the recording to OpenRouter. OpenRouter chooses who runs your model. T3 requests zero data retention; your OpenRouter account may allow safety retention.",
+  "066cadf0a170b58b": "After you stop, {environment} sends the recording to OpenRouter. OpenRouter chooses who runs your model. Lunax requests zero data retention; your OpenRouter account may allow safety retention.",
   "81b64c298285297c": "After you stop, {environment} sends your recording and vocabulary hints, including project names, to {provider}.",
   "615ce9f2edf7208f": "Link a pull request",
   "4ece383dad280e57": "Link pull requests",

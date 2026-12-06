@@ -26,6 +26,11 @@ const GesturesBodySchema = Schema.Union([
   Schema.Struct({ gestures: Schema.Array(GestureBinding) }),
 ]);
 
+const SnapshotBodySchema = Schema.Struct({
+  maxWidth: Schema.optionalKey(Schema.Number),
+  quality: Schema.optionalKey(Schema.Number),
+});
+
 const decodeConfigPatchJson = Schema.decodeUnknownEffect(Schema.fromJsonString(VisionConfigPatch));
 const decodeMuteBodyJson = Schema.decodeUnknownEffect(Schema.fromJsonString(MuteBodySchema));
 const decodeGameGuardBodyJson = Schema.decodeUnknownEffect(
@@ -33,6 +38,9 @@ const decodeGameGuardBodyJson = Schema.decodeUnknownEffect(
 );
 const decodeGesturesBodyJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(GesturesBodySchema),
+);
+const decodeSnapshotBodyJson = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(SnapshotBodySchema),
 );
 const encodeSseEventJson = Schema.encodeEffect(Schema.fromJsonString(VisionSseEvent));
 
@@ -80,6 +88,43 @@ const handleGetFrame = Effect.fn("lunaxVision.http.getFrame")(function* () {
     height: frame.height,
     timestampMs: frame.timestampMs,
   });
+});
+
+const handlePostSnapshot = Effect.fn("lunaxVision.http.postSnapshot")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+) {
+  const vision = yield* LunaxVisionService.LunaxVisionService;
+  const raw = yield* readBodyText(request);
+  if (Option.isNone(raw)) {
+    return jsonError(400, "invalid_body", "Could not read request body.");
+  }
+  const trimmed = raw.value.trim();
+  let options: LunaxVisionService.VisionSnapshotOptions = {};
+  if (trimmed.length > 0) {
+    const parsed = yield* decodeSnapshotBodyJson(trimmed).pipe(Effect.result);
+    if (parsed._tag === "Failure") {
+      return jsonError(
+        400,
+        "invalid_snapshot_payload",
+        "Expected empty body or JSON object with optional 'maxWidth' and 'quality'.",
+      );
+    }
+    options = parsed.success;
+  }
+  return yield* vision.captureSnapshot(options).pipe(
+    Effect.map((result) =>
+      jsonOk({
+        ok: true,
+        available: true,
+        ...result,
+      }),
+    ),
+    Effect.catch((error) =>
+      Effect.succeed(
+        jsonError(error.operation === "vision_muted" ? 409 : 503, error.operation, error.detail),
+      ),
+    ),
+  );
 });
 
 const handleGetConfig = Effect.fn("lunaxVision.http.getConfig")(function* () {
@@ -266,6 +311,12 @@ export const handleLunaxVisionHttpRequest = Effect.fn("lunaxVision.http.handleRe
           ? yield* handleGetFrame()
           : jsonError(405, "method_not_allowed", "Use GET for /frame.", { allow: "GET" }),
       );
+    case "/snapshot":
+      return Option.some(
+        method === "POST"
+          ? yield* handlePostSnapshot(request)
+          : jsonError(405, "method_not_allowed", "Use POST for /snapshot.", { allow: "POST" }),
+      );
     case "/config":
       if (method === "GET") return Option.some(yield* handleGetConfig());
       if (method === "POST") return Option.some(yield* handlePostConfig(request));
@@ -349,6 +400,11 @@ export const makeLunaxVisionRoutes = <E = never, R = never>(
       return Layer.mergeAll(
         HttpRouter.add("GET", `${LUNAX_VISION_ROUTE_PREFIX}/status`, read(handleGetStatus())),
         HttpRouter.add("GET", `${LUNAX_VISION_ROUTE_PREFIX}/frame`, read(handleGetFrame())),
+        HttpRouter.add(
+          "POST",
+          `${LUNAX_VISION_ROUTE_PREFIX}/snapshot`,
+          operate(Effect.flatMap(HttpServerRequest.HttpServerRequest, handlePostSnapshot)),
+        ),
         HttpRouter.add("GET", `${LUNAX_VISION_ROUTE_PREFIX}/config`, read(handleGetConfig())),
         HttpRouter.add(
           "POST",

@@ -9,6 +9,7 @@ import {
   LunaxApprovalDecisionSchema,
   LunaxProactiveScheduler,
   LunaxRoutineKindSchema,
+  LunaxRoutineTriggerEventSchema,
 } from "./LunaxProactiveScheduler.ts";
 import { FailoverChainEntrySchema, LunaxProviderFailoverService } from "./LunaxProviderFailover.ts";
 
@@ -26,6 +27,8 @@ const RoutineUpsertBodySchema = Schema.Struct({
   requiresApproval: Schema.optional(Schema.Boolean),
   targetPath: Schema.optional(Schema.String),
   prompt: Schema.optional(Schema.String),
+  triggerEvent: Schema.optional(LunaxRoutineTriggerEventSchema),
+  triggerMatch: Schema.optional(Schema.String),
 });
 
 const ToggleBodySchema = Schema.Struct({

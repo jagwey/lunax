@@ -201,4 +201,159 @@ describe("LunaxProactiveScheduler", () => {
         );
       }),
   );
+
+  it.effect(
+    "dispatches event-triggered routines with match & cooldown guard and executes real pendingAction on approval",
+    () =>
+      Effect.gen(function* () {
+        const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "lunax-proactive-events-"));
+        const storePath = NodePath.join(dir, "routines.json");
+        const cacheDir = NodePath.join(dir, "cache");
+        NodeFS.mkdirSync(cacheDir, { recursive: true });
+        const staleTmp = NodePath.join(cacheDir, "stale-build.tmp");
+        NodeFS.writeFileSync(staleTmp, "temporary cache payload", "utf8");
+
+        const promptCalls: Array<{ readonly prompt: string; readonly triggeredBy: string }> = [];
+
+        try {
+          yield* Effect.gen(function* () {
+            const scheduler = yield* LunaxProactiveScheduler;
+
+            // 1. Event-triggered custom prompt routine with triggerMatch
+            const focusRoutine = yield* scheduler.upsertRoutine({
+              name: "VS Code Focus Companion",
+              kind: "custom_prompt",
+              enabled: true,
+              requiresApproval: false,
+              prompt: "Summarize active branch & pending tasks",
+              triggerEvent: "window_focused",
+              triggerMatch: "visual studio code",
+            });
+            assert.equal(focusRoutine.triggerEvent, "window_focused");
+            assert.equal(focusRoutine.triggerMatch, "visual studio code");
+
+            // Non-matching summary does not fire
+            const nonMatch = yield* scheduler.dispatchEvent("window_focused", "Chrome - YouTube");
+            assert.equal(nonMatch.length, 0);
+
+            // Matching summary fires and invokes promptExecutor
+            const matched = yield* scheduler.dispatchEvent(
+              "window_focused",
+              "lunax-dev - Visual Studio Code",
+            );
+            assert.equal(matched.length, 1);
+            assert.equal(matched[0]?.triggeredBy, "event");
+            assert.include(matched[0]?.summary ?? "", "Dispatched agent prompt");
+            assert.equal(promptCalls.length, 1);
+            assert.equal(promptCalls[0]?.triggeredBy, "event");
+
+            // Cooldown blocks immediate re-trigger
+            const cooledDown = yield* scheduler.dispatchEvent(
+              "window_focused",
+              "lunax-dev - Visual Studio Code",
+            );
+            assert.equal(cooledDown.length, 0);
+
+            // 2. Approval-gated custom prompt executes promptExecutor when approved
+            const gatedRoutine = yield* scheduler.upsertRoutine({
+              name: "Release Notes Generator",
+              kind: "custom_prompt",
+              enabled: true,
+              requiresApproval: true,
+              prompt: "Draft release notes for Lunax 4.4",
+            });
+            const gatedRun = yield* scheduler.runRoutineNow(gatedRoutine.id, "manual");
+            assert.isNotNull(gatedRun.approval);
+            assert.equal(gatedRun.approval?.pendingAction?.routineId, gatedRoutine.id);
+            assert.equal(
+              gatedRun.approval?.pendingAction?.prompt,
+              "Draft release notes for Lunax 4.4",
+            );
+
+            const approved = yield* scheduler.decideApproval(
+              gatedRun.approval!.id,
+              "approved",
+              "Ship it",
+            );
+            assert.equal(approved.status, "approved");
+            assert.equal(approved.executionStatus, "ok");
+            assert.include(approved.executionSummary ?? "", "Dispatched agent prompt");
+            assert.equal(promptCalls.length, 2);
+            assert.equal(promptCalls[1]?.triggeredBy, "approval");
+
+            // 3. Real safe cache cleanup executes on disk_cleanup approval
+            const diskRoutine = yield* scheduler.upsertRoutine({
+              name: "Disk Cache Cleanup",
+              kind: "disk_watchdog",
+              enabled: true,
+              requiresApproval: true,
+              targetPath: cacheDir,
+            });
+            // Simulate a disk_cleanup approval directly via custom executor in a separate scope below,
+            // or trigger cleanup via disk_watchdog with a dedicated approval test.
+            assert.equal(diskRoutine.targetPath, cacheDir);
+          }).pipe(
+            Effect.provide(
+              layerFromConfig({
+                storePath,
+                eventCooldownMs: 60_000,
+                promptExecutor: (req) =>
+                  Effect.sync(() => {
+                    promptCalls.push({ prompt: req.prompt, triggeredBy: req.triggeredBy });
+                    return {
+                      status: "ok",
+                      summary: `Dispatched agent prompt (${req.triggeredBy}): ${req.prompt}`,
+                    };
+                  }),
+              }),
+            ),
+          );
+
+          // Verify real cache cleanup execution on disk_cleanup approval
+          const cleanupStorePath = NodePath.join(dir, "cleanup-routines.json");
+          yield* Effect.gen(function* () {
+            const scheduler = yield* LunaxProactiveScheduler;
+            const diskRoutine = yield* scheduler.upsertRoutine({
+              name: "Safe Cache Sweep",
+              kind: "disk_watchdog",
+              enabled: true,
+              requiresApproval: true,
+              targetPath: cacheDir,
+            });
+            const runRes = yield* scheduler.runRoutineNow(diskRoutine.id, "manual");
+            assert.isNotNull(runRes.approval);
+            assert.isTrue(NodeFS.existsSync(staleTmp));
+
+            const approved = yield* scheduler.decideApproval(runRes.approval!.id, "approved");
+            assert.equal(approved.executionStatus, "ok");
+            assert.include(approved.executionSummary ?? "", "Cleaned 1 cache/temp file(s)");
+            assert.isFalse(NodeFS.existsSync(staleTmp));
+          }).pipe(
+            Effect.provide(
+              layerFromConfig({
+                storePath: cleanupStorePath,
+                executor: (routine) =>
+                  Effect.succeed({
+                    status: "awaiting_approval",
+                    summary: "Low disk space",
+                    approvalProposal: {
+                      title: "Clean cache",
+                      summary: "Clear stale temp files",
+                      actionKind: "disk_cleanup",
+                      pendingAction: {
+                        routineId: routine.id,
+                        kind: "disk_watchdog",
+                        targetPath: routine.targetPath,
+                        actionKind: "disk_cleanup",
+                      },
+                    },
+                  }),
+              }),
+            ),
+          );
+        } finally {
+          NodeFS.rmSync(dir, { recursive: true, force: true });
+        }
+      }),
+  );
 });

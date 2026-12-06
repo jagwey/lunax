@@ -33,6 +33,7 @@ export interface LunaxMemoryRecord {
   readonly importance: number;
   readonly source: LunaxMemorySource;
   readonly dedupeKey: string;
+  readonly topicKey: string | null;
   readonly accessCount: number;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -48,6 +49,8 @@ export interface LunaxMemoryUpsertInput {
   readonly importance?: number | undefined;
   readonly source?: LunaxMemorySource | undefined;
   readonly dedupeKey?: string | undefined;
+  readonly topicKey?: string | undefined;
+  readonly supersedesId?: string | undefined;
 }
 
 export interface LunaxMemoryQuery {
@@ -117,6 +120,7 @@ interface MemoryRow {
   readonly importance: number;
   readonly source: string;
   readonly dedupe_key: string;
+  readonly topic_key: string | null;
   readonly access_count: number;
   readonly created_at: string;
   readonly updated_at: string;
@@ -179,6 +183,16 @@ const computeDedupeKey = (
   return NodeCrypto.createHash("sha256").update(canonical).digest("hex").slice(0, 32);
 };
 
+const normalizeTopicKey = (topicKey: string | undefined): string | null => {
+  const clean = topicKey
+    ?.trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9._:-]/g, "")
+    .slice(0, 96);
+  return clean && clean.length > 0 ? clean : null;
+};
+
 const rowToRecord = (row: MemoryRow): LunaxMemoryRecord => {
   let tags: ReadonlyArray<string> = [];
   try {
@@ -204,6 +218,7 @@ const rowToRecord = (row: MemoryRow): LunaxMemoryRecord => {
     importance: row.importance,
     source,
     dedupeKey: row.dedupe_key,
+    topicKey: row.topic_key ?? null,
     accessCount: row.access_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -219,14 +234,179 @@ const recencyFactor = (isoTimestamp: string, nowMs: number): number => {
   return 1 / (1 + ageDays / 30);
 };
 
-const buildFtsMatchQuery = (rawQuery: string): string | null => {
-  const tokens = rawQuery
+const STOP_WORDS: ReadonlySet<string> = new Set([
+  "bir",
+  "ve",
+  "bu",
+  "icin",
+  "ile",
+  "de",
+  "da",
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "is",
+  "are",
+]);
+
+const TURKISH_CHAR_MAP: Readonly<Record<string, string>> = {
+  ç: "c",
+  ğ: "g",
+  ı: "i",
+  İ: "i",
+  ö: "o",
+  ş: "s",
+  ü: "u",
+};
+
+const foldLexicalText = (text: string): string =>
+  text
+    .replace(/[çğıİöşü]/g, (ch) => TURKISH_CHAR_MAP[ch] ?? ch)
     .toLowerCase()
-    .match(/[\p{L}\p{N}_-]{2,}/gu)
-    ?.slice(0, 8);
-  if (!tokens || tokens.length === 0) return null;
-  const unique = [...new Set(tokens)];
-  return unique.map((token) => `"${token.replace(/"/g, "")}"*`).join(" OR ");
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+const LIGHT_SUFFIXES: ReadonlyArray<string> = [
+  "larinda",
+  "lerinde",
+  "larindan",
+  "lerinden",
+  "larina",
+  "lerine",
+  "larini",
+  "lerini",
+  "imizda",
+  "imizde",
+  "indan",
+  "inden",
+  "undan",
+  "unden",
+  "inda",
+  "inde",
+  "unda",
+  "unde",
+  "nda",
+  "nde",
+  "dan",
+  "den",
+  "tan",
+  "ten",
+  "lar",
+  "ler",
+  "nin",
+  "nun",
+  "ina",
+  "ine",
+  "ini",
+  "unu",
+  "da",
+  "de",
+  "ta",
+  "te",
+  "in",
+  "un",
+  "im",
+  "si",
+  "su",
+  "tion",
+  "ment",
+  "ness",
+  "able",
+  "ible",
+  "ing",
+  "ies",
+  "ied",
+  "ed",
+  "es",
+  "ly",
+  "s",
+  "i",
+  "u",
+  "a",
+  "e",
+];
+
+const stemToken = (token: string): string => {
+  if (token.length <= 4) return token;
+  for (const suffix of LIGHT_SUFFIXES) {
+    if (token.endsWith(suffix) && token.length - suffix.length >= 4) {
+      return token.slice(0, token.length - suffix.length);
+    }
+  }
+  return token;
+};
+
+const buildFeatureVector = (text: string): Map<string, number> => {
+  const folded = foldLexicalText(text);
+  const rawTokens = folded.match(/[a-z0-9_-]{2,}/g) ?? [];
+  const vec = new Map<string, number>();
+  const add = (feature: string, weight: number) => {
+    vec.set(feature, (vec.get(feature) ?? 0) + weight);
+  };
+
+  for (const raw of rawTokens) {
+    const clean = raw.replace(/^[_-]+|[_-]+$/g, "");
+    if (clean.length < 2 || STOP_WORDS.has(clean)) continue;
+    add(`tok:${clean}`, 1.5);
+    const stem = stemToken(clean);
+    if (stem.length >= 3) {
+      add(`stem:${stem}`, 2.0);
+    }
+    const padded = `^${clean}$`;
+    for (let i = 0; i <= padded.length - 3; i += 1) {
+      add(`tri:${padded.slice(i, i + 3)}`, 1.0);
+    }
+  }
+  return vec;
+};
+
+/**
+ * Pure-TS deterministic normalized char-trigram + stem cosine similarity in [0, 1].
+ * Resilient to Turkish agglutinative inflections (e.g. "veritabanı" <-> "veritabanında").
+ */
+export function lexicalSemanticScore(query: string, document: string): number {
+  const qVec = buildFeatureVector(query);
+  if (qVec.size === 0) return 0;
+  const dVec = buildFeatureVector(document);
+  if (dVec.size === 0) return 0;
+
+  let dot = 0;
+  let qNormSq = 0;
+  for (const [feature, qWeight] of qVec) {
+    qNormSq += qWeight * qWeight;
+    const dWeight = dVec.get(feature);
+    if (dWeight !== undefined) {
+      dot += qWeight * dWeight;
+    }
+  }
+  if (dot <= 0) return 0;
+
+  let dNormSq = 0;
+  for (const dWeight of dVec.values()) {
+    dNormSq += dWeight * dWeight;
+  }
+  const denom = Math.sqrt(qNormSq) * Math.sqrt(dNormSq);
+  return denom > 0 ? Math.min(1, dot / denom) : 0;
+}
+
+export const buildFtsMatchQuery = (rawQuery: string): string | null => {
+  const rawTokens = rawQuery.toLowerCase().match(/[\p{L}\p{N}_-]{2,}/gu);
+  if (!rawTokens || rawTokens.length === 0) return null;
+  const filtered: string[] = [];
+  const seen = new Set<string>();
+  for (const token of rawTokens) {
+    const folded = foldLexicalText(token);
+    if (STOP_WORDS.has(folded)) continue;
+    if (seen.has(token)) continue;
+    seen.add(token);
+    filtered.push(token);
+    if (filtered.length >= 8) break;
+  }
+  if (filtered.length === 0) return null;
+  return filtered.map((token) => `"${token.replace(/"/g, "")}"*`).join(" OR ");
 };
 
 const parseBrainSeedEntries = (
@@ -284,6 +464,7 @@ const initSchema = (db: NodeSqlite.DatabaseSync): void => {
       importance REAL NOT NULL DEFAULT 0.6,
       source TEXT NOT NULL DEFAULT 'manual',
       dedupe_key TEXT NOT NULL UNIQUE,
+      topic_key TEXT,
       access_count INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
@@ -319,6 +500,16 @@ const initSchema = (db: NodeSqlite.DatabaseSync): void => {
       VALUES (new.rowid, new.title, new.content, new.tags_text);
     END;
   `);
+
+  const columns = db.prepare("PRAGMA table_info(memories)").all() as unknown as Array<{
+    name?: string;
+  }>;
+  if (!columns.some((col) => col.name === "topic_key")) {
+    db.exec("ALTER TABLE memories ADD COLUMN topic_key TEXT");
+  }
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS idx_memories_topic_key ON memories (topic_key) WHERE topic_key IS NOT NULL",
+  );
 };
 
 export function formatMemoriesForPrompt(
@@ -412,22 +603,43 @@ const makeLunaxMemoryStore = Effect.fn("makeLunaxMemoryStore")(function* (
     const tagsText = tags.join(" ");
     const importance = clampImportance(input.importance);
     const dedupeKey = computeDedupeKey(kind, title, content, input.dedupeKey);
+    const topicKey = normalizeTopicKey(input.topicKey);
+    const supersedesId = input.supersedesId?.trim() || undefined;
 
-    const existing = (input.id
-      ? db
-          .prepare("SELECT * FROM memories WHERE id = ? OR dedupe_key = ? LIMIT 1")
-          .get(input.id, dedupeKey)
-      : db
-          .prepare("SELECT * FROM memories WHERE dedupe_key = ? LIMIT 1")
-          .get(dedupeKey)) as unknown as MemoryRow | undefined;
+    if (supersedesId) {
+      db.prepare("DELETE FROM memories WHERE id = ?").run(supersedesId);
+    }
+
+    let existing: MemoryRow | undefined;
+    if (input.id) {
+      existing = db
+        .prepare("SELECT * FROM memories WHERE id = ? OR dedupe_key = ? LIMIT 1")
+        .get(input.id, dedupeKey) as unknown as MemoryRow | undefined;
+    } else if (topicKey) {
+      existing = db
+        .prepare("SELECT * FROM memories WHERE topic_key = ? OR dedupe_key = ? LIMIT 1")
+        .get(topicKey, dedupeKey) as unknown as MemoryRow | undefined;
+    } else {
+      existing = db
+        .prepare("SELECT * FROM memories WHERE dedupe_key = ? LIMIT 1")
+        .get(dedupeKey) as unknown as MemoryRow | undefined;
+    }
 
     if (existing) {
       const mergedTags = normalizeTags([...rowToRecord(existing).tags, ...tags]);
       const nextImportance =
         input.importance !== undefined ? importance : Math.max(existing.importance, importance);
+      const nextTopicKey = topicKey ?? existing.topic_key ?? null;
+      // Clear any secondary row that would collide on the updated dedupe_key.
+      if (existing.dedupe_key !== dedupeKey) {
+        db.prepare("DELETE FROM memories WHERE dedupe_key = ? AND id != ?").run(
+          dedupeKey,
+          existing.id,
+        );
+      }
       db.prepare(
         `UPDATE memories
-         SET kind = ?, title = ?, content = ?, tags_json = ?, tags_text = ?, importance = ?, source = ?, updated_at = ?
+         SET kind = ?, title = ?, content = ?, tags_json = ?, tags_text = ?, importance = ?, source = ?, dedupe_key = ?, topic_key = ?, updated_at = ?
          WHERE id = ?`,
       ).run(
         kind,
@@ -437,6 +649,8 @@ const makeLunaxMemoryStore = Effect.fn("makeLunaxMemoryStore")(function* (
         mergedTags.join(" "),
         nextImportance,
         source,
+        dedupeKey,
+        nextTopicKey,
         nowIso,
         existing.id,
       );
@@ -449,8 +663,8 @@ const makeLunaxMemoryStore = Effect.fn("makeLunaxMemoryStore")(function* (
     const id = input.id?.trim() || `mem_${NodeCrypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     db.prepare(
       `INSERT INTO memories
-        (id, kind, title, content, tags_json, tags_text, importance, source, dedupe_key, access_count, created_at, updated_at, last_accessed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL)`,
+        (id, kind, title, content, tags_json, tags_text, importance, source, dedupe_key, topic_key, access_count, created_at, updated_at, last_accessed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL)`,
     ).run(
       id,
       kind,
@@ -461,6 +675,7 @@ const makeLunaxMemoryStore = Effect.fn("makeLunaxMemoryStore")(function* (
       importance,
       source,
       dedupeKey,
+      topicKey,
       nowIso,
       nowIso,
     );
@@ -610,6 +825,114 @@ const makeLunaxMemoryStore = Effect.fn("makeLunaxMemoryStore")(function* (
       return Number(result.changes) > 0;
     });
 
+  const recallHybridSync = (
+    prompt: string,
+    limit: number,
+    nowMs: number,
+  ): ReadonlyArray<LunaxMemoryRecord> => {
+    const trimmedPrompt = prompt.trim();
+    if (trimmedPrompt.length === 0) return [];
+
+    const bm25RankById = new Map<string, number>();
+    const candidateById = new Map<string, LunaxMemoryRecord>();
+    const ftsQuery = buildFtsMatchQuery(trimmedPrompt);
+    if (ftsQuery) {
+      const ftsRows = db
+        .prepare(
+          `SELECT m.*, bm25(memories_fts, 2.0, 1.0, 1.5) AS bm25_score
+           FROM memories_fts
+           JOIN memories m ON m.rowid = memories_fts.rowid
+           WHERE memories_fts MATCH ?
+           ORDER BY bm25_score ASC
+           LIMIT ?`,
+        )
+        .all(ftsQuery, Math.max(limit * 6, 60)) as unknown as MemoryRow[];
+      for (const [index, row] of ftsRows.entries()) {
+        const rec = rowToRecord(row);
+        bm25RankById.set(rec.id, index);
+        candidateById.set(rec.id, rec);
+      }
+    }
+
+    const poolRows = db
+      .prepare("SELECT * FROM memories ORDER BY importance DESC, updated_at DESC LIMIT 250")
+      .all() as unknown as MemoryRow[];
+    for (const row of poolRows) {
+      const rec = rowToRecord(row);
+      if (!candidateById.has(rec.id)) {
+        candidateById.set(rec.id, rec);
+      }
+    }
+
+    const semanticThreshold = 0.14;
+    const candidates: Array<{
+      readonly record: LunaxMemoryRecord;
+      readonly bm25Rank: number | undefined;
+      readonly semScore: number;
+      readonly recency: number;
+    }> = [];
+
+    for (const record of candidateById.values()) {
+      const bm25Rank = bm25RankById.get(record.id);
+      const docText = `${record.title} ${record.content} ${record.tags.join(" ")}`;
+      const semScore = lexicalSemanticScore(trimmedPrompt, docText);
+      if (bm25Rank === undefined && semScore < semanticThreshold) continue;
+      candidates.push({
+        record,
+        bm25Rank,
+        semScore,
+        recency: recencyFactor(record.updatedAt, nowMs),
+      });
+    }
+
+    if (candidates.length === 0) return [];
+
+    const semRankById = new Map<string, number>();
+    candidates
+      .filter((c) => c.semScore > 0)
+      .toSorted((a, b) => b.semScore - a.semScore)
+      .forEach((c, idx) => semRankById.set(c.record.id, idx));
+
+    const impRankById = new Map<string, number>();
+    candidates
+      .toSorted((a, b) => b.record.importance - a.record.importance)
+      .forEach((c, idx) => impRankById.set(c.record.id, idx));
+
+    const recencyRankById = new Map<string, number>();
+    candidates
+      .toSorted((a, b) => b.recency - a.recency)
+      .forEach((c, idx) => recencyRankById.set(c.record.id, idx));
+
+    const RRF_K = 12;
+    return candidates
+      .map((c) => {
+        const bm25Term = c.bm25Rank !== undefined ? 0.38 / (RRF_K + c.bm25Rank + 1) : 0;
+        const semRank = semRankById.get(c.record.id);
+        const semTerm =
+          semRank !== undefined
+            ? (0.42 * Math.min(1, c.semScore * 2.2)) / (RRF_K + semRank + 1)
+            : 0;
+        const impRank = impRankById.get(c.record.id) ?? candidates.length;
+        const recRank = recencyRankById.get(c.record.id) ?? candidates.length;
+        const impTerm = 0.12 / (RRF_K + impRank + 1);
+        const recTerm = 0.08 / (RRF_K + recRank + 1);
+        return {
+          record: c.record,
+          semScore: c.semScore,
+          rrfScore: bm25Term + semTerm + impTerm + recTerm,
+        };
+      })
+      .toSorted(
+        (a, b) =>
+          b.rrfScore - a.rrfScore ||
+          b.semScore - a.semScore ||
+          b.record.importance - a.record.importance ||
+          b.record.updatedAt.localeCompare(a.record.updatedAt),
+      )
+      .slice(0, limit)
+      .map((item) => item.record);
+  };
+
   const recallForPrompt: LunaxMemoryStoreShape["recallForPrompt"] = Effect.fn("lunaxMemory.recall")(
     function* (prompt, options) {
       const nowMs = yield* Clock.currentTimeMillis;
@@ -617,7 +940,7 @@ const makeLunaxMemoryStore = Effect.fn("makeLunaxMemoryStore")(function* (
       return yield* runSync("recall", () => {
         const limit = Math.min(20, Math.max(1, options?.limit ?? 6));
         const maxChars = options?.maxChars ?? 2_000;
-        const matched = prompt.trim().length > 0 ? listSync({ query: prompt, limit }, nowMs) : [];
+        const matched = recallHybridSync(prompt, limit, nowMs);
         const chosen: LunaxMemoryRecord[] = [];
         const seen = new Set<string>();
         const pushWithinBudget = (records: ReadonlyArray<LunaxMemoryRecord>) => {

@@ -107,8 +107,8 @@ function EmptyMobileClients() {
         </EmptyTitle>
         <EmptyDescription>
           <T>
-            Install Lunax on your phone and sign in to Lunax Connect to get push notifications and Live
-            Activities.
+            Install Lunax on your phone and sign in to Lunax Connect to get push notifications and
+            Live Activities.
           </T>
         </EmptyDescription>
       </EmptyHeader>

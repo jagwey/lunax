@@ -58,8 +58,12 @@ import { speechHttpApiLayer } from "./speech/http.ts";
 import { speechStreamRouteLayer } from "./speech/stream.ts";
 import * as LunaxVoiceLoopService from "./speech/LunaxVoiceLoopService.ts";
 import * as LunaxCloudHubService from "./cloud/LunaxCloudHubService.ts";
+import * as LunaxEmbodimentBridge from "./hardware/LunaxEmbodimentBridge.ts";
+import * as LunaxHardwareService from "./hardware/LunaxHardwareService.ts";
+import * as LunaxApprovalBroker from "./mcp/lunaxOs/LunaxApprovalBroker.ts";
 import * as LunaxOsMcpServer from "./mcp/lunaxOs/LunaxOsMcpServer.ts";
 import { layerLunaxMeshServices } from "./network/LunaxMeshHttpRoutes.ts";
+import * as LunaxNervousSystemBridge from "./orchestration-v2/LunaxNervousSystemBridge.ts";
 import * as LunaxVisionService from "./vision/LunaxVisionService.ts";
 import * as PullRequestProviderRegistry from "./pullRequest/PullRequestProviderRegistry.ts";
 import * as PullRequestService from "./pullRequest/PullRequestService.ts";
@@ -915,6 +919,7 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerLunaxOsMcpRoutes,
     ServerHttp.layerLunaxMeshRoutes,
     ServerHttp.layerLunaxCloudHubRoutes,
+    ServerHttp.layerLunaxHardwareRoutes,
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,
@@ -933,6 +938,8 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.effectDiscard(
     RemoteDelegation.RemoteDelegation.pipe(Effect.flatMap((remote) => remote.start())),
   ),
+  LunaxNervousSystemBridge.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
+  Layer.effectDiscard(LunaxEmbodimentBridge.LunaxEmbodimentBridge),
 )
   .pipe(
     Layer.provide(
@@ -970,9 +977,26 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.provide(layerServerSettings),
     Layer.provide(PreviewAutomationBroker.layer),
     Layer.provide(ServerSelfUpdate.layer.pipe(Layer.provide(layerDesktopAppUpdate))),
-    Layer.provide(LunaxVisionService.layer),
+    Layer.provide(LunaxEmbodimentBridge.layer),
+    Layer.provide(
+      Layer.unwrap(
+        Effect.gen(function* () {
+          const osMcp = yield* LunaxOsMcpServer.LunaxOsMcpServer;
+          const broker = yield* Effect.serviceOption(LunaxApprovalBroker.LunaxApprovalBroker);
+          return LunaxVisionService.layerWithOptions({
+            onAutoLock: () =>
+              LunaxNervousSystemBridge.executePreAuthorizedLockScreen(
+                osMcp,
+                Option.getOrUndefined(broker),
+                "vision-autolock",
+              ).pipe(Effect.ignore),
+          });
+        }),
+      ),
+    ),
     Layer.provide(LunaxVoiceLoopService.layer),
     Layer.provide(LunaxOsMcpServer.layer),
+    Layer.provide(LunaxApprovalBroker.layer),
     Layer.provide(layerLunaxMeshServices),
   )
   .pipe(
@@ -980,6 +1004,7 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.provide(ServerHttp.layerBrowserApiCors),
     Layer.provide(ServerHttp.layerHttpCompression),
     Layer.provide(LunaxCloudHubService.layer),
+    Layer.provide(LunaxHardwareService.layer),
   );
 
 const layerMakeServer = Layer.unwrap(

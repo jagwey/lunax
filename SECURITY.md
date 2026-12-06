@@ -10,17 +10,17 @@ A Lunax environment is a local server running as an OS user. It runs agents and 
 
 ## Principals
 
-| Principal | How it gets in | What it may do |
-| --- | --- | --- |
-| Unauthenticated network caller | Network | Read the environment descriptor, redeem a valid one-time pairing credential, run OAuth flows. Nothing else. |
-| Full-scope client (desktop, paired browser or Android app) | Pairing, token exchange | Everything the server's OS user can do (default grant). |
-| Narrow client | Pairing link with explicit scopes | Only RPCs and routes its scopes permit. Cannot widen its own grant. |
-| MCP client (`mcp-client`) | OAuth on `/mcp` | Only `/mcp`, within its grant or runtime-mode ceiling. |
-| Linked environment (peer link) | OAuth peer link | Carries an immutable `linkOrigin` and never exceeds paired access. |
-| Managed agent | Thread runtime mode & credential | Within runtime mode, managed policy, and per-tool MCP permissions. |
-| Guest link | HMAC token for one share | Read one thread and propose messages. Never a session. |
-| Signed asset URL | Minted with `filesystem:read` | One file until expiry. |
-| Preview pages, HTML renders, file previews, agent output | Rendered by clients | Untrusted content; must never execute script in app origin or reach Electron IPC/Node. |
+| Principal                                                  | How it gets in                    | What it may do                                                                                              |
+| ---------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Unauthenticated network caller                             | Network                           | Read the environment descriptor, redeem a valid one-time pairing credential, run OAuth flows. Nothing else. |
+| Full-scope client (desktop, paired browser or Android app) | Pairing, token exchange           | Everything the server's OS user can do (default grant).                                                     |
+| Narrow client                                              | Pairing link with explicit scopes | Only RPCs and routes its scopes permit. Cannot widen its own grant.                                         |
+| MCP client (`mcp-client`)                                  | OAuth on `/mcp`                   | Only `/mcp`, within its grant or runtime-mode ceiling.                                                      |
+| Linked environment (peer link)                             | OAuth peer link                   | Carries an immutable `linkOrigin` and never exceeds paired access.                                          |
+| Managed agent                                              | Thread runtime mode & credential  | Within runtime mode, managed policy, and per-tool MCP permissions.                                          |
+| Guest link                                                 | HMAC token for one share          | Read one thread and propose messages. Never a session.                                                      |
+| Signed asset URL                                           | Minted with `filesystem:read`     | One file until expiry.                                                                                      |
+| Preview pages, HTML renders, file previews, agent output   | Rendered by clients               | Untrusted content; must never execute script in app origin or reach Electron IPC/Node.                      |
 
 ## Security boundaries
 

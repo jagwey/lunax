@@ -19,6 +19,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -41,6 +42,67 @@ const HEARTBEAT_INTERVAL_MS = 25 * 1000;
 const BRIDGE_NONCE_TTL_MS = 120 * 1000;
 const BRIDGE_TIMESTAMP_WINDOW_MS = 60 * 1000;
 const TUNNEL_STARTUP_WAIT_MS = 12 * 1000;
+const MAX_OFFLINE_QUEUE_ITEMS = 200;
+const MAX_OFFLINE_PROMPT_CHARS = 16_000;
+
+/** A command the hub queued for this host while it was offline. */
+export interface LunaxCloudOfflineCommand {
+  readonly id: string;
+  readonly prompt: string;
+  readonly createdAt: string;
+  readonly source: string;
+  readonly targetThreadId?: string;
+}
+
+const OfflineCommandSchema = Schema.Struct({
+  id: Schema.String,
+  prompt: Schema.String,
+  createdAt: Schema.String,
+  source: Schema.optional(Schema.String),
+  targetThreadId: Schema.optional(Schema.NullOr(Schema.String)),
+});
+const decodeOfflineCommandExit = Schema.decodeUnknownExit(OfflineCommandSchema);
+
+/** Decodes the hub's `pendingQueue` payload, dropping malformed entries. */
+export function decodeOfflineQueue(raw: unknown): ReadonlyArray<LunaxCloudOfflineCommand> {
+  if (!Array.isArray(raw)) return [];
+  const out: Array<LunaxCloudOfflineCommand> = [];
+  for (const entry of raw) {
+    const decoded = decodeOfflineCommandExit(entry);
+    if (Exit.isFailure(decoded)) continue;
+    const item = decoded.value;
+    const id = item.id.trim();
+    const prompt = item.prompt.trim();
+    if (id.length === 0 || prompt.length === 0) continue;
+    const targetThreadId = item.targetThreadId?.trim();
+    const source = item.source?.trim();
+    out.push({
+      id,
+      prompt: prompt.slice(0, MAX_OFFLINE_PROMPT_CHARS),
+      createdAt: item.createdAt,
+      source: source !== undefined && source.length > 0 ? source : "cloud",
+      ...(targetThreadId ? { targetThreadId } : {}),
+    });
+  }
+  return out;
+}
+
+/** Merges new commands into the queue by id, keeping at most the newest `max`. */
+export function mergeOfflineQueue(
+  current: ReadonlyArray<LunaxCloudOfflineCommand>,
+  incoming: ReadonlyArray<LunaxCloudOfflineCommand>,
+  acknowledged: ReadonlySet<string> = new Set(),
+  max = MAX_OFFLINE_QUEUE_ITEMS,
+): ReadonlyArray<LunaxCloudOfflineCommand> {
+  const seen = new Set(current.map((item) => item.id));
+  const merged = [...current];
+  for (const item of incoming) {
+    if (seen.has(item.id) || acknowledged.has(item.id)) continue;
+    seen.add(item.id);
+    merged.push(item);
+  }
+  return merged.length > max ? merged.slice(merged.length - max) : merged;
+}
 
 export class LunaxCloudHubError extends Schema.TaggedError<LunaxCloudHubError>()(
   "LunaxCloudHubError",
@@ -540,6 +602,10 @@ export class LunaxCloudHubService extends Context.Service<
     >;
     readonly syncNow: Effect.Effect<LunaxCloudHubStatusSnapshot, LunaxCloudHubError>;
     readonly disconnect: Effect.Effect<LunaxCloudHubStatusSnapshot>;
+    /** Commands the hub queued while this host was offline, oldest first. */
+    readonly listPendingOfflineCommands: Effect.Effect<ReadonlyArray<LunaxCloudOfflineCommand>>;
+    /** Removes a queued command once handled; `false` when the id is not queued. */
+    readonly acknowledgeOfflineCommand: (id: string) => Effect.Effect<boolean>;
   }
 >()("t3/cloud/LunaxCloudHubService") {}
 
@@ -575,6 +641,10 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     pendingQueueCount: 0,
     error: null,
   });
+
+  const offlineQueueRef = yield* Ref.make<ReadonlyArray<LunaxCloudOfflineCommand>>([]);
+  // Ids handled here, so a hub that still lists them does not queue them again.
+  const acknowledgedOfflineIds = new Set<string>();
 
   const heartbeatWakeResolvers = new Set<() => void>();
   const wakeHeartbeat = () => {
@@ -700,7 +770,11 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     });
 
     const nowUtc = yield* DateTime.now;
-    const pendingQueue = Array.isArray(res.pendingQueue) ? res.pendingQueue.length : 0;
+    const incoming = decodeOfflineQueue(res.pendingQueue);
+    const queue = yield* Ref.updateAndGet(offlineQueueRef, (current) =>
+      mergeOfflineQueue(current, incoming, acknowledgedOfflineIds),
+    );
+    const pendingQueue = queue.length;
     yield* Ref.update(runtimeRef, (r) => ({
       ...r,
       tunnelState: runner.tunnelState,
@@ -975,6 +1049,8 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     };
     yield* Ref.set(configRef, cleared);
     savePersistedConfig(configPath, cleared);
+    yield* Ref.set(offlineQueueRef, []);
+    acknowledgedOfflineIds.clear();
     yield* Ref.set(runtimeRef, {
       tunnelState: "stopped",
       tunnelUrl: null,
@@ -985,6 +1061,26 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     });
     return yield* getStatus;
   });
+
+  const listPendingOfflineCommands = Ref.get(offlineQueueRef);
+
+  const acknowledgeOfflineCommand = Effect.fn("LunaxCloudHubService.acknowledgeOfflineCommand")(
+    function* (id: string) {
+      const key = id.trim();
+      if (key.length === 0) return false;
+      const before = yield* Ref.get(offlineQueueRef);
+      if (!before.some((item) => item.id === key)) return false;
+      const after = before.filter((item) => item.id !== key);
+      yield* Ref.set(offlineQueueRef, after);
+      acknowledgedOfflineIds.add(key);
+      if (acknowledgedOfflineIds.size > MAX_OFFLINE_QUEUE_ITEMS * 4) {
+        const oldest = acknowledgedOfflineIds.values().next().value;
+        if (oldest !== undefined) acknowledgedOfflineIds.delete(oldest);
+      }
+      yield* Ref.update(runtimeRef, (r) => ({ ...r, pendingQueueCount: after.length }));
+      return true;
+    },
+  );
 
   const autoStartEnabled = options.autoStart ?? !isVitestRuntime();
   if (autoStartEnabled && initialPersisted.autoStartTunnel) {
@@ -1041,6 +1137,8 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     verifyAndMintBridgePairing,
     syncNow,
     disconnect,
+    listPendingOfflineCommands,
+    acknowledgeOfflineCommand,
   });
 });
 

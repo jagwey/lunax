@@ -10,7 +10,10 @@ import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import enCatalog from "../../i18n/translations/en.json";
 import trCatalog from "../../i18n/translations/tr.json";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
-import { NAVIGATION_TAB_LABELS, NAVIGATION_TAB_ORDER } from "../layout/workspace/navigation-tab-order";
+import {
+  NAVIGATION_TAB_LABELS,
+  NAVIGATION_TAB_ORDER,
+} from "../layout/workspace/navigation-tab-order";
 import {
   buildLunaxNeuralGraph,
   LUNAX_NEURAL_MAX_LIST_ITEMS,

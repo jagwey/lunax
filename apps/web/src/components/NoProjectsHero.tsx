@@ -1,6 +1,7 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
+import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { MessageSquareDashedIcon, PlusIcon } from "lucide-react";
+import { MessageSquareDashedIcon, NetworkIcon, PlusIcon } from "lucide-react";
 
 import { openCommandPalette } from "../commandPaletteBus";
 import { isElectron } from "../env";
@@ -13,6 +14,7 @@ import { WorkspacePageHeader } from "./WorkspacePageHeader";
 
 export function NoProjectsHero() {
   const gt = useGT();
+  const navigate = useNavigate();
   const contentArea = workspaceAreaProps("home", 1, gt("Home"));
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const { scratchEnvironmentId, startScratchThread } = useScratchProject();
@@ -30,6 +32,13 @@ export function NoProjectsHero() {
         <Empty size="hero" className="flex-1">
           <div className="w-full max-w-lg px-8 py-12">
             <EmptyHeader className="max-w-none">
+              <span className="mx-auto mb-3 inline-flex size-11 items-center justify-center rounded-xl border border-primary/30 bg-card/90 shadow-sm shadow-primary/20">
+                <img
+                  src="/lunax-logo-transparent.png"
+                  alt="Lunax"
+                  className="size-7 object-contain"
+                />
+              </span>
               <EmptyTitle>
                 <T>What should we work on?</T>
               </EmptyTitle>
@@ -38,7 +47,7 @@ export function NoProjectsHero() {
                   ? gt("Add a project to start your first thread.")
                   : gt("Add a project, or start without one.")}
               </EmptyDescription>
-              <div className="mt-6 flex justify-center gap-2">
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
                 <Button size="sm" onClick={() => openCommandPalette({ open: "add-project" })}>
                   <PlusIcon className="size-4" />
                   <T>Add project</T>
@@ -53,6 +62,10 @@ export function NoProjectsHero() {
                     <T>Start without a project</T>
                   </Button>
                 )}
+                <Button size="sm" variant="ghost" onClick={() => void navigate({ to: "/lunax" })}>
+                  <NetworkIcon className="size-4" />
+                  <T>Lunax Paneli</T>
+                </Button>
               </div>
             </EmptyHeader>
           </div>

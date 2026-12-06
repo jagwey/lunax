@@ -5,16 +5,21 @@ Lunax is a personal multi-agent AI workspace and desktop/mobile operating enviro
 ## Core principles
 
 ### 1. Local-first & bring-your-own-subscriptions
+
 Lunax runs locally on the user's machine and drives the AI providers and subscriptions already authenticated there.
 
 ### 2. Performance without compromise
+
 Avoid sending unnecessary payloads over WebSockets, GPU-pegging continuous CSS animations, or unvirtualized lists. Treat dropped frames and stale state labels as bugs.
 
 ### 3. Remote ready
+
 The WebSocket server layer enables controlling local agents remotely over LAN, Tailscale, SSH, or relay tunnels. New features must consider local, remote, and multi-device flows.
 
 ### 4. Multi-surface
+
 Lunax ships across 3 app surfaces plus local sidecars:
+
 - **Web** (`apps/web`): React 19 + Vite UI served locally by the server or embedded in desktop.
 - **Desktop** (`apps/desktop`): Electron shell bundling the server runner, tray/window management, and desktop IPC.
 - **Mobile** (`apps/mobile`): React Native Android companion (`com.jagwey.lunax`) connecting to any Lunax server.
@@ -40,6 +45,7 @@ Lunax ships across 3 app surfaces plus local sidecars:
 ## Hit every surface
 
 Before calling a cross-cutting change done, verify:
+
 - **Entry points**: chat view, Settings, command palette, and keybindings.
 - **Clients**: web (`apps/web`), desktop (`apps/desktop`), mobile (`apps/mobile`), and shared `packages/client-runtime`.
 - **Providers**: each adapter makes an explicit decision (supported or unsupported).

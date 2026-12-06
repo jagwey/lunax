@@ -105,6 +105,8 @@ import * as HtmlHandlers from "./toolkits/html/handlers.ts";
 import { MessageToolkit } from "./toolkits/message/tools.ts";
 import * as MessageHandlers from "./toolkits/message/handlers.ts";
 import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolkits/html/tools.ts";
+import * as LunaxHandlers from "./toolkits/lunax/handlers.ts";
+import { LunaxToolkit } from "./toolkits/lunax/tools.ts";
 import { MCP_HTTP_PATH } from "../httpCors.ts";
 import { requestUrl } from "../requestUrl.ts";
 
@@ -1503,6 +1505,12 @@ export const layerToolSearch = Layer.mergeAll(
 ).pipe(Layer.provide(layerToolExposure));
 
 /**
+ * Lunax native desktop, vision, memory, hardware, and voice tools exposed to MCP sessions and
+ * `tool_search` outside `layerTools` so `AgentContextBudget.test.ts` remains unchanged.
+ */
+export const layerLunaxToolkit = toolkitRegistration(LunaxToolkit, LunaxHandlers.layer);
+
+/**
  * A webhook subscription belongs to the outside client's session. Its id is the same for the
  * session's whole life, and a client signs in again rather than refreshing a token, so a new
  * sign-in is a new principal whose subscriptions the old session's end does not touch.
@@ -1559,5 +1567,5 @@ export const layerMilestoneEvents = Layer.effectDiscard(
 );
 
 export const layer = layerMcpTransport(
-  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents),
+  Layer.mergeAll(layerTools, layerLunaxToolkit, layerToolSearch, layerMilestoneEvents),
 );

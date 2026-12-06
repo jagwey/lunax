@@ -11,11 +11,100 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 
 import { layerLunaxCloudHubRoutes, makeLunaxCloudHubRoutes } from "./LunaxCloudHubHttpRoutes.ts";
 import {
+  LunaxCloudHubService,
+  decodeOfflineQueue,
   extractTryCloudflareUrl,
   layerWithOptions,
+  mergeOfflineQueue,
   parseGitHubRemoteUrl,
   verifyBridgeSignature,
 } from "./LunaxCloudHubService.ts";
+
+describe("LunaxCloudHubService offline queue", () => {
+  it("decodes hub queue items and drops malformed entries", () => {
+    const decoded = decodeOfflineQueue([
+      { id: " a ", prompt: " hello ", createdAt: "2026-11-30T00:00:00.000Z" },
+      { id: "b", prompt: "x", createdAt: "t", source: "mobile", targetThreadId: "thread-1" },
+      { id: "", prompt: "empty id", createdAt: "t" },
+      { id: "c", prompt: "   ", createdAt: "t" },
+      { id: 42, prompt: "bad", createdAt: "t" },
+      "garbage",
+      null,
+    ]);
+    assert.deepStrictEqual(decoded, [
+      { id: "a", prompt: "hello", createdAt: "2026-11-30T00:00:00.000Z", source: "cloud" },
+      { id: "b", prompt: "x", createdAt: "t", source: "mobile", targetThreadId: "thread-1" },
+    ]);
+    assert.deepStrictEqual(decodeOfflineQueue({ not: "array" }), []);
+    assert.deepStrictEqual(decodeOfflineQueue(undefined), []);
+  });
+
+  it("merges by id, skips acknowledged ids, and stays bounded", () => {
+    const item = (id: string) => ({ id, prompt: id, createdAt: "t", source: "cloud" });
+    const merged = mergeOfflineQueue(
+      [item("a")],
+      [item("a"), item("b"), item("c")],
+      new Set(["c"]),
+    );
+    assert.deepStrictEqual(
+      merged.map((entry) => entry.id),
+      ["a", "b"],
+    );
+    const bounded = mergeOfflineQueue([], [item("1"), item("2"), item("3")], new Set(), 2);
+    assert.deepStrictEqual(
+      bounded.map((entry) => entry.id),
+      ["2", "3"],
+    );
+  });
+
+  it.effect("keeps heartbeat queue items until acknowledged instead of discarding them", () =>
+    Effect.gen(function* () {
+      const tmpDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "lunax-cloud-queue-"));
+      const configPath = NodePath.join(tmpDir, "cloud-hub.json");
+      NodeFS.writeFileSync(
+        configPath,
+        JSON.stringify({ hostId: "host-1", hostToken: "token-1" }),
+        "utf8",
+      );
+      const queue = [
+        { id: "cmd-1", prompt: "first", createdAt: "2026-11-30T00:00:00.000Z" },
+        { id: "cmd-2", prompt: "second", createdAt: "2026-11-30T00:00:01.000Z" },
+      ];
+      const fetchImpl = (async () =>
+        new Response(JSON.stringify({ ok: true, pendingQueue: queue }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })) as unknown as typeof fetch;
+
+      try {
+        yield* Effect.gen(function* () {
+          const hub = yield* LunaxCloudHubService;
+          const first = yield* hub.syncNow;
+          assert.strictEqual(first.pendingQueueCount, 2);
+          const pending = yield* hub.listPendingOfflineCommands;
+          assert.deepStrictEqual(
+            pending.map((entry) => entry.id),
+            ["cmd-1", "cmd-2"],
+          );
+
+          assert.strictEqual(yield* hub.acknowledgeOfflineCommand("cmd-1"), true);
+          assert.strictEqual(yield* hub.acknowledgeOfflineCommand("missing"), false);
+
+          // Hub still reports cmd-1 on the next heartbeat; it must not come back.
+          const second = yield* hub.syncNow;
+          assert.strictEqual(second.pendingQueueCount, 1);
+          const after = yield* hub.listPendingOfflineCommands;
+          assert.deepStrictEqual(
+            after.map((entry) => entry.id),
+            ["cmd-2"],
+          );
+        }).pipe(Effect.provide(layerWithOptions({ configPath, autoStart: false, fetchImpl })));
+      } finally {
+        NodeFS.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    }),
+  );
+});
 
 describe("LunaxCloudHubService helpers", () => {
   it("extracts trycloudflare.com URLs cleanly from cloudflared stderr output", () => {

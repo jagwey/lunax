@@ -89,4 +89,90 @@ describe("LunaxControlCenterTabs", () => {
     expect(html).toContain("Telefon QR Kodu Oluştur");
     expect(html).toContain("Şimdi Senkronize Et");
   });
+
+  it("renders the Donanım tab with honest offline telemetry, Simülasyon badges, and ACİL DURDUR", () => {
+    const html = renderMarkup(
+      <LunaxControlCenterTabs
+        initialTab="hardware"
+        initialData={{
+          hardware: {
+            serialPorts: [],
+            status: {
+              bridgeAvailable: true,
+              allowlist: ["robot-1", "arc-1"],
+              aiSync: true,
+              irCommands: [],
+              rfidCards: [],
+              devices: [
+                {
+                  id: "robot-1",
+                  kind: "desk_robot",
+                  name: "ESP32-S3 Robot Control",
+                  connected: false,
+                  reconnecting: false,
+                  transport: null,
+                  port: null,
+                  simulation: false,
+                },
+                {
+                  id: "mock-robot",
+                  kind: "desk_robot",
+                  name: "Simulated Desk Robot",
+                  connected: true,
+                  reconnecting: false,
+                  transport: "simulation",
+                  port: null,
+                  simulation: true,
+                },
+              ],
+              telemetry: {
+                deviceId: "robot-1",
+                connected: false,
+                transport: null,
+                port: null,
+                baud: null,
+                reconnecting: false,
+                lastSeenAt: null,
+                expression: "normal",
+                tftBrightness: 200,
+                led: { mode: "crimson_moon", color: "#dc143c", brightness: 160, cap: 220 },
+                touch: null,
+                distanceMm: null,
+                motion: null,
+                rfidUid: null,
+                relay: false,
+                servo: {
+                  pan: 90,
+                  tilt: 90,
+                  stopped: true,
+                  panMin: 0,
+                  panMax: 180,
+                  tiltMin: 0,
+                  tiltMax: 180,
+                  speed: 50,
+                },
+                irLearning: false,
+                irLastLearned: null,
+                chip: {
+                  model: null,
+                  flashMb: null,
+                  psramMb: null,
+                  freeHeapKb: null,
+                  uptimeS: null,
+                  rssi: null,
+                },
+                console: [],
+              },
+            },
+          },
+        }}
+      />,
+    );
+
+    expect(html).toContain("Donanım");
+    expect(html).toContain("ESP32-S3 Robot Control");
+    expect(html).toContain("ACİL DURDUR");
+    expect(html).toContain("Simülasyon");
+    expect(html).toContain("–");
+  });
 });

@@ -592,17 +592,16 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.nestedPropertyVal(win, "nsis.include", "apps/desktop/resources/installer.nsh");
       assert.nestedPropertyVal(win, "nsis.differentialPackage", true);
       assert.deepInclude(win.extraResources as unknown[], {
-        from: "services/vision-v2",
-        to: "services/vision-v2",
-        filter: [
-          "runner.py",
-          "protocol.py",
-          "gesture_fsm.py",
-          "filters.py",
-          "game_guard.py",
-          "win32_control.py",
-          "setup_venv.py",
-        ],
+        from: "apps/desktop/prod-resources/lunax-hardware",
+        to: "lunax-hardware",
+      });
+      assert.deepInclude(win.extraResources as unknown[], {
+        from: "apps/desktop/prod-resources/lunax-vision",
+        to: "lunax-vision",
+      });
+      assert.deepInclude(win.extraResources as unknown[], {
+        from: "apps/desktop/prod-resources/lunax-os",
+        to: "lunax-os",
       });
     }),
   );

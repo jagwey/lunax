@@ -1151,7 +1151,7 @@
   "03e5f634468a3f30": "Este enlace apunta a una pull request que Lunax no puede leer.",
   "df1915cc1c939ef9": "Este enlace no tiene prompt.",
   "4c1fe072d3a2cb18": "Este enlace apunta a un repositorio que Lunax no puede leer.",
-  "207267a58d3542ba": "Cuando te detengas, {environment} envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. T3 solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad.",
+  "066cadf0a170b58b": "Cuando te detengas, {environment} envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. Lunax solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad.",
   "81b64c298285297c": "Cuando te detengas, {environment} envía tu grabación y las pistas de vocabulario, incluidos los nombres de proyecto, a {provider}.",
   "615ce9f2edf7208f": "Vincular una pull request",
   "4ece383dad280e57": "Vincular pull requests",

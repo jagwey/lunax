@@ -4,7 +4,7 @@ This guide outlines structured local diagnosis for a misbehaving Lunax install (
 
 ## 1. Establish install surface & version
 
-- Confirm which surface is affected: Windows Desktop (`Lunax.exe`), Web client, Android companion (`com.jagwey.lunax`), or Vision v2 sidecar (`services/vision-v2`).
+- Confirm which surface is affected: Windows Desktop (`Lunax.exe`), Web client, Android companion (`com.jagwey.lunax`), or Vision v2 sidecar (`native/lunax-vision`).
 - Record the installed version, OS version, Node/Python versions, and active provider CLIs.
 
 ## 2. Inspect local evidence

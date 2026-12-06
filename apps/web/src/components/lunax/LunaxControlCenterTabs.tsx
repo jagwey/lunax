@@ -10,6 +10,7 @@ import {
   ClockIcon,
   CloudIcon,
   CopyIcon,
+  CpuIcon,
   ExternalLinkIcon,
   NetworkIcon,
   PlayIcon,
@@ -38,9 +39,21 @@ import { Input } from "../ui/input";
 import { QRCodeSvg } from "../ui/qr-code";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
+import {
+  LunaxHardwareCenterSection,
+  normalizeHardwareData,
+  type ControlCenterHardwareData,
+} from "./LunaxHardwareCenterSection";
 import { lunaxFetch, lunaxFetchUrl, resolveVoiceApiUrl } from "./LunaxVoiceHud";
 
-export type ControlCenterTab = "memory" | "routines" | "failover" | "mesh" | "cloud" | "os-mcp";
+export type ControlCenterTab =
+  | "memory"
+  | "routines"
+  | "failover"
+  | "mesh"
+  | "cloud"
+  | "os-mcp"
+  | "hardware";
 
 export interface ControlCenterMemoryRecord {
   readonly id: string;
@@ -119,15 +132,25 @@ export interface ControlCenterOsAuditEntry {
   readonly durationMs: number | null;
 }
 
+export interface ControlCenterOsApprovalRecord {
+  readonly id: string;
+  readonly tool: string;
+  readonly summary: string;
+  readonly status: string;
+  readonly createdAt: string | null;
+}
+
 export interface LunaxControlCenterInitialData {
   readonly memories?: readonly ControlCenterMemoryRecord[];
   readonly routines?: readonly ControlCenterRoutineRecord[];
   readonly approvals?: readonly ControlCenterApprovalRecord[];
+  readonly osApprovals?: readonly ControlCenterOsApprovalRecord[];
   readonly failover?: ControlCenterFailoverStatus | null;
   readonly mesh?: ControlCenterMeshStatus | null;
   readonly cloud?: LunaxCloudHubStatusSnapshot | null;
   readonly osTools?: readonly ControlCenterOsTool[];
   readonly osAudit?: readonly ControlCenterOsAuditEntry[];
+  readonly hardware?: ControlCenterHardwareData | null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -379,6 +402,33 @@ export function normalizeOsAuditResponse(raw: unknown): ControlCenterOsAuditEntr
   return entries;
 }
 
+export function normalizeOsApprovalsResponse(raw: unknown): ControlCenterOsApprovalRecord[] {
+  const obj = asRecord(raw);
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray(obj?.approvals)
+      ? obj.approvals
+      : Array.isArray(obj?.pending)
+        ? obj.pending
+        : [];
+  const items: ControlCenterOsApprovalRecord[] = [];
+  for (const entry of list) {
+    const rec = asRecord(entry);
+    if (!rec) continue;
+    const id = asString(rec.id);
+    if (!id) continue;
+    const tool = asString(rec.tool) ?? asString(rec.toolName) ?? asString(rec.action) ?? id;
+    items.push({
+      id,
+      tool,
+      summary: asString(rec.summary) ?? asString(rec.reason) ?? tool,
+      status: asString(rec.status) ?? "pending",
+      createdAt: asString(rec.createdAt),
+    });
+  }
+  return items;
+}
+
 function scopeBadgeVariant(mode: string): "success" | "warning" | "outline" {
   if (mode === "allow") return "success";
   if (mode === "approval") return "warning";
@@ -420,6 +470,12 @@ type ControlCenterTabFetchResult =
       readonly ok: true;
       readonly osTools: readonly ControlCenterOsTool[];
       readonly osAudit: readonly ControlCenterOsAuditEntry[] | null;
+      readonly osApprovals: readonly ControlCenterOsApprovalRecord[] | null;
+    }
+  | {
+      readonly tab: "hardware";
+      readonly ok: true;
+      readonly hardware: ControlCenterHardwareData | null;
     }
   | { readonly tab: ControlCenterTab; readonly ok: false; readonly status: number | null };
 
@@ -468,14 +524,28 @@ async function requestControlCenterTab(
       if (!response.ok) return { tab, ok: false, status: response.status };
       return { tab, ok: true, cloud: normalizeLunaxCloudStatus(await response.json()) };
     }
-    const [toolsRes, auditRes] = await Promise.all([
+    if (tab === "hardware") {
+      const [statusRes, portsRes] = await Promise.all([
+        lunaxFetch(httpBaseUrl, "/api/lunax/hardware/status"),
+        lunaxFetch(httpBaseUrl, "/api/lunax/hardware/serial/ports"),
+      ]);
+      if (!statusRes.ok) return { tab, ok: false, status: statusRes.status };
+      const statusRaw = await statusRes.json();
+      const portsRaw = portsRes.ok ? await portsRes.json() : null;
+      return { tab, ok: true, hardware: normalizeHardwareData(statusRaw, portsRaw) };
+    }
+    const [toolsRes, auditRes, osApprovalsRes] = await Promise.all([
       lunaxFetch(httpBaseUrl, "/api/lunax/os-mcp/tools"),
       lunaxFetch(httpBaseUrl, "/api/lunax/os-mcp/audit?limit=12"),
+      lunaxFetch(httpBaseUrl, "/api/lunax/os-mcp/approvals").catch(() => null),
     ]);
     if (!toolsRes.ok) return { tab: "os-mcp", ok: false, status: toolsRes.status };
     const osTools = normalizeOsToolsResponse(await toolsRes.json());
     const osAudit = auditRes.ok ? normalizeOsAuditResponse(await auditRes.json()) : null;
-    return { tab: "os-mcp", ok: true, osTools, osAudit };
+    const osApprovals = osApprovalsRes?.ok
+      ? normalizeOsApprovalsResponse(await osApprovalsRes.json().catch(() => null))
+      : null;
+    return { tab: "os-mcp", ok: true, osTools, osAudit, osApprovals };
   } catch {
     return { tab, ok: false, status: null };
   }
@@ -484,11 +554,13 @@ async function requestControlCenterTab(
 export interface LunaxControlCenterTabsProps {
   readonly initialTab?: ControlCenterTab;
   readonly initialData?: LunaxControlCenterInitialData;
+  readonly onPendingApprovalsCountChange?: (count: number) => void;
 }
 
 export function LunaxControlCenterTabs({
   initialTab = "memory",
   initialData,
+  onPendingApprovalsCountChange,
 }: LunaxControlCenterTabsProps) {
   const gt = useGT();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -529,6 +601,12 @@ export function LunaxControlCenterTabs({
   const [osAudit, setOsAudit] = useState<readonly ControlCenterOsAuditEntry[]>(
     () => initialData?.osAudit ?? [],
   );
+  const [osApprovals, setOsApprovals] = useState<readonly ControlCenterOsApprovalRecord[]>(
+    () => initialData?.osApprovals ?? [],
+  );
+  const [hardwareData, setHardwareData] = useState<ControlCenterHardwareData | null>(
+    () => initialData?.hardware ?? null,
+  );
 
   const formatFetchError = (tab: ControlCenterTab, status: number | null): string => {
     if (status === null) {
@@ -548,6 +626,9 @@ export function LunaxControlCenterTabs({
     }
     if (tab === "cloud") {
       return gt("Bulut Hub API'si şu an yanıt vermiyor (HTTP {status}).", { status });
+    }
+    if (tab === "hardware") {
+      return gt("Donanım API'si şu an yanıt vermiyor (HTTP {status}).", { status });
     }
     return gt("OS MCP API'si şu an yanıt vermiyor (HTTP {status}).", { status });
   };
@@ -571,9 +652,12 @@ export function LunaxControlCenterTabs({
     } else if (result.tab === "cloud") {
       setCloud(result.cloud);
       if (result.cloud?.hubUrl) setCloudHubUrlInput(result.cloud.hubUrl);
+    } else if (result.tab === "hardware") {
+      setHardwareData(result.hardware);
     } else {
       setOsTools(result.osTools);
       if (result.osAudit) setOsAudit(result.osAudit);
+      if (result.osApprovals) setOsApprovals(result.osApprovals);
     }
   };
 
@@ -613,9 +697,13 @@ export function LunaxControlCenterTabs({
                       ? gt("Bulut Hub API'si şu an yanıt vermiyor (HTTP {status}).", {
                           status: result.status,
                         })
-                      : gt("OS MCP API'si şu an yanıt vermiyor (HTTP {status}).", {
-                          status: result.status,
-                        }),
+                      : result.tab === "hardware"
+                        ? gt("Donanım API'si şu an yanıt vermiyor (HTTP {status}).", {
+                            status: result.status,
+                          })
+                        : gt("OS MCP API'si şu an yanıt vermiyor (HTTP {status}).", {
+                            status: result.status,
+                          }),
         );
         return;
       }
@@ -633,15 +721,47 @@ export function LunaxControlCenterTabs({
       } else if (result.tab === "cloud") {
         setCloud(result.cloud);
         if (result.cloud?.hubUrl) setCloudHubUrlInput(result.cloud.hubUrl);
+      } else if (result.tab === "hardware") {
+        setHardwareData(result.hardware);
       } else {
         setOsTools(result.osTools);
         if (result.osAudit) setOsAudit(result.osAudit);
+        if (result.osApprovals) setOsApprovals(result.osApprovals);
       }
     });
     return () => {
       cancelled = true;
     };
   }, [activeTab, gt, httpBaseUrl, initialData]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads pending Routine and OS-MCP approval queues on mount so approval counts are visible across all tabs
+  useEffect(() => {
+    if (initialData !== undefined) return;
+    let cancelled = false;
+    void Promise.all([
+      lunaxFetch(httpBaseUrl, "/api/lunax/routines").catch(() => null),
+      lunaxFetch(httpBaseUrl, "/api/lunax/os-mcp/approvals").catch(() => null),
+    ]).then(async ([routinesRes, osApprovalsRes]) => {
+      if (cancelled) return;
+      if (routinesRes?.ok) {
+        const parsed = normalizeRoutinesResponse(await routinesRes.json().catch(() => null));
+        if (!cancelled) {
+          setApprovals(parsed.approvals);
+        }
+      }
+      if (osApprovalsRes?.ok) {
+        const parsedOs = normalizeOsApprovalsResponse(
+          await osApprovalsRes.json().catch(() => null),
+        );
+        if (!cancelled) {
+          setOsApprovals(parsedOs);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [httpBaseUrl, initialData]);
 
   const handleTabChange = (values: readonly string[]) => {
     const next = values[0];
@@ -651,7 +771,8 @@ export function LunaxControlCenterTabs({
       next === "failover" ||
       next === "mesh" ||
       next === "cloud" ||
-      next === "os-mcp"
+      next === "os-mcp" ||
+      next === "hardware"
     ) {
       setActiveTab(next);
     }
@@ -752,6 +873,24 @@ export function LunaxControlCenterTabs({
     }
   };
 
+  const handleOsApprovalDecision = async (id: string, decision: "approved" | "rejected") => {
+    try {
+      const response = await lunaxFetch(httpBaseUrl, "/api/lunax/os-mcp/approvals", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, decision }),
+      });
+      if (!response.ok) {
+        setError(await readServerErrorMessage(response, gt("OS MCP onay kararı kaydedilemedi.")));
+        return;
+      }
+      setOsApprovals((prev) => prev.filter((item) => item.id !== id));
+      await loadTab("os-mcp");
+    } catch {
+      setError(gt("OS MCP onay kararı kaydedilemedi."));
+    }
+  };
+
   const handleUpdateFailover = async (patch: {
     readonly enabled?: boolean;
     readonly clearCooldown?: boolean | string;
@@ -832,7 +971,7 @@ export function LunaxControlCenterTabs({
   const handleStartCloudOAuth = async () => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const result = await startLunaxGithubOAuth(
         httpBaseUrl,
         cloudHubUrlInput,
@@ -848,15 +987,16 @@ export function LunaxControlCenterTabs({
           setError(gt("GitHub OAuth başlatılamadı."));
         }
       }
-    } finally {
+    };
+    await run().finally(() => {
       setCloudBusy(false);
-    }
+    });
   };
 
   const handleToggleCloudTunnel = async (enabled: boolean) => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const result = await setLunaxCloudTunnelEnabled(
         httpBaseUrl,
         enabled,
@@ -868,15 +1008,16 @@ export function LunaxControlCenterTabs({
       }
       setCloud(result.data);
       if (!enabled) setCloudPairing(null);
-    } finally {
+    };
+    await run().finally(() => {
       setCloudBusy(false);
-    }
+    });
   };
 
   const handleMintCloudQr = async () => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const result = await createLunaxCloudPairingLink(
         httpBaseUrl,
         gt("QR bağlantı bileti üretilemedi."),
@@ -889,15 +1030,16 @@ export function LunaxControlCenterTabs({
         setCloudPairing(result.data);
         setCloudCopied(false);
       }
-    } finally {
+    };
+    await run().finally(() => {
       setCloudBusy(false);
-    }
+    });
   };
 
   const handleSyncCloud = async () => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/sync", {
         method: "POST",
       });
@@ -906,17 +1048,20 @@ export function LunaxControlCenterTabs({
         return;
       }
       setCloud(normalizeLunaxCloudStatus(await response.json()));
-    } catch {
-      setError(gt("Bulut senkronizasyonu başarısız."));
-    } finally {
-      setCloudBusy(false);
-    }
+    };
+    await run()
+      .catch(() => {
+        setError(gt("Bulut senkronizasyonu başarısız."));
+      })
+      .finally(() => {
+        setCloudBusy(false);
+      });
   };
 
   const handleDisconnectCloud = async () => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/disconnect", {
         method: "POST",
       });
@@ -926,11 +1071,14 @@ export function LunaxControlCenterTabs({
       }
       setCloudPairing(null);
       setCloud(normalizeLunaxCloudStatus(await response.json()));
-    } catch {
-      setError(gt("Bulut bağlantısı kesilemedi."));
-    } finally {
-      setCloudBusy(false);
-    }
+    };
+    await run()
+      .catch(() => {
+        setError(gt("Bulut bağlantısı kesilemedi."));
+      })
+      .finally(() => {
+        setCloudBusy(false);
+      });
   };
 
   const handleCopyCloudPairing = async () => {
@@ -940,9 +1088,16 @@ export function LunaxControlCenterTabs({
   };
 
   const pendingApprovals = approvals.filter((item) => item.status === "pending");
+  const pendingOsApprovals = osApprovals.filter((item) => item.status === "pending");
+  const totalPendingApprovals = pendingApprovals.length + pendingOsApprovals.length;
   const cooldownByInstance = new Map(
     (failover?.cooldowns ?? []).map((entry) => [entry.instanceId, entry]),
   );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- surfaces combined Routine + OS-MCP pending approval count to LunaxCoreHome banner
+  useEffect(() => {
+    onPendingApprovalsCountChange?.(totalPendingApprovals);
+  }, [onPendingApprovalsCountChange, totalPendingApprovals]);
 
   return (
     <section
@@ -991,6 +1146,10 @@ export function LunaxControlCenterTabs({
               <WrenchIcon className="size-3.5" aria-hidden />
               <T>OS MCP</T>
             </Toggle>
+            <Toggle value="hardware">
+              <CpuIcon className="size-3.5" aria-hidden />
+              <T>Donanım</T>
+            </Toggle>
           </ToggleGroup>
 
           <Button
@@ -1008,6 +1167,49 @@ export function LunaxControlCenterTabs({
       {error ? (
         <div className="rounded-xl border border-border bg-background/60 px-3 py-2 text-xs text-muted-foreground">
           {error}
+        </div>
+      ) : null}
+
+      {totalPendingApprovals > 0 ? (
+        <div
+          data-control-center-pending-approvals="true"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="warning" size="sm">
+              <T>
+                Bekleyen Onay (<Var>{totalPendingApprovals}</Var>)
+              </T>
+            </Badge>
+            <span className="text-xs text-foreground">
+              {pendingOsApprovals.length > 0 && pendingApprovals.length > 0 ? (
+                <T>
+                  <Var>{pendingOsApprovals.length}</Var> OS MCP ve{" "}
+                  <Var>{pendingApprovals.length}</Var> Rutin işlemi onayınızı bekliyor.
+                </T>
+              ) : pendingOsApprovals.length > 0 ? (
+                <T>
+                  <Var>{pendingOsApprovals.length}</Var> OS MCP işlemi onayınızı bekliyor.
+                </T>
+              ) : (
+                <T>
+                  <Var>{pendingApprovals.length}</Var> Rutin işlemi onayınızı bekliyor.
+                </T>
+              )}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {pendingOsApprovals.length > 0 && activeTab !== "os-mcp" ? (
+              <Button size="xs" variant="outline" onClick={() => setActiveTab("os-mcp")}>
+                <T>OS MCP Onaylarını Aç</T>
+              </Button>
+            ) : null}
+            {pendingApprovals.length > 0 && activeTab !== "routines" ? (
+              <Button size="xs" variant="outline" onClick={() => setActiveTab("routines")}>
+                <T>Rutin Onaylarını Aç</T>
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -1524,87 +1726,145 @@ export function LunaxControlCenterTabs({
       ) : null}
 
       {activeTab === "os-mcp" ? (
-        <div className="grid gap-3 lg:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold text-foreground">
-              <T>Yerel OS &amp; Android MCP Araçları</T>
-            </h3>
-            {osTools.length > 0 ? (
-              <ul className="flex flex-col gap-1.5">
-                {osTools.map((tool) => (
+        <div className="flex flex-col gap-3">
+          {pendingOsApprovals.length > 0 ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
+              <div className="text-xs font-semibold text-primary">
+                <T>
+                  Bekleyen OS MCP Onayları (<Var>{pendingOsApprovals.length}</Var>)
+                </T>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {pendingOsApprovals.map((approval) => (
                   <li
-                    key={tool.name}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/60 px-3 py-2"
+                    key={approval.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/80 px-3 py-2"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-mono text-xs text-foreground">{tool.name}</div>
-                      {tool.description ? (
-                        <div className="truncate text-2xs text-muted-foreground">
-                          {tool.description}
-                        </div>
-                      ) : null}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleCycleOsScopeMode(tool.scope, tool.mode)}
-                      aria-label={gt("{scope} izin kapsamını değiştir ({mode})", {
-                        scope: tool.scope,
-                        mode: tool.mode,
-                      })}
-                      className="shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    >
-                      <Badge variant={scopeBadgeVariant(tool.mode)} size="sm">
-                        {tool.scope} · {tool.mode}
-                      </Badge>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                <T>OS MCP araç listesi yüklenmedi.</T>
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold text-foreground">
-              <T>Değişmez Denetim Kaydı</T>
-            </h3>
-            {osAudit.length > 0 ? (
-              <ul className="flex flex-col gap-1.5">
-                {osAudit.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/60 px-3 py-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-mono text-xs text-foreground">{entry.tool}</div>
-                      <div className="truncate font-mono text-2xs text-muted-foreground">
-                        {entry.timestamp}
+                      <div className="font-mono text-xs font-medium text-foreground">
+                        {approval.tool}
                       </div>
+                      <div className="text-2xs text-muted-foreground">{approval.summary}</div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <Badge
-                        variant={entry.decision === "allow" ? "success" : "destructive"}
-                        size="sm"
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="xs"
+                        onClick={() => void handleOsApprovalDecision(approval.id, "approved")}
                       >
-                        {entry.decision}
-                      </Badge>
-                      <Badge variant="outline" size="sm">
-                        {entry.outcome}
-                      </Badge>
+                        <CheckIcon aria-hidden />
+                        <T>Onayla</T>
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => void handleOsApprovalDecision(approval.id, "rejected")}
+                      >
+                        <XIcon aria-hidden />
+                        <T>Reddet</T>
+                      </Button>
                     </div>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                <T>Henüz OS MCP çağrı kaydı yok.</T>
-              </p>
-            )}
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <h3 className="text-xs font-semibold text-foreground">
+                <T>Yerel OS &amp; Android MCP Araçları</T>
+              </h3>
+              {osTools.length > 0 ? (
+                <ul className="flex flex-col gap-1.5">
+                  {osTools.map((tool) => (
+                    <li
+                      key={tool.name}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/60 px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-mono text-xs text-foreground">
+                          {tool.name}
+                        </div>
+                        {tool.description ? (
+                          <div className="truncate text-2xs text-muted-foreground">
+                            {tool.description}
+                          </div>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleCycleOsScopeMode(tool.scope, tool.mode)}
+                        aria-label={gt("{scope} izin kapsamını değiştir ({mode})", {
+                          scope: tool.scope,
+                          mode: tool.mode,
+                        })}
+                        className="shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      >
+                        <Badge variant={scopeBadgeVariant(tool.mode)} size="sm">
+                          {tool.scope} · {tool.mode}
+                        </Badge>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  <T>OS MCP araç listesi yüklenmedi.</T>
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <h3 className="text-xs font-semibold text-foreground">
+                <T>Değişmez Denetim Kaydı</T>
+              </h3>
+              {osAudit.length > 0 ? (
+                <ul className="flex flex-col gap-1.5">
+                  {osAudit.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/60 px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-mono text-xs text-foreground">
+                          {entry.tool}
+                        </div>
+                        <div className="truncate font-mono text-2xs text-muted-foreground">
+                          {entry.timestamp}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Badge
+                          variant={entry.decision === "allow" ? "success" : "destructive"}
+                          size="sm"
+                        >
+                          {entry.decision}
+                        </Badge>
+                        <Badge variant="outline" size="sm">
+                          {entry.outcome}
+                        </Badge>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  <T>Henüz OS MCP çağrı kaydı yok.</T>
+                </p>
+              )}
+            </div>
           </div>
         </div>
+      ) : null}
+
+      {activeTab === "hardware" ? (
+        <LunaxHardwareCenterSection
+          httpBaseUrl={httpBaseUrl}
+          data={hardwareData}
+          onDataChange={setHardwareData}
+          onRefresh={() => loadTab("hardware")}
+          onError={setError}
+        />
       ) : null}
     </section>
   );
