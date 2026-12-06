@@ -276,25 +276,9 @@ function PairingForm({
 
     setScannerLocked(true);
 
-    try {
-      const pairingUrl = extractPairingUrlFromQrPayload(data);
-      const { host, code } = parsePairingUrl(pairingUrl);
-      setHostInput(host);
-      setCodeInput(code);
-      onChangeConnectionPairingUrl(pairingUrl);
-      setScanComplete(true);
-      if (host.trim().length > 0 && code.trim().length > 0) {
-        const targetUrl = buildPairingUrl(host, code);
-        void connectWithPairingUrl(targetUrl).then((outcome) => {
-          if (!outcome.ok) {
-            setScanComplete(false);
-            setScannerLocked(false);
-          }
-        });
-        return;
-      }
-      setScannerLocked(false);
-    } catch (error) {
+    const scanned = parseQrPairingPayload(data);
+    if (!scanned.ok) {
+      const { error } = scanned;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Dialog.alert(
         gt("Invalid QR code"),
@@ -305,7 +289,23 @@ function PairingForm({
       setTimeout(() => {
         setScannerLocked(false);
       }, 600);
+      return;
     }
+
+    setHostInput(scanned.host);
+    setCodeInput(scanned.code);
+    onChangeConnectionPairingUrl(scanned.pairingUrl);
+    setScanComplete(true);
+    if (scanned.targetUrl !== null) {
+      void connectWithPairingUrl(scanned.targetUrl).then((outcome) => {
+        if (!outcome.ok) {
+          setScanComplete(false);
+          setScannerLocked(false);
+        }
+      });
+      return;
+    }
+    setScannerLocked(false);
   };
 
   const connectWithPairingUrl = async (pairingUrl: string) => {
@@ -461,6 +461,31 @@ function PairingForm({
       </ScrollView>
     </SettingsScreen>
   );
+}
+
+// Kept outside components: React Compiler cannot lower conditionals inside try/catch.
+function parseQrPairingPayload(data: string):
+  | {
+      readonly ok: true;
+      readonly pairingUrl: string;
+      readonly host: string;
+      readonly code: string;
+      readonly targetUrl: string | null;
+    }
+  | { readonly ok: false; readonly error: unknown } {
+  try {
+    const pairingUrl = extractPairingUrlFromQrPayload(data);
+    const { host, code } = parsePairingUrl(pairingUrl);
+    const targetUrl =
+      host.trim().length > 0 && code.trim().length > 0 ? buildPairingUrl(host, code) : null;
+    return { ok: true, pairingUrl, host, code, targetUrl };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
+function cloudHubErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
 }
 
 const SCAN_CARD_HEIGHT = 268;
@@ -796,10 +821,9 @@ function LunaxCloudHubSection(props: {
       const nextDashboard = await fetchCloudHubDashboard(activeSession);
       setDashboard(nextDashboard);
     } catch (err) {
-      setStatusError(err instanceof Error ? err.message : gt("Could not reach Lunax Cloud Hub."));
-    } finally {
-      setBusy(false);
+      setStatusError(cloudHubErrorMessage(err, gt("Could not reach Lunax Cloud Hub.")));
     }
+    setBusy(false);
   };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads persisted GitHub Cloud Hub session once on mount
@@ -832,10 +856,9 @@ function LunaxCloudHubSection(props: {
       setSession(nextSession);
       await refreshCloud(nextSession);
     } catch (err) {
-      setStatusError(err instanceof Error ? err.message : gt("GitHub sign-in failed."));
-    } finally {
-      setBusy(false);
+      setStatusError(cloudHubErrorMessage(err, gt("GitHub sign-in failed.")));
     }
+    setBusy(false);
   };
 
   const handleConnectPrimary = async () => {
@@ -843,19 +866,17 @@ function LunaxCloudHubSection(props: {
     if (!session || !primary) return;
     setBusy(true);
     setStatusError(null);
+    let outcome: { readonly ok: boolean; readonly error: string | null } | null = null;
     try {
       const minted = await mintCloudHubHostPairing(session, primary.id);
-      const outcome = await props.onConnectPairingUrl(minted.pairingUrl);
-      if (!outcome.ok && outcome.error) {
-        setStatusError(outcome.error);
-      }
+      outcome = await props.onConnectPairingUrl(minted.pairingUrl);
     } catch (err) {
-      setStatusError(
-        err instanceof Error ? err.message : gt("Could not connect to your Primary PC."),
-      );
-    } finally {
-      setBusy(false);
+      setStatusError(cloudHubErrorMessage(err, gt("Could not connect to your Primary PC.")));
     }
+    if (outcome && !outcome.ok && outcome.error) {
+      setStatusError(outcome.error);
+    }
+    setBusy(false);
   };
 
   const handleSignOut = async () => {
