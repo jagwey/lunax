@@ -10,7 +10,12 @@ export function T3Wordmark(props: {
   readonly colorClassName?: string;
 }) {
   return (
-    <Svg accessibilityLabel="Lunax" height={props.height} width={props.height} viewBox="0 0 100 100">
+    <Svg
+      accessibilityLabel="Lunax"
+      height={props.height}
+      width={props.height}
+      viewBox="0 0 100 100"
+    >
       <ThemedPath
         d="M79.13 25.52A42 42 0 1 0 79.13 74.48A33 33 0 1 1 79.13 25.52Z"
         color={props.color}

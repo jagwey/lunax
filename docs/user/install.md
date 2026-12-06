@@ -73,11 +73,11 @@ update it with `git pull` and a rebuild.
 
 Download official builds from [GitHub Releases (`jagwey/lunax-releases`)](https://github.com/jagwey/lunax-releases/releases):
 
-| Platform       | Artifact / Install                                                              |
-| -------------- | ------------------------------------------------------------------------------- |
+| Platform       | Artifact / Install                                                                                 |
+| -------------- | -------------------------------------------------------------------------------------------------- |
 | Windows (x64)  | `Lunax-Setup-<version>-x64.exe` from [Releases](https://github.com/jagwey/lunax-releases/releases) |
-| Debian, Ubuntu | `sudo apt install ./Lunax-*.deb`                                                |
-| Linux AppImage | `chmod +x ./Lunax.AppImage && ./Lunax.AppImage`                                 |
+| Debian, Ubuntu | `sudo apt install ./Lunax-*.deb`                                                                   |
+| Linux AppImage | `chmod +x ./Lunax.AppImage && ./Lunax.AppImage`                                                    |
 
 ### Linux
 
@@ -171,7 +171,7 @@ computer.
 | Grok Build  | Install [Grok Build CLI](https://x.ai/cli), then run `grok login`.                                                                                        |
 | Kiro        | Install [Kiro CLI](https://kiro.dev/docs/cli/), then run `kiro-cli login`.                                                                                |
 | OpenCode    | Install [OpenCode](https://opencode.ai), then run `opencode auth login`.                                                                                  |
-| Antigravity | Install and sign in with Google from Lunax's provider settings.                                                                                         |
+| Antigravity | Install and sign in with Google from Lunax's provider settings.                                                                                           |
 | Pi          | Install [Pi](./providers-pi.md#set-up-pi) with Node.js 22.19 or newer, then run `pi` and `/login`.                                                        |
 | Muse Code   | Install [Muse Code](https://dev.meta.ai/docs/muse-code) on the server, run `muse login`, then enable it in Settings → Providers.                          |
 | fx          | Install [fx](https://fx.sh) with `curl -fsSL https://fx.sh/setup.sh \| bash`, then run `fx login`.                                                        |

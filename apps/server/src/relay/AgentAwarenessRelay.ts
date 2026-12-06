@@ -966,7 +966,9 @@ export const make = Effect.gen(function* () {
           );
           break;
         case "disabled":
-          yield* Effect.logInfo("agent activity publishing disabled by Lunax Connect configuration");
+          yield* Effect.logInfo(
+            "agent activity publishing disabled by Lunax Connect configuration",
+          );
           break;
         case "enabled":
           yield* Effect.logInfo("agent activity publishing enabled", {
