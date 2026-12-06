@@ -250,7 +250,7 @@ export function LunaxAmbientHud({
 
     setDispatching(true);
     setFeedback(null);
-    try {
+    const run = async () => {
       const nonArchivedProjects = sortScopedProjectsForSidebar(
         projects.filter((project) => project.archivedAt == null),
         threads,
@@ -285,11 +285,14 @@ export function LunaxAmbientHud({
       setCommandText("");
       setFeedback(gt("Komut yeni oturuma gönderildi."));
       openMainWindow();
-    } catch {
-      setFeedback(gt("Komut gönderilirken bir hata oluştu."));
-    } finally {
-      setDispatching(false);
-    }
+    };
+    await run()
+      .catch(() => {
+        setFeedback(gt("Komut gönderilirken bir hata oluştu."));
+      })
+      .finally(() => {
+        setDispatching(false);
+      });
   };
 
   const handleCommandSubmit = (event: FormEvent<HTMLFormElement>) => {

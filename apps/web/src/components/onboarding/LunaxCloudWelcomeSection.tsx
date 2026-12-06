@@ -94,7 +94,7 @@ export function LunaxCloudWelcomeSection({
   const handleGithubSignIn = async () => {
     setBusyAction("github");
     setError(null);
-    try {
+    const run = async () => {
       const result = await startLunaxGithubOAuth(
         httpBaseUrl,
         cloud?.hubUrl ?? DEFAULT_LUNAX_HUB_URL,
@@ -112,15 +112,16 @@ export function LunaxCloudWelcomeSection({
           setError(gt("Could not start GitHub sign-in."));
         }
       }
-    } finally {
+    };
+    await run().finally(() => {
       setBusyAction(null);
-    }
+    });
   };
 
   const handleConnectPhone = async () => {
     setBusyAction("phone");
     setError(null);
-    try {
+    const run = async () => {
       let currentCloud = cloud;
       if (!currentCloud?.tunnelUrl) {
         const tunnelResult = await setLunaxCloudTunnelEnabled(
@@ -166,9 +167,10 @@ export function LunaxCloudWelcomeSection({
       }
       setPairing(pairingResult.data);
       setCopied(false);
-    } finally {
+    };
+    await run().finally(() => {
       setBusyAction(null);
-    }
+    });
   };
 
   const handleCopyPairingLink = async () => {

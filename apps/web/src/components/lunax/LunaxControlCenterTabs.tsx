@@ -971,7 +971,7 @@ export function LunaxControlCenterTabs({
   const handleStartCloudOAuth = async () => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const result = await startLunaxGithubOAuth(
         httpBaseUrl,
         cloudHubUrlInput,
@@ -987,15 +987,16 @@ export function LunaxControlCenterTabs({
           setError(gt("GitHub OAuth başlatılamadı."));
         }
       }
-    } finally {
+    };
+    await run().finally(() => {
       setCloudBusy(false);
-    }
+    });
   };
 
   const handleToggleCloudTunnel = async (enabled: boolean) => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const result = await setLunaxCloudTunnelEnabled(
         httpBaseUrl,
         enabled,
@@ -1007,15 +1008,16 @@ export function LunaxControlCenterTabs({
       }
       setCloud(result.data);
       if (!enabled) setCloudPairing(null);
-    } finally {
+    };
+    await run().finally(() => {
       setCloudBusy(false);
-    }
+    });
   };
 
   const handleMintCloudQr = async () => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const result = await createLunaxCloudPairingLink(
         httpBaseUrl,
         gt("QR bağlantı bileti üretilemedi."),
@@ -1028,15 +1030,16 @@ export function LunaxControlCenterTabs({
         setCloudPairing(result.data);
         setCloudCopied(false);
       }
-    } finally {
+    };
+    await run().finally(() => {
       setCloudBusy(false);
-    }
+    });
   };
 
   const handleSyncCloud = async () => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/sync", {
         method: "POST",
       });
@@ -1045,17 +1048,20 @@ export function LunaxControlCenterTabs({
         return;
       }
       setCloud(normalizeLunaxCloudStatus(await response.json()));
-    } catch {
-      setError(gt("Bulut senkronizasyonu başarısız."));
-    } finally {
-      setCloudBusy(false);
-    }
+    };
+    await run()
+      .catch(() => {
+        setError(gt("Bulut senkronizasyonu başarısız."));
+      })
+      .finally(() => {
+        setCloudBusy(false);
+      });
   };
 
   const handleDisconnectCloud = async () => {
     setCloudBusy(true);
     setError(null);
-    try {
+    const run = async () => {
       const response = await lunaxFetch(httpBaseUrl, "/api/lunax/cloud/disconnect", {
         method: "POST",
       });
@@ -1065,11 +1071,14 @@ export function LunaxControlCenterTabs({
       }
       setCloudPairing(null);
       setCloud(normalizeLunaxCloudStatus(await response.json()));
-    } catch {
-      setError(gt("Bulut bağlantısı kesilemedi."));
-    } finally {
-      setCloudBusy(false);
-    }
+    };
+    await run()
+      .catch(() => {
+        setError(gt("Bulut bağlantısı kesilemedi."));
+      })
+      .finally(() => {
+        setCloudBusy(false);
+      });
   };
 
   const handleCopyCloudPairing = async () => {

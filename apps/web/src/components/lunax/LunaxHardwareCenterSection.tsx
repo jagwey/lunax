@@ -458,7 +458,7 @@ export function LunaxHardwareCenterSection({
   ) => {
     setBusy(true);
     onError(null);
-    try {
+    const run = async () => {
       const init: RequestInit =
         body !== undefined
           ? {
@@ -478,12 +478,15 @@ export function LunaxHardwareCenterSection({
         applyStatusResponse(await response.json());
       }
       return true;
-    } catch {
-      onError(errorFallback);
-      return false;
-    } finally {
-      setBusy(false);
-    }
+    };
+    return run()
+      .catch(() => {
+        onError(errorFallback);
+        return false;
+      })
+      .finally(() => {
+        setBusy(false);
+      });
   };
 
   const sendCommand = (
@@ -555,7 +558,7 @@ export function LunaxHardwareCenterSection({
   const handleDeleteRfid = async (uid: string) => {
     setBusy(true);
     onError(null);
-    try {
+    const run = async () => {
       const response = await lunaxFetch(
         httpBaseUrl,
         `/api/lunax/hardware/rfid/${encodeURIComponent(uid)}`,
@@ -566,11 +569,14 @@ export function LunaxHardwareCenterSection({
         return;
       }
       await onRefresh();
-    } catch {
-      onError(gt("RFID kart silinemedi."));
-    } finally {
-      setBusy(false);
-    }
+    };
+    await run()
+      .catch(() => {
+        onError(gt("RFID kart silinemedi."));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
   };
 
   const handleSaveIr = async (event: FormEvent<HTMLFormElement>) => {
@@ -599,7 +605,7 @@ export function LunaxHardwareCenterSection({
   const handleDeleteIr = async (id: string) => {
     setBusy(true);
     onError(null);
-    try {
+    const run = async () => {
       const response = await lunaxFetch(
         httpBaseUrl,
         `/api/lunax/hardware/ir/${encodeURIComponent(id)}`,
@@ -610,11 +616,14 @@ export function LunaxHardwareCenterSection({
         return;
       }
       await onRefresh();
-    } catch {
-      onError(gt("IR komutu silinemedi."));
-    } finally {
-      setBusy(false);
-    }
+    };
+    await run()
+      .catch(() => {
+        onError(gt("IR komutu silinemedi."));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
   };
 
   const handleRawSubmit = async (event: FormEvent<HTMLFormElement>) => {
