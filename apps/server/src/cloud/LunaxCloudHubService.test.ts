@@ -1,16 +1,21 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- CloudflareTunnelRunner is a plain timer/promise class, tested under vi fake timers.
 import * as NodeCrypto from "node:crypto";
+import * as NodeEvents from "node:events";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import type * as NodeChildProcess from "node:child_process";
 
-import { assert, describe, it } from "@effect/vitest";
+import { afterEach, assert, beforeEach, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { HttpRouter, HttpServerResponse } from "effect/http";
+import { vi } from "vite-plus/test";
 
 import { layerLunaxCloudHubRoutes, makeLunaxCloudHubRoutes } from "./LunaxCloudHubHttpRoutes.ts";
 import {
+  CloudflareTunnelRunner,
+  type CloudflareTunnelRunnerDeps,
   LunaxCloudHubService,
   decodeOfflineQueue,
   extractTryCloudflareUrl,
@@ -243,4 +248,232 @@ describe("LunaxCloudHubHttpRoutes", () => {
       }
     }),
   );
+});
+
+describe("CloudflareTunnelRunner quick-tunnel health check", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  class FakeTunnelProcess extends NodeEvents.EventEmitter {
+    readonly stdout = new NodeEvents.EventEmitter();
+    readonly stderr = new NodeEvents.EventEmitter();
+    killed = false;
+    kill(): boolean {
+      this.killed = true;
+      setTimeout(() => this.emit("exit", null), 0);
+      return true;
+    }
+  }
+
+  const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+  /**
+   * Each spawn prints `https://tunnel-<n>.trycloudflare.com` 1ms later.
+   * Timings: first probe 15ms after a URL, retry 5ms after a failure,
+   * 40ms probe timeout, restart after 2 failures, no DNS grace.
+   */
+  const makeHarness = (
+    isAlive: (url: string) => "ok" | "transport" | "cloudflare-530" | "hang",
+    deps: Partial<CloudflareTunnelRunnerDeps> = {},
+    printsUrl = () => true,
+  ) => {
+    const procs: FakeTunnelProcess[] = [];
+    const probedUrls: string[] = [];
+    const announcedUrls: string[] = [];
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input);
+      probedUrls.push(url);
+      const mode = isAlive(url);
+      if (mode === "transport") throw new TypeError("fetch failed: getaddrinfo ENOTFOUND");
+      if (mode === "hang") return new Promise<Response>(() => {});
+      if (mode === "cloudflare-530") return new Response("error code: 1033", { status: 530 });
+      return new Response(JSON.stringify({ environmentId: "env-1" }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const runner = new CloudflareTunnelRunner(
+      3888,
+      "linux",
+      false,
+      (url) => {
+        announcedUrls.push(url);
+      },
+      {
+        fetchImpl,
+        resolveBinary: () => "/fake/cloudflared",
+        spawnTunnel: () => {
+          const proc = new FakeTunnelProcess();
+          procs.push(proc);
+          const n = procs.length;
+          if (printsUrl()) {
+            setTimeout(() => {
+              proc.stderr.emit(
+                "data",
+                Buffer.from(`INF |  https://tunnel-${n}.trycloudflare.com  |\n`, "utf8"),
+              );
+            }, 1);
+          }
+          return proc as unknown as NodeChildProcess.ChildProcess;
+        },
+        startupWaitMs: 500,
+        probeIntervalMs: 15,
+        probeRetryMs: 5,
+        probeTimeoutMs: 40,
+        probeGraceMs: 0,
+        maxProbeFailures: 2,
+        ...deps,
+      },
+    );
+    const start = async () => {
+      const pending = runner.start();
+      await advance(1);
+      return pending;
+    };
+    return { runner, procs, probedUrls, announcedUrls, start };
+  };
+
+  it("restarts the tunnel after consecutive failed probes against a dead hostname", async () => {
+    const h = makeHarness((url) => (url.startsWith("https://tunnel-1.") ? "cloudflare-530" : "ok"));
+    try {
+      assert.strictEqual(await h.start(), "https://tunnel-1.trycloudflare.com");
+      await advance(15); // probe #1 fails
+      assert.strictEqual(h.procs.length, 1);
+      assert.strictEqual(h.runner.healthyTunnelUrl, null);
+      await advance(5); // probe #2 fails -> restart
+      await advance(5); // replacement prints its URL; killed process exits
+      assert.strictEqual(h.procs.length, 2);
+      assert.strictEqual(h.procs[0]!.killed, true);
+      assert.strictEqual(
+        h.probedUrls[0],
+        "https://tunnel-1.trycloudflare.com/.well-known/t3/environment",
+      );
+      // The killed process's exit must not clobber the replacement tunnel.
+      await advance(100);
+      assert.strictEqual(h.runner.tunnelState, "running");
+      assert.strictEqual(h.runner.tunnelUrl, "https://tunnel-2.trycloudflare.com");
+      assert.strictEqual(h.runner.healthyTunnelUrl, "https://tunnel-2.trycloudflare.com");
+      assert.strictEqual(h.procs.length, 2);
+      assert.ok(h.probedUrls.some((u) => u.startsWith("https://tunnel-2.")));
+      assert.deepStrictEqual(h.announcedUrls, [
+        "https://tunnel-1.trycloudflare.com",
+        "https://tunnel-2.trycloudflare.com",
+      ]);
+    } finally {
+      h.runner.dispose();
+    }
+  });
+
+  it("keeps a healthy tunnel running", async () => {
+    const h = makeHarness(() => "ok");
+    try {
+      await h.start();
+      await advance(100);
+      assert.ok(h.probedUrls.length >= 3);
+      assert.strictEqual(h.procs.length, 1);
+      assert.strictEqual(h.procs[0]!.killed, false);
+      assert.strictEqual(h.runner.healthyTunnelUrl, "https://tunnel-1.trycloudflare.com");
+    } finally {
+      h.runner.dispose();
+    }
+  });
+
+  it("counts a probe timeout as a failure without overlapping probes", async () => {
+    const h = makeHarness(() => "hang", { maxProbeFailures: 3, probeRetryMs: 1_000 });
+    try {
+      await h.start();
+      await advance(15); // probe starts and hangs
+      assert.strictEqual(h.probedUrls.length, 1);
+      assert.strictEqual(h.runner.healthyTunnelUrl, "https://tunnel-1.trycloudflare.com");
+      await advance(40); // timeout -> failure #1
+      assert.strictEqual(h.runner.healthyTunnelUrl, null);
+      assert.strictEqual(h.runner.tunnelUrl, "https://tunnel-1.trycloudflare.com");
+      assert.strictEqual(h.probedUrls.length, 1);
+      assert.strictEqual(h.procs.length, 1);
+    } finally {
+      h.runner.dispose();
+    }
+  });
+
+  it("does not count failures inside the DNS grace window", async () => {
+    const h = makeHarness(() => "transport", { probeGraceMs: 60_000 });
+    try {
+      await h.start();
+      await advance(30_000);
+      assert.strictEqual(h.procs.length, 1);
+      assert.strictEqual(h.probedUrls.length, 0);
+      // Pairing inside the grace window uses the fresh URL without probing.
+      assert.strictEqual(await h.runner.ensureHealthyUrl(), "https://tunnel-1.trycloudflare.com");
+      assert.strictEqual(h.probedUrls.length, 0);
+    } finally {
+      h.runner.dispose();
+    }
+  });
+
+  it("pairing verification restarts a dead tunnel and returns the fresh URL", async () => {
+    const h = makeHarness((url) => (url.startsWith("https://tunnel-1.") ? "transport" : "ok"), {
+      probeIntervalMs: 3_600_000,
+    });
+    try {
+      await h.start();
+      const pending = h.runner.ensureHealthyUrl();
+      await advance(5);
+      assert.strictEqual(await pending, "https://tunnel-2.trycloudflare.com");
+      assert.strictEqual(h.procs.length, 2);
+      assert.strictEqual(h.procs[0]!.killed, true);
+      assert.deepStrictEqual(h.announcedUrls, [
+        "https://tunnel-1.trycloudflare.com",
+        "https://tunnel-2.trycloudflare.com",
+      ]);
+    } finally {
+      h.runner.dispose();
+    }
+  });
+
+  it("pairing verification keeps a healthy URL without restarting", async () => {
+    const h = makeHarness(() => "ok", { probeIntervalMs: 3_600_000 });
+    try {
+      await h.start();
+      assert.strictEqual(await h.runner.ensureHealthyUrl(), "https://tunnel-1.trycloudflare.com");
+      assert.strictEqual(h.probedUrls.length, 1);
+      assert.strictEqual(h.procs.length, 1);
+    } finally {
+      h.runner.dispose();
+    }
+  });
+
+  it("pairing verification returns null when the restarted tunnel never prints a URL", async () => {
+    let allowUrl = true;
+    const h = makeHarness(
+      () => "transport",
+      { probeIntervalMs: 3_600_000 },
+      () => allowUrl,
+    );
+    try {
+      await h.start();
+      allowUrl = false;
+      const pending = h.runner.ensureHealthyUrl();
+      await advance(500); // startupWaitMs
+      assert.strictEqual(await pending, null);
+      assert.strictEqual(h.procs.length, 2);
+      assert.strictEqual(h.runner.tunnelUrl, null);
+    } finally {
+      h.runner.dispose();
+    }
+  });
+
+  it("clears the probe timer on dispose", async () => {
+    const h = makeHarness(() => "ok");
+    await h.start();
+    await advance(15);
+    assert.strictEqual(h.probedUrls.length, 1);
+    h.runner.dispose();
+    assert.strictEqual(vi.getTimerCount(), 1); // only the fake process's exit tick
+    await advance(1_000);
+    assert.strictEqual(h.probedUrls.length, 1);
+    assert.strictEqual(h.procs[0]!.killed, true);
+    assert.strictEqual(h.runner.tunnelState, "stopped");
+    assert.strictEqual(vi.getTimerCount(), 0);
+  });
 });

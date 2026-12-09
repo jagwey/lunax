@@ -42,6 +42,13 @@ const HEARTBEAT_INTERVAL_MS = 25 * 1000;
 const BRIDGE_NONCE_TTL_MS = 120 * 1000;
 const BRIDGE_TIMESTAMP_WINDOW_MS = 60 * 1000;
 const TUNNEL_STARTUP_WAIT_MS = 12 * 1000;
+/** Quick-tunnel liveness probe: the process can outlive its trycloudflare hostname. */
+const TUNNEL_PROBE_INTERVAL_MS = 60 * 1000;
+const TUNNEL_PROBE_RETRY_MS = 15 * 1000;
+const TUNNEL_PROBE_TIMEOUT_MS = 8 * 1000;
+/** A freshly issued hostname can take a few seconds to resolve in DNS. */
+const TUNNEL_PROBE_GRACE_MS = 20 * 1000;
+const TUNNEL_PROBE_MAX_FAILURES = 3;
 const MAX_OFFLINE_QUEUE_ITEMS = 200;
 const MAX_OFFLINE_PROMPT_CHARS = 16_000;
 
@@ -413,16 +420,53 @@ async function postHubJson(
   return payload;
 }
 
-class CloudflareTunnelRunner {
+/** Injectable seams for {@link CloudflareTunnelRunner}; production uses the defaults. */
+export interface CloudflareTunnelRunnerDeps {
+  readonly fetchImpl?: typeof fetch;
+  readonly resolveBinary?: (platform: NodeJS.Platform) => string | null;
+  readonly spawnTunnel?: (
+    bin: string,
+    args: ReadonlyArray<string>,
+  ) => NodeChildProcess.ChildProcess;
+  readonly now?: () => number;
+  readonly startupWaitMs?: number;
+  readonly probeIntervalMs?: number;
+  readonly probeRetryMs?: number;
+  readonly probeTimeoutMs?: number;
+  readonly probeGraceMs?: number;
+  readonly maxProbeFailures?: number;
+}
+
+export class CloudflareTunnelRunner {
   private readonly serverPort: number;
   private readonly platform: NodeJS.Platform;
   private readonly onTunnelUrl?: (url: string) => void;
+  private readonly fetchImpl: typeof fetch;
+  private readonly resolveBinary: (platform: NodeJS.Platform) => string | null;
+  private readonly spawnTunnel: (
+    bin: string,
+    args: ReadonlyArray<string>,
+  ) => NodeChildProcess.ChildProcess;
+  private readonly now: () => number;
+  private readonly startupWaitMs: number;
+  private readonly probeIntervalMs: number;
+  private readonly probeRetryMs: number;
+  private readonly probeTimeoutMs: number;
+  private readonly probeGraceMs: number;
+  private readonly maxProbeFailures: number;
   private shouldRun = false;
   private disposed = false;
   private child: NodeChildProcess.ChildProcess | null = null;
   private waiters: Array<(url: string | null) => void> = [];
   private restartTimer: ReturnType<typeof setTimeout> | null = null;
   private restartAttempt = 0;
+  private probeTimer: ReturnType<typeof setTimeout> | null = null;
+  private probeInFlight: { readonly url: string; readonly result: Promise<boolean> } | null = null;
+  private healthRestartInFlight: Promise<string | null> | null = null;
+  private consecutiveProbeFailures = 0;
+  /** Health restarts since the last passing probe; backs off the probe interval. */
+  private healthRestartStreak = 0;
+  private urlIssuedAtMs = 0;
 
   public tunnelState: TunnelLifecycleState = "stopped";
   public tunnelUrl: string | null = null;
@@ -433,6 +477,7 @@ class CloudflareTunnelRunner {
     platform: NodeJS.Platform,
     initialEnabled: boolean,
     onTunnelUrl?: (url: string) => void,
+    deps: CloudflareTunnelRunnerDeps = {},
   ) {
     this.serverPort = serverPort;
     this.platform = platform;
@@ -440,6 +485,27 @@ class CloudflareTunnelRunner {
     if (onTunnelUrl) {
       this.onTunnelUrl = onTunnelUrl;
     }
+    this.fetchImpl = deps.fetchImpl ?? fetch;
+    this.resolveBinary = deps.resolveBinary ?? resolveCloudflaredBinary;
+    this.spawnTunnel =
+      deps.spawnTunnel ??
+      ((bin, args) =>
+        NodeChildProcess.spawn(bin, [...args], {
+          stdio: ["ignore", "pipe", "pipe"],
+          windowsHide: true,
+        }));
+    this.now = deps.now ?? Date.now;
+    this.startupWaitMs = deps.startupWaitMs ?? TUNNEL_STARTUP_WAIT_MS;
+    this.probeIntervalMs = deps.probeIntervalMs ?? TUNNEL_PROBE_INTERVAL_MS;
+    this.probeRetryMs = deps.probeRetryMs ?? TUNNEL_PROBE_RETRY_MS;
+    this.probeTimeoutMs = deps.probeTimeoutMs ?? TUNNEL_PROBE_TIMEOUT_MS;
+    this.probeGraceMs = deps.probeGraceMs ?? TUNNEL_PROBE_GRACE_MS;
+    this.maxProbeFailures = deps.maxProbeFailures ?? TUNNEL_PROBE_MAX_FAILURES;
+  }
+
+  /** The tunnel URL, or null while the last liveness probe against it failed. */
+  public get healthyTunnelUrl(): string | null {
+    return this.consecutiveProbeFailures > 0 ? null : this.tunnelUrl;
   }
 
   private resolveWaiters(url: string | null) {
@@ -450,19 +516,34 @@ class CloudflareTunnelRunner {
     }
   }
 
+  private clearProbeTimer(): void {
+    if (this.probeTimer) {
+      clearTimeout(this.probeTimer);
+      this.probeTimer = null;
+    }
+  }
+
+  private inProbeGracePeriod(): boolean {
+    return this.now() - this.urlIssuedAtMs < this.probeGraceMs;
+  }
+
   public stop(): void {
     this.shouldRun = false;
     if (this.restartTimer) {
       clearTimeout(this.restartTimer);
       this.restartTimer = null;
     }
+    this.clearProbeTimer();
+    this.consecutiveProbeFailures = 0;
+    this.healthRestartStreak = 0;
     if (this.child) {
+      const proc = this.child;
+      this.child = null;
       try {
-        this.child.kill("SIGTERM");
+        proc.kill("SIGTERM");
       } catch {
         // Process already exited
       }
-      this.child = null;
     }
     this.tunnelState = "stopped";
     this.tunnelUrl = null;
@@ -475,6 +556,147 @@ class CloudflareTunnelRunner {
     this.stop();
   }
 
+  /**
+   * `GET {url}/.well-known/t3/environment`: any non-5xx response passes; a
+   * transport/DNS error, timeout or Cloudflare 5xx (530 = error 1033) fails.
+   * Concurrent callers for the same URL share one in-flight request.
+   */
+  public probe(url: string): Promise<boolean> {
+    if (this.probeInFlight && this.probeInFlight.url === url) {
+      return this.probeInFlight.result;
+    }
+    const result = this.runProbe(url).finally(() => {
+      if (this.probeInFlight?.result === result) {
+        this.probeInFlight = null;
+      }
+    });
+    this.probeInFlight = { url, result };
+    return result;
+  }
+
+  private async runProbe(url: string): Promise<boolean> {
+    const controller = new AbortController();
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+    const timedOut = new Promise<boolean>((resolve) => {
+      timeoutHandle = setTimeout(() => {
+        controller.abort();
+        resolve(false);
+      }, this.probeTimeoutMs);
+    });
+    const attempt = this.fetchImpl(`${url}/.well-known/t3/environment`, {
+      method: "GET",
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    }).then(
+      (response) => {
+        try {
+          void response.body?.cancel().catch(() => undefined);
+        } catch {
+          // Body already consumed or locked
+        }
+        return response.status < 500;
+      },
+      () => false,
+    );
+    try {
+      return await Promise.race([attempt, timedOut]);
+    } finally {
+      if (timeoutHandle) clearTimeout(timeoutHandle);
+    }
+  }
+
+  private scheduleHealthProbe(delayMs: number): void {
+    this.clearProbeTimer();
+    if (this.disposed || !this.shouldRun || !this.tunnelUrl) return;
+    this.probeTimer = setTimeout(() => {
+      this.probeTimer = null;
+      void this.runHealthProbe();
+    }, delayMs);
+    this.probeTimer.unref?.();
+  }
+
+  private nextProbeDelayMs(): number {
+    if (this.consecutiveProbeFailures > 0) return this.probeRetryMs;
+    // Back off when fresh URLs keep failing (e.g. this machine's DNS blocks
+    // trycloudflare.com) so we do not churn the tunnel every minute.
+    return this.probeIntervalMs * 2 ** Math.min(this.healthRestartStreak, 3);
+  }
+
+  private async runHealthProbe(): Promise<void> {
+    const url = this.tunnelUrl;
+    if (!url || this.tunnelState !== "running" || this.disposed || !this.shouldRun) return;
+    const ok = await this.probe(url);
+    if (this.tunnelUrl !== url || this.disposed || !this.shouldRun) return;
+    if (ok) {
+      this.markProbePassed();
+    } else if (!this.inProbeGracePeriod()) {
+      this.consecutiveProbeFailures += 1;
+      this.lastError = "Tünel adresi yanıt vermiyor, kontrol ediliyor…";
+      if (this.consecutiveProbeFailures >= this.maxProbeFailures) {
+        void this.restartForHealth();
+        return;
+      }
+    }
+    this.scheduleHealthProbe(this.nextProbeDelayMs());
+  }
+
+  private markProbePassed(): void {
+    this.consecutiveProbeFailures = 0;
+    this.healthRestartStreak = 0;
+    if (this.tunnelState === "running") this.lastError = null;
+  }
+
+  /**
+   * Kills the child (whose quick-tunnel hostname is dead even though the
+   * process is alive) and spawns a fresh one. The new URL flows through
+   * `onTunnelUrl` like any other. Concurrent callers share one restart.
+   */
+  public restartForHealth(): Promise<string | null> {
+    if (this.healthRestartInFlight) return this.healthRestartInFlight;
+    if (this.disposed || !this.shouldRun) return Promise.resolve(null);
+    this.clearProbeTimer();
+    this.consecutiveProbeFailures = 0;
+    this.healthRestartStreak += 1;
+    const stale = this.child;
+    this.child = null;
+    this.tunnelUrl = null;
+    if (stale) {
+      try {
+        stale.kill("SIGTERM");
+      } catch {
+        // Already exited
+      }
+    }
+    const restart = this.start().finally(() => {
+      if (this.healthRestartInFlight === restart) this.healthRestartInFlight = null;
+    });
+    this.healthRestartInFlight = restart;
+    if (this.tunnelState === "starting") {
+      this.lastError = "Tünel adresi yanıt vermedi, yeni adres alınıyor…";
+    }
+    return restart;
+  }
+
+  /**
+   * Returns a tunnel URL that is safe to put in a QR code / pairing link: a
+   * URL inside its DNS grace window, one that just passed a probe, or a fresh
+   * URL from a restart. Returns null when no live URL could be obtained.
+   */
+  public async ensureHealthyUrl(): Promise<string | null> {
+    if (this.healthRestartInFlight) return this.healthRestartInFlight;
+    const url = this.tunnelUrl;
+    if (!url || this.tunnelState !== "running") return null;
+    if (this.inProbeGracePeriod()) return url;
+    if (await this.probe(url)) {
+      if (this.tunnelUrl === url) this.markProbePassed();
+      return this.tunnelUrl;
+    }
+    if (this.tunnelUrl !== url) {
+      return this.healthRestartInFlight ?? this.tunnelUrl;
+    }
+    return this.restartForHealth();
+  }
+
   public start(): Promise<string | null> {
     if (this.disposed) return Promise.resolve(null);
     this.shouldRun = true;
@@ -482,7 +704,7 @@ class CloudflareTunnelRunner {
       return Promise.resolve(this.tunnelUrl);
     }
 
-    const bin = resolveCloudflaredBinary(this.platform);
+    const bin = this.resolveBinary(this.platform);
     if (!bin) {
       this.tunnelState = "error";
       this.tunnelUrl = null;
@@ -494,13 +716,15 @@ class CloudflareTunnelRunner {
       clearTimeout(this.restartTimer);
       this.restartTimer = null;
     }
+    this.clearProbeTimer();
     if (this.child) {
+      const stale = this.child;
+      this.child = null;
       try {
-        this.child.kill("SIGTERM");
+        stale.kill("SIGTERM");
       } catch {
         // Ignore stale handle
       }
-      this.child = null;
     }
 
     this.tunnelState = "starting";
@@ -510,20 +734,23 @@ class CloudflareTunnelRunner {
     return new Promise<string | null>((resolve) => {
       const timer = setTimeout(() => {
         resolve(null);
-      }, TUNNEL_STARTUP_WAIT_MS);
+      }, this.startupWaitMs);
       this.waiters.push((url) => {
         clearTimeout(timer);
         resolve(url);
       });
 
-      const proc = NodeChildProcess.spawn(
-        bin,
-        ["tunnel", "--url", `http://127.0.0.1:${this.serverPort}`, "--no-autoupdate"],
-        { stdio: ["ignore", "pipe", "pipe"], windowsHide: true },
-      );
+      const proc = this.spawnTunnel(bin, [
+        "tunnel",
+        "--url",
+        `http://127.0.0.1:${this.serverPort}`,
+        "--no-autoupdate",
+      ]);
       this.child = proc;
 
       const handleChunk = (chunk: Buffer) => {
+        // Ignore output from a process we already replaced.
+        if (this.child !== proc) return;
         const foundUrl = extractTryCloudflareUrl(chunk.toString("utf8"));
         if (foundUrl) {
           const isNewUrl = this.tunnelUrl !== foundUrl;
@@ -531,6 +758,11 @@ class CloudflareTunnelRunner {
           this.tunnelState = "running";
           this.tunnelUrl = foundUrl;
           this.lastError = null;
+          if (isNewUrl) {
+            this.urlIssuedAtMs = this.now();
+            this.consecutiveProbeFailures = 0;
+            this.scheduleHealthProbe(Math.max(this.probeGraceMs, this.nextProbeDelayMs()));
+          }
           this.resolveWaiters(foundUrl);
           if (isNewUrl) {
             this.onTunnelUrl?.(foundUrl);
@@ -541,15 +773,19 @@ class CloudflareTunnelRunner {
       proc.stdout?.on("data", handleChunk);
       proc.stderr?.on("data", handleChunk);
       proc.on("error", (err) => {
+        if (this.child !== proc) return;
+        this.clearProbeTimer();
         this.tunnelState = "error";
         this.tunnelUrl = null;
         this.lastError = err.message;
         this.resolveWaiters(null);
       });
       proc.on("exit", (code) => {
-        if (this.child === proc) {
-          this.child = null;
-        }
+        // A process killed by stop()/restart was already detached; the
+        // replacement owns the state and waiters now.
+        if (this.child !== proc) return;
+        this.child = null;
+        this.clearProbeTimer();
         this.resolveWaiters(null);
         if (this.disposed || !this.shouldRun) {
           this.tunnelState = "stopped";
@@ -661,6 +897,7 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     () => {
       wakeHeartbeat();
     },
+    { fetchImpl },
   );
   const pendingOAuthStates = new Map<
     string,
@@ -944,11 +1181,27 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
   const createQuickTunnelPairingLink = Effect.fn(
     "LunaxCloudHubService.createQuickTunnelPairingLink",
   )(function* () {
-    const tunnelUrl = runner.tunnelUrl;
-    if (!tunnelUrl) {
+    if (!runner.tunnelUrl) {
       return yield* new LunaxCloudHubError({
         code: "tunnel_not_running",
         detail: "Önce Cloudflare Tünelini başlatmalısın.",
+      });
+    }
+    // The cloudflared process can outlive its trycloudflare hostname (sleep,
+    // network change). Never mint a QR/pairing link for a URL that fails a
+    // probe: restart the tunnel and use the fresh URL instead.
+    const tunnelUrl = yield* Effect.promise(() => runner.ensureHealthyUrl());
+    yield* Ref.update(runtimeRef, (r) => ({
+      ...r,
+      tunnelState: runner.tunnelState,
+      tunnelUrl: runner.tunnelUrl,
+      error: runner.lastError,
+    }));
+    if (!tunnelUrl) {
+      return yield* new LunaxCloudHubError({
+        code: "tunnel_unhealthy",
+        detail:
+          "Cloudflare tünel adresi yanıt vermiyor ve yeni adres alınamadı. İnternet bağlantını kontrol edip tüneli yeniden başlat.",
       });
     }
     if (Option.isNone(serverAuthOpt)) {
@@ -1129,7 +1382,7 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
 
   return LunaxCloudHubService.of({
     getStatus,
-    getActiveTunnelUrl: Effect.sync(() => runner.tunnelUrl),
+    getActiveTunnelUrl: Effect.sync(() => runner.healthyTunnelUrl),
     startDesktopOAuth,
     completeDesktopOAuth,
     setTunnelEnabled,

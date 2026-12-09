@@ -135,7 +135,11 @@ const handleCreatePairingLink = Effect.gen(function* () {
     Effect.map((res) => jsonResponse(res)),
     Effect.catch((err) =>
       Effect.succeed(
-        jsonError(err.code === "tunnel_not_running" ? 409 : 500, err.code, err.detail),
+        jsonError(
+          err.code === "tunnel_not_running" ? 409 : err.code === "tunnel_unhealthy" ? 503 : 500,
+          err.code,
+          err.detail,
+        ),
       ),
     ),
   );
