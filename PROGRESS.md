@@ -10,8 +10,11 @@
 - [x] Mobil Türkçe düzeltmesi
 - [x] Web: Jarvis -> Lunax, ana ekran sinir ağı + kamera paneli yenileme
 - [x] 4.5.0 apk+exe build, telefona/PC'ye kurulum, release (telefon kurulumu bekliyor: ADB kopuk)
+- [x] 4.5.1 (quick tunnel health-check fix) apk+exe build, telefon + PC kurulum
 
 ## Ajan defteri
+
+- 4.5.1 build+kurulum · claudeAgent/opus · commit 3b8610f7 (main, push yok), release-out/Lunax-Setup-4.5.1-x64.exe (23:38, T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR=true — doğru env adı bu), release-out/Lunax-4.5.1-android.apk (lx-cxx silinip gradlew assembleRelease, 23:57, 4.5.1/7) · durum: bitti (2026-12-09; telefon QC59AM55BMCIEUHQ adb install OK versionName=4.5.1; PC sessiz kurulum /S ayrık betikle başlatıldı, betik kurulum sonrası Lunax.exe'yi yeniden açar — doğrulama sonraki oturumda: Lunax.exe ürün sürümü 4.5.1.0 olmalı) · kalan: GitHub release v4.5.1 oluşturulmadı/push yapılmadı (kullanıcı onayı bekliyor)
 
 - PC yeniden kurulum 4.5.0 · ana thread · release-out/Lunax-Setup-4.5.0-x64.exe (main f12018a9, 17:42, REUSE_RESOURCE_MONITOR=true) · durum: bitti (2026-12-06, sessiz kurulum, Lunax.exe 4.5.0.0 çalışıyor; v4.5.0 release exe/blockmap/latest.yml 17:42 build ile değiştirildi; yetim 3.4.0 uninstall kaydı silindi, yedek scratchpad'de; yerel 4.4.0 dosyaları silindi)
 - Mobil APK 4.5.0 · ana thread · release-out/Lunax-4.5.0-android.apk (main, lx-cxx önbelleği silinip temiz build, 23:35) · durum: bitti (2026-12-07, tablet SM-X930'a kuruldu: com.jagwey.lunax 4.5.0/6; telefon QC59AM55BMCIEUHQ'ya 2026-12-09'da kuruldu; v4.5.0 release APK değiştirildi)

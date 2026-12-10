@@ -3044,7 +3044,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     const repoRoot = yield* RepoRoot;
     buildConfig.afterPack = path.join(repoRoot, "scripts/linux-after-pack.ts");
     buildConfig.linux = {
-      target: target === "AppImage" ? [target, "deb"] : [target],
+      target: target === "AppImage" && !process.env.LUNAX_SKIP_DEB ? [target, "deb"] : [target],
       executableName: "lunax",
       icon: "icons",
       category: "Development",
