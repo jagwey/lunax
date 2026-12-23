@@ -5654,5 +5654,8 @@
   "ad208e3e32c85029": "Tümünü gizle",
   "3328503592789bed": "Zen",
   "856812e7e1fc445e": "Sohbetteki araç çağrıları",
-  "8d545d54c0a9e950": "Ajanların çalıştırdığı komutları, düzenlemeleri ve aramaları gizleyin. Başarılıları gizle seçeneği hataları korur. Zen yalnızca son yanıtları gösterir. Onaylar, sorular ve hatalar her zaman gösterilir."
+  "8d545d54c0a9e950": "Ajanların çalıştırdığı komutları, düzenlemeleri ve aramaları gizleyin. Başarılıları gizle seçeneği hataları korur. Zen yalnızca son yanıtları gösterir. Onaylar, sorular ve hatalar her zaman gösterilir.",
+  "64cc85297f14dd26": "Zaten kayıtlı",
+  "ca13de224cc5c8ad": "Bu kod {environment} için ve o başka bir adresle kayıtlı. Yeni adres kullanılsın mı?",
+  "acdfadd347e670cc": "Yeni adresi kullan"
 }

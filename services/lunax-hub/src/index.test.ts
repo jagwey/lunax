@@ -169,6 +169,11 @@ class InMemoryD1 implements D1Database {
       }
       return [];
     }
+    if (norm.startsWith("UPDATE sessions SET expires_at = ?, last_used_at = ? WHERE id = ?")) {
+      const row = this.sessions.get(String(params[2]));
+      if (row) Object.assign(row, { expires_at: params[0], last_used_at: params[1] });
+      return [];
+    }
     if (norm.startsWith("DELETE FROM sessions")) {
       this.sessions.delete(String(params[0]));
       return [];
@@ -487,6 +492,44 @@ NodeTest.test("URL validation guards against open redirects & SSRF private IPs",
   NodeAssert.equal(isSafePublicTunnelUrl("https://127.0.0.1:3888"), null);
   NodeAssert.equal(isSafePublicTunnelUrl("https://192.168.1.25:3888"), null);
   NodeAssert.equal(isSafePublicTunnelUrl("https://localhost:3888"), null);
+});
+
+NodeTest.test("a login in use never runs out, and an unused one still does", async (t) => {
+  const now = Date.parse("2026-12-23T00:00:00Z");
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const db = new InMemoryD1();
+  const env = makeTestEnv(db);
+  const day = 24 * 60 * 60 * 1000;
+  const signIn = async (token: string, daysLeft: number) => {
+    db.sessions.set(token, {
+      id: token,
+      user_id: "user",
+      token_hash: await hmacSha256Hex(env.HUB_SESSION_SECRET, token),
+      expires_at: new Date(now + daysLeft * day).toISOString(),
+    });
+  };
+  const daysLeft = (token: string) =>
+    (Date.parse(String(db.sessions.get(token)?.expires_at)) - now) / day;
+  const me = async (token: string) =>
+    (
+      await handleHubRequest(
+        new Request("https://hub.example.workers.dev/api/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        env,
+      )
+    ).status;
+  db.users.set("user", { id: "user", github_login: "dev" });
+  await signIn("used", 10);
+  await signIn("fresh", 300);
+  await signIn("stale", -1);
+
+  NodeAssert.equal(await me("used"), 200);
+  NodeAssert.equal(daysLeft("used"), 365);
+  NodeAssert.equal(await me("fresh"), 200);
+  NodeAssert.equal(daysLeft("fresh"), 300);
+  NodeAssert.equal(await me("stale"), 401);
+  NodeAssert.equal(db.sessions.has("stale"), false);
 });
 
 NodeTest.test(

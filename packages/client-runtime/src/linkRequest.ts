@@ -122,8 +122,9 @@ export function linkableMachines(input: {
   const saved = input.environments
     .filter((environment) => environment.environmentId !== input.threadEnvironmentId)
     .map((environment) => {
-      const reported = (environment.serverConfig?.directEndpoints ?? []).map(
-        (endpoint) => endpoint.httpBaseUrl,
+      // A link is saved, and a tunnel's address dies with the tunnel.
+      const reported = (environment.serverConfig?.directEndpoints ?? []).flatMap((endpoint) =>
+        endpoint.kind === "tunnel" ? [] : [endpoint.httpBaseUrl],
       );
       const routes = connectionRoutes(environment.entry).flatMap((route) => {
         const url = route.target._tag === "RelayConnectionTarget" ? null : routeHttpBaseUrl(route);

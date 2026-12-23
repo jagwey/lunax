@@ -308,12 +308,34 @@ function PairingForm({
     setScannerLocked(false);
   };
 
-  const connectWithPairingUrl = async (pairingUrl: string) => {
+  const confirmNewAddress = (label: string) =>
+    new Promise<boolean>((resolve) => {
+      Dialog.alert(
+        gt("Already saved"),
+        gt("This code is from {environment}, which is saved at another address. Use the new one?", {
+          environment: label,
+        }),
+        [
+          { text: gt("Cancel"), style: "cancel", onPress: () => resolve(false) },
+          { text: gt("Use new address"), onPress: () => resolve(true) },
+        ],
+      );
+    });
+
+  const connectWithPairingUrl = async (
+    pairingUrl: string,
+    /** The link came from the signed-in account, so the machine needs no confirmation. */
+    fromAccount = false,
+  ) => {
     setOwnAttempt(true);
     setSubmitError(null);
     setIsSubmitting(true);
     onChangeConnectionPairingUrl(pairingUrl);
-    const outcome = await onConnectPress(pairingUrl, routeFor);
+    let outcome = await onConnectPress(pairingUrl, routeFor);
+    const saved = outcome.savedEnvironment;
+    if (saved !== undefined && (fromAccount || (await confirmNewAddress(saved.label)))) {
+      outcome = await onConnectPress(pairingUrl, saved.environmentId);
+    }
     setIsSubmitting(false);
     setSubmitError(outcome.error);
     void Haptics.notificationAsync(
@@ -373,7 +395,9 @@ function PairingForm({
         }}
       >
         <View collapsable={false} className="gap-6.5">
-          <LunaxCloudHubSection onConnectPairingUrl={connectWithPairingUrl} />
+          <LunaxCloudHubSection
+            onConnectPairingUrl={(pairingUrl) => connectWithPairingUrl(pairingUrl, true)}
+          />
 
           <PairingScanCard
             cameraActive={cameraPermission?.granted === true && screenFocused && !scanComplete}

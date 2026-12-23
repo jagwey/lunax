@@ -52,7 +52,9 @@ import {
   entryWithRoutes,
   findRouteToSameAddress,
   hasSavedBearerRoute,
+  isLearned,
   mergeLearnedRoutes,
+  routeHttpBaseUrl,
   routesAfterRemoving,
   upsertRoute,
   type ReportedEndpoint,
@@ -153,6 +155,15 @@ export class EnvironmentRegistry extends Context.Service<
       | PlatformEnvironmentRemovalError
       | ConnectionBlockedError
     >;
+    /**
+     * Adds addresses the machine was found at while it is unreachable at the saved ones, borrowing
+     * its pairing, and reconnects. False when nothing changed: it is connected, never paired
+     * directly, or already has them. The caller must have checked that the machine answers there.
+     */
+    readonly followAddresses: (
+      environmentId: EnvironmentId,
+      httpBaseUrls: ReadonlyArray<string>,
+    ) => Effect.Effect<boolean, Persistence.ConnectionPersistenceError | ConnectionAttemptError>;
     readonly removeRelayEnvironments: () => Effect.Effect<
       void,
       | Persistence.ConnectionPersistenceError
@@ -561,6 +572,7 @@ export const make = Effect.gen(function* () {
             { host: saved.target.label },
           ),
         ),
+        savedEnvironment: { environmentId, label: saved.target.label },
       });
     }
   });
@@ -926,6 +938,26 @@ export const make = Effect.gen(function* () {
   const allowInsecureRoutes =
     typeof globalThis.location === "undefined" || globalThis.location.protocol !== "https:";
 
+  const saveRoutes = Effect.fnUntraced(function* (
+    previous: ConnectionCatalogEntry,
+    next: ConnectionCatalogEntry,
+  ) {
+    const previousProfiles = new Map(
+      connectionRoutes(previous).map((route) => [
+        connectionRouteId(route.target),
+        Option.getOrNull(route.profile),
+      ]),
+    );
+    for (const route of connectionRoutes(next)) {
+      const profile = Option.getOrNull(route.profile);
+      if (profile === null || previousProfiles.get(connectionRouteId(route.target)) === profile) {
+        continue;
+      }
+      yield* profiles.put(profile);
+    }
+    yield* registrations.setRoutes(next.target.environmentId, persistedRoutes(next));
+  });
+
   /**
    * Learned routes reuse the active route's credential, so they do not revoke pull request routing
    * trust the way a newly paired address does.
@@ -951,23 +983,7 @@ export const make = Effect.gen(function* () {
         });
         if (routes === null) return Option.none<ConnectionCatalogEntry>();
         const next = entryWithRoutes(entry, routes);
-        const previousProfiles = new Map(
-          connectionRoutes(entry).map((route) => [
-            connectionRouteId(route.target),
-            Option.getOrNull(route.profile),
-          ]),
-        );
-        for (const route of routes) {
-          const profile = Option.getOrNull(route.profile);
-          if (
-            profile === null ||
-            previousProfiles.get(connectionRouteId(route.target)) === profile
-          ) {
-            continue;
-          }
-          yield* profiles.put(profile);
-        }
-        yield* registrations.setRoutes(input.environmentId, persistedRoutes(next));
+        yield* saveRoutes(entry, next);
         const lease = (yield* SubscriptionRef.get(serviceScopes)).get(input.environmentId);
         if (lease !== undefined) {
           yield* SubscriptionRef.update(serviceScopes, (current) =>
@@ -986,6 +1002,45 @@ export const make = Effect.gen(function* () {
           error,
         }).pipe(Effect.as(Option.none<ConnectionCatalogEntry>())),
       ),
+    );
+  });
+
+  const followAddresses = Effect.fn("EnvironmentRegistry.followAddresses")(function* (
+    environmentId: EnvironmentId,
+    httpBaseUrls: ReadonlyArray<string>,
+  ) {
+    return yield* withLeaseLock(
+      environmentId,
+      Effect.gen(function* () {
+        if ((yield* Ref.get(platformEnvironmentIds)).has(environmentId)) return false;
+        const entry = (yield* SubscriptionRef.get(entries)).get(environmentId);
+        if (entry === undefined || !entry.enabled) return false;
+        const lease = (yield* SubscriptionRef.get(serviceScopes)).get(environmentId);
+        if (
+          lease !== undefined &&
+          (yield* SubscriptionRef.get(lease.supervisor.state)).phase === "connected"
+        ) {
+          return false;
+        }
+        const saved = connectionRoutes(entry);
+        const paired = saved.find(
+          (route) => route.target._tag === "BearerConnectionTarget" && !isLearned(route),
+        );
+        if (paired === undefined) return false;
+        // Merging drops learned routes that are not reported, and only the machine may retire them.
+        const learned = saved.filter(isLearned).flatMap((route) => routeHttpBaseUrl(route) ?? []);
+        const routes = mergeLearnedRoutes({
+          entry,
+          activeRoute: paired,
+          reported: [...learned, ...httpBaseUrls].map((httpBaseUrl) => ({ httpBaseUrl })),
+          allowInsecure: allowInsecureRoutes,
+        });
+        if (routes === null) return false;
+        const next = entryWithRoutes(entry, routes);
+        yield* saveRoutes(entry, next);
+        yield* installEntryLocked(next);
+        return true;
+      }),
     );
   });
 
@@ -1204,6 +1259,7 @@ export const make = Effect.gen(function* () {
     remove,
     removeRoute,
     reorderRoutes,
+    followAddresses,
     removeRelayEnvironments,
     retryNow,
     setEnabled,

@@ -175,6 +175,7 @@ vi.mock("../../state/use-remote-environment-registry", () => ({
   }),
 }));
 
+import * as Dialog from "../../components/ui/Dialog";
 import { ConnectionsNewRouteScreen } from "./ConnectionsNewRouteScreen";
 
 it("does not show another feature's error as a pairing failure", () => {
@@ -323,6 +324,39 @@ it("auto-requests camera permission on mount and auto-connects immediately when 
       undefined,
     );
     expect(container.textContent).toContain("Tunnel timeout");
+  } finally {
+    harness.cameraPermission = null;
+    harness.onBarcodeScanned = null;
+    act(() => root.unmount());
+  }
+});
+
+it("asks before moving a saved PC to the address in a scanned code", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("__DEV__", false);
+  harness.pendingConnectionError = null;
+  harness.cameraPermission = { granted: true, canAskAgain: true };
+  harness.connectPress.mockReset();
+  harness.connectPress
+    .mockResolvedValueOnce({
+      ok: false,
+      error: "already saved",
+      savedEnvironment: { environmentId: "env-home", label: "Home PC" },
+    })
+    .mockResolvedValueOnce({ ok: false, error: "second attempt" });
+  const root = createRoot(document.createElement("div"));
+
+  try {
+    await act(async () => {
+      root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />);
+    });
+    await act(async () => {
+      harness.onBarcodeScanned!({ data: "https://new.trycloudflare.com/pair#token=G2W6GANPVLRH" });
+    });
+    expect(harness.connectPress).toHaveBeenCalledTimes(1);
+    const buttons = vi.mocked(Dialog.alert).mock.lastCall![2]!;
+    await act(async () => buttons.find((button) => button.style !== "cancel")!.onPress!());
+    expect(harness.connectPress.mock.calls[1]![1]).toBe("env-home");
   } finally {
     harness.cameraPermission = null;
     harness.onBarcodeScanned = null;

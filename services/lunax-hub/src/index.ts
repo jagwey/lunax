@@ -27,7 +27,8 @@ import { renderHubPortalHtml } from "./ui.ts";
 const SESSION_COOKIE_NAME = "lunax_hub_session";
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const EXCHANGE_CODE_TTL_MS = 2 * 60 * 1000;
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** A login lasts this long after its last use: `resolveAuthenticatedUser` renews it. */
+const SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 const HOST_ONLINE_WINDOW_MS = 75 * 1000;
 
 interface UserRow {
@@ -260,7 +261,7 @@ function makeSessionCookie(rawToken: string, isHttps: boolean): string {
     "HttpOnly",
     "SameSite=Lax",
     "Path=/",
-    "Max-Age=2592000",
+    `Max-Age=${SESSION_TTL_MS / 1000}`,
   ];
   if (isHttps) attrs.push("Secure");
   return attrs.join("; ");
@@ -306,6 +307,12 @@ async function resolveAuthenticatedUser(
     .bind(session.user_id)
     .first<UserRow>();
   if (!user) return null;
+  // Halfway, so that most requests stay free of a database write.
+  if (Date.parse(session.expires_at) - Date.now() < SESSION_TTL_MS / 2) {
+    await env.DB.prepare("UPDATE sessions SET expires_at = ?, last_used_at = ? WHERE id = ?")
+      .bind(new Date(Date.now() + SESSION_TTL_MS).toISOString(), nowIso(), session.id)
+      .run();
+  }
   return { user, sessionId: session.id };
 }
 

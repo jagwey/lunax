@@ -88,6 +88,14 @@ export class ConnectionOnboarding extends Context.Service<
       readonly host: string;
       readonly environmentId: EnvironmentId;
     }) => Effect.Effect<boolean>;
+    /**
+     * Reconnects a saved machine at whichever of `hosts` it answers now, keeping its pairing.
+     * True when one was new.
+     */
+    readonly follow: (input: {
+      readonly environmentId: EnvironmentId;
+      readonly hosts: ReadonlyArray<string>;
+    }) => Effect.Effect<boolean, ConnectionAttemptError | Persistence.ConnectionPersistenceError>;
   }
 >()("@t3tools/client-runtime/connection/onboarding/ConnectionOnboarding") {}
 
@@ -407,6 +415,20 @@ export const make = Effect.gen(function* () {
     reaches: Effect.fnUntraced(
       function* (input) {
         return yield* reachesEnvironment(input);
+      },
+      Effect.provideService(HttpClient.HttpClient, httpClient),
+    ),
+    follow: Effect.fnUntraced(
+      function* ({ environmentId, hosts }) {
+        const answers = yield* Effect.forEach(
+          hosts,
+          (host) => reachesEnvironment({ host, environmentId }),
+          { concurrency: "unbounded" },
+        );
+        return yield* registry.followAddresses(
+          environmentId,
+          hosts.filter((_host, index) => answers[index]),
+        );
       },
       Effect.provideService(HttpClient.HttpClient, httpClient),
     ),

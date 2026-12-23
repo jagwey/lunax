@@ -1,10 +1,12 @@
 import * as Dialog from "../components/ui/Dialog";
+import { ConnectionBlockedError } from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import { Discovery } from "@t3tools/client-runtime/relay";
 import type { EnvironmentId } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import * as Schema from "effect/Schema";
 import { msg } from "gt-react-native";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -51,10 +53,14 @@ export function setPendingConnectionError(message: string | null): void {
   appAtomRegistry.set(pendingConnectionErrorAtom, message);
 }
 
+const isConnectionBlockedError = Schema.is(ConnectionBlockedError);
+
 export interface PairingOutcome {
   readonly ok: boolean;
   /** Shown beside the pairing form; null when the failure got its own dialog. */
   readonly error: string | null;
+  /** The machine is saved at another address; pairing again with its id adds this one to it. */
+  readonly savedEnvironment?: { readonly environmentId: EnvironmentId; readonly label: string };
 }
 
 /** Pairs with the environment behind a pairing link and saves it. */
@@ -83,7 +89,9 @@ export async function pairEnvironment(
     Dialog.alert(m(msg("Client not supported")), message);
     return { ok: false, error: null };
   }
-  return { ok: false, error: message };
+  return isConnectionBlockedError(error) && error.savedEnvironment !== undefined
+    ? { ok: false, error: message, savedEnvironment: error.savedEnvironment }
+    : { ok: false, error: message };
 }
 
 const remoteEnvironmentProjections = createRemoteEnvironmentProjectionAtoms({

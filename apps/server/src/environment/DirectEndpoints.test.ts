@@ -4,6 +4,8 @@ import { it as effectIt } from "@effect/vitest";
 import type * as NodeOS from "node:os";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
+import * as Exit from "effect/Exit";
+import * as Scope from "effect/Scope";
 import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
 import * as Layer from "effect/Layer";
@@ -17,6 +19,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import * as ServerConfig from "../config.ts";
 import * as DirectEndpoints from "./DirectEndpoints.ts";
+import * as PublicTunnel from "./PublicTunnel.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
 import { resolveBoundEndpoints } from "./DirectEndpoints.ts";
 
@@ -340,7 +343,12 @@ const resolveWithServe = (probeStatus: number) =>
     Effect.provide(
       DirectEndpoints.layer.pipe(
         Layer.provide(
-          Layer.mergeAll(layerServeConfig(), layerTailscaleUp, layerServeProbe(probeStatus)),
+          Layer.mergeAll(
+            layerServeConfig(),
+            layerTailscaleUp,
+            layerServeProbe(probeStatus),
+            PublicTunnel.layer,
+          ),
         ),
       ),
     ),
@@ -368,6 +376,7 @@ describe("DirectEndpoints Tailscale Serve", () => {
           Effect.provide(
             Layer.mergeAll(
               layerServeConfig("192.168.1.10"),
+              PublicTunnel.layer,
               layerTailscaleUp,
               Layer.succeed(
                 HttpClient.HttpClient,
@@ -408,6 +417,37 @@ describe("DirectEndpoints Tailscale Serve", () => {
         expect(yield* Fiber.join(revalidating)).toEqual([bound]);
         expect(yield* service.resolveAvailable()).toEqual([bound]);
       }),
+  );
+
+  effectIt.effect("lists the tunnel address this server has right now", () =>
+    Effect.gen(function* () {
+      const tunnel = yield* PublicTunnel.PublicTunnel;
+      const service = yield* DirectEndpoints.make;
+      const bound = { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" };
+      let url: string | null = "https://first.trycloudflare.com";
+      const owner = yield* Scope.make();
+      yield* tunnel.provideFrom(() => url).pipe(Scope.provide(owner));
+      expect(yield* service.resolveAvailable()).toEqual([
+        bound,
+        { kind: "tunnel", httpBaseUrl: "https://first.trycloudflare.com/" },
+      ]);
+      url = "https://second.trycloudflare.com";
+      expect(yield* service.resolveAvailable()).toEqual([
+        bound,
+        { kind: "tunnel", httpBaseUrl: "https://second.trycloudflare.com/" },
+      ]);
+      yield* Scope.close(owner, Exit.void);
+      expect(yield* service.resolveAvailable()).toEqual([bound]);
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          layerServeConfig("192.168.1.10"),
+          PublicTunnel.layer,
+          layerTailscaleUp,
+          layerServeProbe(502),
+        ),
+      ),
+    ),
   );
 
   effectIt.effect("leaves the tailnet name out when Serve is not forwarding", () =>

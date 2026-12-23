@@ -30,6 +30,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import packageJson from "../../package.json" with { type: "json" };
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
+import * as PublicTunnel from "../environment/PublicTunnel.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as LunaxMdnsAdvertiser from "../network/LunaxMdnsAdvertiser.ts";
 import { resolveLunaxHomeDir } from "../orchestration-v2/LunaxBrain.ts";
@@ -49,6 +50,8 @@ const TUNNEL_PROBE_TIMEOUT_MS = 8 * 1000;
 /** A freshly issued hostname can take a few seconds to resolve in DNS. */
 const TUNNEL_PROBE_GRACE_MS = 20 * 1000;
 const TUNNEL_PROBE_MAX_FAILURES = 3;
+/** Issues quick-tunnel addresses: while it is unreachable a restart only loses the current one. */
+const QUICK_TUNNEL_API_URL = "https://api.trycloudflare.com/";
 const MAX_OFFLINE_QUEUE_ITEMS = 200;
 const MAX_OFFLINE_PROMPT_CHARS = 16_000;
 
@@ -574,7 +577,11 @@ export class CloudflareTunnelRunner {
     return result;
   }
 
-  private async runProbe(url: string): Promise<boolean> {
+  private runProbe(url: string): Promise<boolean> {
+    return this.answers(`${url}/.well-known/t3/environment`, (status) => status < 500);
+  }
+
+  private async answers(url: string, accept: (status: number) => boolean): Promise<boolean> {
     const controller = new AbortController();
     let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
     const timedOut = new Promise<boolean>((resolve) => {
@@ -583,7 +590,7 @@ export class CloudflareTunnelRunner {
         resolve(false);
       }, this.probeTimeoutMs);
     });
-    const attempt = this.fetchImpl(`${url}/.well-known/t3/environment`, {
+    const attempt = this.fetchImpl(url, {
       method: "GET",
       headers: { accept: "application/json" },
       signal: controller.signal,
@@ -594,7 +601,7 @@ export class CloudflareTunnelRunner {
         } catch {
           // Body already consumed or locked
         }
-        return response.status < 500;
+        return accept(response.status);
       },
       () => false,
     );
@@ -633,8 +640,16 @@ export class CloudflareTunnelRunner {
       this.consecutiveProbeFailures += 1;
       this.lastError = "Tünel adresi yanıt vermiyor, kontrol ediliyor…";
       if (this.consecutiveProbeFailures >= this.maxProbeFailures) {
-        void this.restartForHealth();
-        return;
+        const online = await this.answers(QUICK_TUNNEL_API_URL, () => true);
+        if (this.tunnelUrl !== url || this.disposed || !this.shouldRun) return;
+        if (online) {
+          void this.restartForHealth();
+          return;
+        }
+        // This computer is offline. cloudflared reconnects to the same address by itself,
+        // so give it a fresh set of probes once the network returns.
+        this.consecutiveProbeFailures = 1;
+        this.lastError = "İnternet bağlantısı yok, tünel bağlantının dönmesini bekliyor…";
       }
     }
     this.scheduleHealthProbe(this.nextProbeDelayMs());
@@ -899,6 +914,10 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
     },
     { fetchImpl },
   );
+  const publicTunnel = yield* Effect.serviceOption(PublicTunnel.PublicTunnel);
+  if (Option.isSome(publicTunnel)) {
+    yield* publicTunnel.value.provideFrom(() => runner.healthyTunnelUrl);
+  }
   const pendingOAuthStates = new Map<
     string,
     { readonly hubUrl: string; readonly expiresAtMs: number }
@@ -1273,8 +1292,8 @@ const makeWithOptions = Effect.fn("LunaxCloudHubService.makeWithOptions")(functi
       const issued = yield* serverAuthOpt.value
         .createPairingLink({
           ttl: Duration.minutes(5),
+          // A plain pairing link, so the device's session renews. Connect sessions last one hour.
           label: `Lunax Cloud (${input.clientKind})`,
-          subject: EnvironmentAuth.CLOUD_CONNECT_SUBJECT,
         })
         .pipe(
           Effect.mapError(
