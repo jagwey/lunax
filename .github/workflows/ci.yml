@@ -174,6 +174,34 @@ jobs:
           fi
           vp run --parallel --concurrency-limit 4 "${filters[@]}" test
 
+  test_server:
+    name: Test Server ${{ matrix.shard }}
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.test_server != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # Server test files run one at a time (apps/server/vite.config.ts), so shards are the only
+    # parallelism. WeightedShardSequencer balances them.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Test
+        run: vp run --filter t3 test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+
   test_web:
     name: Test Web ${{ matrix.shard }}
     needs: changes
@@ -257,14 +285,14 @@ jobs:
 
       - name: Test Rust crates
         run: |
-          for crate in resource-monitor kde-snap-shot hyprland-snap-shot; do
+          for crate in resource-monitor kde-snap-shot hyprland-snap-shot lunax-vision lunax-os lunax-hardware; do
             cargo test --locked --manifest-path "native/$crate/Cargo.toml"
           done
 
   check:
     name: Check
     if: ${{ always() }}
-    needs: [changes, lint, build, test, test_web, rust]
+    needs: [changes, lint, build, test, test_server, test_web, rust]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

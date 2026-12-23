@@ -49,6 +49,15 @@ describe("check:changed", () => {
     assert.deepStrictEqual(decide(["docs/user/install.md"], packages, false).affected, []);
   });
 
+  it("tests the Lunax Rust sidecars when they change", () => {
+    const packages = readWorkspace();
+    for (const crate of ["lunax-vision", "lunax-os", "lunax-hardware"]) {
+      const { outputs } = decide([`native/${crate}/src/main.rs`], packages, false);
+      assert.isTrue(outputs.rust, crate);
+      assert.isFalse(outputs.test_server, crate);
+    }
+  });
+
   it.effect(
     "keeps weighted steps within the budget, in order, and serial steps one at a time",
     () =>
