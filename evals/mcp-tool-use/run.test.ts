@@ -44,7 +44,7 @@ import {
   withDevices,
 } from "./run.ts";
 import { briefRoute, gradeDevice, shellInvocations } from "./device-grading.ts";
-import { taskPrompt } from "../../apps/server/src/mcp/delegatedTaskModes.ts";
+import { agentRolePrompt, BUILT_IN_AGENT_ROLES } from "@t3tools/shared/agentRoles";
 
 it("grades Codex shell and subagent calls with the shared rules", () => {
   const calls = [
@@ -729,7 +729,14 @@ it("rebuilds the template from this checkout and sends a child T3's task prompt"
   assert.notInclude(reminders?.join(), "Codebase and user instructions");
 
   const prompt = buildMessages(makeSample(childCase, base)).at(-1)?.content.at(-1);
-  assert.equal(prompt?.text, taskPrompt({ task: childCase.prompt, role: "implementation" }));
+  const builder = BUILT_IN_AGENT_ROLES.find((role) => role.id === "implementation")!;
+  assert.equal(
+    prompt?.text,
+    agentRolePrompt(
+      { ...builder, builtIn: true, enabled: true, modelSelection: null },
+      childCase.prompt,
+    ),
+  );
   assert.notEqual(prompt?.text, childCase.prompt);
 });
 
