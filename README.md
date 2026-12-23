@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>v4.5.1 · Lunax Cloud Hub & Autonomous OS</strong>
+  <strong>v4.6.0 · Lunax Cloud Hub & Autonomous OS</strong>
 </p>
 
 <p align="center">
