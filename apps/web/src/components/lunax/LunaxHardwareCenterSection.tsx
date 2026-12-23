@@ -734,10 +734,10 @@ export function LunaxHardwareCenterSection({
             <BotIcon aria-hidden />
             {status.aiSync ? <T>AI Oto-Senkron: Açık</T> : <T>AI Oto-Senkron: Kapalı</T>}
           </Button>
+          {/* Never gated on busy: a hung command must not block the emergency stop. */}
           <Button
             size="xs"
             variant="destructive"
-            disabled={busy}
             onClick={() =>
               void postHardwareAction(
                 "/api/lunax/hardware/estop",
