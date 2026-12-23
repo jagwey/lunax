@@ -1474,8 +1474,8 @@ it.effect("a task's result is its own run's whole last reply, not a later run's"
       expect(result.isError, JSON.stringify(result.content)).toBe(false);
       const { taskId } = result.structuredContent as { taskId: NodeId };
       // The role reaches the thread there, as it does a child here.
-      expect(yield* Ref.get(thread.message)).toBe(
-        "Act as the review sub-agent for this task.\n\nReview the diff.",
+      expect(yield* Ref.get(thread.message)).toMatch(
+        /^Review the diff\.\n\n---\n\n\*\*Your role: Reviewer\*\*\n\nYou look for what is wrong/,
       );
 
       // A reply longer than one read, then a later run's reply on the same thread.
@@ -1487,6 +1487,7 @@ it.effect("a task's result is its own run's whole last reply, not a later run's"
       yield* Deferred.succeed(thread.finished, undefined);
       const task = yield* taskResult(a, taskId);
       expect(task?.status).toBe("completed");
+      expect(task?.role?.id).toBe("review");
       expect(task?.result).toBe(
         `Requested model gpt-5.4; the provider reported running gpt-5.4-mini.\n\n${long}`,
       );

@@ -5649,5 +5649,22 @@
   "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
   "64cc85297f14dd26": "Déjà enregistré",
   "ca13de224cc5c8ad": "Ce code vient de {environment}, enregistré à une autre adresse. Utiliser la nouvelle ?",
-  "acdfadd347e670cc": "Utiliser la nouvelle adresse"
+  "acdfadd347e670cc": "Utiliser la nouvelle adresse",
+  "995592c89959854e": "Chercheur",
+  "53086935136bbb02": "Découvre comment une chose fonctionne et appuie chaque affirmation sur une source.",
+  "4590b0bfef498569": "Développeur",
+  "8f5a5bb0b0063017": "Écrit la modification dans le style du projet et prouve qu'elle fonctionne.",
+  "8c5602d5efbd0d60": "Relecteur",
+  "418ae42d41424333": "Lit une modification pour repérer ce qui va casser et classe ce qu'il trouve.",
+  "e5b429534900b54d": "Testeur",
+  "b22c1af42288e94c": "Essaie de le casser : l'exécute, écrit les tests manquants et signale les échecs.",
+  "4e59d1db22a35b34": "Designer",
+  "06fe7ea447b3b723": "Façonne l'écran : mise en page, états, textes et accessibilité.",
+  "133868beeef4e697": "Chasseur de bugs",
+  "babf5292362bfbb5": "Reproduit un défaut et remonte jusqu'à la ligne qui le cause.",
+  "6d053f9159f2f1de": "Rédacteur",
+  "644ba94362b1b4d1": "Écrit des docs, des notes de version et des textes accessibles aux débutants.",
+  "4b35874a07adba2c": "Travaille là-dessus en équipe : découpe la tâche et confie chaque partie à un sous-agent ayant le rôle adapté. Mène de front les parties indépendantes, fais relire et tester le résultat, puis donne-moi une seule réponse commune.",
+  "63252836b8df4319": "Tâche :",
+  "18ae255118463a56": "Répartir la tâche entre des sous-agents selon leur rôle"
 }

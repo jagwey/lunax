@@ -22,6 +22,7 @@ import {
   TrimmedNonEmptyString,
   TrimmedString,
 } from "./baseSchemas.ts";
+import { AgentRoleSetting, AgentRoleSettings, MAX_AGENT_ROLES } from "./agentRoles.ts";
 import { UsageLimitSourceId } from "./usageLimitSourceId.ts";
 import { UsageModelFilter } from "./usage.ts";
 import { SecretProviderId, SecretProviderSlug } from "./secretReference.ts";
@@ -1405,6 +1406,8 @@ export const ServerSettings = Schema.Struct({
   continueThreadsAfterServerUpdate: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
   ),
+  /** Changes to the built-in sub-agent roles, and roles the user added. */
+  agentRoles: AgentRoleSettings.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   /** Holds an OS sleep inhibitor while any run is active; closing a laptop lid still sleeps it. */
   keepAwakeWhileAgentsWork: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   /** New Lunax Connect device keys wait for approval from someone already trusted here. */
@@ -1877,6 +1880,9 @@ export const ServerSettingsPatch = Schema.Struct({
   agentFeedback: Schema.optionalKey(Schema.Struct({ mode: AgentFeedbackMode })),
   enableProviderUpdateChecks: Schema.optionalKey(Schema.Boolean),
   continueThreadsAfterServerUpdate: Schema.optionalKey(Schema.Boolean),
+  agentRoles: Schema.optionalKey(
+    Schema.Array(AgentRoleSetting).check(Schema.isMaxLength(MAX_AGENT_ROLES)),
+  ),
   keepAwakeWhileAgentsWork: Schema.optionalKey(Schema.Boolean),
   requireConnectDeviceApproval: Schema.optionalKey(Schema.Boolean),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),

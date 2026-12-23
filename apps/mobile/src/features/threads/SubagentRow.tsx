@@ -1,4 +1,5 @@
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { agentRoleName } from "@t3tools/client-runtime/state/agent-roles";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
@@ -36,6 +37,7 @@ type SubagentRowSubagent = Pick<
   | "progress"
   | "result"
   | "remoteChild"
+  | "role"
 >;
 
 export function SubagentRow(props: {
@@ -66,6 +68,13 @@ export function SubagentRow(props: {
             >
               {presentation.title}
             </Text>
+            {props.subagent.role !== undefined ? (
+              <View className="shrink-0 rounded-md bg-subtle px-1.5">
+                <Text numberOfLines={1} className="font-t3-medium text-2xs text-foreground-muted">
+                  {agentRoleName(props.subagent.role, messages)}
+                </Text>
+              </View>
+            ) : null}
             <Text
               accessibilityElementsHidden
               importantForAccessibility="no"

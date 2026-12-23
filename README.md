@@ -32,6 +32,12 @@
 - **Remote Ready.** Pair your Android device or remote browser securely via scoped pairing tokens over your local network, Tailscale, or SSH tunnels.
 - **Local-First & Privacy-Preserving.** Everything runs on your hardware with explicit permission boundaries, DPAPI/keychain secret storage, and zero cloud token resale.
 
+## What's New in v4.6
+
+- **Agent roles**: Settings → Agent roles holds a team of sub-agent roles (Researcher, Builder, Reviewer, Tester, Designer, Bug hunter, Writer), each with its own instructions and, if you like, its own model. Add your own, or type `/team` in a chat to split a task between them. See the [guide](docs/user/agent-roles.md).
+- **Hand control rebuilt**: steadier pointer, cleaner clicks and drags, and mouse control on Linux as well as Windows.
+- **Phones stay paired**: a paired phone is no longer signed out after a set time. Revoke a lost one in Settings → Sharing & access.
+
 ## What's New in v4.5
 
 - **Neural network home:** Running agents appear as nodes, with their subagents as satellites around them.

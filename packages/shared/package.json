@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./agentRoles": {
+      "types": "./src/agentRoles.ts",
+      "import": "./src/agentRoles.ts"
+    },
     "./lunaxVision": {
       "types": "./src/lunaxVision.ts",
       "import": "./src/lunaxVision.ts"

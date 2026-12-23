@@ -1,8 +1,9 @@
+import { agentRoleName } from "@t3tools/client-runtime/state/agent-roles";
 import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, OrchestrationV2AgentRole, ThreadId } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import {
   useEffect,
@@ -67,6 +68,7 @@ export interface LunaxNeuralNode {
   readonly parentId: string | null;
   /** Title of the parent agent, shown on the hover card of subagents. */
   readonly parentLabel: LunaxNeuralText | null;
+  readonly role?: OrchestrationV2AgentRole;
   /** 0 for the core, sensors and ring agents; 1 for subagents, 2 for their subagents. */
   readonly depth: number;
 }
@@ -935,6 +937,7 @@ export function buildLunaxNeuralNetwork(input: {
       parentId: entry.parentKey !== null ? nodeIdOf(entry.parentKey) : null,
       parentLabel: parentTitle !== undefined ? raw(truncate(parentTitle, 48)) : null,
       depth: entry.depth,
+      ...(thread.lineage.role === undefined ? {} : { role: thread.lineage.role }),
     };
     nodes.push(node);
     agentNodes.push({ thread, node });
@@ -1435,7 +1438,9 @@ function NeuralDetailCard({
 
       <div className="relative flex flex-col gap-1.5 pr-9">
         <span className="font-mono text-3xs tracking-widest uppercase text-muted-foreground">
-          {resolveMsg(kindLabel(node.kind))}
+          {node.role === undefined
+            ? resolveMsg(kindLabel(node.kind))
+            : agentRoleName(node.role, resolveMsg)}
         </span>
         <span className="line-clamp-2 text-sm leading-tight font-semibold text-foreground">
           {resolveText(node.label)}

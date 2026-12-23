@@ -5657,5 +5657,22 @@
   "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
   "64cc85297f14dd26": "Already saved",
   "ca13de224cc5c8ad": "This code is from {environment}, which is saved at another address. Use the new one?",
-  "acdfadd347e670cc": "Use new address"
+  "acdfadd347e670cc": "Use new address",
+  "995592c89959854e": "Researcher",
+  "53086935136bbb02": "Finds out how something works and backs every claim with a source.",
+  "4590b0bfef498569": "Builder",
+  "8f5a5bb0b0063017": "Writes the change, in the project's own style, and proves it works.",
+  "8c5602d5efbd0d60": "Reviewer",
+  "418ae42d41424333": "Reads a change looking for what will break, and ranks what it finds.",
+  "e5b429534900b54d": "Tester",
+  "b22c1af42288e94c": "Tries to break it: runs it, writes the missing tests, reports what failed.",
+  "4e59d1db22a35b34": "Designer",
+  "06fe7ea447b3b723": "Shapes the screen: layout, states, wording and accessibility.",
+  "133868beeef4e697": "Bug hunter",
+  "babf5292362bfbb5": "Reproduces a fault and traces it to the line that causes it.",
+  "6d053f9159f2f1de": "Writer",
+  "644ba94362b1b4d1": "Writes docs, release notes and texts that a newcomer can follow.",
+  "4b35874a07adba2c": "Work on this as a team: split it into parts and give each part to a sub-agent with the role that fits. Run independent parts side by side, have the result reviewed and tested, then bring me one combined answer.",
+  "63252836b8df4319": "Task:",
+  "18ae255118463a56": "Split the task between sub-agents by role"
 }

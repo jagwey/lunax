@@ -7,6 +7,7 @@ import { useThreadShell, useProject } from "../../state/entities";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
+import { AgentRoleBadge } from "../AgentRoleBadge";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef, scopeProjectRef } from "@t3tools/client-runtime/environment";
@@ -505,6 +506,7 @@ function SubagentTimelineLink(props: {
           <span className="min-w-0 truncate text-xs font-medium text-foreground">
             {props.title}
           </span>
+          {agent?.role !== undefined ? <AgentRoleBadge role={agent.role} /> : null}
           {remote !== undefined ? (
             <span className="shrink-0 text-xs text-muted-foreground">
               {gt("on {environment}", { environment: remote.label })}

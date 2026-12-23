@@ -5,6 +5,7 @@ import type {
   NodeId,
   OrchestrationV2AppThread,
   OrchestrationV2Actor,
+  OrchestrationV2AgentRole,
   OrchestrationV2ConversationMessage,
   OrchestrationV2CreationSource,
   OrchestrationV2DomainEvent,
@@ -61,6 +62,7 @@ export function makeSubagentChildThread(input: {
   readonly now: DateTime.Utc;
   readonly createdBy: OrchestrationV2Actor;
   readonly creationSource: OrchestrationV2CreationSource;
+  readonly role?: OrchestrationV2AgentRole;
 }): OrchestrationV2AppThread {
   // The remote parent delegated the parent thread, not its subagents.
   const { delegatedFrom: _delegatedFrom, ...inherited } = input.parentThread;
@@ -82,6 +84,7 @@ export function makeSubagentChildThread(input: {
       parentThreadId: input.parentThread.id,
       relationshipToParent: "subagent",
       rootThreadId: input.parentThread.lineage.rootThreadId,
+      ...(input.role === undefined ? {} : { role: input.role }),
     },
     forkedFrom: {
       type: "node",

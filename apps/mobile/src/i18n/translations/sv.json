@@ -5655,5 +5655,22 @@
   "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
   "64cc85297f14dd26": "Redan sparad",
   "ca13de224cc5c8ad": "Koden kommer från {environment}, som är sparad på en annan adress. Använda den nya?",
-  "acdfadd347e670cc": "Använd ny adress"
+  "acdfadd347e670cc": "Använd ny adress",
+  "995592c89959854e": "Researcher",
+  "53086935136bbb02": "Tar reda på hur något fungerar och styrker varje påstående med en källa.",
+  "4590b0bfef498569": "Byggare",
+  "8f5a5bb0b0063017": "Skriver ändringen i projektets egen stil och visar att den fungerar.",
+  "8c5602d5efbd0d60": "Granskare",
+  "418ae42d41424333": "Läser en ändring för att hitta det som går sönder och rangordnar fynden.",
+  "e5b429534900b54d": "Testare",
+  "b22c1af42288e94c": "Försöker få det att gå sönder: kör det, skriver tester som saknas och rapporterar vad som föll.",
+  "4e59d1db22a35b34": "Designer",
+  "06fe7ea447b3b723": "Formar skärmen: layout, lägen, texter och tillgänglighet.",
+  "133868beeef4e697": "Buggjägare",
+  "babf5292362bfbb5": "Återskapar ett fel och spårar det till raden som orsakar det.",
+  "6d053f9159f2f1de": "Skribent",
+  "644ba94362b1b4d1": "Skriver dokumentation, versionsnyheter och texter som en nybörjare kan följa.",
+  "4b35874a07adba2c": "Arbeta med det här som ett team: dela upp det och ge varje del till en underagent med rätt roll. Kör oberoende delar parallellt, låt resultatet granskas och testas och ge mig sedan ett samlat svar.",
+  "63252836b8df4319": "Uppgift:",
+  "18ae255118463a56": "Dela upp uppgiften mellan underagenter efter roll"
 }

@@ -413,7 +413,10 @@ describe("MessagesTimeline work rows", () => {
       });
       const tasks = [
         task("original", "interrupted", "Old interrupted progress"),
-        task("continued", "completed", "Final implementation report"),
+        {
+          ...task("continued", "completed", "Final implementation report"),
+          role: { id: "review", name: "Reviewer", icon: "shield", tone: "amber" },
+        },
         task("follow-up", "completed", "Follow-up explanation"),
       ];
       using _threadAtom = vi.spyOn(environmentThreadDetails, "threadAtom").mockReturnValue(
@@ -444,6 +447,9 @@ describe("MessagesTimeline work rows", () => {
       if (source === "delegated") {
         expect(screen.text()).toContain("Final implementation report");
         expect(screen.text()).toContain("Follow-up explanation");
+        expect(
+          [...document.querySelectorAll("[data-agent-role]")].map((badge) => badge.textContent),
+        ).toEqual(["Reviewer"]);
         expect(screen.text()).not.toContain("Old interrupted progress");
         await click(screen.buttons("Open Simplify delivery")[0]!);
         // A subagent's card says how it was clicked, so it opens beside the thread or in its place.

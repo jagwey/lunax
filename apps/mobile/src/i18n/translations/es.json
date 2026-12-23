@@ -5649,5 +5649,22 @@
   "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
   "64cc85297f14dd26": "Ya está guardado",
   "ca13de224cc5c8ad": "Este código es de {environment}, que está guardado con otra dirección. ¿Usar la nueva?",
-  "acdfadd347e670cc": "Usar la nueva dirección"
+  "acdfadd347e670cc": "Usar la nueva dirección",
+  "995592c89959854e": "Investigador",
+  "53086935136bbb02": "Averigua cómo funciona algo y respalda cada afirmación con una fuente.",
+  "4590b0bfef498569": "Constructor",
+  "8f5a5bb0b0063017": "Escribe el cambio con el estilo del proyecto y demuestra que funciona.",
+  "8c5602d5efbd0d60": "Revisor",
+  "418ae42d41424333": "Lee un cambio buscando qué se romperá y ordena lo que encuentra por gravedad.",
+  "e5b429534900b54d": "Tester",
+  "b22c1af42288e94c": "Intenta romperlo: lo ejecuta, escribe las pruebas que faltan e informa de los fallos.",
+  "4e59d1db22a35b34": "Diseñador",
+  "06fe7ea447b3b723": "Da forma a la pantalla: diseño, estados, textos y accesibilidad.",
+  "133868beeef4e697": "Cazador de errores",
+  "babf5292362bfbb5": "Reproduce un fallo y lo rastrea hasta la línea que lo causa.",
+  "6d053f9159f2f1de": "Redactor",
+  "644ba94362b1b4d1": "Escribe documentación, notas de versión y textos que un recién llegado puede seguir.",
+  "4b35874a07adba2c": "Trabaja en esto como un equipo: divídelo en partes y da cada una a un subagente con el rol adecuado. Ejecuta en paralelo las partes independientes, haz que revisen y prueben el resultado y tráeme una sola respuesta combinada.",
+  "63252836b8df4319": "Tarea:",
+  "18ae255118463a56": "Reparte la tarea entre subagentes según su rol"
 }

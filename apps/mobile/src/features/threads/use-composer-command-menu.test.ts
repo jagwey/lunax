@@ -88,6 +88,18 @@ describe("mobile slash commands", () => {
     ).toEqual({ text: "/plan ", cursor: 6 });
   });
 
+  it("offers /team only at the message start", () => {
+    const build = (atMessageStart: boolean) =>
+      buildComposerSlashCommandItems({
+        query: "tea",
+        atMessageStart,
+        hasThread: false,
+        selectedProviderStatus: null,
+      }).map((item) => item.id);
+    expect(build(true)).toEqual(["cmd:team"]);
+    expect(build(false)).toEqual([]);
+  });
+
   it("offers T3's /clear in place of the provider's, only at the message start", () => {
     const claude = {
       driver: ProviderDriverKind.make("claudeAgent"),
