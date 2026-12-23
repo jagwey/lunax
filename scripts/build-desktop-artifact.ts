@@ -3042,9 +3042,11 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.toolsets = { appimage: "1.0.3" };
     const path = yield* Path.Path;
     const repoRoot = yield* RepoRoot;
+    // Hosts without dpkg/FPM (Fedora) can only package the AppImage.
+    const skipDeb = yield* Config.Boolean("LUNAX_SKIP_DEB").pipe(Config.withDefault(false));
     buildConfig.afterPack = path.join(repoRoot, "scripts/linux-after-pack.ts");
     buildConfig.linux = {
-      target: target === "AppImage" && !process.env.LUNAX_SKIP_DEB ? [target, "deb"] : [target],
+      target: target === "AppImage" && !skipDeb ? [target, "deb"] : [target],
       executableName: "lunax",
       icon: "icons",
       category: "Development",
