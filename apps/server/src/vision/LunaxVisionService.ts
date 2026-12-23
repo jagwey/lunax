@@ -35,6 +35,7 @@ import {
   type VisionStatusSnapshot,
   createInitialVisionStatusSnapshot,
   mergeVisionConfig,
+  retuneSavedVisionConfig,
 } from "@t3tools/shared/lunaxVision";
 
 const VISION_CONFIG_FILENAME = "vision-v2.json";
@@ -612,7 +613,7 @@ const makeLunaxVisionService = Effect.fn("lunaxVision.make")(function* (
     }
     const decoded = decodePersistedConfigExit(raw.value);
     if (Exit.isSuccess(decoded)) {
-      return decoded.value;
+      return retuneSavedVisionConfig(decoded.value);
     }
     yield* Effect.logWarning("Failed to decode persisted vision-v2.json; using defaults.", {
       configPath,

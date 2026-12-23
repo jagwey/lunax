@@ -265,7 +265,7 @@ pub fn default_bindings() -> Vec<GestureBinding> {
         binding("point", "both", "İşaret İmleci", "İşaret parmağıyla ekranda akıcı ve titreşimsiz imleç kontrolü sağlar.", "cursor.move", 0, 0),
         binding("pinch_click", "both", "Çimdik Sol Tık", "Başparmak ve işaret parmağını birleştirerek imleç sabitlenmişken hatasız sol tık yapar.", "mouse.left_click", 140, 0),
         binding("pinch_drag", "both", "Çimdik Sürükle", "Çimdik hareketini basılı tutarak öğeleri, sekmeleri veya metin seçimini sürükler.", "mouse.left_drag", 0, 260),
-        binding("right_click", "both", "Sağ Tık", "Tek elde başparmak+orta parmak çimdiği, çift elde yardımcı el V işaretiyle bağlam menüsünü açar.", "mouse.right_click", 320, 0),
+        binding("right_click", "both", "Sağ Tık", "Başparmak ve orta parmak çimdiği ya da yardımcı elin V işareti bağlam menüsünü açar.", "mouse.right_click", 320, 0),
         binding("double_click", "two_hand", "Çift Tık", "Çift el modunda yardımcı el yumruğu ile hızlı çift tık tetikler.", "mouse.double_click", 380, 0),
         binding("clutch_pause", "both", "Debriyaj Duraklatma", "Baskın elde kısa yumruk tutuşuyla imleci kilitler; elinizi yorulmadan yeniden konumlandırmanızı sağlar.", "cursor.clutch_toggle", 350, 240),
         binding("scroll", "both", "İki Parmak Kaydırma", "İşaret ve orta parmağı yukarı kaldırıp dikey hareketle sayfa kaydırır.", "mouse.scroll", 60, 0),
@@ -326,18 +326,18 @@ impl Default for VisionConfig {
             camera_index: 0,
             target_fps: 60,
             mirror_x: true,
-            min_detection_confidence: 0.72,
-            min_tracking_confidence: 0.65,
+            min_detection_confidence: 0.6,
+            min_tracking_confidence: 0.5,
             sensitivity: 1.35,
-            deadzone: 0.004,
+            deadzone: 0.0015,
             one_euro_min_cutoff: 1.2,
-            one_euro_beta: 0.25,
-            one_euro_d_cutoff: 1.0,
+            one_euro_beta: 18.0,
+            one_euro_d_cutoff: 3.0,
             pinch_enter_threshold: 0.30,
             pinch_exit_threshold: 0.48,
             pinch_drag_hold_ms: 260,
             clutch_dwell_ms: 240,
-            scroll_cooldown_ms: 60,
+            scroll_cooldown_ms: 16,
             scroll_sensitivity: 18.0,
             swipe_velocity_threshold: 1.4,
             swipe_cooldown_ms: 550,
@@ -617,6 +617,8 @@ pub struct HandFrameInput {
     pub game_guard_reason: Option<String>,
     pub muted: bool,
     pub active_monitor_index: Option<i64>,
+    /// Width over height of the camera picture; zero when unknown.
+    pub aspect: f64,
 }
 
 impl HandFrameInput {
@@ -651,6 +653,7 @@ impl HandFrameInput {
             },
             muted: raw.get("muted").map(truthy).unwrap_or(false),
             active_monitor_index,
+            aspect: 0.0,
         })
     }
 }

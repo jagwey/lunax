@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "lunax-vision"
 version = "0.1.0"
 edition = "2024"
@@ -17,6 +17,9 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 base64 = "0.23"
 tract-tflite = "0.23.11"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2.191"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [

@@ -1,5 +1,7 @@
-//! Win32 SendInput & window-management spatial control executor
-//! (1:1 port of win32_control.py).
+//! Turns gestures into mouse, keyboard and window actions.
+//!
+//! Windows are moved directly on Windows; elsewhere the desktop's own shortcuts
+//! do it (Super+drag, Super+arrows), because Wayland lets no one else.
 //!
 //! Strict safety gates: never executes OS input when `os_control_enabled=false`,
 //! muted, game-guard paused, or clutch active. Held buttons / grabbed windows are
@@ -10,8 +12,11 @@ use std::collections::VecDeque;
 use serde_json::{Map, Value, json};
 
 use crate::gesture_fsm::GestureStepResult;
+use crate::output::{Input, Output, Sink, button, vk};
 use crate::protocol::{GestureDispatchEvent, VisionConfig, now_ms, py_round};
 
+/// Platforms on which gestures can drive the real mouse.
+pub const SUPPORTED: bool = cfg!(any(windows, target_os = "linux"));
 const WHEEL_DELTA: i32 = 120;
 const IGNORED_WINDOW_CLASSES: &[&str] = &[
     "Progman",
@@ -72,30 +77,20 @@ fn round4(v: f64) -> f64 {
     py_round(v * 10_000.0) / 10_000.0
 }
 
-#[derive(Clone, Copy)]
-enum Input {
-    Mouse { dx: i32, dy: i32, data: i32, flags: u32 },
-    Key { vk: u16, up: bool },
-}
+const CLICK: [Input; 2] =
+    [Input::Button { button: button::LEFT, down: true }, Input::Button { button: button::LEFT, down: false }];
 
-const MOUSEEVENTF_MOVE: u32 = 0x0001;
-const MOUSEEVENTF_LEFTDOWN: u32 = 0x0002;
-const MOUSEEVENTF_LEFTUP: u32 = 0x0004;
-const MOUSEEVENTF_RIGHTDOWN: u32 = 0x0008;
-const MOUSEEVENTF_RIGHTUP: u32 = 0x0010;
-const MOUSEEVENTF_WHEEL: u32 = 0x0800;
-const MOUSEEVENTF_VIRTUALDESK: u32 = 0x4000;
-const MOUSEEVENTF_ABSOLUTE: u32 = 0x8000;
-const VK_TAB: u16 = 0x09;
-const VK_SHIFT: u16 = 0x10;
-const VK_CONTROL: u16 = 0x11;
-
-fn mouse(flags: u32) -> Input {
-    Input::Mouse { dx: 0, dy: 0, data: 0, flags }
+/// Presses the keys in order and lets them go in reverse.
+fn chord(keys: &[u16]) -> Vec<Input> {
+    let press = keys.iter().map(|&vk| Input::Key { vk, down: true });
+    press.chain(keys.iter().rev().map(|&vk| Input::Key { vk, down: false })).collect()
 }
 
 pub struct Win32SpatialController {
     pub dry_run: bool,
+    output: Option<Output>,
+    /// Windows are moved with the desktop's shortcuts rather than by handle.
+    by_shortcut: bool,
     pub margin_x: f64,
     pub margin_y: f64,
     pub snap_edge_threshold: f64,
@@ -120,6 +115,8 @@ pub struct ControllerOptions {
     pub screen_bounds: Option<ScreenRect>,
     pub monitors: Option<Vec<MonitorGeometry>>,
     pub max_recorded_actions: usize,
+    /// Where input goes; the system by default.
+    pub sink: Option<Box<dyn Sink>>,
 }
 
 impl Default for ControllerOptions {
@@ -132,18 +129,22 @@ impl Default for ControllerOptions {
             screen_bounds: None,
             monitors: None,
             max_recorded_actions: 512,
+            sink: None,
         }
     }
 }
 
 impl Win32SpatialController {
     pub fn new(opts: ControllerOptions) -> Self {
-        let dry_run = opts.dry_run.unwrap_or(!cfg!(windows));
+        let dry_run = opts.dry_run.unwrap_or(!SUPPORTED);
         if !dry_run {
             sys::init_dpi_awareness();
         }
+        let output = if dry_run { None } else { opts.sink.or_else(sys::sink).map(Output::start) };
         Self {
             dry_run,
+            by_shortcut: output.is_some() && !cfg!(windows),
+            output,
             margin_x: opts.margin_x.clamp(0.0, 0.45),
             margin_y: opts.margin_y.clamp(0.0, 0.45),
             snap_edge_threshold: opts.snap_edge_threshold.clamp(0.01, 0.25),
@@ -166,7 +167,7 @@ impl Win32SpatialController {
     }
 
     fn live(&self) -> bool {
-        !self.dry_run && cfg!(windows)
+        self.output.is_some()
     }
 
     pub fn recorded_actions(&self) -> Vec<RecordedAction> {
@@ -247,11 +248,20 @@ impl Win32SpatialController {
         )
     }
 
-    fn send(&self, inputs: &[Input]) -> usize {
-        if !self.live() || inputs.is_empty() {
-            return inputs.len();
+    fn send(&self, inputs: &[Input]) {
+        if let Some(output) = &self.output {
+            output.now(inputs);
         }
-        sys::send_inputs(inputs)
+    }
+
+    /// Why input is not reaching the system, once per failure.
+    pub fn take_error(&self) -> Option<String> {
+        self.output.as_ref().and_then(Output::take_error)
+    }
+
+    /// Whether the system would accept input at all.
+    pub fn check(&self) -> Result<(), String> {
+        if self.live() { sys::check() } else { Ok(()) }
     }
 
     fn to_absolute(&self, px: i32, py: i32) -> (i32, i32) {
@@ -275,7 +285,10 @@ impl Win32SpatialController {
             return None;
         }
         let (ax, ay) = self.to_absolute(px, py);
-        self.send(&[Input::Mouse { dx: ax, dy: ay, data: 0, flags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK }]);
+        match &self.output {
+            Some(output) if !force => output.glide(ax, ay),
+            _ => self.send(&[Input::Move { x: ax, y: ay }]),
+        }
         self.last_norm = Some((nx, ny));
         self.last_cursor_px = Some((px, py));
         Some(self.record("cursor_move", json!({"x": px, "y": py, "norm_x": round4(nx), "norm_y": round4(ny)})))
@@ -293,7 +306,7 @@ impl Win32SpatialController {
 
     pub fn left_click(&mut self, nx: Option<f64>, ny: Option<f64>, sensitivity: f64) -> RecordedAction {
         self.pre_move(nx, ny, sensitivity);
-        self.send(&[mouse(MOUSEEVENTF_LEFTDOWN), mouse(MOUSEEVENTF_LEFTUP)]);
+        self.send(&CLICK);
         self.left_button_down = false;
         let (x, y) = self.cursor();
         self.record("left_click", json!({"x": x, "y": y}))
@@ -301,19 +314,14 @@ impl Win32SpatialController {
 
     pub fn right_click(&mut self, nx: Option<f64>, ny: Option<f64>, sensitivity: f64) -> RecordedAction {
         self.pre_move(nx, ny, sensitivity);
-        self.send(&[mouse(MOUSEEVENTF_RIGHTDOWN), mouse(MOUSEEVENTF_RIGHTUP)]);
+        self.send(&[true, false].map(|down| Input::Button { button: button::RIGHT, down }));
         let (x, y) = self.cursor();
         self.record("right_click", json!({"x": x, "y": y}))
     }
 
     pub fn double_click(&mut self, nx: Option<f64>, ny: Option<f64>, sensitivity: f64) -> RecordedAction {
         self.pre_move(nx, ny, sensitivity);
-        self.send(&[
-            mouse(MOUSEEVENTF_LEFTDOWN),
-            mouse(MOUSEEVENTF_LEFTUP),
-            mouse(MOUSEEVENTF_LEFTDOWN),
-            mouse(MOUSEEVENTF_LEFTUP),
-        ]);
+        self.send(&[CLICK, CLICK].concat());
         self.left_button_down = false;
         let (x, y) = self.cursor();
         self.record("double_click", json!({"x": x, "y": y}))
@@ -322,7 +330,7 @@ impl Win32SpatialController {
     pub fn drag_down(&mut self, nx: Option<f64>, ny: Option<f64>, sensitivity: f64) -> RecordedAction {
         self.pre_move(nx, ny, sensitivity);
         if !self.left_button_down {
-            self.send(&[mouse(MOUSEEVENTF_LEFTDOWN)]);
+            self.send(&CLICK[..1]);
             self.left_button_down = true;
         }
         let (x, y) = self.cursor();
@@ -334,7 +342,7 @@ impl Win32SpatialController {
         if !self.left_button_down {
             return None;
         }
-        self.send(&[mouse(MOUSEEVENTF_LEFTUP)]);
+        self.send(&CLICK[1..]);
         self.left_button_down = false;
         let (x, y) = self.cursor();
         Some(self.record("drag_up", json!({"x": x, "y": y})))
@@ -344,24 +352,17 @@ impl Win32SpatialController {
         if !delta_y.is_finite() || delta_y.abs() < 1e-6 {
             return None;
         }
-        let mut raw = round_int(-delta_y * WHEEL_DELTA as f64);
-        if raw == 0 {
-            raw = if delta_y > 0.0 { -WHEEL_DELTA } else { WHEEL_DELTA };
+        let wheel = round_int(-delta_y * WHEEL_DELTA as f64).clamp(-10 * WHEEL_DELTA, 10 * WHEEL_DELTA);
+        if wheel == 0 {
+            return None;
         }
-        let wheel = raw.clamp(-10 * WHEEL_DELTA, 10 * WHEEL_DELTA);
-        self.send(&[Input::Mouse { dx: 0, dy: 0, data: wheel, flags: MOUSEEVENTF_WHEEL }]);
+        self.send(&[Input::Wheel(wheel)]);
         Some(self.record("scroll", json!({"wheel_delta": wheel, "direction": if wheel < 0 { "down" } else { "up" }})))
     }
 
     pub fn navigate_tab(&mut self, direction: &str) -> RecordedAction {
         let left = direction == "left";
-        let seq: &[u16] = if left { &[VK_CONTROL, VK_SHIFT, VK_TAB] } else { &[VK_CONTROL, VK_TAB] };
-        let inputs: Vec<Input> = seq
-            .iter()
-            .map(|&vk| Input::Key { vk, up: false })
-            .chain(seq.iter().rev().map(|&vk| Input::Key { vk, up: true }))
-            .collect();
-        self.send(&inputs);
+        self.send(&chord(if left { &[vk::CONTROL, vk::SHIFT, vk::TAB] } else { &[vk::CONTROL, vk::TAB] }));
         self.record("navigate_tab", json!({"direction": if left { "left" } else { "right" }}))
     }
 
@@ -411,7 +412,42 @@ impl Win32SpatialController {
         self.grab_origin_px = None;
     }
 
+    /// Super+drag, as if the user had grabbed the window with the mouse.
+    fn shortcut_grab(&mut self, nx: Option<f64>, ny: Option<f64>, sensitivity: f64) -> RecordedAction {
+        self.pre_move(nx, ny, sensitivity);
+        self.send(&[Input::Key { vk: vk::SUPER, down: true }, CLICK[0], Input::Key { vk: vk::SUPER, down: false }]);
+        self.left_button_down = true;
+        self.grabbed_hwnd = Some(0);
+        let (x, y) = self.cursor();
+        self.record("window_grab_start", json!({"x": x, "y": y}))
+    }
+
+    fn shortcut_snap(&mut self, direction: &str) -> RecordedAction {
+        self.drag_up(None, None, 1.0);
+        let arrow = match direction {
+            "left" => vk::LEFT,
+            "right" => vk::RIGHT,
+            "restore" => vk::DOWN,
+            _ => vk::UP,
+        };
+        self.send(&chord(&[vk::SUPER, arrow]));
+        self.record("window_snap", json!({"direction": direction}))
+    }
+
+    fn shortcut_fling(&mut self, direction: &str) -> RecordedAction {
+        self.clear_grab();
+        if sys::monitor_count() < 2 {
+            return self.shortcut_snap(direction);
+        }
+        self.drag_up(None, None, 1.0);
+        self.send(&chord(&[vk::SUPER, vk::SHIFT, if direction == "left" { vk::LEFT } else { vk::RIGHT }]));
+        self.record("window_fling", json!({"direction": direction}))
+    }
+
     pub fn window_grab_start(&mut self, nx: Option<f64>, ny: Option<f64>, sensitivity: f64) -> Option<RecordedAction> {
+        if self.by_shortcut {
+            return Some(self.shortcut_grab(nx, ny, sensitivity));
+        }
         let (px, py) = match (nx, ny) {
             (Some(x), Some(y)) => self.map_normalized_to_screen(x, y, sensitivity),
             _ => self.last_cursor_px.unwrap_or((960, 540)),
@@ -433,6 +469,9 @@ impl Win32SpatialController {
             self.window_grab_start(nx, ny, sensitivity);
         }
         let hwnd = self.grabbed_hwnd?;
+        if self.by_shortcut {
+            return self.move_cursor(nx?, ny?, sensitivity, 0.0, false);
+        }
         let cur = self.grab_current_rect?;
         let b = self.get_virtual_screen_bounds();
         let new_rect = if let (Some(dx), Some(dy)) = (delta_x, delta_y) {
@@ -456,6 +495,9 @@ impl Win32SpatialController {
     }
 
     pub fn window_snap(&mut self, direction: &str, hwnd: Option<isize>) -> Option<RecordedAction> {
+        if self.by_shortcut {
+            return Some(self.shortcut_snap(direction));
+        }
         let target = match hwnd {
             Some(h) => h,
             None => match self.grabbed_hwnd {
@@ -510,11 +552,17 @@ impl Win32SpatialController {
             _ => None,
         };
         self.clear_grab();
+        if self.by_shortcut {
+            self.drag_up(None, None, 1.0);
+        }
         let end = self.record("window_grab_end", json!({"hwnd": hwnd, "snapped": snap.is_some()}));
         Some(snap.unwrap_or(end))
     }
 
     pub fn window_fling(&mut self, direction: &str, hwnd: Option<isize>) -> Option<RecordedAction> {
+        if self.by_shortcut {
+            return Some(self.shortcut_fling(direction));
+        }
         let target = match hwnd {
             Some(h) => h,
             None => match self.grabbed_hwnd {
@@ -567,7 +615,7 @@ impl Win32SpatialController {
             ("pinch_drag", "start") => out.push(self.drag_down(px, py, sens)),
             ("pinch_drag", "hold") => {
                 if let (Some(x), Some(y)) = (px, py) {
-                    out.extend(self.move_cursor(x, y, sens, config.deadzone, false));
+                    out.extend(self.move_cursor(x, y, sens, 0.0, false));
                 }
             }
             ("pinch_drag", "end") => out.extend(self.drag_up(px, py, sens)),
@@ -610,7 +658,7 @@ impl Win32SpatialController {
         }
         if let Some(p) = result.pointer {
             if !handled_cursor && !p.frozen && matches!(result.active_gesture.as_str(), "point" | "none") {
-                executed.extend(self.move_cursor(p.x, p.y, config.sensitivity, config.deadzone, false));
+                executed.extend(self.move_cursor(p.x, p.y, config.sensitivity, 0.0, false));
             }
         }
         executed
@@ -619,13 +667,14 @@ impl Win32SpatialController {
 
 #[cfg(windows)]
 mod sys {
-    use super::{Input, MonitorGeometry, ScreenRect};
+    use super::{Input, MonitorGeometry, ScreenRect, Sink, button};
     use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
     use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO};
     use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, MOUSE_EVENT_FLAGS,
-        MOUSEINPUT, SendInput, VIRTUAL_KEY,
+        MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN,
+        MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput, VIRTUAL_KEY,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         GA_ROOT, GetAncestor, GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowRect, IsZoomed,
@@ -670,31 +719,57 @@ mod sys {
         found
     }
 
-    pub fn send_inputs(inputs: &[Input]) -> usize {
-        let arr: Vec<INPUT> = inputs
-            .iter()
-            .map(|i| match *i {
-                Input::Mouse { dx, dy, data, flags } => INPUT {
-                    r#type: INPUT_MOUSE,
-                    Anonymous: INPUT_0 {
-                        mi: MOUSEINPUT { dx, dy, mouseData: data as u32, dwFlags: MOUSE_EVENT_FLAGS(flags), time: 0, dwExtraInfo: 0 },
-                    },
-                },
-                Input::Key { vk, up } => INPUT {
+    pub fn sink() -> Option<Box<dyn Sink>> {
+        Some(Box::new(SendInputSink))
+    }
+
+    pub fn check() -> Result<(), String> {
+        Ok(())
+    }
+
+    pub fn monitor_count() -> usize {
+        enum_monitors().len()
+    }
+
+    struct SendInputSink;
+
+    impl Sink for SendInputSink {
+        fn send(&mut self, input: Input) -> Result<(), String> {
+            let mouse = |dx: i32, dy: i32, data: i32, flags: MOUSE_EVENT_FLAGS| INPUT {
+                r#type: INPUT_MOUSE,
+                Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: data as u32, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
+            };
+            let raw = match input {
+                Input::Move { x, y } => mouse(x, y, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK),
+                Input::Button { button, down } => {
+                    let flags = match (button == button::RIGHT, down) {
+                        (false, true) => MOUSEEVENTF_LEFTDOWN,
+                        (false, false) => MOUSEEVENTF_LEFTUP,
+                        (true, true) => MOUSEEVENTF_RIGHTDOWN,
+                        (true, false) => MOUSEEVENTF_RIGHTUP,
+                    };
+                    mouse(0, 0, 0, flags)
+                }
+                Input::Wheel(units) => mouse(0, 0, units, MOUSEEVENTF_WHEEL),
+                Input::Key { vk, down } => INPUT {
                     r#type: INPUT_KEYBOARD,
                     Anonymous: INPUT_0 {
                         ki: KEYBDINPUT {
                             wVk: VIRTUAL_KEY(vk),
                             wScan: 0,
-                            dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
+                            dwFlags: if down { KEYBD_EVENT_FLAGS(0) } else { KEYEVENTF_KEYUP },
                             time: 0,
                             dwExtraInfo: 0,
                         },
                     },
                 },
-            })
-            .collect();
-        unsafe { SendInput(&arr, std::mem::size_of::<INPUT>() as i32) as usize }
+            };
+            if unsafe { SendInput(&[raw], std::mem::size_of::<INPUT>() as i32) } == 1 {
+                Ok(())
+            } else {
+                Err("Windows fare girişini reddetti (yönetici penceresi önde olabilir).".into())
+            }
+        }
     }
 
     pub fn window_rect(h: isize) -> Option<ScreenRect> {
@@ -752,16 +827,33 @@ mod sys {
 
 #[cfg(not(windows))]
 mod sys {
-    use super::{Input, MonitorGeometry, ScreenRect};
+    use super::{MonitorGeometry, ScreenRect, Sink};
     pub fn init_dpi_awareness() {}
+    /// The desktop stretches the position over the real screens; this only has
+    /// to be fine enough for any of them.
     pub fn virtual_screen() -> Option<ScreenRect> {
+        Some(ScreenRect::new(0, 0, 7680, 4320))
+    }
+    #[cfg(target_os = "linux")]
+    pub use crate::uinput::{check, monitor_count};
+    #[cfg(target_os = "linux")]
+    pub fn sink() -> Option<Box<dyn Sink>> {
+        Some(Box::<crate::uinput::Uinput>::default())
+    }
+    #[cfg(not(target_os = "linux"))]
+    pub fn sink() -> Option<Box<dyn Sink>> {
         None
+    }
+    #[cfg(not(target_os = "linux"))]
+    pub fn check() -> Result<(), String> {
+        Ok(())
+    }
+    #[cfg(not(target_os = "linux"))]
+    pub fn monitor_count() -> usize {
+        1
     }
     pub fn enum_monitors() -> Vec<MonitorGeometry> {
         Vec::new()
-    }
-    pub fn send_inputs(inputs: &[Input]) -> usize {
-        inputs.len()
     }
     pub fn window_rect(_h: isize) -> Option<ScreenRect> {
         None
@@ -886,5 +978,30 @@ mod tests {
         let released = c.execute_event(&click, &enabled, false, true, false);
         assert_eq!(kinds(&released), vec!["drag_up"]);
         assert!(!c.left_button_down);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn windows_move_with_the_desktops_own_shortcuts() {
+        use crate::output::test_support::Tape;
+        let tape = Tape::default();
+        let mut c = Win32SpatialController::new(ControllerOptions { dry_run: Some(false), sink: Some(Box::new(tape.clone())), ..Default::default() });
+        c.window_grab_start(Some(0.5), Some(0.5), 1.0);
+        c.window_grab_move(Some(0.6), Some(0.5), Some(0.1), Some(0.0), 1.0);
+        c.window_grab_end(Some(0.02), Some(0.5));
+        assert!(!c.left_button_down && c.grabbed_hwnd.is_none());
+        drop(c);
+        let sent: Vec<Input> = tape.0.lock().unwrap().iter().copied().filter(|i| !matches!(i, Input::Move { .. })).collect();
+        let key = |vk, down| Input::Key { vk, down };
+        let grab = [key(vk::SUPER, true), CLICK[0], key(vk::SUPER, false)];
+        let snap = [CLICK[1], key(vk::SUPER, true), key(vk::LEFT, true), key(vk::LEFT, false), key(vk::SUPER, false)];
+        assert_eq!(sent, [&grab[..], &snap[..]].concat());
+    }
+
+    #[test]
+    fn a_tiny_scroll_is_not_blown_up_to_a_whole_notch() {
+        let mut c = Win32SpatialController::dry(ControllerOptions::default());
+        assert!(c.scroll_vertical(0.001).is_none());
+        assert_eq!(c.scroll_vertical(0.1).unwrap().params["wheel_delta"], -12);
     }
 }

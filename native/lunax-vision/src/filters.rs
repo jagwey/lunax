@@ -1,4 +1,4 @@
-﻿//! Signal filtering and hand-geometry primitives (1:1 port of filters.py).
+//! Signal filtering and hand-geometry primitives (1:1 port of filters.py).
 
 use crate::protocol::{FaceGuardRegion, HandLandmarkPoint};
 use std::f64::consts::PI;
@@ -15,96 +15,53 @@ fn smoothing_factor(dt_sec: f64, cutoff_hz: f64) -> f64 {
     r / (r + 1.0)
 }
 
-/// Adaptive 1D One-Euro filter eliminating jitter while preserving fast motion.
+/// One-Euro filter for a point. Both axes share one cutoff taken from the joint
+/// speed, so slow aim is steady, fast motion is immediate and diagonals stay straight.
 #[derive(Clone, Debug)]
-pub struct OneEuroFilter1D {
-    pub min_cutoff: f64,
-    pub beta: f64,
-    pub d_cutoff: f64,
-    x_prev: Option<f64>,
-    dx_prev: f64,
-    t_prev_sec: Option<f64>,
+pub struct OneEuroPoint {
+    min_cutoff: f64,
+    beta: f64,
+    d_cutoff: f64,
+    state: Option<PointState>,
 }
 
-impl Default for OneEuroFilter1D {
-    fn default() -> Self {
-        Self::new(1.2, 0.25, 1.0)
-    }
+#[derive(Clone, Copy, Debug)]
+struct PointState {
+    at: (f64, f64),
+    speed: (f64, f64),
+    t: f64,
 }
 
-impl OneEuroFilter1D {
+impl OneEuroPoint {
     pub fn new(min_cutoff: f64, beta: f64, d_cutoff: f64) -> Self {
-        Self {
-            min_cutoff: min_cutoff.max(0.01),
-            beta: beta.max(0.0),
-            d_cutoff: d_cutoff.max(0.01),
-            x_prev: None,
-            dx_prev: 0.0,
-            t_prev_sec: None,
-        }
+        Self { min_cutoff: min_cutoff.max(0.01), beta: beta.max(0.0), d_cutoff: d_cutoff.max(0.01), state: None }
     }
 
-    pub fn configure(&mut self, min_cutoff: f64, beta: f64, d_cutoff: Option<f64>) {
-        self.min_cutoff = min_cutoff.max(0.01);
-        self.beta = beta.max(0.0);
-        if let Some(d) = d_cutoff {
-            self.d_cutoff = d.max(0.01);
-        }
+    pub fn configure(&mut self, min_cutoff: f64, beta: f64, d_cutoff: f64) {
+        *self = Self { state: self.state, ..Self::new(min_cutoff, beta, d_cutoff) };
     }
 
     pub fn reset(&mut self) {
-        self.x_prev = None;
-        self.dx_prev = 0.0;
-        self.t_prev_sec = None;
+        self.state = None;
     }
 
-    pub fn last_value(&self) -> Option<f64> {
-        self.x_prev
+    pub fn is_fresh(&self) -> bool {
+        self.state.is_none()
     }
 
-    pub fn filter(&mut self, value: f64, timestamp_sec: f64) -> f64 {
-        let (Some(x_prev), Some(t_prev)) = (self.x_prev, self.t_prev_sec) else {
-            self.x_prev = Some(value);
-            self.dx_prev = 0.0;
-            self.t_prev_sec = Some(timestamp_sec);
-            return value;
+    pub fn filter(&mut self, (x, y): (f64, f64), t: f64) -> (f64, f64) {
+        let Some(last) = self.state else {
+            self.state = Some(PointState { at: (x, y), speed: (0.0, 0.0), t });
+            return (x, y);
         };
-        let raw_dt = timestamp_sec - t_prev;
-        let dt = if raw_dt > 1e-4 { raw_dt } else { 1.0 / 60.0 };
+        let dt = if t - last.t > 1e-4 { t - last.t } else { 1.0 / 60.0 };
+        let blend = |a: f64, new: f64, old: f64| a * new + (1.0 - a) * old;
         let a_d = smoothing_factor(dt, self.d_cutoff);
-        let dx = (value - x_prev) / dt;
-        let dx_hat = a_d * dx + (1.0 - a_d) * self.dx_prev;
-        let cutoff = self.min_cutoff + self.beta * dx_hat.abs();
-        let a = smoothing_factor(dt, cutoff);
-        let x_hat = a * value + (1.0 - a) * x_prev;
-        self.x_prev = Some(x_hat);
-        self.dx_prev = dx_hat;
-        self.t_prev_sec = Some(timestamp_sec);
-        x_hat
-    }
-}
-
-/// Two independent One-Euro filters for a 2D point.
-#[derive(Clone, Debug, Default)]
-pub struct OneEuroPoint2DFilter {
-    pub x: OneEuroFilter1D,
-    pub y: OneEuroFilter1D,
-}
-
-impl OneEuroPoint2DFilter {
-    pub fn new(min_cutoff: f64, beta: f64, d_cutoff: f64) -> Self {
-        Self { x: OneEuroFilter1D::new(min_cutoff, beta, d_cutoff), y: OneEuroFilter1D::new(min_cutoff, beta, d_cutoff) }
-    }
-    pub fn configure(&mut self, min_cutoff: f64, beta: f64, d_cutoff: Option<f64>) {
-        self.x.configure(min_cutoff, beta, d_cutoff);
-        self.y.configure(min_cutoff, beta, d_cutoff);
-    }
-    pub fn reset(&mut self) {
-        self.x.reset();
-        self.y.reset();
-    }
-    pub fn filter(&mut self, x: f64, y: f64, timestamp_sec: f64) -> (f64, f64) {
-        (self.x.filter(x, timestamp_sec), self.y.filter(y, timestamp_sec))
+        let speed = (blend(a_d, (x - last.at.0) / dt, last.speed.0), blend(a_d, (y - last.at.1) / dt, last.speed.1));
+        let a = smoothing_factor(dt, self.min_cutoff + self.beta * speed.0.hypot(speed.1));
+        let at = (blend(a, x, last.at.0), blend(a, y, last.at.1));
+        self.state = Some(PointState { at, speed, t });
+        at
     }
 }
 
@@ -488,35 +445,6 @@ pub mod test_support {
 mod tests {
     use super::test_support::*;
     use super::*;
-
-    #[test]
-    fn one_euro_suppresses_jitter_and_tracks_ramp() {
-        let mut f = OneEuroFilter1D::new(1.0, 0.25, 1.0);
-        let mut max_dev: f64 = 0.0;
-        for i in 0..30 {
-            let jitter = if i % 2 == 0 { 0.015 } else { -0.015 };
-            let out = f.filter(0.5 + jitter, i as f64 / 60.0);
-            if i >= 10 {
-                max_dev = max_dev.max((out - 0.5).abs());
-            }
-        }
-        assert!(max_dev < 0.008, "max_dev={max_dev}");
-        f.reset();
-        assert!(f.last_value().is_none());
-
-        let mut fast = f;
-        let mut slow = OneEuroFilter1D::new(1.0, 0.0, 1.0);
-        fast.filter(0.1, 0.0);
-        slow.filter(0.1, 0.0);
-        let (mut a, mut b) = (0.0, 0.0);
-        for i in 1..=10 {
-            let v = 0.1 + i as f64 * 0.07;
-            a = fast.filter(v, i as f64 / 60.0);
-            b = slow.filter(v, i as f64 / 60.0);
-        }
-        assert!(a > 0.55, "a={a}");
-        assert!(a - b > 0.10, "a={a} b={b}");
-    }
 
     #[test]
     fn palm_scale_ratio() {

@@ -60,6 +60,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
@@ -2508,6 +2509,66 @@ export const stageLunaxHardware = Effect.fn("stageLunaxHardware")(function* (inp
   });
 });
 
+/** Google's hand and face landmark models (Apache-2.0), by pinned content. */
+export const LUNAX_VISION_MODELS = [
+  {
+    name: "hand_landmarker",
+    sha256: "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+  },
+  {
+    name: "face_landmarker",
+    sha256: "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+  },
+] as const;
+
+export class LunaxVisionModelError extends Schema.TaggedError<LunaxVisionModelError>()(
+  "LunaxVisionModelError",
+  { model: Schema.String, detail: Schema.String },
+) {
+  override get message(): string {
+    return `Vision model ${this.model}: ${this.detail}`;
+  }
+}
+
+/** Puts the models next to the binary, downloading each once per checkout. */
+export const stageLunaxVisionModels = Effect.fn("stageLunaxVisionModels")(function* (input: {
+  readonly repoRoot: string;
+  readonly stageResourcesDir: string;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const cacheDir = path.join(input.repoRoot, "native/lunax-vision/target/models");
+  const outputDir = path.join(input.stageResourcesDir, "lunax-vision/models");
+  yield* fs.makeDirectory(cacheDir, { recursive: true });
+  yield* fs.makeDirectory(outputDir, { recursive: true });
+  for (const { name, sha256 } of LUNAX_VISION_MODELS) {
+    const file = `${name}.task`;
+    const cached = path.join(cacheDir, file);
+    const matches = (bytes: Uint8Array) =>
+      NodeCrypto.createHash("sha256").update(bytes).digest("hex") === sha256;
+    const local = yield* fs.readFile(cached).pipe(Effect.option);
+    if (Option.isNone(local) || !matches(local.value)) {
+      const url = `https://storage.googleapis.com/mediapipe-models/${name}/${name}/float16/1/${file}`;
+      const bytes = yield* HttpClient.get(url).pipe(
+        Effect.flatMap(HttpClientResponse.filterStatusOk),
+        Effect.flatMap((response) => response.arrayBuffer),
+        Effect.map((buffer) => new Uint8Array(buffer)),
+        Effect.timeout("5 minutes"),
+        Effect.mapError(
+          (cause) =>
+            new LunaxVisionModelError({ model: name, detail: `download failed: ${cause}` }),
+        ),
+        Effect.provide(FetchHttpClient.layer),
+      );
+      if (!matches(bytes)) {
+        return yield* new LunaxVisionModelError({ model: name, detail: "unexpected checksum" });
+      }
+      yield* fs.writeFile(cached, bytes);
+    }
+    yield* fs.copyFile(cached, path.join(outputDir, file));
+  }
+});
+
 export const stageLunaxVision = Effect.fn("stageLunaxVision")(function* (input: {
   readonly repoRoot: string;
   readonly stageResourcesDir: string;
@@ -2522,6 +2583,7 @@ export const stageLunaxVision = Effect.fn("stageLunaxVision")(function* (input: 
     executableName: lunaxVisionExecutableName(input.platform),
     label: "lunax vision engine",
   });
+  yield* stageLunaxVisionModels(input);
 });
 
 export const stageLunaxOs = Effect.fn("stageLunaxOs")(function* (input: {

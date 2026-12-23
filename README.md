@@ -21,13 +21,13 @@
 
 ---
 
-**Lunax** runs your local AI agents on your machine and unifies them behind one high-performance workspace across **Windows Desktop**, **Web**, and **Android**. Start a multi-agent workflow at your desk, control windows and shortcuts with **Lunax Vision v2**, talk to it with the **voice loop**, and approve or steer running sessions from your phone over LAN, Tailscale, or SSH.
+**Lunax** runs your local AI agents on your machine and unifies them behind one high-performance workspace across **Windows and Linux Desktop**, **Web**, and **Android**. Start a multi-agent workflow at your desk, control windows and shortcuts with **Lunax Vision v2**, talk to it with the **voice loop**, and approve or steer running sessions from your phone over LAN, Tailscale, or SSH.
 
 ## Core Capabilities
 
 - **Multi-Agent Workspace.** Drive Claude Code, Codex, Antigravity, Cursor, OpenCode, Grok, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) provider from a single dark command surface. Switch models mid-thread, coordinate subagents, and keep your own subscriptions.
-- **Windows Desktop, Web & Android.** One local Effect/Node orchestration server (`apps/server`) serves the Electron desktop shell (`apps/desktop`), React/Vite web client (`apps/web`), and native Android companion (`apps/mobile`, `com.jagwey.lunax`).
-- **Lunax Vision v2.** Isolated Rust sidecar (`native/lunax-vision`) with 3D palm-plane normalization, true `dcutoff` OneEuro filtering, pre-pinch lookback freeze, deterministic gesture state machine, FaceGuard / GameGuard protection, and hardware-level `E-STOP` camera kill.
+- **Windows & Linux Desktop, Web & Android.** One local Effect/Node orchestration server (`apps/server`) serves the Electron desktop shell (`apps/desktop`), React/Vite web client (`apps/web`), and native Android companion (`apps/mobile`, `com.jagwey.lunax`).
+- **Lunax Vision v2.** Isolated Rust sidecar (`native/lunax-vision`) that turns hand gestures into mouse input on Windows and Linux: a click lands where you aimed before your fingers closed, the pointer rests when your hand does, and FaceGuard, GameGuard, and `E-STOP` keep it in check.
 - **Git & Checkpoint Safety.** Per-thread Git worktrees, inline diff review, automatic per-turn hidden Git checkpoints, and one-click commit/push/PR workflows.
 - **Remote Ready.** Pair your Android device or remote browser securely via scoped pairing tokens over your local network, Tailscale, or SSH tunnels.
 - **Local-First & Privacy-Preserving.** Everything runs on your hardware with explicit permission boundaries, DPAPI/keychain secret storage, and zero cloud token resale.
@@ -51,10 +51,10 @@
 
 4.3.0 turns Lunax from a workspace into a local operating layer: it can act on the desktop, find your devices, speak, remember, run routines on its own, and survive provider quota limits. Every new capability is **off or gated by default** and sits behind the same session + scope authentication as the rest of the server.
 
-### 1. Vision v2 OS Control (Win32)
+### 1. Vision v2 OS Control
 
-- `native/lunax-vision/src/win32_control.rs` turns gestures into real input through Win32 `SendInput` / `SetWindowPos`: cursor move, left/right/double click, drag, vertical scroll, tab navigation, and window grab, move, snap, and fling across monitors.
-- `native/lunax-vision/src/game_guard.rs` pauses control automatically when a fullscreen (borderless or exclusive D3D) window is in front, or when a game or capture process is running (`obs64.exe`, `obs32.exe`, Streamlabs, XSplit, `cs2.exe`, `VALORANT-Win64-Shipping.exe`, and more, plus your own `gameGuardDenylist`).
+- `native/lunax-vision/src/win32_control.rs` turns gestures into real input, through Win32 `SendInput` / `SetWindowPos` on Windows and a virtual `/dev/uinput` device on Linux: cursor move, left/right/double click, drag, vertical scroll, tab navigation, and window grab, move, snap, and fling across monitors.
+- `native/lunax-vision/src/game_guard.rs` pauses control automatically when a fullscreen (borderless or exclusive D3D) window is in front, or when a game or capture process is running (`obs64.exe`, `obs32.exe`, Streamlabs, XSplit, `cs2.exe`, `VALORANT-Win64-Shipping.exe`, and more, plus your own `gameGuardDenylist`). Linux checks processes only, because Wayland hides which window is in front.
 
 ### 2. LAN & Tailnet Mesh
 
@@ -91,16 +91,16 @@
 
 All `/api/lunax/*` and `/api/voice/*` routes require an authenticated session. `GET` routes need the orchestration **read** scope; every route that changes state needs the orchestration **operate** scope.
 
-| Area                                                                               | Default                   | Boundary                                                                                                                                                                                                                    |
-| :--------------------------------------------------------------------------------- | :------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vision OS input**                                                                | `osControlEnabled: false` | A single hard gate blocks every `SendInput` call unless OS control is enabled **and** not muted, not paused by GameGuard, and no clutch is held. If a gate trips mid-drag, only the held button or window grab is released. |
-| **GameGuard**                                                                      | `gameGuardEnabled: true`  | Fullscreen apps and game / capture processes pause OS control automatically.                                                                                                                                                |
-| **Camera**                                                                         | Off until started         | `POST /api/lunax/vision/stop` stops the sidecar, `E-STOP` kills the camera, and `LUNAX_VISION_DISABLE_CAMERA=1` disables it entirely.                                                                                       |
-| **Firewall**                                                                       | `Private` profile only    | The **Public** profile is never opened unless you send `allowPublicProfile: true`. If the server is not elevated, Lunax returns the exact elevated command for you to run.                                                  |
-| **OS MCP: `read_context`, `android_bridge`**                                       | `allow`                   | Window list, active window, screenshot, system and Android status.                                                                                                                                                          |
-| **OS MCP: `clipboard_read`, `clipboard_write`, `window_control`, `media_control`** | `approval`                | Needs your approval. Approving issues a short-lived ticket bound to that tool and its arguments; a bare `approved: true` is ignored. Clipboard reads are capped at 65,536 chars by default.                                 |
-| **OS MCP: `app_launch`, `power_control`**                                          | `deny`                    | Disabled until you enable them in the policy. Apps launch without shell interpolation; power actions are limited to `lock_screen`, `sleep`, `display_off`.                                                                  |
-| **Routines**                                                                       | Built-ins enabled         | Routines with `requiresApproval` never act until approved; built-ins cannot be deleted.                                                                                                                                     |
+| Area                                                                               | Default                   | Boundary                                                                                                                                                                                                                       |
+| :--------------------------------------------------------------------------------- | :------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vision OS input**                                                                | `osControlEnabled: false` | A single hard gate blocks every mouse and key event unless OS control is enabled **and** not muted, not paused by GameGuard, and no clutch is held. If a gate trips mid-drag, only the held button or window grab is released. |
+| **GameGuard**                                                                      | `gameGuardEnabled: true`  | Fullscreen apps and game / capture processes pause OS control automatically.                                                                                                                                                   |
+| **Camera**                                                                         | Off until started         | `POST /api/lunax/vision/stop` stops the sidecar, `E-STOP` kills the camera, and `LUNAX_VISION_DISABLE_CAMERA=1` disables it entirely.                                                                                          |
+| **Firewall**                                                                       | `Private` profile only    | The **Public** profile is never opened unless you send `allowPublicProfile: true`. If the server is not elevated, Lunax returns the exact elevated command for you to run.                                                     |
+| **OS MCP: `read_context`, `android_bridge`**                                       | `allow`                   | Window list, active window, screenshot, system and Android status.                                                                                                                                                             |
+| **OS MCP: `clipboard_read`, `clipboard_write`, `window_control`, `media_control`** | `approval`                | Needs your approval. Approving issues a short-lived ticket bound to that tool and its arguments; a bare `approved: true` is ignored. Clipboard reads are capped at 65,536 chars by default.                                    |
+| **OS MCP: `app_launch`, `power_control`**                                          | `deny`                    | Disabled until you enable them in the policy. Apps launch without shell interpolation; power actions are limited to `lock_screen`, `sleep`, `display_off`.                                                                     |
+| **Routines**                                                                       | Built-ins enabled         | Routines with `requiresApproval` never act until approved; built-ins cannot be deleted.                                                                                                                                        |
 
 ## HTTP Endpoints (v4.3.0)
 
@@ -142,7 +142,7 @@ All `/api/lunax/*` and `/api/voice/*` routes require an authenticated session. `
 | **Web Client**           | `apps/web`                | React 19 + Vite UI, thread workspace, diff viewer, terminal, Lunax Vision panel, Voice HUD, Control Center                                                                              |
 | **Windows Desktop**      | `apps/desktop`            | Electron shell wrapping the web client, embedded server runner, tray/shortcuts, voice wake hotkey, native IPC                                                                           |
 | **Android Companion**    | `apps/mobile`             | React Native (`com.jagwey.lunax`) remote controller for threads, approvals, diffs, notifications, and LAN / tailnet discovery                                                           |
-| **Vision v2 Sidecar**    | `native/lunax-vision`     | Isolated Rust camera/hand-tracking perception, 3D gesture FSM, Win32 OS control, GameGuard, and NDJSON stdio bridge                                                                     |
+| **Vision v2 Sidecar**    | `native/lunax-vision`     | Isolated Rust camera/hand-tracking perception, 3D gesture FSM, mouse and window control, GameGuard, and NDJSON stdio bridge                                                             |
 | **Cloud Hub**            | `services/lunax-hub`      | Cloudflare Workers + D1 remote hub (`lunax.kage95.com`) for GitHub OAuth, Primary PC tracking, offline repo/task queue, and Quick Tunnel pairing                                        |
 | **Native Monitor**       | `native/resource-monitor` | Rust sidecar binary for low-overhead CPU/RAM/process telemetry                                                                                                                          |
 | **Shared Packages**      | `packages/*`              | Effect schemas (`contracts`), shared utilities (`shared`), client runtime, provider & forge adapters, SSH/Tailscale                                                                     |
@@ -192,18 +192,28 @@ cargo test --locked --manifest-path native/lunax-vision/Cargo.toml
 Packaged desktop builds include the `lunax-vision` binary. For a source checkout, build it yourself:
 
 ```powershell
-cargo build --release --target x86_64-pc-windows-msvc --manifest-path native/lunax-vision/Cargo.toml
+cargo build --release --manifest-path native/lunax-vision/Cargo.toml
 ```
 
 Set `LUNAX_VISION_BINARY` to use a binary elsewhere.
 
-The binary does not include the MediaPipe models. Put `hand_landmarker.task` (required) and `face_landmarker.task` (optional, for FaceGuard) in `~/.lunax/models/`, or point `LUNAX_VISION_HAND_MODEL` and `LUNAX_VISION_FACE_MODEL` at them. Check the result with:
+Packaged builds also carry the MediaPipe models. From source, put `hand_landmarker.task` (required) and `face_landmarker.task` (optional, for FaceGuard) in `~/.lunax/models/`, or point `LUNAX_VISION_HAND_MODEL` and `LUNAX_VISION_FACE_MODEL` at them. Check the result with:
 
 ```powershell
-native/lunax-vision/target/x86_64-pc-windows-msvc/release/lunax-vision.exe --probe
+native/lunax-vision/target/release/lunax-vision --probe
 ```
 
-Camera capture and OS control work on Windows only.
+Camera capture and mouse control work on Windows and Linux.
+
+#### Linux mouse access
+
+Lunax moves the pointer through a virtual device, so your user needs write access to `/dev/uinput`. Many desktops grant it already (Steam's device rules do). If the Vision panel says it is missing, add a rule and log in again:
+
+```bash
+echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-lunax-uinput.rules
+```
+
+Window gestures use your desktop's own shortcuts there: Super+drag to move, Super+arrow to tile, and Super+Shift+arrow to send a window to the next monitor. These are the GNOME defaults.
 
 ### Mesh Setup (Windows)
 

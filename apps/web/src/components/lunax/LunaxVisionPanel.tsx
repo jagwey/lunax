@@ -1239,8 +1239,8 @@ export function LunaxVisionPanel({
                           </T>
                         ) : cameraPermission === "denied" ? (
                           <T>
-                            Windows Ayarları &gt; Gizlilik ve güvenlik &gt; Kamera bölümünden
-                            masaüstü uygulamalarına kamera izni verip tekrar deneyin.
+                            İşletim sisteminin gizlilik ayarlarından uygulamalara kamera izni verip
+                            tekrar deneyin.
                           </T>
                         ) : status.state === "offline" ? (
                           <T>
@@ -1522,7 +1522,7 @@ export function LunaxVisionPanel({
                         size="sm"
                       >
                         {effectiveOsControlEnabled ? (
-                          <T>Win32 OS Kontrolü Açık</T>
+                          <T>Fare Kontrolü Açık</T>
                         ) : (
                           <T>Salt İzleme (Güvenli)</T>
                         )}
@@ -1674,18 +1674,18 @@ export function LunaxVisionPanel({
                       <MousePointerClickIcon className="size-4 shrink-0 text-primary" aria-hidden />
                       <div className="min-w-0">
                         <div className="text-xs font-medium text-foreground">
-                          <T>OS Uzamsal Kontrol (Win32)</T>
+                          <T>Fare ve Klavye Kontrolü</T>
                         </div>
                         <div className="text-2xs text-muted-foreground">
                           <T>
-                            İmleç, tıklama, kaydırma ve pencere yönetimini Windows üzerinde uygular
-                            (varsayılan güvenli kapalı).
+                            El hareketleri bu bilgisayarın faresini, kaydırmasını ve pencerelerini
+                            yönetir. Siz açana kadar kapalıdır.
                           </T>
                         </div>
                       </div>
                     </div>
                     <Switch
-                      aria-label={gt("OS uzamsal kontrol (Win32)")}
+                      aria-label={gt("Fare ve klavye kontrolü")}
                       checked={effectiveOsControlEnabled}
                       onCheckedChange={(checked) => applyPreferences({ osControlEnabled: checked })}
                     />

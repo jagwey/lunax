@@ -1,8 +1,8 @@
-//! Camera capture (MediaFoundation source reader, RGB32) + the live frame
+//! Camera capture (MediaFoundation on Windows, V4L2 on Linux) + the live frame
 //! source that feeds `HandTracker` and renders the JPEG preview.
-//! Parity target: runner.py `OpenCvMediaPipeSource`.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use base64::Engine;
 
@@ -10,7 +10,7 @@ use crate::protocol::{FaceGuardRegion, HandFrameInput, HandLandmarkPoint, Tracke
 use crate::tracker::{HandTracker, RgbImage, find_face_landmarker_model, find_hand_landmarker_model};
 
 pub const MAX_CONSECUTIVE_READ_FAILURES: u32 = 15;
-pub const FACE_DETECT_STRIDE: u64 = 2;
+pub const FACE_DETECT_STRIDE: u64 = 4;
 
 pub const HAND_SKELETON_CONNECTIONS: [(usize, usize); 21] = [
     (0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 9), (9, 10), (10, 11),
@@ -27,7 +27,23 @@ pub trait FrameGrabber {
 }
 
 #[cfg(windows)]
-pub use mf::MfCamera;
+pub const NO_CAPTURE: &str = "Yerel kamera yakalama (MediaFoundation) kullanılamıyor.";
+#[cfg(not(windows))]
+pub const NO_CAPTURE: &str = "Kullanılabilir kamera bulunamadı.";
+
+fn open_camera(index: i64, fps: u32) -> Result<Box<dyn FrameGrabber>, String> {
+    let failed = |why: String| format!("Kamera cihazı açılamadı (cameraIndex={index}){}.", if why.is_empty() { why } else { format!(": {why}") });
+    let idx = usize::try_from(index).map_err(|_| failed(String::new()))?;
+    #[cfg(windows)]
+    return mf::MfCamera::open(idx, fps).map(|c| Box::new(c) as _).map_err(|_| failed(String::new()));
+    #[cfg(target_os = "linux")]
+    return crate::v4l::V4lCamera::open(idx, fps).map(|c| Box::new(c) as _).map_err(failed);
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = (idx, fps);
+        Err(failed("bu işletim sistemi desteklenmiyor".into()))
+    }
+}
 
 #[cfg(windows)]
 mod mf {
@@ -212,25 +228,14 @@ mod mf {
     }
 }
 
-/// Opens camera `index` and reads one frame (probe parity).
+/// Opens camera `index` and, where opening alone proves nothing, reads one frame.
 pub fn probe_camera(index: i64) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        let Ok(idx) = usize::try_from(index) else {
-            return Err(format!("Kamera cihazı açılamadı (cameraIndex={index})."));
-        };
-        let mut cam = MfCamera::open(idx, 30).map_err(|_| format!("Kamera cihazı açılamadı (cameraIndex={index})."))?;
-        for _ in 0..10 {
-            if let Ok(Some(_)) = cam.grab() {
-                return Ok(());
-            }
-        }
-        Err(format!("Kamera görüntüsü okunamadı (cameraIndex={index})."))
+    let mut cam = open_camera(index, 30)?;
+    // V4L2 refuses a busy or broken camera on opening, so its light can stay off.
+    if cfg!(target_os = "linux") || (0..10).any(|_| matches!(cam.grab(), Ok(Some(_)))) {
+        return Ok(());
     }
-    #[cfg(not(windows))]
-    {
-        Err(format!("Kamera cihazı açılamadı (cameraIndex={index})."))
-    }
+    Err(format!("Kamera görüntüsü okunamadı (cameraIndex={index})."))
 }
 
 /// Opens camera `index` and captures one clean raw frame as base64 JPEG (no overlays).
@@ -242,26 +247,13 @@ pub fn capture_single_clean_snapshot(
     if std::env::var("LUNAX_VISION_DISABLE_CAMERA").as_deref() == Ok("1") {
         return Err("Kamera LUNAX_VISION_DISABLE_CAMERA=1 ile devre dışı bırakıldı.".into());
     }
-    #[cfg(windows)]
-    {
-        let Ok(idx) = usize::try_from(index) else {
-            return Err(format!("Kamera cihazı açılamadı (cameraIndex={index})."));
-        };
-        let mut cam = MfCamera::open(idx, 30)
-            .map_err(|_| format!("Kamera cihazı açılamadı (cameraIndex={index})."))?;
-        for _ in 0..15 {
-            if let Ok(Some(img)) = cam.grab() {
-                return render_clean_jpeg(&img, max_w, quality)
-                    .ok_or_else(|| "Kamera karesi JPEG olarak kodlanamadı.".to_string());
-            }
+    let mut cam = open_camera(index, 30)?;
+    for _ in 0..15 {
+        if let Ok(Some(img)) = cam.grab() {
+            return render_clean_jpeg(&img, max_w, quality).ok_or_else(|| "Kamera karesi JPEG olarak kodlanamadı.".to_string());
         }
-        Err(format!("Kamera görüntüsü okunamadı (cameraIndex={index})."))
     }
-    #[cfg(not(windows))]
-    {
-        let _ = (max_w, quality);
-        Err(format!("Kamera cihazı açılamadı (cameraIndex={index})."))
-    }
+    Err(format!("Kamera görüntüsü okunamadı (cameraIndex={index})."))
 }
 
 pub fn native_capture_available() -> bool {
@@ -269,7 +261,11 @@ pub fn native_capture_available() -> bool {
     {
         mf::device_count().is_ok()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        crate::v4l::has_camera()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         false
     }
@@ -279,16 +275,18 @@ pub fn native_capture_available() -> bool {
 // Live source (camera + tracker + preview)
 // ---------------------------------------------------------------------------
 
+/// The model names the hand it sees. Cameras deliver the scene as it is, so the
+/// name is already right when Lunax does the mirroring (`mirror_x`); a feed that
+/// arrives mirrored shows a right hand as a left one.
 pub fn map_handedness(raw: &str, mirror_x: bool) -> String {
-    let n = raw.trim().to_lowercase();
-    if n != "left" && n != "right" {
-        return "right".into();
+    match (raw.trim().to_lowercase().as_str(), mirror_x) {
+        ("left", true) | ("right", false) => "left".into(),
+        _ => "right".into(),
     }
-    if mirror_x {
-        return if n == "left" { "right".into() } else { "left".into() };
-    }
-    n
 }
+
+/// Draws and encodes a preview picture; run away from the capture thread.
+pub type PreviewJob = Box<dyn FnOnce() -> Option<(String, u32, u32)> + Send>;
 
 pub struct LiveSource {
     grabber: Box<dyn FrameGrabber>,
@@ -298,7 +296,7 @@ pub struct LiveSource {
     last_ts_ms: i64,
     frame_counter: u64,
     cached_face: Option<FaceGuardRegion>,
-    latest: Option<RgbImage>,
+    latest: Option<Arc<RgbImage>>,
 }
 
 pub fn hand_model_path() -> Option<PathBuf> {
@@ -321,25 +319,16 @@ impl LiveSource {
         s
     }
 
-    #[cfg(windows)]
     pub fn open(config: &VisionConfig) -> Result<Self, String> {
         let model = hand_model_path().ok_or("MediaPipe HandLandmarker model dosyası (hand_landmarker.task) bulunamadı.")?;
         let face = find_face_landmarker_model();
         let tracker = HandTracker::load(&model, face.as_deref()).map_err(|e| format!("El izleme modeli yüklenemedi: {e}"))?;
-        let idx = usize::try_from(config.camera_index)
-            .map_err(|_| format!("Kamera cihazı açılamadı (cameraIndex={}).", config.camera_index))?;
-        let fps = u32::try_from(config.target_fps).unwrap_or(30);
-        let cam = MfCamera::open(idx, fps).map_err(|_| format!("Kamera cihazı açılamadı (cameraIndex={}).", config.camera_index))?;
-        Ok(Self::new(Box::new(cam), tracker, config.clone()))
-    }
-
-    #[cfg(not(windows))]
-    pub fn open(config: &VisionConfig) -> Result<Self, String> {
-        Err(format!("Kamera cihazı açılamadı (cameraIndex={}).", config.camera_index))
+        let cam = open_camera(config.camera_index, u32::try_from(config.target_fps).unwrap_or(30))?;
+        Ok(Self::new(cam, tracker, config.clone()))
     }
 
     pub fn update_config(&mut self, config: VisionConfig) {
-        self.tracker.num_hands = 2;
+        self.tracker.num_hands = if config.hand_mode == "single_hand" { 1 } else { 2 };
         self.tracker.min_detection_confidence = config.min_detection_confidence as f32;
         self.tracker.min_presence_confidence = config.min_tracking_confidence as f32;
         self.config = config;
@@ -388,12 +377,14 @@ impl LiveSource {
             })
             .collect();
         let face_box = self.detect_face_box(&img, hands.len());
-        self.latest = Some(img);
-        Ok(Some(HandFrameInput { timestamp_ms: ts_ms, hands, face_box, ..Default::default() }))
+        let aspect = f64::from(img.width) / f64::from(img.height.max(1));
+        self.latest = Some(Arc::new(img));
+        Ok(Some(HandFrameInput { timestamp_ms: ts_ms, hands, face_box, aspect, ..Default::default() }))
     }
 
-    pub fn render_preview(&self, frame: &HandFrameInput, mirror_x: bool) -> Option<(String, u32, u32)> {
-        render_preview_jpeg(self.latest.as_ref()?, frame, mirror_x, 640, 360, 68)
+    pub fn preview(&self, frame: &HandFrameInput, mirror_x: bool) -> Option<PreviewJob> {
+        let (img, frame) = (Arc::clone(self.latest.as_ref()?), frame.clone());
+        Some(Box::new(move || render_preview_jpeg(&img, &frame, mirror_x, 640, 360, 68)))
     }
 
     pub fn render_clean_snapshot(&self, max_w: u32, quality: u8) -> Option<(String, u32, u32)> {
@@ -401,7 +392,7 @@ impl LiveSource {
     }
 
     pub fn latest_image(&self) -> Option<&RgbImage> {
-        self.latest.as_ref()
+        self.latest.as_deref()
     }
 }
 
@@ -596,11 +587,77 @@ pub fn render_clean_jpeg(
 mod tests {
     use super::*;
 
+    /// Set `LUNAX_VISION_BENCH_IMAGE` to a photo of a pointing hand.
     #[test]
-    fn handedness_mapping_matches_python() {
-        assert_eq!(map_handedness("Left", false), "left");
-        assert_eq!(map_handedness("Left", true), "right");
-        assert_eq!(map_handedness("Right", true), "left");
+    fn a_real_hand_held_still_keeps_the_pointer_still() {
+        use crate::gesture_fsm::LunaxGestureFsm;
+        use crate::win32_control::{ControllerOptions, ScreenRect, Win32SpatialController};
+        let (Some(model), Ok(photo)) = (find_hand_landmarker_model(), std::env::var("LUNAX_VISION_BENCH_IMAGE")) else { return };
+        let photo = image::open(photo).expect("photo").to_rgb8();
+        let mut seed = 1_u32;
+        let mut noisy = || {
+            // Brightness noise of a webcam in a dim room, around a hand that fills a third of the view.
+            let mut img = RgbImage { width: 640, height: 480, data: vec![120; 640 * 480 * 3] };
+            for y in 0..240_u32 {
+                for x in 0..240_u32 {
+                    let p = photo.get_pixel(x * photo.width() / 240, y * photo.height() / 240);
+                    let at = (((y + 120) * 640 + x + 200) * 3) as usize;
+                    img.data[at..at + 3].copy_from_slice(&p.0);
+                }
+            }
+            for c in &mut img.data {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                *c = c.saturating_add(((seed >> 16) % 21) as u8).saturating_sub(10);
+            }
+            img
+        };
+        let config = VisionConfig { hand_mode: "single_hand".into(), ..Default::default() };
+        let mut tracker = HandTracker::load(&model, None).expect("model");
+        tracker.num_hands = 1;
+        let mut fsm = LunaxGestureFsm::new(config.clone());
+        let screen = Win32SpatialController::dry(ControllerOptions { screen_bounds: Some(ScreenRect::new(0, 0, 1920, 1080)), ..Default::default() });
+        let (mut raw, mut seen) = (Vec::new(), Vec::new());
+        for i in 0..70 {
+            let hands: Vec<_> = tracker
+                .process(&noisy())
+                .expect("frame")
+                .into_iter()
+                .map(|h| TrackedHandInput {
+                    handedness: map_handedness(h.handedness, true),
+                    landmarks: h.landmarks.iter().map(|p| HandLandmarkPoint::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
+                    confidence: 1.0,
+                })
+                .collect();
+            let tip = hands.first().map(|h| h.landmarks[8]).expect("a hand");
+            let r = fsm.step(&HandFrameInput { timestamp_ms: i * 33 + 1, hands, aspect: 4.0 / 3.0, ..Default::default() });
+            if i >= 10 {
+                let p = r.pointer.expect("a pointer");
+                seen.push(screen.map_normalized_to_screen(p.x, p.y, config.sensitivity));
+                raw.push(screen.map_normalized_to_screen(tip.x, tip.y, config.sensitivity));
+            }
+        }
+        let spread = |v: &[(i32, i32)]| {
+            let range = |f: fn(&(i32, i32)) -> i32| v.iter().map(f).max().unwrap() - v.iter().map(f).min().unwrap();
+            (range(|p| p.0), range(|p| p.1))
+        };
+        println!("fingertip wobble {:?} px, pointer wobble {:?} px", spread(&raw), spread(&seen));
+        let (x, y) = spread(&seen);
+        assert!(x <= 6 && y <= 6, "{x}x{y} px");
+    }
+
+    #[test]
+    fn a_missing_camera_is_named_in_the_error() {
+        let error = open_camera(9_999, 30).err().expect("no such camera");
+        assert!(error.starts_with("Kamera cihazı açılamadı (cameraIndex=9999)"), "{error}");
+        assert!(open_camera(-1, 30).is_err());
+    }
+
+    #[test]
+    fn a_right_hand_is_the_right_hand_unless_the_feed_is_already_mirrored() {
+        assert_eq!(map_handedness("Right", true), "right");
+        assert_eq!(map_handedness("Left", true), "left");
+        assert_eq!(map_handedness("Right", false), "left");
+        assert_eq!(map_handedness("Left", false), "right");
         assert_eq!(map_handedness("??", true), "right");
     }
 
