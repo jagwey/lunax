@@ -14,7 +14,7 @@ Run Lunax on your desktop or host machine, enable network access or Tailscale in
 
 ## Does Lunax include camera / hand gesture control?
 
-Yes. **Lunax Vision v2** runs as an isolated sidecar (`services/vision-v2`) with 3D palm-plane normalization, OneEuro filtering, pre-pinch freeze, FaceGuard/GameGuard protection, and an instant hardware camera kill (`E-STOP`). See [Lunax Vision v2 Technical Architecture](../LUNAX_VISION_V2_PROPOSAL.md).
+Yes. **Lunax Vision v2** runs as an isolated sidecar (`native/lunax-vision`) with 3D palm-plane normalization, OneEuro filtering, pre-pinch freeze, FaceGuard/GameGuard protection, and an instant hardware camera kill (`E-STOP`). See [Lunax Vision v2 Technical Architecture](../LUNAX_VISION_V2_PROPOSAL.md).
 
 ## Does my code or camera feed leave my machine?
 

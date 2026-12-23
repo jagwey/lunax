@@ -2,6 +2,7 @@
 
 > **Hedef Depo:** `C:\Users\Osman\lunax-dev` (`feat/lunax-4`)
 > **Durum:** Tasarım & Mimari Teklif (Araştırma Fazı)
+> **Güncel durum:** Bu belge tarihsel tekliftir. Python `services/vision-v2` yan servisi 4.5.0'da kaldırıldı; yerini Rust `native/lunax-vision` aldı.
 > **Kapsam:** çoklu-ajan açık kaynak ajan mimarilerinin incelemesi, eski `legacy/vision_service.py` kamera sisteminin kök neden analizi, sıfırdan **Lunax Vision v2** tasarımı, düşük yorgunluklu el hareketi sözlüğü ve 3 fazlı uygulama yol haritası.
 
 ---

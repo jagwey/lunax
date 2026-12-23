@@ -44,4 +44,4 @@ A Lunax environment is a local server running as an OS user. It runs agents and 
 - Files and assets: [`workspace/WorkspaceFileSystem.ts`](apps/server/src/workspace/WorkspaceFileSystem.ts), [`assets/AssetAccess.ts`](apps/server/src/assets/AssetAccess.ts)
 - Managed policy: [`apps/server/src/policy`](apps/server/src/policy)
 - Desktop preview isolation: [`preview/WebviewPreferences.ts`](apps/desktop/src/preview/WebviewPreferences.ts)
-- Vision v2 sidecar & policy: [`apps/server/src/vision/LunaxVisionService.ts`](apps/server/src/vision/LunaxVisionService.ts), [`services/vision-v2/`](services/vision-v2/)
+- Vision v2 sidecar & policy: [`apps/server/src/vision/LunaxVisionService.ts`](apps/server/src/vision/LunaxVisionService.ts), [`native/lunax-vision/`](native/lunax-vision/)

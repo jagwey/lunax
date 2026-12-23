@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>v4.4.0 · Lunax Cloud Hub & Autonomous OS</strong>
+  <strong>v4.5.1 · Lunax Cloud Hub & Autonomous OS</strong>
 </p>
 
 <p align="center">
@@ -27,10 +27,18 @@
 
 - **Multi-Agent Workspace.** Drive Claude Code, Codex, Antigravity, Cursor, OpenCode, Grok, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) provider from a single dark command surface. Switch models mid-thread, coordinate subagents, and keep your own subscriptions.
 - **Windows Desktop, Web & Android.** One local Effect/Node orchestration server (`apps/server`) serves the Electron desktop shell (`apps/desktop`), React/Vite web client (`apps/web`), and native Android companion (`apps/mobile`, `com.jagwey.lunax`).
-- **Lunax Vision v2.** Isolated sidecar (`services/vision-v2`) with 3D palm-plane normalization, true `dcutoff` OneEuro filtering, pre-pinch lookback freeze, deterministic gesture state machine, FaceGuard / GameGuard protection, and hardware-level `E-STOP` camera kill.
+- **Lunax Vision v2.** Isolated Rust sidecar (`native/lunax-vision`) with 3D palm-plane normalization, true `dcutoff` OneEuro filtering, pre-pinch lookback freeze, deterministic gesture state machine, FaceGuard / GameGuard protection, and hardware-level `E-STOP` camera kill.
 - **Git & Checkpoint Safety.** Per-thread Git worktrees, inline diff review, automatic per-turn hidden Git checkpoints, and one-click commit/push/PR workflows.
 - **Remote Ready.** Pair your Android device or remote browser securely via scoped pairing tokens over your local network, Tailscale, or SSH tunnels.
 - **Local-First & Privacy-Preserving.** Everything runs on your hardware with explicit permission boundaries, DPAPI/keychain secret storage, and zero cloud token resale.
+
+## What's New in v4.5
+
+- **Neural network home:** Running agents appear as nodes, with their subagents as satellites around them.
+- **Native Vision v2:** The Python sidecar is gone. `native/lunax-vision` is a single Rust binary, so there is no Python runtime to install.
+- **Turkish on Android:** The companion follows the device language and ships a complete Turkish translation.
+- **Self-healing Quick Tunnel (4.5.1):** Lunax probes its `trycloudflare.com` URL and restarts the tunnel when it stops answering.
+- **Linked environments** are on by default.
 
 ## What's New in v4.4.0 · Lunax Cloud Hub
 
@@ -45,9 +53,8 @@
 
 ### 1. Vision v2 OS Control (Win32)
 
-- `services/vision-v2/win32_control.py` turns gestures into real input through Win32 `SendInput` / `SetWindowPos` (stdlib `ctypes`, no third-party deps): cursor move, left/right/double click, drag, vertical scroll, tab navigation, and window grab, move, snap, and fling across monitors.
-- `services/vision-v2/game_guard.py` pauses control automatically when a fullscreen (borderless or exclusive D3D) window is in front, or when a game or capture process is running (`obs64.exe`, `obs32.exe`, Streamlabs, XSplit, `cs2.exe`, `VALORANT-Win64-Shipping.exe`, and more, plus your own `gameGuardDenylist`).
-- `services/vision-v2/setup_venv.py` provisions an isolated Python runtime at `~/.lunax/vision-venv` and the MediaPipe models at `~/.lunax/models/`.
+- `native/lunax-vision/src/win32_control.rs` turns gestures into real input through Win32 `SendInput` / `SetWindowPos`: cursor move, left/right/double click, drag, vertical scroll, tab navigation, and window grab, move, snap, and fling across monitors.
+- `native/lunax-vision/src/game_guard.rs` pauses control automatically when a fullscreen (borderless or exclusive D3D) window is in front, or when a game or capture process is running (`obs64.exe`, `obs32.exe`, Streamlabs, XSplit, `cs2.exe`, `VALORANT-Win64-Shipping.exe`, and more, plus your own `gameGuardDenylist`).
 
 ### 2. LAN & Tailnet Mesh
 
@@ -91,7 +98,7 @@ All `/api/lunax/*` and `/api/voice/*` routes require an authenticated session. `
 | **Camera**                                                                         | Off until started         | `POST /api/lunax/vision/stop` stops the sidecar, `E-STOP` kills the camera, and `LUNAX_VISION_DISABLE_CAMERA=1` disables it entirely.                                                                                       |
 | **Firewall**                                                                       | `Private` profile only    | The **Public** profile is never opened unless you send `allowPublicProfile: true`. If the server is not elevated, Lunax returns the exact elevated command for you to run.                                                  |
 | **OS MCP: `read_context`, `android_bridge`**                                       | `allow`                   | Window list, active window, screenshot, system and Android status.                                                                                                                                                          |
-| **OS MCP: `clipboard_read`, `clipboard_write`, `window_control`, `media_control`** | `approval`                | The call is refused with `approval_required` unless it is re-sent with `approved: true`. Clipboard reads are capped at 65,536 chars by default.                                                                             |
+| **OS MCP: `clipboard_read`, `clipboard_write`, `window_control`, `media_control`** | `approval`                | Needs your approval. Approving issues a short-lived ticket bound to that tool and its arguments; a bare `approved: true` is ignored. Clipboard reads are capped at 65,536 chars by default.                                 |
 | **OS MCP: `app_launch`, `power_control`**                                          | `deny`                    | Disabled until you enable them in the policy. Apps launch without shell interpolation; power actions are limited to `lock_screen`, `sleep`, `display_off`.                                                                  |
 | **Routines**                                                                       | Built-ins enabled         | Routines with `requiresApproval` never act until approved; built-ins cannot be deleted.                                                                                                                                     |
 
@@ -123,7 +130,9 @@ All `/api/lunax/*` and `/api/voice/*` routes require an authenticated session. `
 | `GET`          | `/api/lunax/os-mcp/tools`                                        | Tool list with scope and current mode                                                      |
 | `GET` / `PUT`  | `/api/lunax/os-mcp/policy`                                       | Read / patch scopes, `maxClipboardChars`, `defaultTimeoutMs`                               |
 | `GET`          | `/api/lunax/os-mcp/audit`                                        | Audit log entries                                                                          |
-| `POST`         | `/api/lunax/os-mcp/invoke`                                       | `{ "tool": "lunax_active_window", "args"?: {}, "approved"?: false }`                       |
+| `GET`          | `/api/lunax/os-mcp/approvals`                                    | Approval requests, filtered by `status`                                                    |
+| `POST`         | `/api/lunax/os-mcp/approvals/:id/decide`                         | `{ "decision": "approved" \| "rejected", "note"? }`; approving returns the ticket `token`  |
+| `POST`         | `/api/lunax/os-mcp/invoke`                                       | `{ "tool": "lunax_active_window", "args"?: {}, "approvalToken"?: "..." }`                  |
 
 ## Architecture
 
@@ -133,22 +142,21 @@ All `/api/lunax/*` and `/api/voice/*` routes require an authenticated session. `
 | **Web Client**           | `apps/web`                | React 19 + Vite UI, thread workspace, diff viewer, terminal, Lunax Vision panel, Voice HUD, Control Center                                                                              |
 | **Windows Desktop**      | `apps/desktop`            | Electron shell wrapping the web client, embedded server runner, tray/shortcuts, voice wake hotkey, native IPC                                                                           |
 | **Android Companion**    | `apps/mobile`             | React Native (`com.jagwey.lunax`) remote controller for threads, approvals, diffs, notifications, and LAN / tailnet discovery                                                           |
-| **Vision v2 Sidecar**    | `services/vision-v2`      | Isolated camera/hand-tracking perception, 3D gesture FSM, Win32 OS control, GameGuard, and NDJSON stdio bridge                                                                          |
+| **Vision v2 Sidecar**    | `native/lunax-vision`     | Isolated Rust camera/hand-tracking perception, 3D gesture FSM, Win32 OS control, GameGuard, and NDJSON stdio bridge                                                                     |
 | **Cloud Hub**            | `services/lunax-hub`      | Cloudflare Workers + D1 remote hub (`lunax.kage95.com`) for GitHub OAuth, Primary PC tracking, offline repo/task queue, and Quick Tunnel pairing                                        |
 | **Native Monitor**       | `native/resource-monitor` | Rust sidecar binary for low-overhead CPU/RAM/process telemetry                                                                                                                          |
 | **Shared Packages**      | `packages/*`              | Effect schemas (`contracts`), shared utilities (`shared`), client runtime, provider & forge adapters, SSH/Tailscale                                                                     |
 
 ### Local data (`~/.lunax/`)
 
-| Path                                        | Owner                                                 |
-| :------------------------------------------ | :---------------------------------------------------- |
-| `vision-venv/`                              | Vision v2 Python runtime (created by `setup_venv.py`) |
-| `models/`                                   | `hand_landmarker.task`, `face_landmarker.task`        |
-| `memory.sqlite`                             | Long-term memory store                                |
-| `brain/BRAIN.md`                            | Optional one-time memory seed                         |
-| `routines.json`                             | Proactive routines and approvals                      |
-| `failover-policy.json`                      | Provider failover chain and cooldowns                 |
-| `os-mcp-policy.json` · `os-mcp-audit.jsonl` | OS MCP permission policy and audit log                |
+| Path                                        | Owner                                          |
+| :------------------------------------------ | :--------------------------------------------- |
+| `models/`                                   | `hand_landmarker.task`, `face_landmarker.task` |
+| `memory.sqlite`                             | Long-term memory store                         |
+| `brain/BRAIN.md`                            | Optional one-time memory seed                  |
+| `routines.json`                             | Proactive routines and approvals               |
+| `failover-policy.json`                      | Provider failover chain and cooldowns          |
+| `os-mcp-policy.json` · `os-mcp-audit.jsonl` | OS MCP permission policy and audit log         |
 
 ## Downloads
 
@@ -159,8 +167,7 @@ Pre-built Windows installers (`Lunax-Setup-<version>-x64.exe`) and Android compa
 ### Prerequisites
 
 - Node.js `26.x` & `pnpm` `12.x` (`vp` / Vite+ toolchain)
-- Rust stable toolchain (for `native/resource-monitor`)
-- Python `3.12+` (for `services/vision-v2` tests and sidecar)
+- Rust stable toolchain (for the sidecars in `native/`)
 - JDK 21 + Android SDK (for Android APK builds)
 
 ### Quick Start
@@ -177,24 +184,26 @@ pnpm exec vp run build:desktop
 
 # Run typecheck & tests
 pnpm exec vp run typecheck
-python services/vision-v2/test_vision_v2.py
+cargo test --locked --manifest-path native/lunax-vision/Cargo.toml
 ```
 
 ### Vision v2 Runtime Setup
 
-`setup_venv.py` creates `~/.lunax/vision-venv` (using `uv` when available, otherwise `python -m venv`), installs `opencv-python-headless`, `mediapipe`, and `numpy`, places the MediaPipe models in `~/.lunax/models/`, and prints a JSON readiness report.
+Packaged desktop builds include the `lunax-vision` binary. For a source checkout, build it yourself:
 
 ```powershell
-# Check readiness without touching disk
-python services/vision-v2/setup_venv.py --check-only
-
-# Create the venv, install packages, and download any missing models
-python services/vision-v2/setup_venv.py --download-models
-
-# Other flags: --venv-dir, --models-dir, --model-source, --dry-run, --skip-install, --force-install
+cargo build --release --target x86_64-pc-windows-msvc --manifest-path native/lunax-vision/Cargo.toml
 ```
 
-The server picks the Python interpreter in this order: an explicit command, `LUNAX_VISION_PYTHON`, `~/.lunax/vision-venv`, a `.venv` next to the runner, `services/vision-v2/.venv`, then `~/.lunax/.venv` and `~/Lunax/.venv`. Model paths can be overridden with `LUNAX_VISION_HAND_MODEL` and `LUNAX_VISION_FACE_MODEL`.
+Set `LUNAX_VISION_BINARY` to use a binary elsewhere.
+
+The binary does not include the MediaPipe models. Put `hand_landmarker.task` (required) and `face_landmarker.task` (optional, for FaceGuard) in `~/.lunax/models/`, or point `LUNAX_VISION_HAND_MODEL` and `LUNAX_VISION_FACE_MODEL` at them. Check the result with:
+
+```powershell
+native/lunax-vision/target/x86_64-pc-windows-msvc/release/lunax-vision.exe --probe
+```
+
+Camera capture and OS control work on Windows only.
 
 ### Mesh Setup (Windows)
 

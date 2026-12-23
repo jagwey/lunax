@@ -1,6 +1,6 @@
 # Lunax
 
-Lunax is a personal multi-agent AI workspace and desktop/mobile operating environment. A Node/Effect WebSocket & HTTP server wraps local provider CLIs and agents (Claude Code, Codex, Antigravity, Cursor, OpenCode, Grok, Kiro, Pi, Muse Code, fx, and ACP agents) and serves web, Electron desktop, and React Native Android clients, alongside the isolated **Lunax Vision v2** sidecar (`services/vision-v2`) and Rust resource monitor (`native/resource-monitor`).
+Lunax is a personal multi-agent AI workspace and desktop/mobile operating environment. A Node/Effect WebSocket & HTTP server wraps local provider CLIs and agents (Claude Code, Codex, Antigravity, Cursor, OpenCode, Grok, Kiro, Pi, Muse Code, fx, and ACP agents) and serves web, Electron desktop, and React Native Android clients, alongside the isolated **Lunax Vision v2** sidecar (`native/lunax-vision`) and Rust resource monitor (`native/resource-monitor`).
 
 ## Core principles
 
@@ -23,7 +23,7 @@ Lunax ships across 3 app surfaces plus local sidecars:
 - **Web** (`apps/web`): React 19 + Vite UI served locally by the server or embedded in desktop.
 - **Desktop** (`apps/desktop`): Electron shell bundling the server runner, tray/window management, and desktop IPC.
 - **Mobile** (`apps/mobile`): React Native Android companion (`com.jagwey.lunax`) connecting to any Lunax server.
-- **Vision v2** (`services/vision-v2`): Isolated perception & deterministic 3D gesture FSM sidecar bridged through `apps/server/src/vision/`.
+- **Vision v2** (`native/lunax-vision`): Isolated Rust perception & deterministic 3D gesture FSM sidecar bridged through `apps/server/src/vision/`.
 
 ## Glossary
 
@@ -61,7 +61,7 @@ Before calling a cross-cutting change done, verify:
 - Start server + web in dev mode with `pnpm exec vp run dev` (or `--share` for tailnet sharing).
 - Run targeted tests with `pnpm exec vp test run <files>`.
 - Run typecheck with `pnpm exec vp run typecheck` (`effect-tsgo tsrs --noEmit`).
-- Run Python Vision v2 tests with `PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s services/vision-v2 -p "test_*.py" -v`.
+- Run Rust sidecar tests with `cargo test --locked --manifest-path native/<crate>/Cargo.toml`.
 - Run `pnpm exec vp run check:changed` before pushing.
 - Test rules:
   - Server is event-sourced; drain `OrchestrationEffectWorkerV2.drain` or await persisted events/`Deferred`s — never poll or sleep.
@@ -76,7 +76,9 @@ Before calling a cross-cutting change done, verify:
 - `apps/web` — React/Vite UI.
 - `apps/desktop` — Electron shell wrapping `apps/web` and bundling `apps/server`.
 - `apps/mobile` — React Native Android companion (`com.jagwey.lunax`).
-- `services/vision-v2` — Isolated Python Vision v2 camera/hand-tracking sidecar.
+- `native/lunax-vision` — Rust Vision v2 camera/hand-tracking sidecar (NDJSON over stdio).
+- `native/lunax-os`, `native/lunax-hardware` — Rust bridges for Win32 OS control and serial hardware.
+- `services/lunax-hub` — Cloudflare Workers + D1 Cloud Hub.
 - `native/resource-monitor` — Rust sidecar for low-overhead system resource telemetry.
 - `packages/contracts` — Effect/Schema wire contracts.
 - `packages/shared` — Shared runtime utilities and subpath exports (including `lunaxVision.ts`).
