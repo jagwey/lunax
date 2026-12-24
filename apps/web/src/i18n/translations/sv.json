@@ -13945,5 +13945,12 @@
   "d7340f8d745eac2d": "Installera Arduino-verktyget först.",
   "2b682d035b9f9e72": "Skriv, koppla och kör egna sketcher på vilket Arduino- eller ESP-kort som helst.",
   "229826a98df968a5": "Öppna Arduino",
-  "d590cc8dfbb8c22f": "Arduino"
+  "d590cc8dfbb8c22f": "Arduino",
+  "e029cb25522973d4": "En tänd röd lysdiod som står på sina två ben",
+  "46c51b9a435bd0e2": "En liten tryckknapp med rund topp",
+  "146adb7d054afeae": "Tre röda lysdioder, från knappt tänd till full styrka",
+  "b8c88684f64aaafe": "En potentiometer: en vridbar axel och tre ben",
+  "48630c917abd9c32": "En ultraljudssensor: två runda metallögon och fyra stift",
+  "cafe2f686589c3a0": "En liten servomotor med en vit arm på axeln",
+  "b8ac27a02626bfa1": "En rund svart summer med ett hål på toppen"
 }

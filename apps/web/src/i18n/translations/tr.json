@@ -13878,5 +13878,12 @@
   "d7340f8d745eac2d": "Önce Arduino aracını kurun.",
   "2b682d035b9f9e72": "Her Arduino veya ESP kartında kendi taslaklarınızı yazın, bağlayın ve çalıştırın.",
   "229826a98df968a5": "Arduino'yu aç",
-  "d590cc8dfbb8c22f": "Arduino"
+  "d590cc8dfbb8c22f": "Arduino",
+  "e029cb25522973d4": "İki bacağının üstünde duran, yanan kırmızı bir LED",
+  "46c51b9a435bd0e2": "Yuvarlak başlıklı küçük bir buton",
+  "146adb7d054afeae": "Zar zor yanandan en parlağa üç kırmızı LED",
+  "b8c88684f64aaafe": "Potansiyometre: dönen bir mil ve üç bacak",
+  "48630c917abd9c32": "Ultrasonik sensör: iki yuvarlak metal göz ve dört pin",
+  "cafe2f686589c3a0": "Milinde beyaz bir kol olan küçük bir servo motor",
+  "b8ac27a02626bfa1": "Üstünde delik olan yuvarlak siyah bir buzzer"
 }

@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import type { ArduinoBoard } from "./arduinoBoards";
 import { ARDUINO_LESSONS, type ArduinoLesson } from "./arduinoLessons";
 import { LessonFigure } from "./LessonFigure";
+import { LessonPhoto } from "./LessonPhoto";
 import { WiringDiagram } from "./WiringDiagram";
 
 /** Lessons in pictures: one idea to play with, where each wire goes, and the code behind it. */
@@ -79,6 +80,7 @@ export function LessonsView({
         </header>
         <div className="grid items-start gap-x-8 gap-y-6 @3xl:grid-cols-2">
           <section className="flex min-w-0 flex-col gap-3">
+            <LessonPhoto lesson={lesson.id} />
             <LessonFigure key={lesson.id} lesson={lesson.id} board={board} />
             <p className="text-sm leading-relaxed text-pretty">{m(lesson.how)}</p>
             <p className="border-s-2 border-primary ps-3 text-sm text-pretty">

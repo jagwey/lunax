@@ -13938,5 +13938,12 @@
   "d7340f8d745eac2d": "Instale a ferramenta do Arduino primeiro.",
   "2b682d035b9f9e72": "Escreva, ligue e rode seus próprios sketches em qualquer placa Arduino ou ESP.",
   "229826a98df968a5": "Abrir o Arduino",
-  "d590cc8dfbb8c22f": "Arduino"
+  "d590cc8dfbb8c22f": "Arduino",
+  "e029cb25522973d4": "Um LED vermelho aceso, em pé sobre as duas pernas",
+  "46c51b9a435bd0e2": "Um pequeno botão de pressão com tampa redonda",
+  "146adb7d054afeae": "Três LEDs vermelhos, de quase apagado a brilho total",
+  "b8c88684f64aaafe": "Um potenciômetro: um eixo giratório e três pernas",
+  "48630c917abd9c32": "Um sensor ultrassônico: dois olhos metálicos redondos e quatro pinos",
+  "cafe2f686589c3a0": "Um pequeno servomotor com um braço branco no eixo",
+  "b8ac27a02626bfa1": "Um buzzer preto e redondo com um furo em cima"
 }

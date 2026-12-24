@@ -13933,5 +13933,12 @@
   "d7340f8d745eac2d": "Instala primero la herramienta de Arduino.",
   "2b682d035b9f9e72": "Escribe, cablea y ejecuta tus propios sketches en cualquier placa Arduino o ESP.",
   "229826a98df968a5": "Abrir Arduino",
-  "d590cc8dfbb8c22f": "Arduino"
+  "d590cc8dfbb8c22f": "Arduino",
+  "e029cb25522973d4": "Un LED rojo encendido, de pie sobre sus dos patas",
+  "46c51b9a435bd0e2": "Un pulsador pequeño con tapa redonda",
+  "146adb7d054afeae": "Tres LED rojos, de apenas encendido a brillo máximo",
+  "b8c88684f64aaafe": "Un potenciómetro: un eje giratorio y tres patas",
+  "48630c917abd9c32": "Un sensor ultrasónico: dos ojos metálicos redondos y cuatro pines",
+  "cafe2f686589c3a0": "Un servomotor pequeño con un brazo blanco en el eje",
+  "b8ac27a02626bfa1": "Un zumbador negro y redondo con un agujero arriba"
 }

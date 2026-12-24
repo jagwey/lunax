@@ -39,7 +39,7 @@ Agents build from this list. When something is missing they use the closest part
 
 ## Lessons
 
-Short lessons with moving pictures: blink, button, dimming, voltage, distance, servo and sound. Each one shows the wiring and code for the board you picked.
+Short lessons with moving pictures: blink, button, dimming, voltage, distance, servo and sound. Each one shows a photo of the part, then the wiring and code for the board you picked.
 
 ## Where the files are
 

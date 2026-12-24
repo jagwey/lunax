@@ -13938,5 +13938,12 @@
   "d7340f8d745eac2d": "Installez d'abord l'outil Arduino.",
   "2b682d035b9f9e72": "Écrivez, câblez et lancez vos propres croquis sur n'importe quelle carte Arduino ou ESP.",
   "229826a98df968a5": "Ouvrir Arduino",
-  "d590cc8dfbb8c22f": "Arduino"
+  "d590cc8dfbb8c22f": "Arduino",
+  "e029cb25522973d4": "Une LED rouge allumée, debout sur ses deux pattes",
+  "46c51b9a435bd0e2": "Un petit bouton-poussoir à capuchon rond",
+  "146adb7d054afeae": "Trois LED rouges, de presque éteinte à pleine puissance",
+  "b8c88684f64aaafe": "Un potentiomètre : un axe rotatif et trois pattes",
+  "48630c917abd9c32": "Un capteur à ultrasons : deux yeux métalliques ronds et quatre broches",
+  "cafe2f686589c3a0": "Un petit servomoteur avec un bras blanc sur son axe",
+  "b8ac27a02626bfa1": "Un buzzer noir et rond, percé sur le dessus"
 }

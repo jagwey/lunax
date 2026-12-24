@@ -13947,5 +13947,12 @@
   "d7340f8d745eac2d": "Install the Arduino tool first.",
   "2b682d035b9f9e72": "Write, wire and run your own sketches on any Arduino or ESP board.",
   "229826a98df968a5": "Open Arduino",
-  "d590cc8dfbb8c22f": "Arduino"
+  "d590cc8dfbb8c22f": "Arduino",
+  "e029cb25522973d4": "A lit red LED standing on its two legs",
+  "46c51b9a435bd0e2": "A small push button with a round cap",
+  "146adb7d054afeae": "Three red LEDs, from barely lit to fully bright",
+  "b8c88684f64aaafe": "A potentiometer: a turning shaft and three legs",
+  "48630c917abd9c32": "An ultrasonic sensor: two round metal eyes and four pins",
+  "cafe2f686589c3a0": "A small servo motor with a white arm on its shaft",
+  "b8ac27a02626bfa1": "A round black buzzer with a hole in its top"
 }

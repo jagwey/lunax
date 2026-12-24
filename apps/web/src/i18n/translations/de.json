@@ -13938,5 +13938,12 @@
   "d7340f8d745eac2d": "Installiere zuerst das Arduino-Werkzeug.",
   "2b682d035b9f9e72": "Schreibe, verkabele und starte eigene Sketches auf jedem Arduino- oder ESP-Board.",
   "229826a98df968a5": "Arduino öffnen",
-  "d590cc8dfbb8c22f": "Arduino"
+  "d590cc8dfbb8c22f": "Arduino",
+  "e029cb25522973d4": "Eine leuchtende rote LED auf ihren zwei Beinchen",
+  "46c51b9a435bd0e2": "Ein kleiner Taster mit runder Kappe",
+  "146adb7d054afeae": "Drei rote LEDs, von kaum leuchtend bis ganz hell",
+  "b8c88684f64aaafe": "Ein Potentiometer: eine drehbare Achse und drei Beinchen",
+  "48630c917abd9c32": "Ein Ultraschallsensor: zwei runde Metallaugen und vier Pins",
+  "cafe2f686589c3a0": "Ein kleiner Servomotor mit weißem Arm auf der Achse",
+  "b8ac27a02626bfa1": "Ein runder schwarzer Summer mit einem Loch oben"
 }
