@@ -555,12 +555,14 @@ export interface LunaxControlCenterTabsProps {
   readonly initialTab?: ControlCenterTab;
   readonly initialData?: LunaxControlCenterInitialData;
   readonly onPendingApprovalsCountChange?: (count: number) => void;
+  readonly onOpenArduino?: () => void;
 }
 
 export function LunaxControlCenterTabs({
   initialTab = "memory",
   initialData,
   onPendingApprovalsCountChange,
+  onOpenArduino,
 }: LunaxControlCenterTabsProps) {
   const gt = useGT();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -1854,6 +1856,17 @@ export function LunaxControlCenterTabs({
               )}
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {activeTab === "hardware" && onOpenArduino !== undefined ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm text-pretty text-muted-foreground">
+            <T>Write, wire and run your own sketches on any Arduino or ESP board.</T>
+          </p>
+          <Button size="sm" onClick={onOpenArduino}>
+            <T>Open Arduino</T>
+          </Button>
         </div>
       ) : null}
 

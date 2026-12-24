@@ -35,6 +35,7 @@
 ## What's New in v4.6
 
 - **Agent roles**: Settings → Agent roles holds a team of sub-agent roles (Researcher, Builder, Reviewer, Tester, Designer, Bug hunter, Writer), each with its own instructions and, if you like, its own model. Add your own, or type `/team` in a chat to split a task between them. See the [guide](docs/user/agent-roles.md).
+- **Arduino**: a workshop page that writes, wires, compiles and uploads sketches for Arduino, ESP32, ESP8266 and Pico boards, with a parts list your agents build from. See the [guide](docs/user/arduino.md).
 - **Hand control rebuilt**: steadier pointer, cleaner clicks and drags, and mouse control on Linux as well as Windows.
 - **Phones stay paired**: a paired phone is no longer signed out after a set time. Revoke a lost one in Settings → Sharing & access.
 

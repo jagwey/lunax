@@ -18,6 +18,9 @@ against that account's Flow allowance.
 3. If `nano3` is missing, the CLI is out of date. Ask the user before you run
    `gflow update`, and before `gflow auth login`, which opens a browser.
 
+An image that fails with `UiSelectorDriftError` means Flow's page changed and this `gflow` is too
+old for it. Trying again does not help; it needs a newer version, so ask the same way.
+
 ## Generate
 
 ```bash

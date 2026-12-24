@@ -59,6 +59,7 @@ import { speechStreamRouteLayer } from "./speech/stream.ts";
 import * as LunaxVoiceLoopService from "./speech/LunaxVoiceLoopService.ts";
 import * as LunaxCloudHubService from "./cloud/LunaxCloudHubService.ts";
 import * as LunaxEmbodimentBridge from "./hardware/LunaxEmbodimentBridge.ts";
+import * as ArduinoWorkshopService from "./hardware/ArduinoWorkshopService.ts";
 import * as LunaxHardwareService from "./hardware/LunaxHardwareService.ts";
 import * as LunaxApprovalBroker from "./mcp/lunaxOs/LunaxApprovalBroker.ts";
 import * as LunaxOsMcpServer from "./mcp/lunaxOs/LunaxOsMcpServer.ts";
@@ -922,6 +923,7 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerLunaxMeshRoutes,
     ServerHttp.layerLunaxCloudHubRoutes,
     ServerHttp.layerLunaxHardwareRoutes,
+    ServerHttp.layerArduinoWorkshopRoutes,
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,
@@ -1006,6 +1008,7 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.provide(ServerHttp.layerBrowserApiCors),
     Layer.provide(ServerHttp.layerHttpCompression),
     Layer.provide(LunaxCloudHubService.layer),
+    Layer.provide(ArduinoWorkshopService.layer),
     Layer.provide(LunaxHardwareService.layer),
   );
 

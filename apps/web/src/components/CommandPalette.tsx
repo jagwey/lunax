@@ -65,6 +65,7 @@ import {
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
+  CircuitBoardIcon,
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
@@ -1774,6 +1775,17 @@ function OpenCommandPaletteDialog(props: {
     shortcutCommand: "usage.open",
     run: async () => {
       await navigate({ to: "/usage" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:arduino",
+    searchTerms: ["arduino", "esp32", "sketch", "board", "serial", "wiring", "robot", "hardware"],
+    title: gt("Open Arduino"),
+    icon: <CircuitBoardIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/arduino" });
     },
   });
 
