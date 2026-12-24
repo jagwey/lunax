@@ -5666,5 +5666,8 @@
   "644ba94362b1b4d1": "Écrit des docs, des notes de version et des textes accessibles aux débutants.",
   "4b35874a07adba2c": "Travaille là-dessus en équipe : découpe la tâche et confie chaque partie à un sous-agent ayant le rôle adapté. Mène de front les parties indépendantes, fais relire et tester le résultat, puis donne-moi une seule réponse commune.",
   "63252836b8df4319": "Tâche :",
-  "18ae255118463a56": "Répartir la tâche entre des sous-agents selon leur rôle"
+  "18ae255118463a56": "Répartir la tâche entre des sous-agents selon leur rôle",
+  "a1547220f59ebf8e": "{count, plural, one {{count} rôle de sous-agent enregistré} other {{count} rôles de sous-agent enregistrés}}",
+  "4ab90e94a527833e": "{count, plural, one {Tentative d'enregistrement de {count} rôle de sous-agent} other {Tentative d'enregistrement de {count} rôles de sous-agent}}",
+  "83f7483971c9e133": "Crée-moi un nouveau rôle d'agent. Cherche d'abord comment les professionnels font vraiment ce travail, puis rédige ses instructions, choisis le bot et le modèle qui lui conviennent le mieux et enregistre-le. Le travail :"
 }

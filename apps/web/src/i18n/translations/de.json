@@ -13707,5 +13707,9 @@
   "b5abef652a5d1736": "Aus: Sie läuft mit dem Modell des Hauptagenten.",
   "316bedd1ed766118": "Agentenrollen",
   "d1fe8567d1fc0d69": "sub-agent subagent team rolle rechercheur entwickler prüfer tester designer anweisungen modell delegieren",
-  "fa6e838ffe24403a": "Sperrt die Sitzung automatisch, wenn die Kamera erkennt, dass Sie den Schreibtisch verlassen haben."
+  "fa6e838ffe24403a": "Sperrt die Sitzung automatisch, wenn die Kamera erkennt, dass Sie den Schreibtisch verlassen haben.",
+  "a1547220f59ebf8e": "{count, plural, one {{count} Sub-Agenten-Rolle gespeichert} other {{count} Sub-Agenten-Rollen gespeichert}}",
+  "4ab90e94a527833e": "{count, plural, one {Versuchte, {count} Sub-Agenten-Rolle zu speichern} other {Versuchte, {count} Sub-Agenten-Rollen zu speichern}}",
+  "83f7483971c9e133": "Erstelle mir eine neue Agentenrolle. Recherchiere zuerst, wie Profis diese Arbeit wirklich machen, schreibe dann die Anweisungen, wähle den Bot und das Modell, die am besten passen, und speichere die Rolle. Die Arbeit:",
+  "06045b48edcb84f7": "Lunax um eine Rolle bitten"
 }

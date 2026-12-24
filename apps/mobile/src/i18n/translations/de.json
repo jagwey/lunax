@@ -5672,5 +5672,8 @@
   "644ba94362b1b4d1": "Schreibt Dokumentation, Versionshinweise und Texte, denen auch Neulinge folgen können.",
   "4b35874a07adba2c": "Bearbeite das als Team: Teile es in Teile auf und gib jeden Teil einem Sub-Agenten mit der passenden Rolle. Lass unabhängige Teile parallel laufen, lass das Ergebnis prüfen und testen und bring mir dann eine gemeinsame Antwort.",
   "63252836b8df4319": "Aufgabe:",
-  "18ae255118463a56": "Aufgabe nach Rollen auf Sub-Agenten aufteilen"
+  "18ae255118463a56": "Aufgabe nach Rollen auf Sub-Agenten aufteilen",
+  "a1547220f59ebf8e": "{count, plural, one {{count} Sub-Agenten-Rolle gespeichert} other {{count} Sub-Agenten-Rollen gespeichert}}",
+  "4ab90e94a527833e": "{count, plural, one {Versuchte, {count} Sub-Agenten-Rolle zu speichern} other {Versuchte, {count} Sub-Agenten-Rollen zu speichern}}",
+  "83f7483971c9e133": "Erstelle mir eine neue Agentenrolle. Recherchiere zuerst, wie Profis diese Arbeit wirklich machen, schreibe dann die Anweisungen, wähle den Bot und das Modell, die am besten passen, und speichere die Rolle. Die Arbeit:"
 }

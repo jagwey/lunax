@@ -64,3 +64,12 @@ export function teamTaskPrompt(resolve: MFunctionType = mFallback): string {
     ),
   )}\n\n${resolve(msg("Task:", { $context: "label before the task the user types" }))} `;
 }
+
+/** What "Ask Lunax for a role" puts in the composer; the job goes after it. */
+export function newRolePrompt(resolve: MFunctionType = mFallback): string {
+  return `${resolve(
+    msg(
+      "Make me a new agent role. First research how professionals really do this job, then write its instructions, pick the bot and model that suit it best, and save it. The job:",
+    ),
+  )} `;
+}

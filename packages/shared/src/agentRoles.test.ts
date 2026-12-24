@@ -2,6 +2,7 @@ import { ProviderInstanceId, type AgentRoleSetting } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  AGENT_ROLE_WORKING_METHOD,
   agentRolePrompt,
   agentRoleSettingsWith,
   newAgentRoleId,
@@ -85,8 +86,8 @@ describe("newAgentRoleId", () => {
   });
 });
 
-it("puts the task before the role's instructions", () => {
+it("puts the task first, then the role, then how every role works", () => {
   expect(agentRolePrompt(roleOf([lawyer], "licence"), "Check the lockfile.")).toBe(
-    "Check the lockfile.\n\n---\n\n**Your role: Licence checker**\n\nCheck every new dependency's licence.",
+    `Check the lockfile.\n\n---\n\n**Your role: Licence checker**\n\nCheck every new dependency's licence.\n\n${AGENT_ROLE_WORKING_METHOD}`,
   );
 });

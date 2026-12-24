@@ -13702,5 +13702,9 @@
   "b5abef652a5d1736": "Si está desactivado, usa el modelo del agente principal.",
   "316bedd1ed766118": "Roles de agentes",
   "d1fe8567d1fc0d69": "subagente equipo rol investigador constructor revisor tester diseñador instrucciones modelo delegar",
-  "fa6e838ffe24403a": "Bloquea la sesión automáticamente cuando la cámara detecta que te has alejado del escritorio."
+  "fa6e838ffe24403a": "Bloquea la sesión automáticamente cuando la cámara detecta que te has alejado del escritorio.",
+  "a1547220f59ebf8e": "{count, plural, one {{count} rol de subagente guardado} other {{count} roles de subagente guardados}}",
+  "4ab90e94a527833e": "{count, plural, one {Se intentó guardar {count} rol de subagente} other {Se intentó guardar {count} roles de subagente}}",
+  "83f7483971c9e133": "Créame un nuevo rol de agente. Primero investiga cómo hacen de verdad este trabajo los profesionales; luego escribe sus instrucciones, elige el bot y el modelo que mejor le vayan y guárdalo. El trabajo:",
+  "06045b48edcb84f7": "Pedir un rol a Lunax"
 }

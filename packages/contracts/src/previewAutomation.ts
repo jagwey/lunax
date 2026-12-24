@@ -17,7 +17,7 @@ const BoundedUrl = Schema.String.check(Schema.isTrimmed())
   .check(Schema.isMaxLength(2048));
 const URL_GUIDANCE = "Absolute http(s) URL, or a bare host (https; http for loopback).";
 const PROFILE_GUIDANCE =
-  "Profile id or name from preview_status, for a new tab. Default: the user's. A tab keeps its profile.";
+  "For a new tab: profile id or name from preview_status. Default: the user's.";
 const OptionalTimeoutMs = Schema.optional(
   Schema.Int.check(Schema.isGreaterThan(0)).check(Schema.isLessThanOrEqualTo(60_000)),
 ).annotate({ description: "Default 15000." });
@@ -155,7 +155,7 @@ export const PreviewAutomationOpenInput = Schema.Struct({
   }),
   open: Schema.optional(
     Schema.Boolean.annotate({
-      description: "Show the preview to the user. Default true. False for background only.",
+      description: "Default true. False: background only.",
     }),
   ),
   show: Schema.optional(
@@ -165,7 +165,7 @@ export const PreviewAutomationOpenInput = Schema.Struct({
   ),
   reuseExistingTab: Schema.optional(
     Schema.Boolean.annotate({
-      description: "Reuse `tabId`, or your current tab. Default true. False makes a new tab.",
+      description: "Default true. False makes a new tab.",
     }),
   ),
   profileId: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(64))).annotate({

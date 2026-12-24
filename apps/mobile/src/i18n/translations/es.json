@@ -5666,5 +5666,8 @@
   "644ba94362b1b4d1": "Escribe documentación, notas de versión y textos que un recién llegado puede seguir.",
   "4b35874a07adba2c": "Trabaja en esto como un equipo: divídelo en partes y da cada una a un subagente con el rol adecuado. Ejecuta en paralelo las partes independientes, haz que revisen y prueben el resultado y tráeme una sola respuesta combinada.",
   "63252836b8df4319": "Tarea:",
-  "18ae255118463a56": "Reparte la tarea entre subagentes según su rol"
+  "18ae255118463a56": "Reparte la tarea entre subagentes según su rol",
+  "a1547220f59ebf8e": "{count, plural, one {{count} rol de subagente guardado} other {{count} roles de subagente guardados}}",
+  "4ab90e94a527833e": "{count, plural, one {Se intentó guardar {count} rol de subagente} other {Se intentó guardar {count} roles de subagente}}",
+  "83f7483971c9e133": "Créame un nuevo rol de agente. Primero investiga cómo hacen de verdad este trabajo los profesionales; luego escribe sus instrucciones, elige el bot y el modelo que mejor le vayan y guárdalo. El trabajo:"
 }

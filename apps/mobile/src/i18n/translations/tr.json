@@ -5674,5 +5674,8 @@
   "644ba94362b1b4d1": "Yeni gelenin bile anlayacağı doküman, sürüm notu ve metin yazar.",
   "4b35874a07adba2c": "Bunu ekip olarak yap: işi parçalara böl, her parçayı uygun roldeki bir alt ajana ver. Birbirine bağlı olmayan parçaları aynı anda yürüt, sonucu denetlet ve test ettir, sonra bana tek bir toplu cevap getir.",
   "63252836b8df4319": "Görev:",
-  "18ae255118463a56": "İşi rollerine göre alt ajanlara böl"
+  "18ae255118463a56": "İşi rollerine göre alt ajanlara böl",
+  "a1547220f59ebf8e": "{count, plural, one {{count} alt ajan rolü kaydedildi} other {{count} alt ajan rolü kaydedildi}}",
+  "4ab90e94a527833e": "{count, plural, one {{count} alt ajan rolü kaydedilmeye çalışıldı} other {{count} alt ajan rolü kaydedilmeye çalışıldı}}",
+  "83f7483971c9e133": "Bana yeni bir ajan rolü oluştur. Önce bu işi profesyonellerin gerçekte nasıl yaptığını araştır, sonra talimatlarını yaz, ona en uygun botu ve modeli seç ve kaydet. İş:"
 }

@@ -34,6 +34,7 @@ import {
   OrchestratorMcpFailure,
 } from "@t3tools/contracts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+import { AGENT_ROLE_WORKING_METHOD } from "@t3tools/shared/agentRoles";
 import { formatThreadLink, hostedThreadLink } from "@t3tools/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -2817,7 +2818,7 @@ describe("OrchestratorMcpService provider resolution", () => {
         );
         assert.equal(
           byRole?.task,
-          "Read the diff.\n\n---\n\n**Your role: Reviewer**\n\nLook for races.",
+          `Read the diff.\n\n---\n\n**Your role: Reviewer**\n\nLook for races.\n\n${AGENT_ROLE_WORKING_METHOD}`,
         );
         assert.deepEqual(byRole?.role, {
           id: "review",

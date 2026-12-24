@@ -5674,5 +5674,8 @@
   "644ba94362b1b4d1": "Writes docs, release notes and texts that a newcomer can follow.",
   "4b35874a07adba2c": "Work on this as a team: split it into parts and give each part to a sub-agent with the role that fits. Run independent parts side by side, have the result reviewed and tested, then bring me one combined answer.",
   "63252836b8df4319": "Task:",
-  "18ae255118463a56": "Split the task between sub-agents by role"
+  "18ae255118463a56": "Split the task between sub-agents by role",
+  "a1547220f59ebf8e": "{count, plural, one {Saved {count} sub-agent role} other {Saved {count} sub-agent roles}}",
+  "4ab90e94a527833e": "{count, plural, one {Tried to save {count} sub-agent role} other {Tried to save {count} sub-agent roles}}",
+  "83f7483971c9e133": "Make me a new agent role. First research how professionals really do this job, then write its instructions, pick the bot and model that suit it best, and save it. The job:"
 }

@@ -13714,5 +13714,9 @@
   "b5abef652a5d1736": "Av: den kör på huvudagentens modell.",
   "316bedd1ed766118": "Agentroller",
   "d1fe8567d1fc0d69": "underagent team roll researcher byggare granskare testare designer instruktioner modell delegera",
-  "fa6e838ffe24403a": "Låser sessionen automatiskt när kameran upptäcker att du har lämnat skrivbordet."
+  "fa6e838ffe24403a": "Låser sessionen automatiskt när kameran upptäcker att du har lämnat skrivbordet.",
+  "a1547220f59ebf8e": "{count, plural, one {Sparade {count} underagentroll} other {Sparade {count} underagentroller}}",
+  "4ab90e94a527833e": "{count, plural, one {Försökte spara {count} underagentroll} other {Försökte spara {count} underagentroller}}",
+  "83f7483971c9e133": "Skapa en ny agentroll åt mig. Ta först reda på hur proffs verkligen gör det här jobbet, skriv sedan instruktionerna, välj den bot och modell som passar bäst och spara rollen. Jobbet:",
+  "06045b48edcb84f7": "Be Lunax om en roll"
 }

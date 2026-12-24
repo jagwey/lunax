@@ -13716,5 +13716,9 @@
   "b5abef652a5d1736": "Off, it runs on the main agent's model.",
   "316bedd1ed766118": "Agent roles",
   "d1fe8567d1fc0d69": "sub-agent subagent team crew researcher builder reviewer tester designer instructions model delegate",
-  "fa6e838ffe24403a": "Kamera masadan ayrıldığınızı algıladığında oturumu otomatik olarak kilitler."
+  "fa6e838ffe24403a": "Kamera masadan ayrıldığınızı algıladığında oturumu otomatik olarak kilitler.",
+  "a1547220f59ebf8e": "{count, plural, one {Saved {count} sub-agent role} other {Saved {count} sub-agent roles}}",
+  "4ab90e94a527833e": "{count, plural, one {Tried to save {count} sub-agent role} other {Tried to save {count} sub-agent roles}}",
+  "83f7483971c9e133": "Make me a new agent role. First research how professionals really do this job, then write its instructions, pick the bot and model that suit it best, and save it. The job:",
+  "06045b48edcb84f7": "Ask Lunax for a role"
 }

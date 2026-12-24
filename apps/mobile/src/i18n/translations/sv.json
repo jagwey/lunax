@@ -5672,5 +5672,8 @@
   "644ba94362b1b4d1": "Skriver dokumentation, versionsnyheter och texter som en nybörjare kan följa.",
   "4b35874a07adba2c": "Arbeta med det här som ett team: dela upp det och ge varje del till en underagent med rätt roll. Kör oberoende delar parallellt, låt resultatet granskas och testas och ge mig sedan ett samlat svar.",
   "63252836b8df4319": "Uppgift:",
-  "18ae255118463a56": "Dela upp uppgiften mellan underagenter efter roll"
+  "18ae255118463a56": "Dela upp uppgiften mellan underagenter efter roll",
+  "a1547220f59ebf8e": "{count, plural, one {Sparade {count} underagentroll} other {Sparade {count} underagentroller}}",
+  "4ab90e94a527833e": "{count, plural, one {Försökte spara {count} underagentroll} other {Försökte spara {count} underagentroller}}",
+  "83f7483971c9e133": "Skapa en ny agentroll åt mig. Ta först reda på hur proffs verkligen gör det här jobbet, skriv sedan instruktionerna, välj den bot och modell som passar bäst och spara rollen. Jobbet:"
 }

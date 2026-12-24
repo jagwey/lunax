@@ -5666,5 +5666,8 @@
   "644ba94362b1b4d1": "Escreve documentação, notas de versão e textos que um iniciante consegue acompanhar.",
   "4b35874a07adba2c": "Trabalhe nisto em equipe: divida em partes e entregue cada uma a um subagente com o papel adequado. Execute as partes independentes em paralelo, faça o resultado ser revisado e testado e depois me traga uma única resposta combinada.",
   "63252836b8df4319": "Tarefa:",
-  "18ae255118463a56": "Dividir a tarefa entre subagentes por papel"
+  "18ae255118463a56": "Dividir a tarefa entre subagentes por papel",
+  "a1547220f59ebf8e": "{count, plural, one {{count} papel de subagente salvo} other {{count} papéis de subagente salvos}}",
+  "4ab90e94a527833e": "{count, plural, one {Tentou salvar {count} papel de subagente} other {Tentou salvar {count} papéis de subagente}}",
+  "83f7483971c9e133": "Crie um novo papel de agente para mim. Primeiro pesquise como os profissionais realmente fazem esse trabalho; depois escreva as instruções, escolha o bot e o modelo mais adequados e salve. O trabalho:"
 }

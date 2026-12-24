@@ -14,6 +14,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   agentRoleMission,
   agentRoleName,
+  newRolePrompt,
   teamTaskPrompt,
 } from "@t3tools/client-runtime/state/agent-roles";
 import {
@@ -25,7 +26,7 @@ import {
 } from "@t3tools/shared/agentRoles";
 import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { CheckIcon, PlusIcon, UsersIcon } from "lucide-react";
+import { CheckIcon, PlusIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
@@ -142,7 +143,11 @@ function EnvironmentAgentRoles({
           ) : null
         }
       >
-        <TeamIntro environmentId={environmentId} roles={roles.filter((role) => role.enabled)} />
+        <TeamIntro
+          environmentId={environmentId}
+          roles={roles.filter((role) => role.enabled)}
+          canAddRole={canEdit && saved.length < MAX_AGENT_ROLES}
+        />
         {projectScoped ? (
           <p className="px-4 pt-2 text-xs text-muted-foreground">
             <T>Environment-wide setting. Select an environment to change it.</T>
@@ -227,13 +232,20 @@ function EnvironmentAgentRoles({
 function TeamIntro({
   environmentId,
   roles,
+  canAddRole,
 }: {
   readonly environmentId: EnvironmentId;
   readonly roles: ReadonlyArray<AgentRole>;
+  readonly canAddRole: boolean;
 }) {
   const m = useMessages();
   const openNewThread = useNewThreadHandler();
   const project = useProjects().find((candidate) => candidate.environmentId === environmentId);
+  const startThread = (prompt: string) => {
+    if (project !== undefined) {
+      void openNewThread(scopeProjectRef(environmentId, project.id), { prompt });
+    }
+  };
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1 space-y-1.5">
@@ -260,18 +272,22 @@ function TeamIntro({
         </p>
       </div>
       {project !== undefined ? (
-        <Button
-          size="sm"
-          disabled={roles.length === 0}
-          onClick={() =>
-            void openNewThread(scopeProjectRef(environmentId, project.id), {
-              prompt: teamTaskPrompt(m),
-            })
-          }
-        >
-          <UsersIcon aria-hidden />
-          <T>Start a team task</T>
-        </Button>
+        <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col">
+          <Button
+            size="sm"
+            disabled={roles.length === 0}
+            onClick={() => startThread(teamTaskPrompt(m))}
+          >
+            <UsersIcon aria-hidden />
+            <T>Start a team task</T>
+          </Button>
+          {canAddRole ? (
+            <Button size="sm" variant="outline" onClick={() => startThread(newRolePrompt(m))}>
+              <UserPlusIcon aria-hidden />
+              <T>Ask Lunax for a role</T>
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

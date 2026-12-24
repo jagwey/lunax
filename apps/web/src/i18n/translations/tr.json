@@ -13647,5 +13647,9 @@
   "b5abef652a5d1736": "Kapalıyken ana ajanın modeliyle çalışır.",
   "316bedd1ed766118": "Ajan rolleri",
   "d1fe8567d1fc0d69": "alt ajan ekip takım rol araştırmacı geliştirici denetçi testçi tasarımcı talimat model görev dağıtma",
-  "fa6e838ffe24403a": "Kamera masadan ayrıldığınızı algıladığında oturumu otomatik olarak kilitler."
+  "fa6e838ffe24403a": "Kamera masadan ayrıldığınızı algıladığında oturumu otomatik olarak kilitler.",
+  "a1547220f59ebf8e": "{count, plural, one {{count} alt ajan rolü kaydedildi} other {{count} alt ajan rolü kaydedildi}}",
+  "4ab90e94a527833e": "{count, plural, one {{count} alt ajan rolü kaydedilmeye çalışıldı} other {{count} alt ajan rolü kaydedilmeye çalışıldı}}",
+  "83f7483971c9e133": "Bana yeni bir ajan rolü oluştur. Önce bu işi profesyonellerin gerçekte nasıl yaptığını araştır, sonra talimatlarını yaz, ona en uygun botu ve modeli seç ve kaydet. İş:",
+  "06045b48edcb84f7": "Lunax'a rol yaptır"
 }

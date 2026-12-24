@@ -13707,5 +13707,9 @@
   "b5abef652a5d1736": "Desativado, usa o modelo do agente principal.",
   "316bedd1ed766118": "Papéis dos agentes",
   "d1fe8567d1fc0d69": "subagente equipe papel pesquisador construtor revisor testador designer instruções modelo delegar",
-  "fa6e838ffe24403a": "Bloqueia a sessão automaticamente quando a câmera detecta que você saiu da mesa."
+  "fa6e838ffe24403a": "Bloqueia a sessão automaticamente quando a câmera detecta que você saiu da mesa.",
+  "a1547220f59ebf8e": "{count, plural, one {{count} papel de subagente salvo} other {{count} papéis de subagente salvos}}",
+  "4ab90e94a527833e": "{count, plural, one {Tentou salvar {count} papel de subagente} other {Tentou salvar {count} papéis de subagente}}",
+  "83f7483971c9e133": "Crie um novo papel de agente para mim. Primeiro pesquise como os profissionais realmente fazem esse trabalho; depois escreva as instruções, escolha o bot e o modelo mais adequados e salve. O trabalho:",
+  "06045b48edcb84f7": "Pedir um papel ao Lunax"
 }

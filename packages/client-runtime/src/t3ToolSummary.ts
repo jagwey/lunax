@@ -1156,6 +1156,23 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "agent-role-save": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg(
+              "{count, plural, one {Saved {count} sub-agent role} other {Saved {count} sub-agent roles}}",
+              { count },
+            ),
+          )
+        : resolve(
+            msg(
+              "{count, plural, one {Tried to save {count} sub-agent role} other {Tried to save {count} sub-agent roles}}",
+              { count },
+            ),
+          );
+      break;
+    }
     case "environment-links": {
       const count = selected.length;
       label = done

@@ -13707,5 +13707,9 @@
   "b5abef652a5d1736": "Désactivé, il utilise le modèle de l'agent principal.",
   "316bedd1ed766118": "Rôles des agents",
   "d1fe8567d1fc0d69": "sous-agent équipe rôle chercheur développeur relecteur testeur designer instructions modèle déléguer",
-  "fa6e838ffe24403a": "Verrouille automatiquement la session lorsque la caméra détecte que vous avez quitté votre bureau."
+  "fa6e838ffe24403a": "Verrouille automatiquement la session lorsque la caméra détecte que vous avez quitté votre bureau.",
+  "a1547220f59ebf8e": "{count, plural, one {{count} rôle de sous-agent enregistré} other {{count} rôles de sous-agent enregistrés}}",
+  "4ab90e94a527833e": "{count, plural, one {Tentative d'enregistrement de {count} rôle de sous-agent} other {Tentative d'enregistrement de {count} rôles de sous-agent}}",
+  "83f7483971c9e133": "Crée-moi un nouveau rôle d'agent. Cherche d'abord comment les professionnels font vraiment ce travail, puis rédige ses instructions, choisis le bot et le modèle qui lui conviennent le mieux et enregistre-le. Le travail :",
+  "06045b48edcb84f7": "Demander un rôle à Lunax"
 }

@@ -157,11 +157,19 @@ it("starts a team task in a new thread", async () => {
   expect(state.openThread.mock.calls[0]?.[1].prompt).toContain("Work on this as a team");
 });
 
+it("asks Lunax for a role in a new thread", async () => {
+  await using _screen = await setup();
+  await userEvent.click(button("Ask Lunax for a role"));
+  expect(state.openThread.mock.calls[0]?.[0]).toEqual({ environmentId, projectId: "project" });
+  expect(state.openThread.mock.calls[0]?.[1].prompt).toMatch(/^Make me a new agent role\..* $/u);
+});
+
 it("is read-only without permission to change settings", async () => {
   await using screen = await setup();
   state.canEdit = false;
   await screen.rerender(<AgentRolesSettings />);
   await expect.element(button("Edit Researcher")).toBeDisabled();
   await expect.element(button("New role")).not.toBeInTheDocument();
+  await expect.element(button("Ask Lunax for a role")).not.toBeInTheDocument();
   await expect.element(page.getByRole("switch", { name: "Use Tester" })).toBeDisabled();
 });
