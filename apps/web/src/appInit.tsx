@@ -21,6 +21,7 @@ import { startHostFreezeToasts } from "./components/HostFreezeToastCoordinator";
 import { startKeybindingsUpdateToasts } from "./components/KeybindingsUpdateToast";
 import { startLegacyThreadMigrationToast } from "./components/LegacyThreadMigrationToast";
 import { startPermissionUpdateNotices } from "./components/PermissionUpdateNotice";
+import { isAmbientHudLocation } from "./components/lunax/ambientHudLocation";
 import { startAgentOpenedPreviews } from "./components/preview/agentOpenedPreviews";
 import { startMainAppLocationTracking } from "./components/sidebar/mainAppLocation";
 import { startDesktopUpdateLaunchNotice } from "./components/sidebar/updateEverythingRun";
@@ -267,15 +268,17 @@ export function startAppServices(): AppRouter {
     syncDocumentWindowControlsOverlayClass();
   }
 
-  installDesktopPasteAsText(window.desktopBridge, window);
   guardDomAgainstPageTranslation();
-
   startClientAppearance();
   startI18n();
-  startDocumentTitle(router);
   startHostEnvironmentLookup();
   startEnvironmentThemeRepaint();
   startThemeBackground();
+  // Everything below runs once per app, in the main window: notices, migrations, notifications.
+  if (isAmbientHudLocation()) return router;
+
+  installDesktopPasteAsText(window.desktopBridge, window);
+  startDocumentTitle(router);
   startBrowserChromeThemeSync(router);
   startDefaultThemeAdoption();
   startModelPreferencesMigration();

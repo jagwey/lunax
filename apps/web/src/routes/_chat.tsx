@@ -1,33 +1,28 @@
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { Outlet, createFileRoute, redirect, useMatches } from "@tanstack/react-router";
+import { useGT } from "gt-react";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
-import { isAmbientHudLocation, LunaxAmbientHud } from "../components/lunax/LunaxAmbientHud";
+import { isAmbientHudLocation } from "../components/lunax/ambientHudLocation";
+import { LunaxAmbientHud } from "../components/lunax/LunaxAmbientHud";
 import { LunaxVoiceHud } from "../components/lunax/LunaxVoiceHud";
 import { useLunaxHomeMode } from "../components/lunax/lunaxModePreference";
 import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
-import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { SidebarInset } from "../components/ui/sidebar";
-import { useNewThreadHandler } from "../hooks/useHandleNewThread";
-import { useScratchProject } from "../hooks/useScratchProject";
+import { toastManager } from "../components/ui/toast";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
-import { useProjects, useVisibleThreadShells } from "../state/entities";
-import { usePrimaryEnvironmentId } from "../state/environments";
+import { useStartCommandThread } from "../hooks/useStartCommandThread";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 
 function ChatRouteLayout() {
+  const gt = useGT();
   const ambientHudMode = isAmbientHudLocation();
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
   const [homeMode] = useLunaxHomeMode();
-  const projects = useProjects();
-  const threads = useVisibleThreadShells();
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const handleNewThread = useNewThreadHandler();
-  const { scratchEnvironmentId, openScratchProject } = useScratchProject();
+  const startCommandThread = useStartCommandThread();
   const onLunaxHome = useMatches({
     select: (matches) =>
       matches.some(
@@ -43,31 +38,11 @@ function ChatRouteLayout() {
     const trimmed = transcript.trim();
     if (trimmed.length === 0) return;
 
-    const nonArchivedProjects = sortScopedProjectsForSidebar(
-      projects.filter((project) => project.archivedAt == null),
-      threads,
-      "updated_at",
-    );
-    const preferredProject =
-      nonArchivedProjects.find((project) => project.isScratch !== true) ??
-      nonArchivedProjects[0] ??
-      null;
-
-    if (preferredProject !== null) {
-      await handleNewThread(scopeProjectRef(preferredProject.environmentId, preferredProject.id), {
-        prompt: trimmed,
+    if (!(await startCommandThread(trimmed))) {
+      toastManager.add({
+        type: "error",
+        title: gt("Komutu çalıştırmak için önce ana pencerede bir ortam bağlayın."),
       });
-      return;
-    }
-
-    const scratchEnvId = scratchEnvironmentId(primaryEnvironmentId);
-    if (scratchEnvId !== null) {
-      const scratch = await openScratchProject(scratchEnvId);
-      if (scratch) {
-        await handleNewThread(scopeProjectRef(scratch.environmentId, scratch.id), {
-          prompt: trimmed,
-        });
-      }
     }
   };
 

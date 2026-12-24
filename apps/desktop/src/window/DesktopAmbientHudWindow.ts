@@ -128,7 +128,8 @@ export const make = Effect.gen(function* () {
   const desktopSettings = yield* DesktopAppSettings.DesktopAppSettings;
   const desktopWindow = yield* DesktopWindow.DesktopWindow;
   const electronWindow = yield* ElectronWindow.ElectronWindow;
-  const hudWindowRef = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+  // Shared with DesktopIpc, which answers this window on the channels opened to it.
+  const hudWindowRef = desktopState.ambientHud;
   const services = yield* Effect.context<never>();
   const runFork = Effect.runForkWith(services);
   const runSync = Effect.runSyncWith(services);
@@ -243,6 +244,15 @@ export const make = Effect.gen(function* () {
     });
 
     const hudUrl = buildAmbientHudUrl(environment.isDevelopment);
+    // DesktopIpc trusts this window, so it may only ever show the app's own pages.
+    hud.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    hud.webContents.on("will-navigate", (event, navigationUrl) => {
+      if (
+        !DesktopWindow.isSameOriginRendererNavigation({ applicationUrl: hudUrl, navigationUrl })
+      ) {
+        event.preventDefault();
+      }
+    });
     void hud.loadURL(hudUrl).catch(() => undefined);
     yield* logInfo("ambient spotlight HUD pre-warmed", { hudUrl });
     return Option.some(hud);

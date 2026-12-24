@@ -2,6 +2,8 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import type * as Electron from "electron";
 import { vi } from "vite-plus/test";
@@ -29,6 +31,8 @@ const wake: DesktopWindow.DesktopVoiceWakeEvent = {
 
 function makeHud() {
   const loadURL = vi.fn(() => Promise.resolve());
+  const listeners = new Map<string, (...args: unknown[]) => void>();
+  const setWindowOpenHandler = vi.fn();
   const window = {
     loadURL,
     on: vi.fn(),
@@ -38,7 +42,12 @@ function makeHud() {
     show: vi.fn(),
     focus: vi.fn(),
     destroy: vi.fn(),
-    webContents: { on: vi.fn(), send: vi.fn(), isLoadingMainFrame: () => false },
+    webContents: {
+      on: (name: string, listener: (...args: unknown[]) => void) => listeners.set(name, listener),
+      send: vi.fn(),
+      isLoadingMainFrame: () => false,
+      setWindowOpenHandler,
+    },
   } as unknown as Electron.BrowserWindow;
   const layer = Layer.mergeAll(
     DesktopState.layer,
@@ -56,7 +65,7 @@ function makeHud() {
       runningUnderArm64Translation: false,
     }).pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({})))),
   );
-  return { loadURL, layer };
+  return { loadURL, layer, window, listeners, setWindowOpenHandler };
 }
 
 describe("DesktopAmbientHudWindow", () => {
@@ -96,5 +105,31 @@ describe("DesktopAmbientHudWindow", () => {
         ),
       ),
     );
+  });
+
+  it.effect("hands DesktopIpc a window that cannot leave the app", () => {
+    const { loadURL, layer, window, listeners, setWindowOpenHandler } = makeHud();
+    return Effect.gen(function* () {
+      const state = yield* DesktopState.DesktopState;
+      yield* SubscriptionRef.set(state.primaryBackendStartup, { _tag: "Ready" });
+      const hud = yield* DesktopAmbientHudWindow.make;
+      loadURL.mockImplementation(() => {
+        assert.isTrue(Option.contains(Ref.getUnsafe(state.ambientHud), window));
+        return Promise.resolve();
+      });
+      assert.isTrue(yield* hud.showWithContext(wake));
+      assert.equal(loadURL.mock.calls.length, 1);
+
+      assert.deepEqual(setWindowOpenHandler.mock.calls[0]?.[0]?.({ url: "https://example.com" }), {
+        action: "deny",
+      });
+      const blocked = (url: string) => {
+        const preventDefault = vi.fn();
+        listeners.get("will-navigate")!({ preventDefault }, url);
+        return preventDefault.mock.calls.length === 1;
+      };
+      assert.isTrue(blocked("https://example.com/"));
+      assert.isFalse(blocked("lunax://app/settings"));
+    }).pipe(Effect.scoped, Effect.provide(Layer.merge(layer, DesktopAppSettings.layerTest())));
   });
 });

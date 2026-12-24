@@ -20,6 +20,7 @@ import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "../../state/
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { followLunaxEventStream } from "./lunaxEventStream";
 
 const LUNAX_VOICE_WAKE_EVENT = "lunax:voice-wake" as const;
 export const LUNAX_VOICE_HOTKEY_LABEL = "Ctrl+Shift+Space" as const;
@@ -578,6 +579,8 @@ function formatTtsEngineLabel(engine: string) {
 export interface LunaxVoiceHudProps {
   readonly variant: "card" | "floating";
   readonly hidden?: boolean;
+  /** False where another window already answers hand gestures. */
+  readonly visionWake?: boolean;
   readonly initialStatus?: LunaxVoiceLoopStatus;
   readonly onTranscriptCommitted?: (transcript: string) => void;
   readonly onWakePayload?: (payload: LunaxVoiceWakeBridgePayload) => void;
@@ -586,6 +589,7 @@ export interface LunaxVoiceHudProps {
 export function LunaxVoiceHud({
   variant,
   hidden = false,
+  visionWake = true,
   initialStatus,
   onTranscriptCommitted,
   onWakePayload,
@@ -1013,42 +1017,26 @@ export function LunaxVoiceHud({
       }
     });
 
-    if (typeof EventSource === "undefined") {
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    const source = new EventSource(resolveVoiceApiUrl(httpBaseUrl, "/api/voice/loop/events"), {
-      withCredentials: true,
-    });
-    source.onmessage = (message) => {
-      if (cancelled) return;
-      try {
-        const parsed: unknown = JSON.parse(message.data);
-        if (typeof parsed === "object" && parsed !== null && "type" in parsed) {
-          const ev = parsed as { type?: unknown; snapshot?: unknown };
-          if (ev.type === "status" && ev.snapshot) {
-            const normalized = normalizeVoiceLoopStatus(ev.snapshot);
-            setStatus(normalized);
-            if (typeof normalized.autoSpeakReplies === "boolean") {
-              setAutoSpeakReplies(normalized.autoSpeakReplies);
-            }
-          } else if (ev.type === "completed" || ev.type === "interrupted") {
-            onRefreshFromSse();
+    const stopEvents = followLunaxEventStream({
+      open: (init) => lunaxFetch(httpBaseUrl, "/api/voice/loop/events", init),
+      onEvent: (event) => {
+        if (typeof event !== "object" || event === null || !("type" in event)) return;
+        const ev = event as { type?: unknown; snapshot?: unknown };
+        if (ev.type === "status" && ev.snapshot) {
+          const normalized = normalizeVoiceLoopStatus(ev.snapshot);
+          setStatus(normalized);
+          if (typeof normalized.autoSpeakReplies === "boolean") {
+            setAutoSpeakReplies(normalized.autoSpeakReplies);
           }
+        } else if (ev.type === "completed" || ev.type === "interrupted") {
+          onRefreshFromSse();
         }
-      } catch {
-        // Ignore malformed SSE frames.
-      }
-    };
-    source.onerror = () => {
-      source.close();
-    };
+      },
+    });
 
     return () => {
       cancelled = true;
-      source.close();
+      stopEvents();
     };
   }, [hidden, httpBaseUrl, initialStatus]);
 
@@ -1088,37 +1076,14 @@ export function LunaxVoiceHud({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- bridges Vision v2 SSE open_palm_wake / radial_menu gestures to wake/barge-in the voice loop
   useEffect(() => {
-    if (
-      hidden ||
-      !visionWakeEnabled ||
-      typeof EventSource === "undefined" ||
-      initialStatus !== undefined
-    ) {
-      return;
-    }
-    const visionSource = new EventSource(
-      resolveVoiceApiUrl(httpBaseUrl, "/api/lunax/vision/events"),
-      {
-        withCredentials: true,
+    if (hidden || !visionWake || !visionWakeEnabled || initialStatus !== undefined) return;
+    return followLunaxEventStream({
+      open: (init) => lunaxFetch(httpBaseUrl, "/api/lunax/vision/events", init),
+      onEvent: (event) => {
+        if (extractVisionWakeGesture(event) !== null) onExternalWake("vision-gesture");
       },
-    );
-    visionSource.onmessage = (message) => {
-      try {
-        const parsed: unknown = JSON.parse(message.data);
-        if (extractVisionWakeGesture(parsed) !== null) {
-          onExternalWake("vision-gesture");
-        }
-      } catch {
-        // Ignore malformed SSE frames.
-      }
-    };
-    visionSource.onerror = () => {
-      visionSource.close();
-    };
-    return () => {
-      visionSource.close();
-    };
-  }, [hidden, httpBaseUrl, initialStatus, visionWakeEnabled]);
+    });
+  }, [hidden, httpBaseUrl, initialStatus, visionWake, visionWakeEnabled]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases microphone recognizer when hidden or unmounted
   useEffect(() => {
@@ -1237,14 +1202,16 @@ export function LunaxVoiceHud({
           {continuousVad ? <T>Sürekli VAD: Açık</T> : <T>Sürekli VAD: Kapalı</T>}
         </Button>
 
-        <Button
-          size="sm"
-          variant={visionWakeEnabled ? "secondary" : "outline"}
-          onClick={() => setVisionWakeEnabled((prev) => !prev)}
-        >
-          <HandIcon aria-hidden />
-          {visionWakeEnabled ? <T>El Uyandırma: Açık</T> : <T>El Uyandırma: Kapalı</T>}
-        </Button>
+        {visionWake ? (
+          <Button
+            size="sm"
+            variant={visionWakeEnabled ? "secondary" : "outline"}
+            onClick={() => setVisionWakeEnabled((prev) => !prev)}
+          >
+            <HandIcon aria-hidden />
+            {visionWakeEnabled ? <T>El Uyandırma: Açık</T> : <T>El Uyandırma: Kapalı</T>}
+          </Button>
+        ) : null}
 
         <Button
           size="sm"

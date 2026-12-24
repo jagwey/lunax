@@ -1,4 +1,3 @@
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, Var } from "gt-react";
 import {
@@ -11,14 +10,12 @@ import {
 } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type FormEvent } from "react";
 
-import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
-import { useScratchProject } from "../../hooks/useScratchProject";
-import { useProjects, useVisibleThreadShells } from "../../state/entities";
+import { useStartCommandThread } from "../../hooks/useStartCommandThread";
 import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "../../state/environments";
-import { sortScopedProjectsForSidebar } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { queueAmbientHudCommand } from "./ambientHudCommand";
 import {
   lunaxFetch,
   LunaxVoiceHud,
@@ -33,16 +30,6 @@ export interface PendingSpotlightApproval {
   readonly source: "routine" | "os-mcp";
   readonly label: string;
   readonly summary: string;
-}
-
-export function isAmbientHudLocation(search?: string): boolean {
-  const effectiveSearch = search ?? (typeof window !== "undefined" ? window.location.search : "");
-  if (!effectiveSearch) return false;
-  try {
-    return new URLSearchParams(effectiveSearch).get("lunaxHud") === "1";
-  } catch {
-    return effectiveSearch.includes("lunaxHud=1");
-  }
 }
 
 export function formatForegroundAppSummary(
@@ -146,6 +133,10 @@ async function decideSpotlightApproval(
   }
 }
 
+function hudBridge(): LunaxVoiceBridgeGlobal | undefined {
+  return (window as unknown as { lunaxVoiceBridge?: LunaxVoiceBridgeGlobal }).lunaxVoiceBridge;
+}
+
 export interface LunaxAmbientHudProps {
   readonly initialForegroundWindow?: LunaxForegroundWindowContext | null;
   readonly initialApprovals?: readonly PendingSpotlightApproval[];
@@ -163,10 +154,7 @@ export function LunaxAmbientHud({
   const navigate = useNavigate();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const httpBaseUrl = useEnvironmentHttpBaseUrl(primaryEnvironmentId);
-  const projects = useProjects();
-  const threads = useVisibleThreadShells();
-  const handleNewThread = useNewThreadHandler();
-  const { scratchEnvironmentId, openScratchProject } = useScratchProject();
+  const startCommandThread = useStartCommandThread();
 
   const [foregroundWindow, setForegroundWindow] = useState<LunaxForegroundWindowContext | null>(
     initialForegroundWindow,
@@ -180,8 +168,7 @@ export function LunaxAmbientHud({
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
 
   const dismissHud = () => {
-    const bridge = (window as unknown as { lunaxVoiceBridge?: LunaxVoiceBridgeGlobal })
-      .lunaxVoiceBridge;
+    const bridge = hudBridge();
     if (bridge?.dismissHud) {
       bridge.dismissHud();
       return;
@@ -192,8 +179,7 @@ export function LunaxAmbientHud({
   };
 
   const openMainWindow = () => {
-    const bridge = (window as unknown as { lunaxVoiceBridge?: LunaxVoiceBridgeGlobal })
-      .lunaxVoiceBridge;
+    const bridge = hudBridge();
     if (bridge?.openMainWindow) {
       bridge.openMainWindow();
       return;
@@ -251,37 +237,12 @@ export function LunaxAmbientHud({
     setDispatching(true);
     setFeedback(null);
     const run = async () => {
-      const nonArchivedProjects = sortScopedProjectsForSidebar(
-        projects.filter((project) => project.archivedAt == null),
-        threads,
-        "updated_at",
-      );
-      const targetProject =
-        nonArchivedProjects.find((project) => project.isScratch !== true) ??
-        nonArchivedProjects[0] ??
-        null;
-
-      let targetRef =
-        targetProject !== null
-          ? scopeProjectRef(targetProject.environmentId, targetProject.id)
-          : null;
-
-      if (targetRef === null) {
-        const scratchEnvId = scratchEnvironmentId(primaryEnvironmentId);
-        if (scratchEnvId !== null) {
-          const scratch = await openScratchProject(scratchEnvId);
-          if (scratch) {
-            targetRef = scopeProjectRef(scratch.environmentId, scratch.id);
-          }
-        }
-      }
-
-      if (targetRef === null) {
+      if (hudBridge()?.openMainWindow) {
+        queueAmbientHudCommand(enrichedPrompt);
+      } else if (!(await startCommandThread(enrichedPrompt))) {
         setFeedback(gt("Komutu çalıştırmak için önce ana pencerede bir ortam bağlayın."));
         return;
       }
-
-      await handleNewThread(targetRef, { prompt: enrichedPrompt });
       setCommandText("");
       setFeedback(gt("Komut yeni oturuma gönderildi."));
       openMainWindow();
@@ -301,6 +262,11 @@ export function LunaxAmbientHud({
   };
 
   const handleWakePayload = (payload: LunaxVoiceWakeBridgePayload) => {
+    setFeedback(null);
+    // The window is hidden rather than closed, so each wake asks again.
+    if (initialApprovals === undefined) {
+      void fetchSpotlightApprovals(httpBaseUrl).then(setPendingApprovals);
+    }
     if (payload.foregroundWindow !== undefined) {
       setForegroundWindow(payload.foregroundWindow);
     }
@@ -434,6 +400,7 @@ export function LunaxAmbientHud({
 
         <LunaxVoiceHud
           variant="card"
+          visionWake={false}
           {...(initialVoiceStatus !== undefined ? { initialStatus: initialVoiceStatus } : {})}
           onWakePayload={handleWakePayload}
           onTranscriptCommitted={(transcript) => void dispatchCommand(transcript)}

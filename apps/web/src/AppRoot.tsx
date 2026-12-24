@@ -1,6 +1,7 @@
 import { RouterProvider } from "@tanstack/react-router";
 
 import { ElectronBrowserHost } from "./browser/ElectronBrowserHost";
+import { isAmbientHudLocation } from "./components/lunax/ambientHudLocation";
 import { QuitHoldOverlay } from "./components/QuitHoldOverlay";
 import { I18nProvider } from "./i18n/I18nProvider";
 import { AppAtomRegistryProvider } from "./rpc/atomRegistry";
@@ -12,8 +13,12 @@ export function AppRoot({ router }: { readonly router: AppRouter }) {
     <I18nProvider>
       <AppAtomRegistryProvider>
         <RouterProvider router={router} />
-        <ElectronBrowserHost />
-        <QuitHoldOverlay />
+        {isAmbientHudLocation() ? null : (
+          <>
+            <ElectronBrowserHost />
+            <QuitHoldOverlay />
+          </>
+        )}
       </AppAtomRegistryProvider>
     </I18nProvider>
   );

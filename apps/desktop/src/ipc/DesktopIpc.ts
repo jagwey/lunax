@@ -2,9 +2,11 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
+import * as DesktopState from "../app/DesktopState.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 
 export interface DesktopIpcInvokeEvent {
@@ -16,7 +18,15 @@ export interface DesktopIpcSyncEvent extends DesktopIpcInvokeEvent {
   returnValue: unknown;
 }
 
-export type DesktopIpcSenderGuard = (event: DesktopIpcInvokeEvent) => Effect.Effect<boolean>;
+/** Channels answer only the main window unless they opt in to the ambient HUD. */
+interface DesktopIpcAudience {
+  readonly allowAmbientHud?: boolean;
+}
+
+export type DesktopIpcSenderGuard = (
+  event: DesktopIpcInvokeEvent,
+  audience: DesktopIpcAudience,
+) => Effect.Effect<boolean>;
 
 export type DesktopIpcHandleListener = (
   event: DesktopIpcInvokeEvent,
@@ -73,12 +83,12 @@ export const DesktopIpcError = Schema.Union([
 ]);
 export type DesktopIpcError = typeof DesktopIpcError.Type;
 
-export interface DesktopIpcMethod<E, R> {
+export interface DesktopIpcMethod<E, R> extends DesktopIpcAudience {
   readonly channel: string;
   readonly handler: (raw: unknown, event?: DesktopIpcInvokeEvent) => Effect.Effect<unknown, E, R>;
 }
 
-export interface DesktopSyncIpcMethod<E, R> {
+export interface DesktopSyncIpcMethod<E, R> extends DesktopIpcAudience {
   readonly channel: string;
   readonly handler: () => Effect.Effect<unknown, E, R>;
 }
@@ -104,6 +114,7 @@ export const make = (
     handle: Effect.fn("desktop.ipc.registerInvoke")(function* <E, R>({
       channel,
       handler,
+      allowAmbientHud = false,
     }: DesktopIpcMethod<E, R>) {
       yield* Effect.annotateCurrentSpan({ channel });
       const context = yield* Effect.context<R>();
@@ -117,7 +128,7 @@ export const make = (
               runPromise(
                 Effect.gen(function* () {
                   yield* Effect.annotateCurrentSpan({ channel });
-                  if (!(yield* isTrustedSender(event))) {
+                  if (!(yield* isTrustedSender(event, { allowAmbientHud }))) {
                     return yield* new DesktopIpcUntrustedSenderError({ channel });
                   }
                   return yield* handler(raw, event);
@@ -140,6 +151,7 @@ export const make = (
     handleSync: Effect.fn("desktop.ipc.registerSync")(function* <E, R>({
       channel,
       handler,
+      allowAmbientHud = false,
     }: DesktopSyncIpcMethod<E, R>) {
       yield* Effect.annotateCurrentSpan({ channel });
       const context = yield* Effect.context<R>();
@@ -154,7 +166,7 @@ export const make = (
                 Effect.gen(function* () {
                   yield* Effect.annotateCurrentSpan({ channel });
                   // Throwing here would surface as an uncaught main-process exception.
-                  if (!(yield* isTrustedSender(event))) {
+                  if (!(yield* isTrustedSender(event, { allowAmbientHud }))) {
                     yield* Effect.logWarning("Rejected sync IPC from an untrusted sender.");
                     return undefined;
                   }
@@ -184,14 +196,21 @@ export const layer = (ipcMain: DesktopIpcMain) =>
     DesktopIpc,
     Effect.gen(function* () {
       const electronWindow = yield* ElectronWindow.ElectronWindow;
-      return make(ipcMain, (event) =>
-        Effect.map(
-          electronWindow.main,
-          (main) =>
-            Option.isSome(main) &&
-            main.value.webContents.id === event.sender.id &&
-            main.value.webContents.mainFrame === event.senderFrame,
-        ),
+      const { ambientHud } = yield* DesktopState.DesktopState;
+      const isTopFrameOf = (
+        window: Option.Option<Electron.BrowserWindow>,
+        event: DesktopIpcInvokeEvent,
+      ) =>
+        Option.isSome(window) &&
+        window.value.webContents.id === event.sender.id &&
+        window.value.webContents.mainFrame === event.senderFrame;
+      return make(ipcMain, (event, { allowAmbientHud }) =>
+        Effect.gen(function* () {
+          if (isTopFrameOf(yield* electronWindow.main, event)) return true;
+          if (allowAmbientHud !== true) return false;
+          const hud = Option.filter(yield* Ref.get(ambientHud), (window) => !window.isDestroyed());
+          return isTopFrameOf(hud, event);
+        }),
       );
     }),
   );
@@ -213,7 +232,7 @@ export interface DesktopIpcMethodRegistration<
   PayloadEncodingServices = never,
   ResultDecodingServices = never,
   ResultEncodingServices = never,
-> {
+> extends DesktopIpcAudience {
   readonly channel: string;
   readonly payload: Schema.Codec<
     Payload,
@@ -263,6 +282,7 @@ export const makeIpcMethod = <
 
   return {
     channel: method.channel,
+    allowAmbientHud: method.allowAmbientHud ?? false,
     handler: (raw, event) =>
       decode(raw).pipe(
         Effect.flatMap((input) => method.handler(input, event)),
@@ -279,7 +299,7 @@ export interface DesktopSyncIpcMethodRegistration<
   R,
   ResultDecodingServices = never,
   ResultEncodingServices = never,
-> {
+> extends DesktopIpcAudience {
   readonly channel: string;
   readonly result: Schema.Codec<
     Result,
@@ -311,6 +331,7 @@ export const makeSyncIpcMethod = <
 
   return {
     channel: method.channel,
+    allowAmbientHud: method.allowAmbientHud ?? false,
     handler: () =>
       method
         .handler()

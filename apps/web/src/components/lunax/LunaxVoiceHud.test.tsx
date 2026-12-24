@@ -31,11 +31,8 @@ vi.mock("../../hooks/useScratchProject", () => ({
   }),
 }));
 
-import {
-  formatForegroundAppSummary,
-  isAmbientHudLocation,
-  LunaxAmbientHud,
-} from "./LunaxAmbientHud";
+import { formatForegroundAppSummary, LunaxAmbientHud } from "./LunaxAmbientHud";
+import { isAmbientHudLocation } from "./ambientHudLocation";
 import {
   LunaxControlCenterTabs,
   normalizeFailoverResponse,
