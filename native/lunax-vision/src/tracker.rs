@@ -7,21 +7,17 @@
 //! palm SSD detection (letterboxed 192x192, [0,1]) -> weighted NMS -> rotated
 //! hand ROI (scale 2.6, shift_y -0.5) -> landmark net (224x224) -> landmarks
 //! projected back to image space -> next-frame ROI from landmarks (scale 2.0,
-//! shift_y -0.1). Palm detection re-runs only while fewer than `num_hands`
-//! hands are tracked.
+//! shift_y -0.1). While a hand is tracked, the search for another one runs on
+//! its own thread so it never slows the pointer down.
 
 use std::f32::consts::{FRAC_PI_2, PI};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, mpsc};
 
 use tract_tflite::prelude::*;
 
-type Plan = std::sync::Arc<TypedSimplePlan>;
-
-pub struct LoadedNet {
-    pub plan: Plan,
-    pub input_shape: Vec<usize>,
-}
+use crate::fastnet::FastNet;
 
 pub fn read_task_entry(path: &Path, entry: &str) -> Result<Vec<u8>, String> {
     let file = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -34,22 +30,65 @@ pub fn read_task_entry(path: &Path, entry: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-pub fn load_net(bytes: &[u8]) -> Result<LoadedNet, String> {
-    let model = tract_tflite::tflite()
-        .model_for_read(&mut std::io::Cursor::new(bytes))
-        .map_err(|e| format!("tflite parse: {e:#}"))?;
-    let fact = model.input_fact(0).map_err(|e| format!("input fact: {e:#}"))?.clone();
-    let input_shape: Vec<usize> = fact
-        .shape
-        .as_concrete()
-        .map(|s| s.to_vec())
-        .ok_or_else(|| "non-concrete input shape".to_string())?;
-    let plan = model
-        .into_optimized()
-        .map_err(|e| format!("optimize: {e:#}"))?
-        .into_runnable()
-        .map_err(|e| format!("runnable: {e:#}"))?;
-    Ok(LoadedNet { plan, input_shape })
+/// tract, kept for bundles whose networks use ops `FastNet` does not know.
+pub struct TractNet {
+    plan: std::sync::Arc<TypedSimplePlan>,
+    size: usize,
+}
+
+impl TractNet {
+    pub fn load(bytes: &[u8]) -> Result<Self, String> {
+        let model = tract_tflite::tflite()
+            .model_for_read(&mut std::io::Cursor::new(bytes))
+            .map_err(|e| format!("tflite parse: {e:#}"))?;
+        let fact = model.input_fact(0).map_err(|e| format!("input fact: {e:#}"))?;
+        let size = fact.shape.as_concrete().and_then(|s| s.get(1).copied()).ok_or("non-concrete input shape")?;
+        let plan = model
+            .into_optimized()
+            .map_err(|e| format!("optimize: {e:#}"))?
+            .into_runnable()
+            .map_err(|e| format!("runnable: {e:#}"))?;
+        Ok(Self { plan, size })
+    }
+
+    pub fn run(&self, image: Vec<f32>) -> Result<Vec<Vec<f32>>, String> {
+        let input = Tensor::from_shape(&[1, self.size, self.size, 3], &image).map_err(|e| format!("{e:#}"))?;
+        let out = self.plan.run(tvec!(input.into_tvalue())).map_err(|e| format!("model run: {e:#}"))?;
+        out.iter()
+            .map(|t| t.try_as_plain_ram().and_then(|v| v.as_slice::<f32>()).map(<[f32]>::to_vec).map_err(|e| format!("{e:#}")))
+            .collect()
+    }
+}
+
+enum Net {
+    Fast(FastNet),
+    Tract(TractNet),
+}
+
+impl Net {
+    fn load(bytes: &[u8]) -> Result<Self, String> {
+        match FastNet::load(bytes) {
+            Ok(net) => Ok(Self::Fast(net)),
+            Err(reason) => {
+                eprintln!("[lunax-vision] slower engine in use: {reason}");
+                TractNet::load(bytes).map(Self::Tract)
+            }
+        }
+    }
+
+    fn size(&self) -> usize {
+        match self {
+            Self::Fast(net) => net.input_size(),
+            Self::Tract(net) => net.size,
+        }
+    }
+
+    fn run(&self, image: Vec<f32>) -> Result<Vec<Vec<f32>>, String> {
+        match self {
+            Self::Fast(net) => net.run(image),
+            Self::Tract(net) => net.run(image),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -135,7 +174,7 @@ fn rect_bounds(r: &RotRect) -> [f32; 4] {
 
 /// Bilinear sample of a rotated rect into a `[1, size, size, 3]` tensor with
 /// values `lo..hi` and zero (black) border, like ImageToTensorCalculator.
-fn crop_to_tensor(img: &RgbImage, rect: &RotRect, size: usize, lo: f32, hi: f32) -> Tensor {
+fn crop_to_tensor(img: &RgbImage, rect: &RotRect, size: usize, lo: f32, hi: f32) -> Vec<f32> {
     let (cos, sin) = (rect.rot.cos(), rect.rot.sin());
     let (w, h) = (img.width as i64, img.height as i64);
     let scale = (hi - lo) / 255.0;
@@ -159,7 +198,7 @@ fn crop_to_tensor(img: &RgbImage, rect: &RotRect, size: usize, lo: f32, hi: f32)
             }
         }
     }
-    Tensor::from_shape(&[1, size, size, 3], &out).expect("tensor shape")
+    out
 }
 
 /// SsdAnchorsCalculator with fixed anchor size (palm / BlazeFace configs).
@@ -195,7 +234,7 @@ struct Detection {
 }
 
 struct SsdDetector {
-    net: LoadedNet,
+    net: Net,
     anchors: Vec<[f32; 2]>,
     size: usize,
     range: (f32, f32),
@@ -204,8 +243,8 @@ struct SsdDetector {
 
 impl SsdDetector {
     fn new(bytes: &[u8], strides: &[usize], range: (f32, f32), num_keypoints: usize) -> Result<Self, String> {
-        let net = load_net(bytes)?;
-        let size = *net.input_shape.get(1).ok_or("bad detector input")?;
+        let net = Net::load(bytes)?;
+        let size = net.size();
         let anchors = ssd_anchors(size, strides);
         Ok(Self { net, anchors, size, range, num_keypoints })
     }
@@ -215,14 +254,9 @@ impl SsdDetector {
         let side = img.width.max(img.height) as f32;
         let letterbox = RotRect { cx: img.width as f32 / 2.0, cy: img.height as f32 / 2.0, w: side, h: side, rot: 0.0 };
         let input = crop_to_tensor(img, &letterbox, self.size, self.range.0, self.range.1);
-        let out = self.net.plan.run(tvec!(input.into_tvalue())).map_err(|e| format!("detector run: {e:#}"))?;
-        let (mut boxes, mut scores) = (None, None);
-        for t in out.iter() {
-            let last = *t.shape().last().unwrap_or(&0);
-            if last == 1 { scores = Some(t) } else { boxes = Some(t) }
-        }
-        let boxes = boxes.ok_or("no box output")?.try_as_plain_ram().and_then(|v| v.as_slice::<f32>()).map_err(|e| format!("{e:#}"))?;
-        let scores = scores.ok_or("no score output")?.try_as_plain_ram().and_then(|v| v.as_slice::<f32>()).map_err(|e| format!("{e:#}"))?;
+        let out = self.net.run(input)?;
+        let scores = out.iter().find(|t| t.len() == self.anchors.len()).ok_or("no score output")?;
+        let boxes = out.iter().find(|t| t.len() > self.anchors.len()).ok_or("no box output")?;
         let coords = boxes.len() / self.anchors.len().max(1);
         let s = self.size as f32;
         let mut raw: Vec<Detection> = Vec::new();
@@ -347,12 +381,68 @@ pub struct FaceBox {
     pub y2: f32,
 }
 
+/// Tracked frames between two background searches for another hand.
+const PALM_SEARCH_STRIDE: u32 = 5;
+/// Weight of the newest frame in a hand's left/right estimate.
+const HANDEDNESS_BLEND: f32 = 0.25;
+
+#[derive(Clone, Copy, Debug)]
+struct TrackedHand {
+    roi: RotRect,
+    /// Smoothed probability of "Right"; `None` until the first landmark pass.
+    right: Option<f32>,
+}
+
+/// Runs the palm detector off the capture thread, one frame at a time.
+struct PalmSearch {
+    jobs: mpsc::Sender<(RgbImage, f32)>,
+    found: mpsc::Receiver<Vec<RotRect>>,
+    busy: bool,
+}
+
+impl PalmSearch {
+    fn spawn(palm: Arc<SsdDetector>) -> Option<Self> {
+        let (jobs, queue) = mpsc::channel::<(RgbImage, f32)>();
+        let (send, found) = mpsc::channel();
+        std::thread::Builder::new()
+            .name("lunax-vision-palms".into())
+            .spawn(move || {
+                for (img, min_score) in queue {
+                    let palms = palm.detect(&img, min_score).unwrap_or_default();
+                    if send.send(palms.iter().map(palm_to_roi).collect()).is_err() {
+                        break;
+                    }
+                }
+            })
+            .ok()?;
+        Some(Self { jobs, found, busy: false })
+    }
+
+    fn take(&mut self) -> Vec<RotRect> {
+        match self.found.try_recv() {
+            Ok(rois) => {
+                self.busy = false;
+                rois
+            }
+            Err(_) => Vec::new(),
+        }
+    }
+
+    fn submit(&mut self, img: &RgbImage, min_score: f32) {
+        if !self.busy {
+            self.busy = self.jobs.send((img.clone(), min_score)).is_ok();
+        }
+    }
+}
+
 pub struct HandTracker {
-    palm: SsdDetector,
-    landmark: LoadedNet,
+    palm: Arc<SsdDetector>,
+    search: Option<PalmSearch>,
+    frames_since_search: u32,
+    landmark: Net,
     landmark_size: usize,
     face: Option<SsdDetector>,
-    tracked: Vec<RotRect>,
+    tracked: Vec<TrackedHand>,
     pub num_hands: usize,
     pub min_detection_confidence: f32,
     pub min_presence_confidence: f32,
@@ -360,15 +450,17 @@ pub struct HandTracker {
 
 impl HandTracker {
     pub fn load(hand_task: &Path, face_task: Option<&Path>) -> Result<Self, String> {
-        let palm = SsdDetector::new(&read_task_entry(hand_task, "hand_detector.tflite")?, &[8, 16, 16, 16], (0.0, 1.0), 7)?;
-        let landmark = load_net(&read_task_entry(hand_task, "hand_landmarks_detector.tflite")?)?;
-        let landmark_size = *landmark.input_shape.get(1).ok_or("bad landmark input")?;
+        let palm = Arc::new(SsdDetector::new(&read_task_entry(hand_task, "hand_detector.tflite")?, &[8, 16, 16, 16], (0.0, 1.0), 7)?);
+        let landmark = Net::load(&read_task_entry(hand_task, "hand_landmarks_detector.tflite")?)?;
+        let landmark_size = landmark.size();
         // Face guard is best-effort: a broken/missing face bundle never blocks hands.
         let face = face_task
             .and_then(|p| read_task_entry(p, "face_detector.tflite").ok())
             .and_then(|b| SsdDetector::new(&b, &[8, 16, 16, 16], (-1.0, 1.0), 6).ok());
         Ok(Self {
             palm,
+            search: None,
+            frames_since_search: 0,
             landmark,
             landmark_size,
             face,
@@ -387,30 +479,44 @@ impl HandTracker {
         self.tracked.clear();
     }
 
+    /// Searches this frame when nothing is tracked yet; otherwise hands back what
+    /// the background search found and gives it a newer frame now and then.
+    fn find_new_palms(&mut self, img: &RgbImage, tracked: usize) -> Result<Vec<RotRect>, String> {
+        let pending = self.search.as_mut().map(PalmSearch::take).unwrap_or_default();
+        if tracked == 0 {
+            self.frames_since_search = 0;
+            return Ok(self.palm.detect(img, self.min_detection_confidence)?.iter().map(palm_to_roi).collect());
+        }
+        if tracked >= self.num_hands {
+            return Ok(Vec::new());
+        }
+        self.frames_since_search += 1;
+        if self.frames_since_search >= PALM_SEARCH_STRIDE {
+            self.frames_since_search = 0;
+            if self.search.is_none() {
+                self.search = PalmSearch::spawn(Arc::clone(&self.palm));
+            }
+            if let Some(search) = &mut self.search {
+                search.submit(img, self.min_detection_confidence);
+            }
+        }
+        Ok(pending)
+    }
+
     pub fn process(&mut self, img: &RgbImage) -> Result<Vec<DetectedHand>, String> {
-        let mut rois: Vec<RotRect> = std::mem::take(&mut self.tracked);
-        if rois.len() < self.num_hands {
-            for d in self.palm.detect(img, self.min_detection_confidence)? {
-                if rois.len() >= self.num_hands {
-                    break;
-                }
-                let roi = palm_to_roi(&d);
-                if !rois.iter().any(|r| iou(rect_bounds(r), rect_bounds(&roi)) > 0.5) {
-                    rois.push(roi);
-                }
+        let mut candidates: Vec<TrackedHand> = std::mem::take(&mut self.tracked);
+        for roi in self.find_new_palms(img, candidates.len())? {
+            if candidates.len() < self.num_hands && !candidates.iter().any(|c| iou(rect_bounds(&c.roi), rect_bounds(&roi)) > 0.5) {
+                candidates.push(TrackedHand { roi, right: None });
             }
         }
         let (w, h) = (img.width as f32, img.height as f32);
-        let mut hands: Vec<(DetectedHand, RotRect)> = Vec::new();
-        for roi in rois {
+        let mut hands: Vec<(DetectedHand, TrackedHand)> = Vec::new();
+        for TrackedHand { roi, right: known } in candidates {
             let input = crop_to_tensor(img, &roi, self.landmark_size, 0.0, 1.0);
-            let out = self.landmark.plan.run(tvec!(input.into_tvalue())).map_err(|e| format!("landmark run: {e:#}"))?;
-            if out.len() < 3 {
-                return Err("unexpected landmark outputs".into());
-            }
-            let lms = out[0].try_as_plain_ram().and_then(|v| v.as_slice::<f32>()).map_err(|e| format!("{e:#}"))?;
-            let presence = as_probability(out[1].try_as_plain_ram().and_then(|v| v.as_slice::<f32>()).map_err(|e| format!("{e:#}"))?[0]);
-            let right = as_probability(out[2].try_as_plain_ram().and_then(|v| v.as_slice::<f32>()).map_err(|e| format!("{e:#}"))?[0]);
+            let out = self.landmark.run(input)?;
+            let [lms, presence, right, ..] = out.as_slice() else { return Err("unexpected landmark outputs".into()) };
+            let (presence, right) = (as_probability(presence[0]), as_probability(right[0]));
             if presence < self.min_presence_confidence || lms.len() < 63 {
                 continue;
             }
@@ -426,19 +532,20 @@ impl HandTracker {
                 pix.push([px, py]);
                 landmarks.push([px / w, py / h, lms[k * 3 + 2] / s * roi.w / w]);
             }
-            let next = landmarks_to_roi(&pix);
+            let right = known.map_or(right, |k| k + (right - k) * HANDEDNESS_BLEND);
+            let next = TrackedHand { roi: landmarks_to_roi(&pix), right: Some(right) };
             let (handedness, handedness_score) = if right > 0.5 { ("Right", right) } else { ("Left", 1.0 - right) };
             hands.push((DetectedHand { landmarks, handedness, handedness_score, presence }, next));
         }
         // Drop duplicates that converged onto the same hand.
         hands.sort_by(|a, b| b.0.presence.total_cmp(&a.0.presence));
-        let mut kept: Vec<(DetectedHand, RotRect)> = Vec::new();
-        for (hand, roi) in hands {
-            if !kept.iter().any(|(_, r)| iou(rect_bounds(r), rect_bounds(&roi)) > 0.5) {
-                kept.push((hand, roi));
+        let mut kept: Vec<(DetectedHand, TrackedHand)> = Vec::new();
+        for (hand, next) in hands {
+            if !kept.iter().any(|(_, k)| iou(rect_bounds(&k.roi), rect_bounds(&next.roi)) > 0.5) {
+                kept.push((hand, next));
             }
         }
-        self.tracked = kept.iter().map(|(_, r)| *r).collect();
+        self.tracked = kept.iter().map(|(_, t)| *t).collect();
         Ok(kept.into_iter().map(|(h, _)| h).collect())
     }
 
@@ -480,6 +587,62 @@ mod tests {
         assert!((rotation_between(100.0, 100.0, 200.0, 100.0) - FRAC_PI_2).abs() < 1e-5);
     }
 
+    /// `LUNAX_VISION_BENCH_IMAGE=<jpeg>` slides that picture across a 640x480
+    /// frame and prints how long each stage of tracking takes.
+    #[test]
+    fn bench_moving_hand() {
+        let (Some(path), Ok(picture)) = (real_model(), std::env::var("LUNAX_VISION_BENCH_IMAGE")) else { return };
+        let hand = image::open(&picture).expect("bench image").to_rgb8();
+        let mut tracker = HandTracker::load(&path, find_face_landmarker_model().as_deref()).expect("load");
+        tracker.min_detection_confidence = 0.5;
+        tracker.min_presence_confidence = 0.5;
+        let frame = |ox: i64| {
+            let mut data = vec![60u8; 640 * 480 * 3];
+            for (x, y, px) in hand.enumerate_pixels() {
+                let (fx, fy) = (x as i64 + ox, y as i64 + 60);
+                if (0..640).contains(&fx) && (0..480).contains(&fy) {
+                    data[((fy * 640 + fx) * 3) as usize..][..3].copy_from_slice(&px.0);
+                }
+            }
+            RgbImage { width: 640, height: 480, data }
+        };
+        for limit in [1usize, 2] {
+            tracker.reset();
+            tracker.num_hands = limit;
+            let (mut times, mut found) = (Vec::new(), 0);
+            for i in 0..40 {
+                let img = frame(100 + i * 3);
+                let t = std::time::Instant::now();
+                let hands = tracker.process(&img).expect("process");
+                times.push(t.elapsed().as_secs_f64() * 1000.0);
+                found += usize::from(!hands.is_empty());
+            }
+            times.sort_by(f64::total_cmp);
+            eprintln!("num_hands={limit}: seen in {found}/40, median {:.1} ms, p95 {:.1} ms", times[20], times[37]);
+        }
+        let img = frame(100);
+        let t = std::time::Instant::now();
+        for _ in 0..10 {
+            tracker.detect_face(&img);
+        }
+        eprintln!("face: {:.1} ms", t.elapsed().as_secs_f64() * 100.0);
+    }
+
+    /// `LUNAX_VISION_HANDS_DIR` holds MediaPipe's own sample photos.
+    #[test]
+    fn real_photos_give_the_hand_a_person_would_name() {
+        let (Some(path), Ok(dir)) = (real_model(), std::env::var("LUNAX_VISION_HANDS_DIR")) else { return };
+        let mut tracker = HandTracker::load(&path, None).expect("load");
+        for (photo, name) in [("left_hands.jpg", "Left"), ("right_hands.jpg", "Right"), ("victory.jpg", "Right")] {
+            let picture = image::open(Path::new(&dir).join(photo)).expect("photo").to_rgb8();
+            let img = RgbImage { width: picture.width(), height: picture.height(), data: picture.into_raw() };
+            tracker.reset();
+            let hands = tracker.process(&img).expect("process");
+            assert!(!hands.is_empty(), "{photo}: no hand found");
+            assert!(hands.iter().all(|h| h.handedness == name), "{photo}: {:?}", hands.iter().map(|h| h.handedness).collect::<Vec<_>>());
+        }
+    }
+
     #[test]
     fn real_model_runs_full_pipeline() {
         let Some(path) = real_model() else {
@@ -499,7 +662,7 @@ mod tests {
         assert!(hands.is_empty());
 
         // Force the landmark stage on a fixed ROI to validate output decoding.
-        tracker.tracked = vec![RotRect { cx: 320.0, cy: 240.0, w: 300.0, h: 300.0, rot: 0.0 }];
+        tracker.tracked = vec![TrackedHand { roi: RotRect { cx: 320.0, cy: 240.0, w: 300.0, h: 300.0, rot: 0.0 }, right: None }];
         tracker.min_presence_confidence = 0.0;
         let forced = tracker.process(&img).expect("forced landmark run");
         assert_eq!(forced.len(), 1);

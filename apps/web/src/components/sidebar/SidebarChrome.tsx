@@ -1,4 +1,5 @@
 import {
+  CircuitBoardIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   ChartNoAxesColumnIcon,
@@ -275,6 +276,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     closeMobileSidebar();
     void navigate({ to: "/vision" });
   };
+  const handleArduinoClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/arduino" });
+  };
 
   const handleLunaxClick = () => {
     closeMobileSidebar();
@@ -292,7 +297,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   };
 
   return (
-    <SidebarMenu className="flex-row items-center">
+    <SidebarMenu className="flex-row flex-wrap items-center">
       {isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
@@ -343,6 +348,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt("Vision v2 (Kamera & El)")}
             onClick={handleVisionClick}
           />
+          <SidebarUtilityItem
+            icon={<CircuitBoardIcon />}
+            label={gt("Arduino")}
+            onClick={handleArduinoClick}
+          />
         </>
       )}
       <SidebarThreadUndoNotice />
@@ -373,12 +383,12 @@ function SidebarLunaxQuickBar() {
   };
 
   return (
-    <div className="grid grid-cols-3 gap-1 px-2 pt-1 pb-1">
+    <div className="grid grid-cols-2 gap-1 px-2 pt-1 pb-1">
       <Button
         type="button"
         size="xs"
         variant={chatActive ? "default" : "outline"}
-        className="justify-start"
+        className="min-w-0 justify-start"
         onClick={() => {
           closeMobile();
           void navigate({ to: "/chat" });
@@ -393,7 +403,7 @@ function SidebarLunaxQuickBar() {
         type="button"
         size="xs"
         variant={jarvisActive ? "default" : "outline"}
-        className="justify-start"
+        className="min-w-0 justify-start"
         onClick={() => {
           closeMobile();
           void navigate({ to: "/lunax" });
@@ -408,7 +418,7 @@ function SidebarLunaxQuickBar() {
         type="button"
         size="xs"
         variant={visionActive ? "default" : "outline"}
-        className="justify-start"
+        className="min-w-0 justify-start"
         onClick={() => {
           closeMobile();
           void navigate({ to: "/vision" });
@@ -417,6 +427,21 @@ function SidebarLunaxQuickBar() {
         <HandIcon className="size-3.5 shrink-0" aria-hidden />
         <span className="truncate">
           <T>Kamera</T>
+        </span>
+      </Button>
+      <Button
+        type="button"
+        size="xs"
+        variant={pathname === "/arduino" ? "default" : "outline"}
+        className="min-w-0 justify-start"
+        onClick={() => {
+          closeMobile();
+          void navigate({ to: "/arduino" });
+        }}
+      >
+        <CircuitBoardIcon className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">
+          <T>Arduino</T>
         </span>
       </Button>
     </div>

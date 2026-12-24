@@ -1,10 +1,16 @@
 #![allow(dead_code)]
 mod camera;
+mod fastnet;
 mod filters;
 mod game_guard;
 mod gesture_fsm;
+mod output;
 mod protocol;
 mod tracker;
+#[cfg(target_os = "linux")]
+mod uinput;
+#[cfg(target_os = "linux")]
+mod v4l;
 mod win32_control;
 
 use std::collections::VecDeque;
@@ -99,7 +105,7 @@ pub fn probe_environment(camera_index: i64, check_camera: bool) -> ProbeResult {
     let (mp_ok, mp_error) = hand_model_status();
     if !cv2_ok || !mp_ok {
         let error = if !cv2_ok {
-            let base = "Yerel kamera yakalama (MediaFoundation) kullanılamıyor.".to_string();
+            let base = camera::NO_CAPTURE.to_string();
             match &mp_error {
                 Some(e) => format!("{base} ({e})"),
                 None => base,
@@ -140,7 +146,7 @@ pub fn probe_environment(camera_index: i64, check_camera: bool) -> ProbeResult {
 /// A capture source. Opened and driven entirely on the capture thread (COM objects are not Send).
 pub trait FrameSource {
     fn read_frame(&mut self) -> Result<Option<HandFrameInput>, String>;
-    fn render_preview(&self, _frame: &HandFrameInput, _mirror_x: bool) -> Option<(String, u32, u32)> {
+    fn preview(&self, _frame: &HandFrameInput, _mirror_x: bool) -> Option<camera::PreviewJob> {
         None
     }
     fn render_snapshot(&self, _max_w: u32, _quality: u8) -> Option<(String, u32, u32)> {
@@ -154,8 +160,8 @@ impl FrameSource for camera::LiveSource {
     fn read_frame(&mut self) -> Result<Option<HandFrameInput>, String> {
         camera::LiveSource::read_frame(self)
     }
-    fn render_preview(&self, frame: &HandFrameInput, mirror_x: bool) -> Option<(String, u32, u32)> {
-        camera::LiveSource::render_preview(self, frame, mirror_x)
+    fn preview(&self, frame: &HandFrameInput, mirror_x: bool) -> Option<camera::PreviewJob> {
+        camera::LiveSource::preview(self, frame, mirror_x)
     }
     fn render_snapshot(&self, max_w: u32, quality: u8) -> Option<(String, u32, u32)> {
         camera::LiveSource::render_clean_snapshot(self, max_w, quality)
@@ -211,9 +217,23 @@ struct Inner {
     last_frame_ms: Option<i64>,
     pending_source_config: Option<VisionConfig>,
     pending_snapshots: Vec<PendingSnapshotRequest>,
+    /// The `last_error` that came from the mouse, so that fixing it clears it.
+    control_error: Option<String>,
 }
 
 impl Inner {
+    fn set_control_error(&mut self, error: Option<String>) {
+        if error.is_some() || (self.control_error.is_some() && self.status.last_error == self.control_error) {
+            self.status.last_error.clone_from(&error);
+        }
+        self.control_error = error;
+    }
+
+    fn check_control(&mut self) {
+        let error = if self.config.os_control_enabled { self.controller.check().err() } else { None };
+        self.set_control_error(error);
+    }
+
     fn sync_state(&mut self) {
         self.status.os_control_enabled = self.config.os_control_enabled;
         self.status.auto_game_guard = self.config.auto_game_guard;
@@ -269,6 +289,9 @@ impl Inner {
         let muted = self.status.muted;
         let gg = self.status.game_guard_paused;
         self.controller.apply_step_result(result, &self.config, muted, gg);
+        if let Some(error) = self.controller.take_error() {
+            self.set_control_error(Some(error));
+        }
         self.last_frame_ms = Some(frame_ts);
         self.status.fps = fps;
         self.status.hand_count = result.hand_count as i64;
@@ -401,7 +424,7 @@ impl VisionSidecarSession {
         let config = opts.initial_config.unwrap_or_default();
         let controller = opts.os_controller.unwrap_or_else(|| {
             Win32SpatialController::new(ControllerOptions {
-                dry_run: Some(opts.simulate_mode || !cfg!(windows)),
+                dry_run: Some(opts.simulate_mode || !win32_control::SUPPORTED),
                 ..Default::default()
             })
         });
@@ -434,6 +457,7 @@ impl VisionSidecarSession {
             last_frame_ms: None,
             pending_source_config: None,
             pending_snapshots: Vec::new(),
+            control_error: None,
         };
         Self {
             simulate_mode: opts.simulate_mode,
@@ -595,6 +619,7 @@ impl VisionSidecarSession {
             g.status.camera_available = true;
             g.status.mediapipe_available = true;
             g.status.last_error = None;
+            g.check_control();
             g.status.fps = 0.0;
             g.sync_state();
             g.status.updated_at_ms = now_ms();
@@ -710,6 +735,7 @@ impl VisionSidecarSession {
                 d.reset();
             }
             inner.config = next.clone();
+            inner.check_control();
             inner.recompute_game_guard();
             inner.status.updated_at_ms = now_ms();
             inner.pending_source_config = Some(next.clone());
@@ -945,7 +971,25 @@ impl Drop for VisionSidecarSession {
     }
 }
 
+type PreviewQueue = mpsc::SyncSender<(i64, camera::PreviewJob)>;
+
 fn capture_loop(shared: &Shared, source: &mut dyn FrameSource, stop: &AtomicBool) {
+    std::thread::scope(|scope| {
+        let (previews, queue) = mpsc::sync_channel::<(i64, camera::PreviewJob)>(1);
+        scope.spawn(move || {
+            for (ts, draw) in queue {
+                if let Some((b64, w, h)) = draw()
+                    && !shared.lock().status.muted
+                {
+                    shared.emit_lines(&[format_frame_event(&b64, w, h, Some(ts))]);
+                }
+            }
+        });
+        run_capture(shared, source, stop, previews);
+    });
+}
+
+fn run_capture(shared: &Shared, source: &mut dyn FrameSource, stop: &AtomicBool, previews: PreviewQueue) {
     let mut fps_samples: VecDeque<Instant> = VecDeque::with_capacity(30);
     let mut last_status_emit: Option<Instant> = None;
     let mut last_preview_emit: Option<Instant> = None;
@@ -1000,7 +1044,7 @@ fn capture_loop(shared: &Shared, source: &mut dyn FrameSource, stop: &AtomicBool
             _ => 0.0,
         };
 
-        let (mut lines, target_fps, emit_preview, mirror_x, pending_snapshots) = {
+        let (lines, target_fps, emit_preview, mirror_x, pending_snapshots) = {
             let mut g = shared.lock();
             if stop.load(Ordering::SeqCst) || !g.running {
                 break None;
@@ -1025,8 +1069,10 @@ fn capture_loop(shared: &Shared, source: &mut dyn FrameSource, stop: &AtomicBool
             let _ = snap_tx.send(source.render_snapshot(snap_w, snap_q));
         }
 
-        if emit_preview && let Some((b64, w, h)) = source.render_preview(&frame, mirror_x) {
-            lines.push(format_frame_event(&b64, w, h, Some(frame.timestamp_ms)));
+        if emit_preview
+            && let Some(draw) = source.preview(&frame, mirror_x)
+            && previews.try_send((frame.timestamp_ms, draw)).is_ok()
+        {
             last_preview_emit = Some(now);
         }
         if !lines.is_empty() {
@@ -1599,6 +1645,8 @@ mod tests {
         let resumed = last_status(session.handle_line(&frame_cmd(1700, aim().at(0.62, 0.45))));
         assert_eq!(resumed["snapshot"]["state"], "running");
         assert_eq!(resumed["snapshot"]["gameGuardReason"], Value::Null);
+        assert!(actions(&session).is_empty(), "the pointer carries on from where it stood");
+        session.handle_line(&frame_cmd(1740, aim().at(0.72, 0.45)));
         assert!(actions(&session).contains(&"cursor_move"));
 
         *procs_state.lock().unwrap() = vec!["Lunax.exe".into(), "obs64.exe".into()];

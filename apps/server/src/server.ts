@@ -59,6 +59,7 @@ import { speechStreamRouteLayer } from "./speech/stream.ts";
 import * as LunaxVoiceLoopService from "./speech/LunaxVoiceLoopService.ts";
 import * as LunaxCloudHubService from "./cloud/LunaxCloudHubService.ts";
 import * as LunaxEmbodimentBridge from "./hardware/LunaxEmbodimentBridge.ts";
+import * as ArduinoWorkshopService from "./hardware/ArduinoWorkshopService.ts";
 import * as LunaxHardwareService from "./hardware/LunaxHardwareService.ts";
 import * as LunaxApprovalBroker from "./mcp/lunaxOs/LunaxApprovalBroker.ts";
 import * as LunaxOsMcpServer from "./mcp/lunaxOs/LunaxOsMcpServer.ts";
@@ -174,6 +175,7 @@ import * as HeapSnapshot from "./observability/HeapSnapshot.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
+import * as PublicTunnel from "./environment/PublicTunnel.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as AuthHttp from "./auth/http.ts";
 import * as ReplayMarkers from "./auth/replayMarkers.ts";
@@ -879,6 +881,7 @@ const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
   Layer.provideMerge(ExternalLauncher.layer),
   Layer.provideMerge(RemoteOpenTargets.layer),
   Layer.provideMerge(DirectEndpoints.layer.pipe(Layer.provide(layerServerEnvironment))),
+  Layer.provideMerge(PublicTunnel.layer),
   Layer.provideMerge(ServerLifecycleEvents.layer),
   // GitVcsDriver.layer is memoized and some of its build sites live outside this file, so the
   // fetch interval goes in context here, before the first build captures it.
@@ -920,6 +923,7 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerLunaxMeshRoutes,
     ServerHttp.layerLunaxCloudHubRoutes,
     ServerHttp.layerLunaxHardwareRoutes,
+    ServerHttp.layerArduinoWorkshopRoutes,
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,
@@ -1004,6 +1008,7 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.provide(ServerHttp.layerBrowserApiCors),
     Layer.provide(ServerHttp.layerHttpCompression),
     Layer.provide(LunaxCloudHubService.layer),
+    Layer.provide(ArduinoWorkshopService.layer),
     Layer.provide(LunaxHardwareService.layer),
   );
 

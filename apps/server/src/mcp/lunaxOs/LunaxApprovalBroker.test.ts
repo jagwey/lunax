@@ -68,9 +68,8 @@ describe("LunaxApprovalBroker", () => {
         }),
       );
       assert.isFalse(yield* broker.verifyTicket({ ...baseInput, threadId: "thread-2", token }));
-      assert.isFalse(
-        yield* broker.verifyTicket({ ...baseInput, token: `${token.slice(0, -2)}00` }),
-      );
+      const tampered = `${token.slice(0, -1)}${token.endsWith("0") ? "1" : "0"}`;
+      assert.isFalse(yield* broker.verifyTicket({ ...baseInput, token: tampered }));
       assert.isFalse(yield* broker.verifyTicket({ ...baseInput, token: "garbage" }));
 
       assert.isTrue(yield* broker.verifyTicket({ ...baseInput, token }));

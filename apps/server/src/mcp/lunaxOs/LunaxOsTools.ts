@@ -1329,7 +1329,7 @@ const runNativeBinary = Effect.fn("lunaxOs.tools.runNativeBinary")(function* (
       detail:
         stderr.length > 0
           ? stderr.slice(0, 400)
-          : `lunax-os ${subcommand} exited with code ${result.exitCode ?? "unknown"}.`,
+          : `${subcommand} exited with code ${result.exitCode ?? "unknown"}.`,
     });
   }
   return result.stdout;
@@ -2226,7 +2226,6 @@ const executePowerControl = Effect.fn("lunaxOs.tools.powerControl")(function* (
   ctx: LunaxOsToolExecutionContext,
   args: Record<string, unknown>,
 ) {
-  yield* requireWindows(ctx, "lunax_power_control");
   const action = readOptionalString(args, "action");
   if (!action || !VALID_POWER_ACTIONS.has(action)) {
     return yield* new LunaxOsToolError({
@@ -2236,6 +2235,15 @@ const executePowerControl = Effect.fn("lunaxOs.tools.powerControl")(function* (
     });
   }
   const typedAction = action as "lock_screen" | "sleep" | "display_off";
+  if (ctx.platform === "linux" && typedAction !== "display_off") {
+    const [command, subcommand] =
+      typedAction === "lock_screen" ? ["loginctl", "lock-session"] : ["systemctl", "suspend"];
+    yield* runNativeBinary(ctx, command, "lunax_power_control", subcommand, {
+      timeoutMs: Math.min(4_000, ctx.defaultTimeoutMs),
+    });
+    return { ok: true, action: typedAction };
+  }
+  yield* requireWindows(ctx, "lunax_power_control");
   const nativeBin = getNativeBinaryPath(ctx);
   if (nativeBin) {
     const nativeAction: "lock" | "sleep" | "display_off" =

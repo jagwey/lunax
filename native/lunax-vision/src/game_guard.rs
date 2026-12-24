@@ -396,9 +396,31 @@ pub mod win {
 #[cfg(not(windows))]
 pub mod win {
     use super::ForegroundWindowInfo;
-    pub fn probe_running_processes() -> Vec<String> {
-        Vec::new()
+
+    /// Games under Proton keep their `.exe` name; native ones get it added so
+    /// that one list of names serves every system.
+    pub fn as_exe_name(command: &str) -> String {
+        let name = super::basename(command.trim());
+        match name.to_lowercase().as_str() {
+            "" => String::new(),
+            "obs" => "obs64.exe".into(),
+            lower if lower.ends_with(".exe") => name.into(),
+            _ => format!("{name}.exe"),
+        }
     }
+
+    pub fn probe_running_processes() -> Vec<String> {
+        let Ok(entries) = std::fs::read_dir("/proc") else { return Vec::new() };
+        entries
+            .flatten()
+            .filter(|e| e.file_name().as_encoded_bytes().iter().all(u8::is_ascii_digit))
+            .filter_map(|e| std::fs::read(e.path().join("cmdline")).ok())
+            .filter_map(|line| line.split(|b| *b == 0).next().map(|c| as_exe_name(&String::from_utf8_lossy(c))))
+            .filter(|name| !name.is_empty())
+            .collect()
+    }
+
+    /// Wayland does not tell one app which window another has in front.
     pub fn probe_foreground_window() -> Option<ForegroundWindowInfo> {
         None
     }
@@ -460,5 +482,13 @@ mod tests {
         let procs = win::probe_running_processes();
         assert!(!procs.is_empty());
         let _ = win::probe_foreground_window();
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn native_and_proton_games_share_one_list() {
+        assert_eq!(win::as_exe_name("/home/a/steam/game/bin/linuxsteamrt64/cs2"), "cs2.exe");
+        assert_eq!(win::as_exe_name("Z:\\games\\EldenRing.exe"), "EldenRing.exe");
+        assert_eq!(win::as_exe_name("/usr/bin/obs"), "obs64.exe");
     }
 }

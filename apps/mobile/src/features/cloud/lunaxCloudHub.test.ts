@@ -24,6 +24,7 @@ vi.mock("expo-web-browser", () => ({
 }));
 
 import {
+  fetchCloudHubAddresses,
   fetchCloudHubDashboard,
   loadCloudHubSession,
   mintCloudHubHostPairing,
@@ -39,6 +40,38 @@ afterEach(() => {
 });
 
 describe("lunaxCloudHub mobile client", () => {
+  it("lists where the account's computers can be reached now", async () => {
+    const session = {
+      hubUrl: "https://hub.example.test",
+      sessionToken: "ses",
+      githubLogin: "dev",
+      avatarUrl: null,
+    };
+    const hosts = [
+      {
+        tunnelUrl: "https://new.trycloudflare.com",
+        tailscaleUrl: null,
+        lanUrls: ["http://192.168.1.5:3888"],
+      },
+      { tunnelUrl: null, tailscaleUrl: "https://pc.tail1.ts.net" },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ hosts })),
+    );
+    expect(await fetchCloudHubAddresses(session)).toEqual([
+      "https://new.trycloudflare.com",
+      "http://192.168.1.5:3888",
+      "https://pc.tail1.ts.net",
+    ]);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    expect(await fetchCloudHubAddresses(session)).toEqual([]);
+  });
+
   it("completes GitHub OAuth sign-in, fetches dashboard, mints host pairing, and signs out", async () => {
     mocks.openAuthSessionAsync.mockResolvedValue({
       type: "success",

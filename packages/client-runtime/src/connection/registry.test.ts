@@ -42,7 +42,7 @@ import * as Connectivity from "./connectivity.ts";
 import * as ConnectionCredentialStore from "./credentialStore.ts";
 import * as ConnectionDriver from "./driver.ts";
 import type { RouteCheck } from "./driver.ts";
-import { connectionRouteId, connectionRouteKind } from "./routes.ts";
+import { connectionRouteId, connectionRouteKind, connectionRoutes } from "./routes.ts";
 import {
   ConnectionTransientError,
   ConnectionBlockedError,
@@ -2318,6 +2318,56 @@ describe("EnvironmentRegistry routes", () => {
           learned: true,
           httpBaseUrl,
         });
+      }).pipe(Effect.provide(harness.layer), Effect.scoped);
+    }),
+  );
+
+  it.effect("follows a machine to an address found elsewhere, keeping its pairing", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness(
+        [LAN_TARGET],
+        [LAN_PROFILE],
+        [[LAN_TARGET.connectionId, BEARER_CREDENTIAL]],
+        {
+          prepareRoute: (target) =>
+            target._tag === "BearerConnectionTarget" && target.connectionId.includes("second")
+              ? undefined
+              : new ConnectionBlockedError({ reason: "configuration", detail: "gone" }),
+        },
+      );
+      yield* Effect.gen(function* () {
+        const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
+        yield* registry.start;
+        const follow = (...urls: ReadonlyArray<string>) =>
+          registry.followAddresses(LAN_TARGET.environmentId, urls);
+        expect(yield* follow("https://first.trycloudflare.com/")).toBe(true);
+        expect(yield* follow("https://second.trycloudflare.com/")).toBe(true);
+        // Known already: a repeat must not restart the connection.
+        expect(yield* follow("https://second.trycloudflare.com/")).toBe(false);
+
+        const entry = (yield* SubscriptionRef.get(registry.entries)).get(LAN_TARGET.environmentId);
+        expect(connectionRoutes(entry!).map((route) => connectionRouteId(route.target))).toEqual([
+          LAN_TARGET.connectionId,
+          `learned:${LAN_TARGET.environmentId}:https://first.trycloudflare.com@${LAN_TARGET.connectionId}`,
+          `learned:${LAN_TARGET.environmentId}:https://second.trycloudflare.com@${LAN_TARGET.connectionId}`,
+        ]);
+        yield* registry.stateChanges(LAN_TARGET.environmentId).pipe(
+          Stream.filter((state) => state.phase === "connected"),
+          Stream.runHead,
+        );
+        expect(yield* follow("https://third.trycloudflare.com/")).toBe(false);
+      }).pipe(Effect.provide(harness.layer), Effect.scoped);
+    }),
+  );
+
+  it.effect("does not follow addresses for an unknown or never paired environment", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness([RELAY_TARGET]);
+      yield* Effect.gen(function* () {
+        const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
+        const url = "https://first.trycloudflare.com/";
+        expect(yield* registry.followAddresses(RELAY_TARGET.environmentId, [url])).toBe(false);
+        expect(yield* registry.followAddresses(EnvironmentId.make("unknown"), [url])).toBe(false);
       }).pipe(Effect.provide(harness.layer), Effect.scoped);
     }),
   );

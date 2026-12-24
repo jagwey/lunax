@@ -49,6 +49,7 @@ import {
   resolveProviderSkillsForCwd,
   resolveProviderSlashCommandsForCwd,
 } from "@t3tools/client-runtime/providerSkills";
+import { teamTaskPrompt } from "@t3tools/client-runtime/state/agent-roles";
 import {
   formatComposerModelMention,
   rankComposerModelMentions,
@@ -135,6 +136,15 @@ export function buildComposerSlashCommandItems(
   // Providers expand commands only at the start of a message. T3 commands
   // change local state and do not have this restriction, except `/clear`.
   if (!input.atMessageStart) return items;
+  if ("team".includes(query)) {
+    items.push({
+      id: "cmd:team",
+      type: "slash-command",
+      command: "team",
+      label: "/team",
+      description: resolve(msg("Split the task between sub-agents by role")),
+    });
+  }
   if (input.offersSideChat) {
     for (const [command, description] of [
       ["side", resolve(msg("Ask a side question in a new side chat"))],
@@ -670,6 +680,17 @@ export function useComposerCommandMenu({
     };
     if (item.type === "slash-command" && item.command === "model") {
       clearTriggerThen(onOpenModelPicker);
+      return;
+    }
+    if (item.type === "slash-command" && item.command === "team") {
+      const next = replaceTextRange(
+        draftMessage,
+        trigger.rangeStart,
+        trigger.rangeEnd,
+        teamTaskPrompt(messages),
+      );
+      setSelection({ start: next.cursor, end: next.cursor });
+      onChangeDraftMessage(next.text);
       return;
     }
     if (item.type === "slash-command" && item.command === "clear" && onFreshSession) {

@@ -573,6 +573,35 @@ it.layer(NodeServices.layer)("LunaxOsTools", (it) => {
       }),
   );
 
+  it.effect("locks and suspends through logind and systemd on Linux", () =>
+    Effect.gen(function* () {
+      const seen: Array<string> = [];
+      const ctx = makeContext(
+        {
+          run: (req) => {
+            seen.push([req.command, ...req.args].join(" "));
+            return Effect.succeed(okResult(""));
+          },
+        },
+        { platform: "linux" },
+      );
+      for (const action of ["lock_screen", "sleep"]) {
+        expect(yield* executeLunaxOsTool(ctx, "lunax_power_control", { action })).toEqual({
+          ok: true,
+          action,
+        });
+      }
+      const displayOff = yield* executeLunaxOsTool(ctx, "lunax_power_control", {
+        action: "display_off",
+      }).pipe(Effect.result);
+      expect(displayOff).toMatchObject({
+        _tag: "Failure",
+        failure: { code: "unsupported_platform" },
+      });
+      expect(seen).toEqual(["loginctl lock-session", "systemctl suspend"]);
+    }),
+  );
+
   it.effect("dispatches native lunax-os subcommands when nativeBinaryPath is configured", () =>
     Effect.gen(function* () {
       const seen: Array<LunaxOsCommandRequest> = [];

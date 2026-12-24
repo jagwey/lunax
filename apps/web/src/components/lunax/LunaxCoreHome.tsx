@@ -1395,6 +1395,7 @@ export function LunaxCoreHome({
             ) : null}
 
             <LunaxControlCenterTabs
+              onOpenArduino={() => void navigate({ to: "/arduino" })}
               {...(initialControlCenterData !== undefined
                 ? { initialData: initialControlCenterData }
                 : {})}

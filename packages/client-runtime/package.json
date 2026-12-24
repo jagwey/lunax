@@ -411,6 +411,10 @@
       "types": "./src/state/threadActivityAnnouncement.ts",
       "default": "./src/state/threadActivityAnnouncement.ts"
     },
+    "./state/agent-roles": {
+      "types": "./src/state/agentRoles.ts",
+      "default": "./src/state/agentRoles.ts"
+    },
     "./state/subagent-display": {
       "types": "./src/state/subagentDisplay.ts",
       "default": "./src/state/subagentDisplay.ts"

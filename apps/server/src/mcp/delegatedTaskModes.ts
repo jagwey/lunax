@@ -4,9 +4,16 @@ import {
   type OrchestratorMcpDelegateTaskInput,
   type OrchestratorMcpInteractionMode,
   type OrchestratorMcpRuntimeMode,
+  type OrchestratorMcpTarget,
   type ProviderInteractionMode,
   type RuntimeMode,
+  type ServerSettings,
 } from "@t3tools/contracts";
+import {
+  GENERAL_AGENT_ROLE_ID,
+  resolveAgentRoles,
+  type AgentRole,
+} from "@t3tools/shared/agentRoles";
 import * as Effect from "effect/Effect";
 
 /** How much a runtime mode allows, narrowest first. */
@@ -87,9 +94,46 @@ export function resolveInteractionMode(
     : Effect.succeed(resolved);
 }
 
-/** The task as its child receives it, with the role the caller asked for. */
-export function taskPrompt(input: OrchestratorMcpDelegateTaskInput): string {
-  return input.role === undefined || input.role === "general"
-    ? input.task
-    : `Act as the ${input.role} sub-agent for this task.\n\n${input.task}`;
+/** The role the caller asked for, from the ones the user has on; undefined for none. */
+export function resolveTaskRole(
+  settings: Pick<ServerSettings, "agentRoles">,
+  requested: OrchestratorMcpDelegateTaskInput["role"],
+): Effect.Effect<AgentRole | undefined, OrchestratorMcpFailure> {
+  const id = requested?.toLowerCase();
+  if (id === undefined || id === GENERAL_AGENT_ROLE_ID) return Effect.undefined;
+  const offered = resolveAgentRoles(settings.agentRoles).filter((role) => role.enabled);
+  const role =
+    offered.find((candidate) => candidate.id === id) ??
+    offered.find((candidate) => candidate.name.toLowerCase() === id);
+  return role === undefined
+    ? Effect.fail(
+        new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: `The user has no role "${requested}" switched on. Use one of: ${[...offered.map((candidate) => candidate.id), GENERAL_AGENT_ROLE_ID].join(", ")}.`,
+        }),
+      )
+    : Effect.succeed(role);
+}
+
+/** Adds the role's own model, unless the caller named a provider or model. */
+export function targetForRole(
+  target: OrchestratorMcpTarget | undefined,
+  role: AgentRole | undefined,
+): OrchestratorMcpTarget | undefined {
+  const selection = role?.modelSelection;
+  if (
+    selection == null ||
+    target?.providerInstanceId !== undefined ||
+    target?.driverKind !== undefined ||
+    target?.model !== undefined
+  ) {
+    return target;
+  }
+  const options = target?.options ?? selection.options;
+  return {
+    ...target,
+    providerInstanceId: selection.instanceId,
+    model: selection.model,
+    ...(options === undefined ? {} : { options }),
+  };
 }

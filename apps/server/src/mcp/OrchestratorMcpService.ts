@@ -67,6 +67,7 @@ import {
   resolveProjectProviderInstanceEnabled,
   SECRET_REQUEST_UNSAVED_NOTE,
 } from "@t3tools/contracts";
+import { agentRolePrompt, agentRoleReference, resolveAgentRoles } from "@t3tools/shared/agentRoles";
 import { getProviderOptionCurrentValue, withLegacyUltracodeEffort } from "@t3tools/shared/model";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
@@ -135,7 +136,8 @@ import {
   resolveInteractionMode,
   resolveRuntimeMode,
   runtimeModeRank,
-  taskPrompt,
+  resolveTaskRole,
+  targetForRole,
 } from "./delegatedTaskModes.ts";
 import { assertTargetWithinLimits, isLiveCallerShell, threadNotFound } from "./threadAccess.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
@@ -397,7 +399,7 @@ function capabilityModelOption(descriptor: ProviderOptionDescriptor): Orchestrat
   };
 }
 
-const advertisedModel = (provider: ServerProvider, model: string) =>
+export const advertisedModel = (provider: ServerProvider, model: string) =>
   provider.models.find((candidate) => candidate.slug === model) ??
   provider.models.find((candidate) =>
     candidate.aliases?.some((alias) => alias.toLowerCase() === model.toLowerCase()),
@@ -455,7 +457,7 @@ export const requireAdvertisedModel = (provider: ServerProvider, model: string) 
   );
 };
 
-function providerConstraints(
+export function providerConstraints(
   provider: ServerProvider | undefined,
   supportsOrchestrationV2: boolean,
 ): ReadonlyArray<string> {
@@ -2840,6 +2842,14 @@ const make = Effect.gen(function* () {
             constraints: [...constraints],
           };
         }),
+        roles: resolveAgentRoles(settings.agentRoles)
+          .filter((role) => role.enabled)
+          .map(({ id, name, mission, modelSelection }) => ({
+            id,
+            name,
+            mission,
+            ...(modelSelection === null ? {} : { model: modelSelection.model }),
+          })),
         features: {
           appOwnedSubagents: true,
           asyncPolling: true,
@@ -2853,6 +2863,12 @@ const make = Effect.gen(function* () {
       };
     }),
     delegateTask: Effect.fn("OrchestratorMcpService.delegateTask")(function* (callerScope, input) {
+      const settings = yield* serverSettings.getSettings.pipe(
+        Effect.mapError(() => failure("orchestration_error", "Unable to read server settings.")),
+      );
+      const role = yield* resolveTaskRole(settings, input.role);
+      const task = role === undefined ? input.task : agentRolePrompt(role, input.task);
+      const taskRole = role === undefined ? undefined : agentRoleReference(role);
       const environmentId =
         input.target === undefined
           ? undefined
@@ -2863,6 +2879,8 @@ const make = Effect.gen(function* () {
         // The task's child runs as an ordinary thread there; this thread keeps the task.
         const { taskId } = yield* remoteDelegation.delegate(scope, {
           ...input,
+          task,
+          taskRole,
           target: { ...input.target, environmentId },
         });
         return yield* input.mode === "wait"
@@ -2902,7 +2920,7 @@ const make = Effect.gen(function* () {
       const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
       const target = yield* resolveTargetRechecking({
         parent,
-        target: input.target,
+        target: targetForRole(input.target, role),
         providers,
         cwd: yield* parentWorkspaceCwd(parent),
         skipProjectEnablementFilter: isRetryOfAcceptedDelegation,
@@ -2963,7 +2981,8 @@ const make = Effect.gen(function* () {
               parentThreadId: scope.thread.threadId,
               parentRunId: parentRun.id,
               parentNodeId,
-              task: taskPrompt(input),
+              task,
+              ...(taskRole === undefined ? {} : { role: taskRole }),
               ...(input.title === undefined ? {} : { title: input.title }),
               modelSelection: target.modelSelection,
               runtimeMode,

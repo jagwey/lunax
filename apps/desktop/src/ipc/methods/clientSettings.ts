@@ -11,6 +11,7 @@ import * as DesktopIpc from "../DesktopIpc.ts";
 
 export const getClientSettings = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.GET_CLIENT_SETTINGS_CHANNEL,
+  allowAmbientHud: true,
   payload: Schema.Void,
   result: Schema.NullOr(ClientSettingsSchema),
   handler: Effect.fn("desktop.ipc.clientSettings.get")(function* () {

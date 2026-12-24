@@ -6,12 +6,22 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import type * as NodeChildProcess from "node:child_process";
 
+import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { afterEach, assert, beforeEach, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { vi } from "vite-plus/test";
 
+import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import { makeDpopKey } from "../auth/dpop.testkit.ts";
+import * as ServerConfig from "../config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { layerLunaxCloudHubRoutes, makeLunaxCloudHubRoutes } from "./LunaxCloudHubHttpRoutes.ts";
 import {
   CloudflareTunnelRunner,
@@ -182,6 +192,66 @@ describe("LunaxCloudHubService helpers", () => {
       { ok: false, reason: "invalid_signature" },
     );
   });
+});
+
+describe("LunaxCloudHubService cloud pairing", () => {
+  const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
+    Layer.provide(ManagedPolicy.layerTest()),
+    Layer.provideMerge(SqlitePersistence.layerMemory),
+    Layer.provide(ServerSecretStore.layer),
+    Layer.provide(ServerEnvironment.layerIdentity),
+    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "lunax-cloud-pairing-" })),
+    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer)),
+  );
+
+  it.effect("a phone paired through the cloud account keeps renewing past the first hour", () =>
+    Effect.gen(function* () {
+      const tmpDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "lunax-cloud-pairing-"));
+      const configPath = NodePath.join(tmpDir, "cloud-hub.json");
+      const bridgeSecret = "bridge-secret";
+      NodeFS.writeFileSync(
+        configPath,
+        JSON.stringify({ hostId: "host-1", hostToken: "token-1", bridgeSecret }),
+        "utf8",
+      );
+      try {
+        yield* Effect.gen(function* () {
+          const hub = yield* LunaxCloudHubService;
+          const auth = yield* EnvironmentAuth.EnvironmentAuth;
+          const key = makeDpopKey();
+          const minted = yield* hub.verifyAndMintBridgePairing({
+            timestamp: "0",
+            nonce: "nonce-0123456789",
+            clientKind: "mobile",
+            signatureHex: NodeCrypto.createHmac("sha256", bridgeSecret)
+              .update("0.nonce-0123456789.mobile")
+              .digest("hex"),
+          });
+          const paired = yield* auth.exchangeBootstrapCredentialForAccessToken(
+            minted.credential,
+            undefined,
+            { deviceType: "mobile" },
+            { proofKeyThumbprint: key.thumbprint },
+          );
+          yield* TestClock.adjust("90 days");
+          const renewed = yield* auth.renewAccessToken(
+            paired.access_token,
+            key.thumbprint,
+            Effect.void,
+          );
+          assert.strictEqual(renewed.scope, paired.scope);
+        }).pipe(
+          Effect.provide(
+            layerWithOptions({ configPath, autoStart: false }).pipe(
+              Layer.provideMerge(layerEnvironmentAuth),
+            ),
+          ),
+        );
+      } finally {
+        NodeFS.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    }),
+  );
 });
 
 describe("LunaxCloudHubHttpRoutes", () => {
@@ -360,6 +430,24 @@ describe("CloudflareTunnelRunner quick-tunnel health check", () => {
         "https://tunnel-1.trycloudflare.com",
         "https://tunnel-2.trycloudflare.com",
       ]);
+    } finally {
+      h.runner.dispose();
+    }
+  });
+
+  it("keeps the tunnel address while this computer itself is offline", async () => {
+    let online = true;
+    const h = makeHarness(() => (online ? "ok" : "transport"));
+    try {
+      await h.start();
+      online = false;
+      await advance(200);
+      assert.strictEqual(h.runner.healthyTunnelUrl, null);
+      assert.strictEqual(h.procs[0]!.killed, false);
+      online = true;
+      await advance(20);
+      assert.strictEqual(h.procs.length, 1);
+      assert.strictEqual(h.runner.healthyTunnelUrl, "https://tunnel-1.trycloudflare.com");
     } finally {
       h.runner.dispose();
     }

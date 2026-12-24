@@ -1,8 +1,9 @@
+import { agentRoleName } from "@t3tools/client-runtime/state/agent-roles";
 import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, OrchestrationV2AgentRole, ThreadId } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import {
   useEffect,
@@ -25,6 +26,7 @@ import {
 } from "./LunaxControlCenterTabs";
 import { normalizeHardwareStatus } from "./LunaxHardwareCenterSection";
 import { fetchVoiceLoopStatus, lunaxFetch, type LunaxVoiceLoopStatus } from "./LunaxVoiceHud";
+import { LunaxMoonMark } from "./LunaxMoonMark";
 import type { LunaxVisionStatusSnapshot } from "./LunaxVisionPanel";
 
 export type LunaxNeuralNodeKind = "core" | "agent" | "subagent" | "job" | "sensor";
@@ -67,6 +69,7 @@ export interface LunaxNeuralNode {
   readonly parentId: string | null;
   /** Title of the parent agent, shown on the hover card of subagents. */
   readonly parentLabel: LunaxNeuralText | null;
+  readonly role?: OrchestrationV2AgentRole;
   /** 0 for the core, sensors and ring agents; 1 for subagents, 2 for their subagents. */
   readonly depth: number;
 }
@@ -935,6 +938,7 @@ export function buildLunaxNeuralNetwork(input: {
       parentId: entry.parentKey !== null ? nodeIdOf(entry.parentKey) : null,
       parentLabel: parentTitle !== undefined ? raw(truncate(parentTitle, 48)) : null,
       depth: entry.depth,
+      ...(thread.lineage.role === undefined ? {} : { role: thread.lineage.role }),
     };
     nodes.push(node);
     agentNodes.push({ thread, node });
@@ -1435,7 +1439,9 @@ function NeuralDetailCard({
 
       <div className="relative flex flex-col gap-1.5 pr-9">
         <span className="font-mono text-3xs tracking-widest uppercase text-muted-foreground">
-          {resolveMsg(kindLabel(node.kind))}
+          {node.role === undefined
+            ? resolveMsg(kindLabel(node.kind))
+            : agentRoleName(node.role, resolveMsg)}
         </span>
         <span className="line-clamp-2 text-sm leading-tight font-semibold text-foreground">
           {resolveText(node.label)}
@@ -1612,18 +1618,10 @@ export function LunaxNeuralNetworkCanvas({
           onPointerLeave={handlePointerLeave}
         >
           <defs>
-            <radialGradient id={`${uid}-moon`} cx="38%" cy="34%" r="70%">
-              <stop offset="0%" stopColor="var(--primary)" stopOpacity="1" />
-              <stop offset="55%" stopColor="var(--primary)" stopOpacity="0.78" />
-              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.35" />
-            </radialGradient>
             <radialGradient id={`${uid}-glow`} cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.45" />
               <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
             </radialGradient>
-            <clipPath id={`${uid}-moon-clip`}>
-              <circle r={CORE_RADIUS} />
-            </clipPath>
           </defs>
 
           {/* Orbit guides */}
@@ -1722,7 +1720,7 @@ export function LunaxNeuralNetworkCanvas({
             />
           ))}
 
-          {/* Red moon core */}
+          {/* Lunax moon core */}
           {core ? (
             <g
               transform={`translate(${core.x} ${core.y})`}
@@ -1756,20 +1754,7 @@ export function LunaxNeuralNetworkCanvas({
                   data-nn-halo="on"
                 />
               ) : null}
-              <circle r={CORE_RADIUS} fill={`url(#${uid}-moon)`} />
-              <g clipPath={`url(#${uid}-moon-clip)`}>
-                <circle
-                  cx="11"
-                  cy="-7"
-                  r={CORE_RADIUS}
-                  fill="var(--background)"
-                  fillOpacity="0.38"
-                />
-                <circle cx="-9" cy="6" r="4.5" fill="var(--background)" fillOpacity="0.18" />
-                <circle cx="-3" cy="-11" r="2.6" fill="var(--background)" fillOpacity="0.16" />
-                <circle cx="6" cy="13" r="3.2" fill="var(--background)" fillOpacity="0.14" />
-              </g>
-              <circle r={CORE_RADIUS} stroke={coreColor} strokeOpacity="0.9" strokeWidth="1.5" />
+              <LunaxMoonMark uid={uid} color={coreColor} />
             </g>
           ) : null}
 

@@ -66,9 +66,12 @@ const syncHtmlFullscreen = () => {
     element !== null && element.tagName !== "WEBVIEW",
   );
 };
-// A reload or renderer crash never reports the old document's exit, so each document reports its start.
-syncHtmlFullscreen();
-document.addEventListener("fullscreenchange", syncHtmlFullscreen);
+// Only the main window goes fullscreen; the spotlight HUD shares this preload.
+if (new URLSearchParams(location.search).get("lunaxHud") !== "1") {
+  // A reload or renderer crash never reports the old document's exit, so each document reports its start.
+  syncHtmlFullscreen();
+  document.addEventListener("fullscreenchange", syncHtmlFullscreen);
+}
 
 let primaryPasteEnabled = true;
 try {

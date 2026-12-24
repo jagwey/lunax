@@ -29,8 +29,12 @@ import {
   type OrchestrationV2StoredEvent,
   type OrchestrationV2ThreadProjection,
   type ServerProvider,
+  type AgentRoleSetting,
+  type OrchestrationV2Command,
+  OrchestratorMcpFailure,
 } from "@t3tools/contracts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+import { AGENT_ROLE_WORKING_METHOD } from "@t3tools/shared/agentRoles";
 import { formatThreadLink, hostedThreadLink } from "@t3tools/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -2714,6 +2718,150 @@ describe("OrchestratorMcpService provider resolution", () => {
       }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(dependencies))));
     }),
   );
+
+  describe("roles", () => {
+    const codexInstanceId = ProviderInstanceId.make("codex");
+    const opencodeInstanceId = ProviderInstanceId.make("opencode");
+    const reviewerModel = { instanceId: opencodeInstanceId, model: "opencode/reviewer" };
+    /** Runs `use` against a service whose user set up these roles, and returns what it dispatched. */
+    const withRoles = (
+      agentRoles: ReadonlyArray<AgentRoleSetting>,
+      use: (
+        service: OrchestratorMcpService.OrchestratorMcpService["Service"],
+      ) => Effect.Effect<void, OrchestratorMcpFailure>,
+    ) =>
+      Effect.gen(function* () {
+        const commands: Array<OrchestrationV2Command> = [];
+        const providers = [codexInstanceId, opencodeInstanceId].map((instanceId) => ({
+          ...providerSnapshot({ instanceId, driver: ProviderDriverKind.make(instanceId) }),
+          ...(instanceId === opencodeInstanceId
+            ? {
+                models: [
+                  {
+                    slug: reviewerModel.model,
+                    name: "Reviewer",
+                    isCustom: false,
+                    capabilities: null,
+                  },
+                ],
+              }
+            : {}),
+        }));
+        const task = {
+          id: taskId,
+          threadId: parentThreadId,
+          origin: "app_owned",
+          childThreadId,
+          providerInstanceId: codexInstanceId,
+          model: "gpt-5",
+          status: "running",
+          result: null,
+        };
+        const dependencies = Layer.mergeAll(
+          NodeServices.layer,
+          NodeCrypto.layer,
+          Layer.mock(ThreadManagementService.ThreadManagementService)({
+            hasReceipt: () => Effect.succeed(false),
+            getThreadRecords: (threadId) =>
+              Effect.succeed(
+                threadId === parentThreadId
+                  ? parentProjection(commands.length > 0 ? [task] : [])
+                  : childProjection,
+              ),
+            dispatch: (command) =>
+              Effect.sync(() => {
+                commands.push(command as OrchestrationV2Command);
+                return {
+                  sequence: 1,
+                  storedEvents: [{ event: { type: "subagent.updated", payload: task } }],
+                } as never;
+              }),
+          }),
+          ServerSettings.layerTest({ agentRoles }),
+          Layer.mock(ProviderRegistry.ProviderRegistry)({
+            getProviders: Effect.succeed(providers),
+            refreshInstance: () => Effect.succeed(providers),
+            refreshWorkspaceSnapshot: () => Effect.succeed(providers),
+          }),
+          adapterRegistryLayer([codexInstanceId, opencodeInstanceId]),
+          Layer.mock(ProjectService.ProjectService)({
+            getById: () =>
+              Effect.succeedSome({ id: projectId, workspaceRoot: "/work/roles" } as never),
+            workspaceScanDirectory: () => Effect.succeed("/work/roles"),
+          }),
+          Layer.mock(SecretRequests.SecretRequests)({}),
+          Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+          Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+        );
+        yield* Effect.gen(function* () {
+          yield* use(yield* OrchestratorMcpService.OrchestratorMcpService);
+        }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(dependencies))));
+        return commands.flatMap((command) =>
+          command.type === "delegated_task.request" ? [command] : [],
+        );
+      });
+
+    it.effect("gives the child its role's instructions and the model the user chose for it", () =>
+      Effect.gen(function* () {
+        const [byRole, byCaller, plain] = yield* withRoles(
+          [{ id: "review", instructions: "Look for races.", modelSelection: reviewerModel }],
+          (service) =>
+            Effect.gen(function* () {
+              yield* service.delegateTask(scope, { task: "Read the diff.", role: "review" });
+              yield* service.delegateTask(scope, {
+                task: "Read the diff.",
+                role: "review",
+                target: { providerInstanceId: codexInstanceId },
+              });
+              yield* service.delegateTask(scope, { task: "Read the diff.", role: "general" });
+            }),
+        );
+        assert.equal(
+          byRole?.task,
+          `Read the diff.\n\n---\n\n**Your role: Reviewer**\n\nLook for races.\n\n${AGENT_ROLE_WORKING_METHOD}`,
+        );
+        assert.deepEqual(byRole?.role, {
+          id: "review",
+          name: "Reviewer",
+          icon: "shield",
+          tone: "amber",
+        });
+        assert.deepEqual(byRole?.modelSelection, reviewerModel);
+        assert.equal(byCaller?.modelSelection.instanceId, codexInstanceId);
+        assert.equal(plain?.task, "Read the diff.");
+        assert.isUndefined(plain?.role);
+      }),
+    );
+
+    it.effect("offers the user's own roles, and refuses one that is off by naming the rest", () =>
+      Effect.gen(function* () {
+        const commands = yield* withRoles(
+          [
+            { id: "design", enabled: false },
+            { id: "licence", name: "Licence checker", instructions: "Check licences." },
+          ],
+          (service) =>
+            Effect.gen(function* () {
+              const { roles } = yield* service.capabilities(scope);
+              assert.deepEqual(
+                roles?.map((role) => role.id),
+                ["research", "implementation", "review", "test", "debug", "docs", "licence"],
+              );
+              const refused = yield* service
+                .delegateTask(scope, { task: "Draw it.", role: "design" })
+                .pipe(Effect.flip);
+              assert.equal(refused.code, "invalid_request");
+              assert.include(refused.message, "licence, general");
+              yield* service.delegateTask(scope, { task: "Check.", role: "Licence checker" });
+            }).pipe(Effect.orDie),
+        );
+        assert.deepEqual(
+          commands.map((command) => command.role?.id),
+          ["licence"],
+        );
+      }),
+    );
+  });
 
   it.effect("rejects delegation to a provider without a registered adapter", () =>
     Effect.gen(function* () {

@@ -155,6 +155,29 @@ export async function fetchCloudHubDashboard(
   };
 }
 
+/** Every address the account's computers last reported to the hub, newest tunnel included. */
+export async function fetchCloudHubAddresses(
+  session: LunaxCloudHubSession,
+): Promise<ReadonlyArray<string>> {
+  const response = await fetch(`${session.hubUrl}/api/me`, {
+    headers: { Authorization: `Bearer ${session.sessionToken}` },
+  });
+  if (!response.ok) return [];
+  const { hosts } = (await response.json()) as {
+    readonly hosts?: ReadonlyArray<{
+      readonly tunnelUrl?: string | null;
+      readonly tailscaleUrl?: string | null;
+      readonly lanUrls?: ReadonlyArray<string>;
+    }>;
+  };
+  const addresses = (hosts ?? []).flatMap((host) => [
+    host.tunnelUrl,
+    host.tailscaleUrl,
+    ...(host.lanUrls ?? []),
+  ]);
+  return [...new Set(addresses.filter((address) => typeof address === "string"))];
+}
+
 export async function mintCloudHubHostPairing(
   session: LunaxCloudHubSession,
   hostId: string,

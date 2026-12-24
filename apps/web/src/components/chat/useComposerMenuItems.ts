@@ -262,6 +262,13 @@ export function useComposerMenuItems({
           label: "/model",
           description: gt("Switch response model for this thread"),
         },
+        {
+          id: "slash:team",
+          type: "slash-command",
+          command: "team",
+          label: "/team",
+          description: gt("Split the task between sub-agents by role"),
+        },
         ...(sideChatAvailable
           ? ([
               {

@@ -23,6 +23,7 @@ import {
 } from "@t3tools/shared/hostClassification";
 
 import * as ServerConfig from "../config.ts";
+import * as PublicTunnel from "./PublicTunnel.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
 import {
   isLoopbackHost,
@@ -129,6 +130,7 @@ export const make = Effect.gen(function* () {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const httpClient = yield* HttpClient.HttpClient;
   const platform = yield* HostProcess.Platform;
+  const publicTunnel = yield* PublicTunnel.PublicTunnel;
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
   // Only the service default listens on every interface without being asked,
   // so only it checks once whether it runs in a cloud. The check starts now so
@@ -140,7 +142,7 @@ export const make = Effect.gen(function* () {
 
   const servedEndpoint = yield* Ref.make<Option.Option<string>>(Option.none());
   const resolveAvailable = Effect.fn("DirectEndpoints.resolveAvailable")(function* () {
-    const endpoints = [
+    const endpoints: Array<ServerDirectEndpoint> = [
       ...resolveBoundEndpoints({
         platform,
         host: config.host,
@@ -151,6 +153,8 @@ export const make = Effect.gen(function* () {
     ];
     const servedUrl = yield* Ref.get(servedEndpoint);
     if (Option.isSome(servedUrl)) endpoints.push({ kind: "tailnet", httpBaseUrl: servedUrl.value });
+    const tunnelUrl = yield* publicTunnel.currentUrl;
+    if (tunnelUrl !== null) endpoints.push({ kind: "tunnel", httpBaseUrl: `${tunnelUrl}/` });
     return endpoints;
   });
 

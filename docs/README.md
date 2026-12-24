@@ -6,6 +6,8 @@
 - [Lunax Vision v2 Technical Architecture](./LUNAX_VISION_V2_PROPOSAL.md)
 - [Messages and context](./user/composer.md)
 - [Working with threads](./user/thread-sidebar.md)
+- [Agent roles](./user/agent-roles.md)
+- [Arduino](./user/arduino.md)
 - [Permission modes](./user/permission-modes.md)
 - [Terminal history](./user/terminal.md)
 - [Source control](./user/source-control.md)

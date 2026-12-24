@@ -128,8 +128,12 @@ Android app then trusts it.
 Pairing authorizes that device for future connections. Use a fresh one-time link
 for each new device; you do not need the original token to reconnect. A device
 stays signed in while you keep using it, until you revoke it in **Settings →
-Sharing & access** on the host. One unused for 30 days, or paired with a host
-older than this release, has to pair again. Links
+Sharing & access** on the host. One unused for a year, or paired with a host
+older than this release, has to pair again. If you lose a phone, revoke it there.
+
+A computer signed in to Lunax Cloud gets a new public address whenever its
+tunnel restarts. A paired phone signed in to the same account looks the new
+address up and reconnects by itself, so you do not pair it again. Links
 created in Settings can only be copied from the client that created them while
 its Sharing & access page stays open. If you leave or reload that page, create
 another link to share.
@@ -142,7 +146,8 @@ other VPNs such as Cloudflare WARP, so an address in that range shows as VPN
 unless the machine confirms it is on Tailscale. To add a route, choose **Add
 route** in the machine's route list, or next to it in the Lunax Connect list.
 A pairing link for a saved machine is refused when it comes from an address
-that machine does not have yet; add that address with **Add route** instead.
+that machine does not have yet; add that address with **Add route** instead. The
+Android app asks whether to use the new address, and connects to it if you agree.
 Pairing again over an address the machine already has still works. A new route
 is placed by speed, in that order, and you can reorder routes at any time.
 

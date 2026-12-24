@@ -1,8 +1,10 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as SubscriptionRef from "effect/SubscriptionRef";
+import type * as Electron from "electron";
 
 import type { BackendStartupFailure } from "../backend/DesktopBackendManager.ts";
 
@@ -20,6 +22,8 @@ export class DesktopState extends Context.Service<
     // Set by DesktopUpdates.configure, which runs before the first backend start.
     readonly canInstallUpdates: Ref.Ref<boolean>;
     readonly primaryBackendStartup: SubscriptionRef.SubscriptionRef<PrimaryBackendStartup>;
+    // The one auxiliary window DesktopIpc answers, and only on channels opened to it.
+    readonly ambientHud: Ref.Ref<Option.Option<Electron.BrowserWindow>>;
   }
 >()("@t3tools/desktop/app/DesktopState") {}
 
@@ -28,6 +32,7 @@ const make = Effect.all({
   quitting: Ref.make(false),
   canInstallUpdates: Ref.make(false),
   primaryBackendStartup: SubscriptionRef.make<PrimaryBackendStartup>({ _tag: "Starting" }),
+  ambientHud: Ref.make(Option.none<Electron.BrowserWindow>()),
 });
 
 export const layer = Layer.effect(DesktopState, make);

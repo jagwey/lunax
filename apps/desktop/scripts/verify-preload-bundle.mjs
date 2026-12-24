@@ -105,14 +105,17 @@ const executeBundle = (source, sandboxModules) => {
 
   // A real preload loads with the page's DOM; no page events fire while the bundle runs here.
   const document = Object.assign(new EventTarget(), { fullscreenElement: null });
-  const window = Object.assign(new EventTarget(), { document });
+  const location = new URL("lunax://app/");
+  const window = Object.assign(new EventTarget(), { document, location });
 
   NodeVM.runInNewContext(
     source,
     {
       document,
+      location,
       process: sandboxProcess,
       require: requireSandboxModule,
+      URLSearchParams,
       window,
     },
     {

@@ -493,6 +493,15 @@ Without `runId`, it selects the newest interruptible run. A terminal run is
 returned unchanged, and a thread with no active provider turn returns
 `no_active_run`.
 
+### `t3_agent_role_save`
+
+Creates or changes a sub-agent role in this environment's `agentRoles` setting.
+With `role` alone it returns the saved role and writes nothing. A new role needs
+`name`, `mission` and full `instructions`; short instructions are refused with a
+guide on what to research and write. `providerInstanceId` and `model` must name a
+usable provider and a model it advertises, and `model: "inherit"` clears both. It
+needs the same caller access as the other environment settings tools.
+
 ### Scheduled tasks
 
 `schedule_task`, `list_scheduled_tasks`, and `delete_scheduled_task` manage

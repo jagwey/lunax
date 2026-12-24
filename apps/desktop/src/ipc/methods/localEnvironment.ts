@@ -10,6 +10,7 @@ import { makeIpcMethod, makeSyncIpcMethod } from "../DesktopIpc.ts";
 
 export const getLocalEnvironmentEnabled = makeSyncIpcMethod({
   channel: IpcChannels.GET_LOCAL_ENVIRONMENT_ENABLED_CHANNEL,
+  allowAmbientHud: true,
   result: Schema.Boolean,
   handler: Effect.fn("desktop.ipc.localEnvironment.getEnabled")(function* () {
     const appSettings = yield* DesktopAppSettings.DesktopAppSettings;
@@ -34,6 +35,7 @@ export const setLocalEnvironmentEnabled = makeIpcMethod({
 // A background service sharing this app's Lunax home records its environment ID in the same state dir.
 export const getHostEnvironmentId = makeIpcMethod({
   channel: IpcChannels.GET_HOST_ENVIRONMENT_ID_CHANNEL,
+  allowAmbientHud: true,
   payload: Schema.Void,
   result: Schema.NullOr(Schema.String),
   handler: Effect.fn("desktop.ipc.localEnvironment.getHostEnvironmentId")(function* () {

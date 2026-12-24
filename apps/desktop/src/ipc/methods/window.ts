@@ -75,6 +75,7 @@ function toWebSocketBaseUrl(httpBaseUrl: URL): string {
 
 export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
   channel: IpcChannels.GET_APP_BRANDING_CHANNEL,
+  allowAmbientHud: true,
   result: Schema.NullOr(DesktopAppBrandingSchema),
   handler: Effect.fn("desktop.ipc.window.getAppBranding")(function* () {
     const environment = yield* DesktopEnvironment.DesktopEnvironment;
@@ -113,6 +114,7 @@ export const installRelayTelemetryEnabled = Effect.fn("desktop.ipc.window.instal
 
 export const getSystemLocale = DesktopIpc.makeSyncIpcMethod({
   channel: IpcChannels.GET_SYSTEM_LOCALE_CHANNEL,
+  allowAmbientHud: true,
   result: Schema.String,
   handler: Effect.fn("desktop.ipc.window.getSystemLocale")(function* () {
     const electronApp = yield* ElectronApp.ElectronApp;
@@ -122,6 +124,7 @@ export const getSystemLocale = DesktopIpc.makeSyncIpcMethod({
 
 export const getPrimaryPasteEnabled = DesktopIpc.makeSyncIpcMethod({
   channel: IpcChannels.GET_PRIMARY_PASTE_ENABLED_CHANNEL,
+  allowAmbientHud: true,
   result: Schema.Boolean,
   handler: Effect.fn("desktop.ipc.window.getPrimaryPasteEnabled")(function* () {
     const primaryPaste = yield* DesktopPrimaryPaste.DesktopPrimaryPaste;
@@ -131,6 +134,7 @@ export const getPrimaryPasteEnabled = DesktopIpc.makeSyncIpcMethod({
 
 export const getPreferredSystemLanguages = DesktopIpc.makeSyncIpcMethod({
   channel: IpcChannels.GET_PREFERRED_SYSTEM_LANGUAGES_CHANNEL,
+  allowAmbientHud: true,
   result: Schema.Array(Schema.String),
   handler: Effect.fn("desktop.ipc.window.getPreferredSystemLanguages")(function* () {
     const electronApp = yield* ElectronApp.ElectronApp;
@@ -140,6 +144,7 @@ export const getPreferredSystemLanguages = DesktopIpc.makeSyncIpcMethod({
 
 export const getWindowFullscreenState = DesktopIpc.makeSyncIpcMethod({
   channel: IpcChannels.GET_WINDOW_FULLSCREEN_STATE_CHANNEL,
+  allowAmbientHud: true,
   result: Schema.Boolean,
   handler: Effect.fn("desktop.ipc.window.getWindowFullscreenState")(function* () {
     const electronWindow = yield* ElectronWindow.ElectronWindow;
@@ -150,6 +155,7 @@ export const getWindowFullscreenState = DesktopIpc.makeSyncIpcMethod({
 
 export const getLocalEnvironmentBootstraps = DesktopIpc.makeSyncIpcMethod({
   channel: IpcChannels.GET_LOCAL_ENVIRONMENT_BOOTSTRAPS_CHANNEL,
+  allowAmbientHud: true,
   result: Schema.Array(DesktopEnvironmentBootstrapSchema),
   handler: Effect.fn("desktop.ipc.window.getLocalEnvironmentBootstraps")(function* () {
     const pool = yield* DesktopBackendPool.DesktopBackendPool;
@@ -209,6 +215,7 @@ function extractWslDistroFromEnvironmentId(envId: string): string | null {
 
 export const getLocalEnvironmentBearerToken = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.GET_LOCAL_ENVIRONMENT_BEARER_TOKEN_CHANNEL,
+  allowAmbientHud: true,
   payload: Schema.Void,
   result: Schema.String,
   handler: Effect.fn("desktop.ipc.window.getLocalEnvironmentBearerToken")(function* () {

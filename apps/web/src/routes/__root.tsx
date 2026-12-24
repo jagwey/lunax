@@ -31,6 +31,8 @@ import { SnapShotCoordinator } from "../components/desktop/SnapShotCoordinator";
 import { DesktopAppActivationCoordinator } from "../components/desktop/DesktopAppActivationCoordinator";
 import { DesktopWebLinkCoordinator } from "../components/desktop/DesktopWebLinkCoordinator";
 import { RunningThreadKeepAlive } from "../components/desktop/RunningThreadKeepAlive";
+import { AmbientHudCommandReceiver } from "../components/lunax/AmbientHudCommandReceiver";
+import { isAmbientHudLocation } from "../components/lunax/ambientHudLocation";
 import { ReopenClosedViewShortcut } from "../components/ReopenClosedViewShortcut";
 import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoordinator";
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
@@ -97,6 +99,7 @@ export const Route = createRootRoute({
     }
     if (
       authGateState.status === "authenticated" &&
+      !isAmbientHudLocation() &&
       getDesktopSnapShotBridge() &&
       shouldResumeSnapShotSetupOnStartup() &&
       location.pathname !== "/settings/snap-shot"
@@ -182,6 +185,9 @@ function RootRouteBranch() {
     return <Outlet />;
   }
 
+  // The HUD shares the main window's session, so only the main window runs the app around it.
+  if (isAmbientHudLocation()) return <Outlet />;
+
   // Settings can reopen /welcome mid-session, so it mounts everything the app does except the
   // first-run gate and the event router, whose first navigation would leave the page.
   const appHosts = (
@@ -190,6 +196,7 @@ function RootRouteBranch() {
         <>
           <DesktopAppActivationCoordinator />
           <DesktopWebLinkCoordinator />
+          {"lunaxVoiceBridge" in window ? <AmbientHudCommandReceiver /> : null}
         </>
       ) : null}
       {isElectron ? <RunningThreadKeepAlive /> : null}

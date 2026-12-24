@@ -13,8 +13,8 @@ Run from `C:\Users\Osman\lunax-dev`:
 ```powershell
 Set-Location 'C:\Users\Osman\lunax-dev'
 git status --short
-# Confirm .repos/ and services/vision-v2/__pycache__/ are untracked
-git ls-files .repos services/vision-v2/__pycache__
+# Confirm .repos/ is untracked
+git ls-files .repos
 # Commit the verified Lunax 4.3.0 Autonomous OS state
 git add -A
 git commit -m "release: Lunax 4.3.0 Autonomous OS (Vision OS control, mesh, voice loop, memory, routines & failover, OS MCP)"
@@ -132,13 +132,7 @@ Move-Item $mainRepo 'C:\Users\Osman\Lunax-data-backup\legacy-YUREI-repo-archive'
 
 1. **Relocate Vision v2 Python `.venv` out of `C:\Users\Osman\Lunax\.venv`:**
    - Currently `C:\Users\Osman\Lunax\.venv` was **intentionally preserved** because it is the only Python 3.12 virtual environment with `mediapipe` (`1.2.3`) + `cv2` (`5.1.0`) installed.
-   - Since 4.3.0, Vision v2 prefers its own runtime at `~/.lunax/vision-venv` (`C:\Users\Osman\.lunax\vision-venv`), ahead of the older `~/.lunax/.venv` and `~/Lunax/.venv` fallbacks. Provision it with the bundled script:
-     ```powershell
-     Set-Location 'C:\Users\Osman\lunax-dev'
-     python services/vision-v2/setup_venv.py --check-only
-     python services/vision-v2/setup_venv.py --download-models
-     ```
-   - The script installs `opencv-python-headless`, `mediapipe`, and `numpy`, places `hand_landmarker.task` and `face_landmarker.task` in `~/.lunax/models/`, and prints a JSON readiness report. Once it reports ready, Vision v2 no longer needs `C:\Users\Osman\Lunax\.venv`.
+   - Since 4.5.0, Vision v2 is the native Rust sidecar (`native/lunax-vision`) and uses no Python environment, so Lunax no longer needs this `.venv` or `~/.lunax/vision-venv`. Keep `~/.lunax/models/`: the sidecar still loads its models from there.
    - User personal data (`brains/`, `vault/`, `.env`) is preserved in both `C:\Users\Osman\Lunax` and `C:\Users\Osman\Lunax-data-backup`.
 
 2. **Live Installed Apps Intentionally Left Untouched (Confirm Before Removing):**

@@ -571,6 +571,20 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
+  it.effect("packages a deb beside the AppImage unless LUNAX_SKIP_DEB is set", () =>
+    Effect.gen(function* () {
+      const linuxTargets = (env: Record<string, string>) =>
+        createBuildConfig("linux", "AppImage", "0.0.33", false, false, undefined, undefined).pipe(
+          Effect.map((config) => (config.linux as { target: ReadonlyArray<string> }).target),
+          Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
+        );
+
+      assert.deepStrictEqual(yield* linuxTargets({}), ["AppImage", "deb"]);
+      assert.deepStrictEqual(yield* linuxTargets({ LUNAX_SKIP_DEB: "1" }), ["AppImage"]);
+      assert.deepStrictEqual(yield* linuxTargets({ LUNAX_SKIP_DEB: "false" }), ["AppImage", "deb"]);
+    }),
+  );
+
   it.effect("isolates the Windows NSIS installer identity and staging metadata for Lunax", () =>
     Effect.gen(function* () {
       assert.equal(DESKTOP_STAGE_PACKAGE_NAME, "lunax");
