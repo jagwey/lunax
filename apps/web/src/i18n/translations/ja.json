@@ -6734,7 +6734,6 @@
   "5f075527a5f4e194": "Otomatik Oyun/OBS Koruması",
   "c3cbff4695313ffc": "Tam ekran oyun veya aktif OBS yakalamada hareketleri otomatik duraklatır ve çıkınca devam eder.",
   "242b8aecc9e11b77": "Masadan Kalkınca PC Otomatik Kilitle",
-  "6cfc9b601459ba58": "Kamera masadan ayrıldığınızı algıladığında Windows oturumunu otomatik olarak kilitler.",
   "f4d6ce23510cec34": "El Hareketi Sözlüğü & Komut Atamaları",
   "8308cebd00bb51e3": [
     {
@@ -13648,5 +13647,6 @@
   "1c0152e808a03fd5": "専用モデル",
   "b5abef652a5d1736": "オフの場合は、メインエージェントのモデルで動きます。",
   "316bedd1ed766118": "エージェントの役割",
-  "d1fe8567d1fc0d69": "サブエージェント チーム 役割 リサーチャー ビルダー レビュアー テスター デザイナー 指示 モデル 委任"
+  "d1fe8567d1fc0d69": "サブエージェント チーム 役割 リサーチャー ビルダー レビュアー テスター デザイナー 指示 モデル 委任",
+  "fa6e838ffe24403a": "カメラが離席を検知すると、セッションを自動的にロックします。"
 }

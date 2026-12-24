@@ -1738,8 +1738,8 @@ export function LunaxVisionPanel({
                         </div>
                         <div className="text-2xs text-muted-foreground">
                           <T>
-                            Kamera masadan ayrıldığınızı algıladığında Windows oturumunu otomatik
-                            olarak kilitler.
+                            Kamera masadan ayrıldığınızı algıladığında oturumu otomatik olarak
+                            kilitler.
                           </T>
                         </div>
                       </div>

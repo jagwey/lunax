@@ -6758,7 +6758,6 @@
   "5f075527a5f4e194": "Otomatik Oyun/OBS Koruması",
   "c3cbff4695313ffc": "Tam ekran oyun veya aktif OBS yakalamada hareketleri otomatik duraklatır ve çıkınca devam eder.",
   "242b8aecc9e11b77": "Masadan Kalkınca PC Otomatik Kilitle",
-  "6cfc9b601459ba58": "Kamera masadan ayrıldığınızı algıladığında Windows oturumunu otomatik olarak kilitler.",
   "f4d6ce23510cec34": "El Hareketi Sözlüğü & Komut Atamaları",
   "8308cebd00bb51e3": [
     {
@@ -13726,5 +13725,6 @@
   "1c0152e808a03fd5": "专用模型",
   "b5abef652a5d1736": "关闭时使用主代理的模型。",
   "316bedd1ed766118": "代理角色",
-  "d1fe8567d1fc0d69": "子代理 团队 角色 研究员 构建者 审查员 测试员 设计师 指令 模型 委派"
+  "d1fe8567d1fc0d69": "子代理 团队 角色 研究员 构建者 审查员 测试员 设计师 指令 模型 委派",
+  "fa6e838ffe24403a": "摄像头检测到您离开桌面时，会自动锁定会话。"
 }

@@ -6752,7 +6752,6 @@
   "5f075527a5f4e194": "Otomatik Oyun/OBS Koruması",
   "c3cbff4695313ffc": "Tam ekran oyun veya aktif OBS yakalamada hareketleri otomatik duraklatır ve çıkınca devam eder.",
   "242b8aecc9e11b77": "Masadan Kalkınca PC Otomatik Kilitle",
-  "6cfc9b601459ba58": "Kamera masadan ayrıldığınızı algıladığında Windows oturumunu otomatik olarak kilitler.",
   "f4d6ce23510cec34": "El Hareketi Sözlüğü & Komut Atamaları",
   "8308cebd00bb51e3": [
     {
@@ -13707,5 +13706,6 @@
   "1c0152e808a03fd5": "Son propre modèle",
   "b5abef652a5d1736": "Désactivé, il utilise le modèle de l'agent principal.",
   "316bedd1ed766118": "Rôles des agents",
-  "d1fe8567d1fc0d69": "sous-agent équipe rôle chercheur développeur relecteur testeur designer instructions modèle déléguer"
+  "d1fe8567d1fc0d69": "sous-agent équipe rôle chercheur développeur relecteur testeur designer instructions modèle déléguer",
+  "fa6e838ffe24403a": "Verrouille automatiquement la session lorsque la caméra détecte que vous avez quitté votre bureau."
 }

@@ -373,12 +373,12 @@ function SidebarLunaxQuickBar() {
   };
 
   return (
-    <div className="grid grid-cols-3 gap-1 px-2 pt-1 pb-1">
+    <div className="flex gap-1 px-2 pt-1 pb-1">
       <Button
         type="button"
         size="xs"
         variant={chatActive ? "default" : "outline"}
-        className="justify-start"
+        className="min-w-0 flex-auto justify-start"
         onClick={() => {
           closeMobile();
           void navigate({ to: "/chat" });
@@ -393,7 +393,7 @@ function SidebarLunaxQuickBar() {
         type="button"
         size="xs"
         variant={jarvisActive ? "default" : "outline"}
-        className="justify-start"
+        className="min-w-0 flex-auto justify-start"
         onClick={() => {
           closeMobile();
           void navigate({ to: "/lunax" });
@@ -408,7 +408,7 @@ function SidebarLunaxQuickBar() {
         type="button"
         size="xs"
         variant={visionActive ? "default" : "outline"}
-        className="justify-start"
+        className="min-w-0 flex-auto justify-start"
         onClick={() => {
           closeMobile();
           void navigate({ to: "/vision" });
