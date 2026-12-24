@@ -593,8 +593,11 @@ it.layer(NodeServices.layer)("LunaxOsTools", (it) => {
       }
       const displayOff = yield* executeLunaxOsTool(ctx, "lunax_power_control", {
         action: "display_off",
-      }).pipe(Effect.flip);
-      expect(displayOff.code).toBe("unsupported_platform");
+      }).pipe(Effect.result);
+      expect(displayOff).toMatchObject({
+        _tag: "Failure",
+        failure: { code: "unsupported_platform" },
+      });
       expect(seen).toEqual(["loginctl lock-session", "systemctl suspend"]);
     }),
   );

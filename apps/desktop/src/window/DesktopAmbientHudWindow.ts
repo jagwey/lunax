@@ -4,6 +4,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as Electron from "electron";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -13,6 +15,7 @@ import { getDesktopUrl } from "../electron/ElectronProtocol.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { loadWindowsForegroundApi } from "../electron/WindowsForeground.ts";
 import { LUNAX_VOICE_WAKE_CHANNEL } from "../ipc/channels.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
 
 const AMBIENT_HUD_WIDTH = 680;
@@ -122,6 +125,7 @@ async function restoreWindowsForegroundHandle(handle: bigint | null): Promise<vo
 export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const desktopState = yield* DesktopState.DesktopState;
+  const desktopSettings = yield* DesktopAppSettings.DesktopAppSettings;
   const desktopWindow = yield* DesktopWindow.DesktopWindow;
   const electronWindow = yield* ElectronWindow.ElectronWindow;
   const hudWindowRef = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
@@ -168,6 +172,13 @@ export const make = Effect.gen(function* () {
     const existing = yield* getLiveHud;
     if (Option.isSome(existing)) {
       return existing;
+    }
+    // The page keeps its error screen if its first session request finds no backend.
+    if (
+      (yield* desktopSettings.get).localEnvironmentEnabled &&
+      (yield* SubscriptionRef.get(desktopState.primaryBackendStartup))._tag !== "Ready"
+    ) {
+      return Option.none<Electron.BrowserWindow>();
     }
 
     const created = yield* electronWindow
@@ -335,9 +346,6 @@ export const make = Effect.gen(function* () {
       return;
     }
     yield* registerHudIpc;
-    yield* ensureHudWindow().pipe(
-      Effect.catchCause((cause) => logWarning("skipping ambient spotlight HUD prewarm", { cause })),
-    );
     yield* Effect.addFinalizer(() =>
       Effect.gen(function* () {
         const hud = yield* Ref.getAndSet(hudWindowRef, Option.none());
@@ -347,6 +355,19 @@ export const make = Effect.gen(function* () {
           });
         }
       }),
+    );
+    const createHud = ensureHudWindow().pipe(
+      Effect.catchCause((cause) => logWarning("skipping ambient spotlight HUD prewarm", { cause })),
+    );
+    if (!(yield* desktopSettings.get).localEnvironmentEnabled) {
+      yield* createHud;
+      return;
+    }
+    yield* SubscriptionRef.changes(desktopState.primaryBackendStartup).pipe(
+      Stream.filter((startup) => startup._tag === "Ready"),
+      Stream.take(1),
+      Stream.runForEach(() => createHud),
+      Effect.forkScoped,
     );
   }).pipe(Effect.withSpan("desktop.ambientHud.prewarm"));
 
