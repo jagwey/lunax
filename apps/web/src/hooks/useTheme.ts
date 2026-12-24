@@ -25,6 +25,7 @@ import {
   type ThemeHalves,
   type ThemePreferenceMode,
 } from "../themePalette";
+import { isAmbientHudLocation } from "../components/lunax/ambientHudLocation";
 
 type Theme = ThemePreference;
 type ThemeSnapshot = {
@@ -395,7 +396,8 @@ function syncDesktopTheme(
   followSystem?: boolean,
   appearanceMode?: ThemePreferenceMode,
 ) {
-  if (typeof window === "undefined") return;
+  // The main window owns the native theme; the spotlight HUD only follows it.
+  if (typeof window === "undefined" || isAmbientHudLocation()) return;
   const bridge = window.desktopBridge;
   const halves = readStoredThemeHalves();
   const desktopTheme = resolveDesktopTheme(theme, followSystem, appearanceMode, halves);
